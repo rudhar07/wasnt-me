@@ -10,6 +10,7 @@ import {
   DISPROVE_SECONDS,
   getCase,
   nextDeadline,
+  secretsRevealed,
   seededRng,
   SYSTEM,
   viewFor,
@@ -31,6 +32,15 @@ const SECRET_DEADLINE = 987_654_321_987;
 function taint(state: GameState, viewer: PlayerId | null): GameState {
   const s = clone(state);
   const over = s.phase === 'GAME_OVER';
+  const revealed = secretsRevealed(state);
+  // Leaker mode: who the Leaker is (and how many lies they have left) is secret until voting closes.
+  if (!revealed && s.leaker && s.leaker !== viewer) {
+    s.leaker = `${SENTINEL}_LEAKER`;
+    s.leaksLeft = SECRET_DEADLINE;
+  }
+  if (s.vote?.open) {
+    for (const voter of Object.keys(s.vote.votes)) if (voter !== viewer) s.vote.votes[voter] = `${SENTINEL}_VOTE`;
+  }
   for (const p of s.players) {
     if (p.id !== viewer && !p.left) p.hand = p.hand.map((_, i) => `${SENTINEL}_HAND_${p.id}_${i}`);
     // Clues are never public, not even after a player leaves.
@@ -47,7 +57,8 @@ function taint(state: GameState, viewer: PlayerId | null): GameState {
     for (const cat of Object.keys(s.answer)) s.answer[cat] = `${SENTINEL}_ANSWER_${cat}`;
   }
   for (const entry of s.log) {
-    if (entry.secret && !(viewer && entry.secret.for.includes(viewer))) {
+    const entitled = (viewer && entry.secret?.for.includes(viewer)) || (revealed && entry.secret?.revealAtEnd);
+    if (entry.secret && !entitled) {
       const e = entry.event as unknown as Record<string, unknown>;
       for (const f of entry.secret.fields) e[f] = `${SENTINEL}_LOG_${entry.seq}_${f}`;
     }
@@ -104,10 +115,17 @@ function checkViews(state: GameState): void {
     if (state.pending && state.pending.disprover !== viewer) {
       expect(view.pending?.validCards).toBeNull();
       expect(view.pending?.auto).toBeNull();
+      expect(view.pending?.canLie).toBeNull();
       expect(view.pending?.deadline).toBe(state.pending.startedAt + DISPROVE_SECONDS * 1000);
     }
     for (const p of view.players) {
       if (p.id !== viewer && !p.left) expect(p.revealedHand).toBeNull();
+    }
+    if (!secretsRevealed(state)) {
+      expect(view.leaker).toBeNull();
+      expect(view.vote?.votes ?? null).toBeNull();
+      if (state.leaker !== viewer) expect(view.me?.leaksLeft ?? 0).toBe(0);
+      expect(json.includes('"lie"') && state.leaker !== viewer).toBe(false);
     }
   }
 }
@@ -115,7 +133,7 @@ function checkViews(state: GameState): void {
 /** Drive a random but legal-ish game from a list of choice numbers. */
 function randomGame(n: number, includeOptional: boolean, seed: number, choices: number[]): GameState[] {
   const rng = seededRng(seed);
-  let s = createGame(settings({ includeOptional, turnSeconds: 45 }), makePlayers(n), rng, 0);
+  let s = createGame(settings({ includeOptional, turnSeconds: 45, leakerMode: seed % 2 === 0 }), makePlayers(n), rng, 0);
   const states = [s];
   const c = getCase(s.caseId);
   const cats = activeCategories(c, s.settings);
@@ -124,18 +142,34 @@ function randomGame(n: number, includeOptional: boolean, seed: number, choices: 
   const next = (): number => choices[i++ % choices.length]! + i;
   const randomSel = (): Selection => Object.fromEntries(cats.map((cat) => [cat.id, cat.cards[next() % cat.cards.length]!.id]));
 
-  for (let step = 0; step < choices.length && s.phase !== 'GAME_OVER'; step++) {
+  for (let step = 0; step < choices.length && !(s.phase === 'GAME_OVER' && !s.vote?.open); step++) {
     now += 1000 + (next() % 5000);
     const roll = next() % 100;
     let actor: PlayerId = s.turn.playerId;
     let action: Action;
-    if (roll < 4) {
+    if (s.phase === 'GAME_OVER') {
+      // Leaker vote: random votes, sometimes let the timer close it.
+      const voters = s.players.filter((p) => !p.left && !s.vote!.votes[p.id]);
+      if (roll < 85 && voters.length) {
+        const voter = voters[next() % voters.length]!;
+        const others = s.players.filter((p) => p.id !== voter.id);
+        actor = voter.id;
+        action = { type: 'vote', playerId: others[next() % others.length]!.id };
+      } else {
+        actor = SYSTEM;
+        now = Math.max(now, nextDeadline(s)!);
+        action = { type: 'timeout' };
+      }
+    } else if (roll < 4) {
       const stillHere = s.players.filter((p) => !p.left);
       actor = SYSTEM;
       action = { type: 'playerLeft', playerId: stillHere[next() % stillHere.length]!.id };
     } else if (s.phase === 'AWAITING_DISPROVE') {
       const p = s.pending!;
-      if (roll < 70) {
+      if (p.canLie && roll < 30) {
+        actor = p.disprover;
+        action = { type: 'lie' };
+      } else if (roll < 70) {
         actor = p.disprover;
         action = { type: 'disprove', card: p.validCards[next() % p.validCards.length]! };
       } else {

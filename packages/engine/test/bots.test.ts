@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest';
+import {
+  applyAction,
+  botAction,
+  createGame,
+  DEFAULT_SETTINGS,
+  easyCandidates,
+  LEAKER_LIES,
+  listCases,
+  seededRng,
+  SYSTEM,
+  viewFor,
+  type BotLevel,
+  type GameState,
+  type PlayerId,
+} from '../src/index';
+import { act, riggedFour } from './helpers';
+
+/** Play a whole game where every seat is a bot. */
+function botGame(levels: BotLevel[], seed: number, opts: { leakerMode?: boolean; caseId?: string } = {}) {
+  const rng = seededRng(seed);
+  let s: GameState = createGame(
+    { ...DEFAULT_SETTINGS, caseId: opts.caseId ?? 'postmortem', leakerMode: !!opts.leakerMode },
+    levels.map((bot, i) => ({ id: `b${i}`, name: `Bot ${i}`, avatar: { emoji: '🤖', color: '#FF5A36' }, bot })),
+    rng,
+    0,
+  );
+  const accusations: Array<{ by: PlayerId; correct: boolean }> = [];
+  let slowest = 0;
+  let lies = 0;
+  for (let step = 0; step < 3000; step++) {
+    if (s.phase === 'GAME_OVER' && !s.vote?.open) break;
+    const id =
+      s.phase === 'AWAITING_DISPROVE'
+        ? s.pending!.disprover
+        : s.phase === 'GAME_OVER'
+          ? s.players.find((p) => !s.vote!.votes[p.id])!.id
+          : s.turn.playerId;
+    const t0 = Date.now();
+    const action = botAction(viewFor(s, id), s.players.find((p) => p.id === id)!.bot!, rng);
+    slowest = Math.max(slowest, Date.now() - t0);
+    if (!action) throw new Error(`bot ${id} stalled in ${s.phase}`);
+    if (action.type === 'lie') lies++;
+    const r = applyAction(s, id, action, { now: step * 1000, rng });
+    if ('error' in r) throw new Error(`bot ${id} made an illegal move: ${r.error.code} ${JSON.stringify(action)}`);
+    if (action.type === 'accuse') accusations.push({ by: id, correct: r.state.result?.winner === id });
+    s = r.state;
+  }
+  return { s, accusations, slowest, lies };
+}
+
+describe('bots', () => {
+  it('finish games in every case, never make illegal moves, and never accuse wrongly', () => {
+    for (const c of listCases()) {
+      for (let seed = 1; seed <= 6; seed++) {
+        const { s, accusations, slowest } = botGame(['sharp', 'easy', 'sharp', 'easy'].slice(0, 3 + (seed % 2)) as BotLevel[], seed, {
+          caseId: c.id,
+        });
+        expect(s.phase).toBe('GAME_OVER');
+        expect(s.result?.reason).toBe('solved');
+        // Both levels only accuse when they're sure, and their reasoning is sound.
+        expect(accusations.every((a) => a.correct)).toBe(true);
+        expect(slowest).toBeLessThan(500);
+      }
+    }
+  });
+
+  it('a sharp bot beats easy bots most of the time', () => {
+    let sharpWins = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const { s } = botGame(['easy', 'sharp', 'easy'], seed);
+      if (s.result?.winner === 'b1') sharpWins++;
+    }
+    expect(sharpWins).toBeGreaterThanOrEqual(16);
+  });
+
+  it('play Leaker mode: lie sometimes, vote at the end, still never accuse wrongly', () => {
+    let totalLies = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const { s, accusations, lies } = botGame(['sharp', 'easy', 'sharp', 'easy', 'sharp'], seed, { leakerMode: true });
+      expect(s.vote?.open).toBe(false);
+      expect(Object.keys(s.vote!.votes).length).toBe(5);
+      expect(s.scores).not.toBeNull();
+      expect(accusations.every((a) => a.correct)).toBe(true);
+      expect(lies).toBeLessThanOrEqual(LEAKER_LIES);
+      totalLies += lies;
+    }
+    expect(totalLies).toBeGreaterThan(0);
+  });
+
+  it('easy bots only use cards they have seen', () => {
+    const s = riggedFour();
+    // p1 holds founder, rm_rf, pantry; dog, cable, nap_pod are face-up → 4 × 4 × 4 possibilities.
+    expect(easyCandidates(viewFor(s, 'p1'))).toHaveLength(64);
+  });
+
+  it('a sharp bot votes for a Leaker it caught lying', () => {
+    let s = riggedFour({ leakerMode: true });
+    s.leaker = 'p3';
+    s.leaksLeft = LEAKER_LIES;
+    // p1's theory names pm; p3 (who holds pm) lies and says they can't.
+    s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'force_push', where: 'server_room' } });
+    s = act(s, 'p3', { type: 'lie' });
+    s = act(s, 'p1', { type: 'endTurn' });
+    while (s.turn.playerId !== 'p1') s = act(s, SYSTEM, { type: 'skipTurn' });
+    // Later p3 has to show p1 the PM: caught.
+    s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'unpaid_bill', where: 'server_room' } });
+    s = act(s, 'p3', { type: 'disprove', card: 'pm' });
+    s = act(s, 'p1', { type: 'accuse', accusation: { who: 'intern', how: 'force_push', where: 'server_room' } });
+    for (let seed = 1; seed <= 10; seed++) {
+      expect(botAction(viewFor(s, 'p1'), 'sharp', seededRng(seed))).toEqual({ type: 'vote', playerId: 'p3' });
+    }
+  });
+
+  it('do nothing when it is not their move', () => {
+    const s = riggedFour();
+    expect(botAction(viewFor(s, 'p2'), 'sharp', seededRng(1))).toBeNull();
+    expect(botAction(viewFor(s, null), 'sharp', seededRng(1))).toBeNull();
+  });
+});

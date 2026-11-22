@@ -1,0 +1,195 @@
+import { describe, expect, it } from 'vitest';
+import {
+  absorb,
+  applyAction,
+  createGame,
+  DISPROVE_SECONDS,
+  getCase,
+  initialKnowledge,
+  isConsistent,
+  LEAKER_LIES,
+  POINTS,
+  seededRng,
+  SYSTEM,
+  VOTE_SECONDS,
+  viewFor,
+  availableActions,
+  activeCategories,
+  type GameState,
+} from '../src/index';
+import { act, expectError, makePlayers, newGame, riggedFour, settings } from './helpers';
+
+const ANSWER = { who: 'intern', how: 'force_push', where: 'server_room' };
+
+/** riggedFour with Leaker mode on and p3 as the Leaker. */
+function leakerFour(): GameState {
+  const s = riggedFour({ leakerMode: true });
+  s.leaker = 'p3';
+  s.leaksLeft = LEAKER_LIES;
+  return s;
+}
+
+describe('Leaker mode setup', () => {
+  it('needs 4+ players and picks one secret Leaker', () => {
+    expect(newGame(3, { leakerMode: true }).leaker).toBeNull();
+    expect(newGame(3, { leakerMode: true }).settings.leakerMode).toBe(false);
+    expect(newGame(4, { leakerMode: false }).leaker).toBeNull();
+    const leakers = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const g = createGame(settings({ leakerMode: true }), makePlayers(5), seededRng(seed), 0);
+      expect(g.leaksLeft).toBe(LEAKER_LIES);
+      leakers.add(g.leaker!);
+      for (const p of g.players) {
+        const v = viewFor(g, p.id);
+        expect(v.leaker).toBeNull();
+        expect(v.me!.isLeaker).toBe(p.id === g.leaker);
+        expect(v.me!.leaksLeft).toBe(p.id === g.leaker ? LEAKER_LIES : 0);
+        expect(v.leakerMode).toBe(true);
+      }
+      expect(viewFor(g, null).leaker).toBeNull();
+    }
+    expect(leakers.size).toBe(5);
+  });
+});
+
+describe('lying', () => {
+  it('only the Leaker, only when they must disprove, and it looks like an honest "can\'t"', () => {
+    let s = leakerFour();
+    // p2 holds nothing named, p3 (Leaker) holds pm only: normally an automatic show.
+    s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'chai', where: 'server_room' } }, 1000);
+    expect(s.pending).toMatchObject({ disprover: 'p3', auto: false, canLie: true });
+    expect(s.pending!.deadline).toBe(1000 + DISPROVE_SECONDS * 1000);
+    expect(viewFor(s, 'p3').pending).toMatchObject({ canLie: true, auto: false });
+    expect(availableActions(viewFor(s, 'p3')).lie).toBe(true);
+    for (const v of ['p1', 'p2', 'p4', null]) expect(viewFor(s, v).pending?.canLie).toBeNull();
+    expectError(s, 'p1', { type: 'lie' }, 'NOT_ALLOWED');
+
+    s = act(s, 'p3', { type: 'lie' }, 2000);
+    expect(s.leaksLeft).toBe(1);
+    // p4 holds chai, so p4 now has to show it.
+    expect(s.pending?.disprover).toBe('p4');
+    const lieEntry = s.log.find((e) => e.event.type === 'couldNotDisprove' && e.event.player === 'p3')!;
+    expect(lieEntry.event).toEqual({ type: 'couldNotDisprove', player: 'p3', lie: true });
+    // Everyone else sees exactly what an honest "couldn't disprove" looks like.
+    const honest = s.log.find((e) => e.event.type === 'couldNotDisprove' && e.event.player === 'p2')!;
+    for (const v of ['p1', 'p2', 'p4', null]) {
+      const seen = viewFor(s, v).log.find((e) => e.seq === lieEntry.seq)!.event;
+      expect(seen).toEqual({ type: 'couldNotDisprove', player: 'p3' });
+      expect(Object.keys(seen)).toEqual(Object.keys(viewFor(s, v).log.find((e) => e.seq === honest.seq)!.event));
+    }
+    expect(viewFor(s, 'p3').log.find((e) => e.seq === lieEntry.seq)!.event).toMatchObject({ lie: true });
+  });
+
+  it('a lie can end with nobody disproving, and the Leaker only gets two', () => {
+    let s = leakerFour();
+    s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'force_push', where: 'server_room' } });
+    s = act(s, 'p3', { type: 'lie' });
+    expect(s.phase).toBe('POST_THEORY');
+    expect(s.lastTheory?.disprover).toBeNull();
+    s = act(s, 'p1', { type: 'endTurn' });
+    s = act(s, 'p2', { type: 'makeTheory', theory: { who: 'pm', how: 'force_push', where: 'server_room' } });
+    s = act(s, 'p3', { type: 'lie' });
+    expect(s.leaksLeft).toBe(0);
+    s = act(s, 'p2', { type: 'endTurn' });
+    while (s.turn.playerId !== 'p4') s = act(s, SYSTEM, { type: 'skipTurn' });
+    s = act(s, 'p4', { type: 'makeTheory', theory: { who: 'pm', how: 'force_push', where: 'server_room' } });
+    // p1, p2 have nothing; p3 must now show pm (and it's automatic again).
+    expect(s.pending).toMatchObject({ disprover: 'p3', canLie: false, auto: true });
+    expectError(s, 'p3', { type: 'lie' }, 'NOT_ALLOWED');
+  });
+
+  it('timing out as the Leaker shows a real card', () => {
+    let s = leakerFour();
+    s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'chai', where: 'server_room' } }, 0);
+    s = act(s, SYSTEM, { type: 'timeout' }, DISPROVE_SECONDS * 1000);
+    expect(s.lastTheory).toMatchObject({ disprover: 'p3', card: 'pm' });
+    expect(s.leaksLeft).toBe(LEAKER_LIES);
+  });
+});
+
+describe('the vote and scoring', () => {
+  function endSolvedBy(s: GameState, who: string): GameState {
+    while (s.turn.playerId !== who) s = act(s, SYSTEM, { type: 'skipTurn' });
+    return act(s, who, { type: 'accuse', accusation: ANSWER }, 10_000);
+  }
+
+  it('opens after the reveal, keeps the Leaker secret until everyone has voted, then scores', () => {
+    let s = leakerFour();
+    s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'force_push', where: 'server_room' } });
+    s = act(s, 'p3', { type: 'lie' });
+    s = act(s, 'p1', { type: 'endTurn' });
+    s = endSolvedBy(s, 'p2');
+    expect(s.phase).toBe('GAME_OVER');
+    expect(s.vote).toEqual({ open: true, deadline: 10_000 + VOTE_SECONDS * 1000, votes: {} });
+    expect(s.scores).toBeNull();
+    const v = viewFor(s, 'p1');
+    expect(v.answer).toEqual(ANSWER); // the answer is revealed right away...
+    expect(v.leaker).toBeNull(); // ...the Leaker isn't
+    expect(v.log.some((e) => e.event.type === 'couldNotDisprove' && 'lie' in e.event)).toBe(false);
+    expect(availableActions(v).vote).toBe(true);
+
+    expectError(s, 'p1', { type: 'vote', playerId: 'p1' }, 'INVALID_SELECTION');
+    expectError(s, 'p1', { type: 'endTurn' }, 'GAME_OVER');
+    s = act(s, 'p1', { type: 'vote', playerId: 'p3' });
+    s = act(s, 'p2', { type: 'vote', playerId: 'p4' });
+    expect(viewFor(s, 'p4').vote).toMatchObject({ open: true, voted: ['p1', 'p2'], mine: null, votes: null });
+    expect(viewFor(s, 'p1').vote?.mine).toBe('p3');
+    s = act(s, 'p3', { type: 'vote', playerId: 'p1' });
+    s = act(s, 'p4', { type: 'vote', playerId: 'p2' });
+
+    expect(s.vote?.open).toBe(false);
+    // p2 solved (+3). Only p1 found the Leaker (+1). 1 of 3 right → the table was fooled → Leaker +2.
+    expect(s.scores).toEqual({ p1: POINTS.rightVote, p2: POINTS.solved, p3: POINTS.leakerFooledTable, p4: 0 });
+    const after = viewFor(s, 'p4');
+    expect(after.leaker).toBe('p3');
+    expect(after.vote?.votes).toEqual({ p1: 'p3', p2: 'p4', p3: 'p1', p4: 'p2' });
+    expect(after.log.find((e) => e.event.type === 'couldNotDisprove' && e.event.player === 'p3')!.event).toMatchObject({ lie: true });
+    expect(after.log.at(-1)!.event.type).toBe('voteClosed');
+  });
+
+  it('a table that catches the Leaker denies them the bonus; the vote also closes on a timer', () => {
+    let s = endSolvedBy(leakerFour(), 'p1');
+    s = act(s, 'p1', { type: 'vote', playerId: 'p3' });
+    s = act(s, 'p2', { type: 'vote', playerId: 'p3' });
+    expectError(s, SYSTEM, { type: 'timeout' }, 'NOT_DUE', 10_000 + VOTE_SECONDS * 1000 - 1);
+    s = act(s, SYSTEM, { type: 'timeout' }, 10_000 + VOTE_SECONDS * 1000);
+    expect(s.scores).toEqual({ p1: POINTS.solved + POINTS.rightVote, p2: POINTS.rightVote, p3: 0, p4: 0 });
+    expectError(s, 'p4', { type: 'vote', playerId: 'p3' }, 'GAME_OVER');
+  });
+
+  it('without Leaker mode the score is just +3 for solving', () => {
+    const s = endSolvedBy(riggedFour(), 'p2');
+    expect(s.vote).toBeNull();
+    expect(s.scores).toEqual({ p1: 0, p2: POINTS.solved, p3: 0, p4: 0 });
+  });
+});
+
+describe('solver with possible lies', () => {
+  it('never rules out the true answer, for anyone, when the Leaker lies at random', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const rng = seededRng(seed);
+      let s = createGame(settings({ leakerMode: true }), makePlayers(4 + (seed % 3)), rng, 0);
+      const c = getCase(s.caseId);
+      const cats = activeCategories(c, s.settings);
+      for (let step = 0; step < 150 && s.phase !== 'GAME_OVER'; step++) {
+        const actor = s.phase === 'AWAITING_DISPROVE' ? s.pending!.disprover : s.turn.playerId;
+        let action;
+        if (s.phase === 'AWAITING_DISPROVE') {
+          action = s.pending!.canLie && rng.int(2) ? { type: 'lie' as const } : { type: 'disprove' as const, card: s.pending!.validCards[0]! };
+        } else if (s.phase === 'POST_THEORY') action = { type: 'endTurn' as const };
+        else action = { type: 'makeTheory' as const, theory: Object.fromEntries(cats.map((k) => [k.id, k.cards[rng.int(k.cards.length)]!.id])) };
+        const r = applyAction(s, actor, action, { now: step, rng });
+        if ('error' in r) throw new Error(r.error.message);
+        s = r.state;
+      }
+      for (const p of s.players) {
+        const view = viewFor(s, p.id);
+        const k = initialKnowledge(view);
+        for (const entry of view.log) {
+          absorb(k, entry);
+          expect(isConsistent(k, s.answer, c), `seed ${seed} ${p.id}`).toBe(true);
+        }
+      }
+    }
+  });
+});

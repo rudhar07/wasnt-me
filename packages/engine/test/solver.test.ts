@@ -28,7 +28,8 @@ const mini: Case = {
   id: 'mini',
   title: 'Mini',
   story: '',
-  reveal: { template: '{a} {b} {c}.', headline: '' },
+  reveal: { template: '{a} {b} {c}.', headline: '', reportTitle: '', causeLabel: '', footnote: '' },
+  chatChannel: '#x',
   clueSenders: ['@x'],
   categories: (['a', 'b', 'c'] as const).map((cat) => ({
     id: cat,
@@ -107,6 +108,7 @@ describe('consistency solver', () => {
         clues: [],
         facts: [],
         theory: null,
+        distrustCantDisprove: false,
       };
       // Random TRUE constraints.
       for (let i = 0; i < 1 + rng.int(5); i++) {
