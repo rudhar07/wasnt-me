@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   activeCategories,
   clone,
+  clueCards,
+  LOGS_PER_GAME,
   applyAction,
   createGame,
   DISPROVE_SECONDS,
@@ -31,6 +33,15 @@ function taint(state: GameState, viewer: PlayerId | null): GameState {
   const over = s.phase === 'GAME_OVER';
   for (const p of s.players) {
     if (p.id !== viewer && !p.left) p.hand = p.hand.map((_, i) => `${SENTINEL}_HAND_${p.id}_${i}`);
+    // Clues are never public, not even after a player leaves.
+    if (p.id !== viewer) {
+      p.clues = p.clues.map((_, i) => ({
+        type: 'DOUBLE_NO',
+        category: `${SENTINEL}_CLUE_${p.id}_${i}`,
+        cards: [`${SENTINEL}_CLUE_A`, `${SENTINEL}_CLUE_B`],
+        sender: `${SENTINEL}_SENDER`,
+      }));
+    }
   }
   if (!over) {
     for (const cat of Object.keys(s.answer)) s.answer[cat] = `${SENTINEL}_ANSWER_${cat}`;
@@ -56,6 +67,7 @@ function allowedIds(state: GameState, viewer: PlayerId | null): Set<CardId> {
   const ok = new Set<CardId>(state.faceUp);
   const me = state.players.find((p) => p.id === viewer);
   me?.hand.forEach((c) => ok.add(c));
+  me?.clues.forEach((clue) => clueCards(clue).forEach((c) => ok.add(c)));
   for (const p of state.players) if (p.left) p.hand.forEach((c) => ok.add(c));
   for (const { event: e } of state.log) {
     // Publicly named cards: theories and accusations are announced to the table.
@@ -132,8 +144,12 @@ function randomGame(n: number, includeOptional: boolean, seed: number, choices: 
         action = { type: 'timeout' };
       }
     } else if (s.phase === 'TURN') {
-      if (roll < 75) action = { type: 'makeTheory', theory: randomSel() };
-      else if (roll < 85) action = { type: 'accuse', accusation: randomSel() };
+      const me = s.players.find((p) => p.id === actor)!;
+      if (roll < 70) action = { type: 'makeTheory', theory: randomSel() };
+      else if (roll < 78 && me.logsUsed < LOGS_PER_GAME) {
+        const cat = cats[next() % cats.length]!;
+        action = { type: 'runLogs', category: cat.id, attr: cat.attributes[next() % cat.attributes.length]!.id };
+      } else if (roll < 85) action = { type: 'accuse', accusation: randomSel() };
       else {
         actor = SYSTEM;
         now = Math.max(now, nextDeadline(s)!);

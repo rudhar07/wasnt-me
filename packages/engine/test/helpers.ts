@@ -61,7 +61,12 @@ export function rig(
   opts: { hands: Record<PlayerId, CardId[]>; answer: Selection; faceUp?: CardId[]; turn: PlayerId; now?: number },
 ): GameState {
   const s = clone(state);
-  for (const p of s.players) p.hand = [...(opts.hands[p.id] ?? [])];
+  for (const p of s.players) {
+    p.hand = [...(opts.hands[p.id] ?? [])];
+    // Clues were generated for the original answer; drop them (tests add their own if needed).
+    p.clues = [];
+    p.logsUsed = 0;
+  }
   s.answer = { ...opts.answer };
   s.faceUp = [...(opts.faceUp ?? [])];
   s.turn = {

@@ -8,6 +8,7 @@ import {
   seededRng,
   SYSTEM,
   viewFor,
+  availableActions,
   type GameState,
   type Selection,
 } from '../src/index';
@@ -316,8 +317,33 @@ describe('players leaving', () => {
   });
 });
 
-describe('phase 2 placeholders', () => {
-  it('run the logs is not available yet', () => {
-    expectError(riggedFour(), 'p1', { type: 'runLogs', question: 'technical' }, 'NOT_IMPLEMENTED');
+describe('run the logs', () => {
+  it('answers privately, uses up the turn, and can be done twice per game', () => {
+    let s = riggedFour();
+    // Answer: intern (technical, not senior) / force_push / server_room (restricted, not upstairs).
+    s = act(s, 'p1', { type: 'runLogs', category: 'who', attr: 'technical' });
+    const entry = s.log.find((e) => e.event.type === 'ranLogs')!;
+    expect(entry.event).toEqual({ type: 'ranLogs', player: 'p1', category: 'who', attr: 'technical', answer: true });
+    expect(viewFor(s, 'p1').log.find((e) => e.seq === entry.seq)!.event).toEqual(entry.event);
+    expect(viewFor(s, 'p2').log.find((e) => e.seq === entry.seq)!.event).toEqual({ type: 'ranLogs', player: 'p1' });
+    expect(viewFor(s, null).log.find((e) => e.seq === entry.seq)!.event).toEqual({ type: 'ranLogs', player: 'p1' });
+    expect(s.turn.playerId).toBe('p2');
+    expect(viewFor(s, 'p3').players[0]!.logsUsed).toBe(1);
+
+    while (s.turn.playerId !== 'p1') s = skip(s);
+    s = act(s, 'p1', { type: 'runLogs', category: 'where', attr: 'upstairs' });
+    expect(s.log.filter((e) => e.event.type === 'ranLogs').at(-1)!.event).toMatchObject({ answer: false });
+    while (s.turn.playerId !== 'p1') s = skip(s);
+    expectError(s, 'p1', { type: 'runLogs', category: 'who', attr: 'senior' }, 'NOT_ALLOWED');
+    expect(availableActions(viewFor(s, 'p1'))).toMatchObject({ runLogs: false, logsLeft: 0 });
+  });
+
+  it('only on your turn, before a theory, with a real question', () => {
+    let s = riggedFour();
+    expectError(s, 'p2', { type: 'runLogs', category: 'who', attr: 'technical' }, 'NOT_YOUR_TURN');
+    expectError(s, 'p1', { type: 'runLogs', category: 'who', attr: 'keyboard' }, 'INVALID_SELECTION');
+    expectError(s, 'p1', { type: 'runLogs', category: 'when', attr: 'after_hours' }, 'INVALID_SELECTION'); // When is off here
+    s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'founder', how: 'rm_rf', where: 'server_room' } });
+    expectError(s, 'p1', { type: 'runLogs', category: 'who', attr: 'technical' }, 'WRONG_PHASE');
   });
 });
