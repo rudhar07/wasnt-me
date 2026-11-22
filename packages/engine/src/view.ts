@@ -1,0 +1,106 @@
+import { DISPROVE_SECONDS, isLockedOut, MAX_WRONG_ACCUSATIONS } from './game';
+import { clone } from './rng';
+import type { GameEvent, GameState, LogEntry, PlayerId, PlayerView, ViewPending } from './types';
+
+/**
+ * The per-viewer projection of a game. This is the ONLY game data ever sent to a client.
+ *
+ * A viewer sees: their own hand, the face-up cards, hands of players who left,
+ * the public log, the secret parts of log entries addressed to them, and the
+ * answer only once the game is over. Spectators (or unknown ids) get the public view.
+ */
+export function viewFor(state: GameState, viewerId: PlayerId | null): PlayerView {
+  const me = viewerId ? state.players.find((p) => p.id === viewerId) : undefined;
+  const isMe = (id: PlayerId | null | undefined): boolean => !!me && id === me.id;
+  const over = state.phase === 'GAME_OVER';
+
+  let pending: ViewPending | null = null;
+  if (state.pending) {
+    const p = state.pending;
+    const isDisprover = isMe(p.disprover);
+    pending = {
+      theorist: p.theorist,
+      theory: { ...p.theory },
+      disprover: p.disprover,
+      // Everyone else sees the nominal window so they can't tell an automatic (single-card) reveal apart.
+      deadline: isDisprover ? p.deadline : p.startedAt + DISPROVE_SECONDS * 1000,
+      validCards: isDisprover ? [...p.validCards] : null,
+      auto: isDisprover ? p.auto : null,
+    };
+  }
+
+  const lt = state.lastTheory;
+  const lastTheory = lt
+    ? {
+        theorist: lt.theorist,
+        theory: { ...lt.theory },
+        disprover: lt.disprover,
+        card: isMe(lt.theorist) || isMe(lt.disprover) ? lt.card : null,
+      }
+    : null;
+
+  return {
+    gameId: state.id,
+    caseId: state.caseId,
+    settings: { ...state.settings },
+    categories: [...state.categories],
+    phase: state.phase,
+    me: me ? { id: me.id, hand: [...me.hand], left: me.left } : null,
+    players: state.players.map((p, seat) => ({
+      id: p.id,
+      name: p.name,
+      avatar: { ...p.avatar },
+      seat,
+      handCount: p.hand.length,
+      pipTurns: p.pipTurns,
+      wrongAccusations: p.wrongAccusations,
+      lockedOut: isLockedOut(p),
+      left: p.left,
+      revealedHand: p.left ? [...p.hand] : null,
+    })),
+    faceUp: [...state.faceUp],
+    turn: { ...state.turn },
+    pending,
+    lastTheory,
+    log: state.log.map((entry) => redact(entry, me?.id ?? null)),
+    answer: over ? { ...state.answer } : null,
+    result: state.result ? { ...state.result } : null,
+  };
+}
+
+function redact(entry: LogEntry, viewer: PlayerId | null): LogEntry {
+  const event = clone(entry.event);
+  if (entry.secret && !(viewer && entry.secret.for.includes(viewer))) {
+    const e = event as unknown as Record<string, unknown>;
+    for (const field of entry.secret.fields) delete e[field];
+  }
+  // The `secret` marker itself is server bookkeeping and never leaves the engine.
+  return { seq: entry.seq, turn: entry.turn, event: event as GameEvent };
+}
+
+export interface AvailableActions {
+  makeTheory: boolean;
+  accuse: boolean;
+  endTurn: boolean;
+  disprove: boolean;
+  /** Phase 2. */
+  runLogs: boolean;
+  /** Accusations this viewer has left (0 for spectators). */
+  accusationsLeft: number;
+}
+
+/** What the viewer may do right now. UI gating only; the server re-validates everything. */
+export function availableActions(view: PlayerView): AvailableActions {
+  const me = view.me;
+  const p = me ? view.players.find((x) => x.id === me.id) : undefined;
+  const myTurn = !!me && !!p && !p.left && view.turn.playerId === me.id;
+  const canAccuse = !!p && !p.lockedOut && p.pipTurns === 0;
+  return {
+    makeTheory: myTurn && view.phase === 'TURN',
+    accuse: myTurn && canAccuse && (view.phase === 'TURN' || view.phase === 'POST_THEORY'),
+    endTurn: myTurn && view.phase === 'POST_THEORY',
+    disprove: !!me && view.phase === 'AWAITING_DISPROVE' && view.pending?.disprover === me.id,
+    runLogs: false,
+    accusationsLeft: p ? Math.max(0, MAX_WRONG_ACCUSATIONS - p.wrongAccusations) : 0,
+  };
+}
