@@ -140,6 +140,10 @@ export const postmortem: Case = {
   reveal: {
     template: '{who} {how} {where} {when}.',
     headline: 'Postmortem complete. Blameless? Not quite.',
+    reportTitle: 'Incident report',
+    causeLabel: 'Root cause',
+    footnote: 'Action items: buy the office dog a chew toy. Never deploy on a Friday.',
   },
+  chatChannel: '#incident-2am',
   clueSenders: ['@security-guard', '@cleaning-crew', '@ops-bot', '@cofounder', '@office-manager', '@on-call'],
 };

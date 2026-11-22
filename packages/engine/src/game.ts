@@ -35,6 +35,13 @@ export const PIP_TURNS = 2;
 export const MAX_WRONG_ACCUSATIONS = 3;
 /** Each player may run the logs this many times per game. */
 export const LOGS_PER_GAME = 2;
+/** Leaker mode needs at least this many players. */
+export const LEAKER_MIN_PLAYERS = 4;
+/** How many times the Leaker may pretend they can't disprove. */
+export const LEAKER_LIES = 2;
+/** How long the post-game vote stays open. */
+export const VOTE_SECONDS = 60;
+export const POINTS = { solved: 3, rightVote: 1, leakerFooledTable: 2 } as const;
 
 /** Actor id for actions the server applies on its own (timeouts, players leaving). */
 export const SYSTEM: PlayerId = '@system';
@@ -79,16 +86,18 @@ export function createGame(settings: Settings, players: PlayerInit[], rng: Rng, 
   const faceUp = sortCards(c, deck.slice(dealt));
 
   const firstIndex = rng.int(players.length);
+  const leakerMode = settings.leakerMode && players.length >= LEAKER_MIN_PLAYERS;
   const state: GameState = {
     id: randomId(rng, 10),
     caseId: c.id,
-    settings: { ...settings },
+    settings: { ...settings, leakerMode },
     categories: cats.map((cat) => cat.id),
     phase: 'TURN',
     players: players.map((p, i) => ({
       id: p.id,
       name: p.name,
       avatar: { ...p.avatar },
+      bot: p.bot ?? null,
       hand: sortCards(c, hands[i]!),
       clues: [],
       logsUsed: 0,
@@ -104,8 +113,16 @@ export function createGame(settings: Settings, players: PlayerInit[], rng: Rng, 
     log: [],
     result: null,
     seq: 0,
+    leaker: null,
+    leaksLeft: 0,
+    vote: null,
+    scores: null,
   };
   dealClues(state, c, rng);
+  if (leakerMode) {
+    state.leaker = players[rng.int(players.length)]!.id;
+    state.leaksLeft = LEAKER_LIES;
+  }
   const out: LogEntry[] = [];
   log(state, out, { type: 'gameStarted', firstPlayer: state.turn.playerId, faceUp: [...faceUp] });
   startTurn(state, out, state.turn.playerId, now);
@@ -132,9 +149,16 @@ export function nextDeadline(state: GameState): number | null {
       return state.turn.deadline;
     case 'AWAITING_DISPROVE':
       return state.pending?.deadline ?? null;
+    case 'GAME_OVER':
+      return state.vote?.open ? state.vote.deadline : null;
     default:
       return null;
   }
+}
+
+/** True once everything secret may be shown: the game is over and (in Leaker mode) the vote has closed. */
+export function secretsRevealed(state: GameState): boolean {
+  return state.phase === 'GAME_OVER' && !state.vote?.open;
 }
 
 /** Players who would be asked to disprove a theory by `theorist`, in order (clockwise, starting after them). */
@@ -166,7 +190,10 @@ export function applyAction(state: GameState, actor: PlayerId, action: Action, c
   if (!action || typeof action !== 'object' || typeof (action as { type?: unknown }).type !== 'string') {
     return fail('UNKNOWN_ACTION', 'Unknown action.');
   }
-  if (state.phase === 'GAME_OVER') return fail('GAME_OVER', 'The game is over.');
+  // After the game only the Leaker vote (and its timeout) can happen.
+  if (state.phase === 'GAME_OVER' && !(state.vote?.open && (action.type === 'vote' || action.type === 'timeout'))) {
+    return fail('GAME_OVER', 'The game is over.');
+  }
 
   const s = clone(state);
   const out: LogEntry[] = [];
@@ -187,6 +214,12 @@ export function applyAction(state: GameState, actor: PlayerId, action: Action, c
       break;
     case 'runLogs':
       err = runLogs(s, out, actor, action.category, action.attr, ctx);
+      break;
+    case 'lie':
+      err = lie(s, out, actor, ctx);
+      break;
+    case 'vote':
+      err = vote(s, out, actor, action.playerId, ctx);
       break;
     case 'timeout':
       err = timeout(s, out, actor, ctx);
@@ -215,16 +248,23 @@ function makeTheory(s: GameState, out: LogEntry[], actor: PlayerId, theory: unkn
   if (!sel) return err('INVALID_SELECTION', 'Pick exactly one card from each category.');
 
   log(s, out, { type: 'theory', player: actor, theory: sel });
+  askAround(s, out, actor, sel, disproveOrder(s, actor), ctx);
+  return null;
+}
 
-  for (const p of disproveOrder(s, actor)) {
+/** Ask each player in `order` until one has a matching card; otherwise nobody could disprove. */
+function askAround(s: GameState, out: LogEntry[], theorist: PlayerId, sel: Selection, order: GamePlayer[], ctx: ActionContext): void {
+  for (const p of order) {
     const valid = matchingCards(p, sel);
     if (valid.length === 0) {
       log(s, out, { type: 'couldNotDisprove', player: p.id });
       continue;
     }
-    const auto = valid.length === 1;
+    const canLie = p.id === s.leaker && s.leaksLeft > 0;
+    // The Leaker always gets a real choice (show or pretend), so never auto-pick for them.
+    const auto = valid.length === 1 && !canLie;
     s.pending = {
-      theorist: actor,
+      theorist,
       theory: sel,
       disprover: p.id,
       validCards: valid,
@@ -233,16 +273,73 @@ function makeTheory(s: GameState, out: LogEntry[], actor: PlayerId, theory: unkn
         ? ctx.now + AUTO_SHOW_MIN_MS + ctx.rng.int(AUTO_SHOW_JITTER_MS + 1)
         : ctx.now + DISPROVE_SECONDS * 1000,
       auto,
+      canLie,
     };
     s.phase = 'AWAITING_DISPROVE';
     s.turn.deadline = null; // the turn clock pauses while someone else is deciding
-    return null;
+    return;
   }
 
-  log(s, out, { type: 'nobodyDisproved', player: actor });
-  s.lastTheory = { theorist: actor, theory: sel, disprover: null, card: null };
+  log(s, out, { type: 'nobodyDisproved', player: theorist });
+  s.lastTheory = { theorist, theory: sel, disprover: null, card: null };
   enterPostTheory(s, ctx.now);
+}
+
+/** The Leaker pretends they can't disprove. Looks exactly like a real "couldn't disprove" to everyone else. */
+function lie(s: GameState, out: LogEntry[], actor: PlayerId, ctx: ActionContext): EngineError | null {
+  if (s.phase !== 'AWAITING_DISPROVE' || !s.pending) return err('WRONG_PHASE', 'Nobody needs to disprove right now.');
+  if (actor !== s.pending.disprover) return err('NOT_ALLOWED', "It's not you who has to show a card.");
+  if (!s.pending.canLie || actor !== s.leaker || s.leaksLeft <= 0) return err('NOT_ALLOWED', "You can't do that.");
+  const { theorist, theory } = s.pending;
+  s.leaksLeft -= 1;
+  s.pending = null;
+  log(s, out, { type: 'couldNotDisprove', player: actor, lie: true }, { for: [actor], fields: ['lie'], revealAtEnd: true });
+  // Carry on round the table after the Leaker.
+  const order = disproveOrder(s, theorist);
+  askAround(s, out, theorist, theory, order.slice(order.findIndex((p) => p.id === actor) + 1), ctx);
   return null;
+}
+
+function vote(s: GameState, out: LogEntry[], actor: PlayerId, suspect: unknown, ctx: ActionContext): EngineError | null {
+  if (s.phase !== 'GAME_OVER' || !s.vote?.open) return err('WRONG_PHASE', 'There is no vote right now.');
+  const e = requirePlayer(s, actor);
+  if (e) return e;
+  if (typeof suspect !== 'string' || suspect === actor || !findPlayer(s, suspect)) {
+    return err('INVALID_SELECTION', 'Vote for another player.');
+  }
+  s.vote.votes[actor] = suspect;
+  const voters = s.players.filter((p) => !p.left);
+  if (voters.every((p) => s.vote!.votes[p.id])) closeVote(s, out);
+  void ctx;
+  return null;
+}
+
+function closeVote(s: GameState, out: LogEntry[]): void {
+  const v = s.vote!;
+  v.open = false;
+  v.deadline = null;
+  const scores = baseScores(s);
+  const leaker = s.leaker!;
+  let right = 0;
+  let cast = 0;
+  for (const [voter, suspect] of Object.entries(v.votes)) {
+    if (voter === leaker) continue;
+    cast += 1;
+    if (suspect === leaker) {
+      right += 1;
+      scores[voter] = (scores[voter] ?? 0) + POINTS.rightVote;
+    }
+  }
+  // The Leaker scores if most of the table guessed wrong.
+  if (cast > 0 && right * 2 < cast) scores[leaker] = (scores[leaker] ?? 0) + POINTS.leakerFooledTable;
+  s.scores = scores;
+  log(s, out, { type: 'voteClosed', leaker, votes: { ...v.votes }, scores: { ...scores } });
+}
+
+function baseScores(s: GameState): Record<PlayerId, number> {
+  const scores: Record<PlayerId, number> = Object.fromEntries(s.players.map((p) => [p.id, 0]));
+  if (s.result?.winner) scores[s.result.winner] = (scores[s.result.winner] ?? 0) + POINTS.solved;
+  return scores;
 }
 
 function disprove(s: GameState, out: LogEntry[], actor: PlayerId, card: unknown, ctx: ActionContext): EngineError | null {
@@ -267,7 +364,7 @@ function accuse(s: GameState, out: LogEntry[], actor: PlayerId, accusation: unkn
   const correct = s.categories.every((cat) => s.answer[cat] === sel[cat]);
   log(s, out, { type: 'accused', player: actor, accusation: sel, correct });
   if (correct) {
-    endGame(s, out, 'solved', actor);
+    endGame(s, out, 'solved', actor, ctx.now);
     return null;
   }
 
@@ -280,7 +377,7 @@ function accuse(s: GameState, out: LogEntry[], actor: PlayerId, accusation: unkn
     log(s, out, { type: 'pip', player: actor, turns: PIP_TURNS });
   }
 
-  if (checkColdCase(s, out)) return null;
+  if (checkColdCase(s, out, ctx.now)) return null;
   s.pending = null;
   advanceTurn(s, out, ctx.now);
   return null;
@@ -342,6 +439,10 @@ function timeout(s: GameState, out: LogEntry[], actor: PlayerId, ctx: ActionCont
       log(s, out, { type: 'turnEnded', player: s.turn.playerId, reason: 'timeout' });
       advanceTurn(s, out, ctx.now);
       return null;
+    case 'GAME_OVER':
+      if (!s.vote?.open) return err('NOT_DUE', 'Nothing has timed out yet.');
+      closeVote(s, out);
+      return null;
     default:
       return err('NOT_DUE', 'Nothing has timed out yet.');
   }
@@ -370,11 +471,13 @@ function playerLeft(s: GameState, out: LogEntry[], actor: PlayerId, playerId: un
   p.pipTurns = 0;
   log(s, out, { type: 'playerLeft', player: p.id, cards: [...p.hand] });
 
-  if (s.players.filter((x) => !x.left).length < 2) {
-    endGame(s, out, 'abandoned', null);
+  const remaining = s.players.filter((x) => !x.left);
+  // Fewer than 2 players, or only bots left: nobody to play for.
+  if (remaining.length < 2 || remaining.every((x) => x.bot)) {
+    endGame(s, out, 'abandoned', null, ctx.now);
     return null;
   }
-  if (checkColdCase(s, out)) return null;
+  if (checkColdCase(s, out, ctx.now)) return null;
 
   if (s.phase === 'AWAITING_DISPROVE' && s.pending) {
     if (s.pending.theorist === p.id) {
@@ -443,25 +546,34 @@ function advanceTurn(s: GameState, out: LogEntry[], now: number): void {
     startTurn(s, out, p.id, now);
     return;
   }
-  endGame(s, out, 'cold', null);
+  endGame(s, out, 'cold', null, now);
 }
 
 /** Ends the game if every remaining player is locked out. */
-function checkColdCase(s: GameState, out: LogEntry[]): boolean {
+function checkColdCase(s: GameState, out: LogEntry[], now: number): boolean {
   const remaining = s.players.filter((p) => !p.left);
   if (remaining.length > 0 && remaining.every(isLockedOut)) {
-    endGame(s, out, 'cold', null);
+    endGame(s, out, 'cold', null, now);
     return true;
   }
   return false;
 }
 
-function endGame(s: GameState, out: LogEntry[], reason: GameOverReason, winner: PlayerId | null): void {
+function endGame(s: GameState, out: LogEntry[], reason: GameOverReason, winner: PlayerId | null, now: number): void {
   s.phase = 'GAME_OVER';
   s.pending = null;
   s.turn.deadline = null;
   s.result = { reason, winner };
   log(s, out, { type: 'gameOver', reason, winner, answer: { ...s.answer } });
+  if (s.leaker && reason !== 'abandoned') {
+    // Leaker mode: everyone votes before the Leaker (and their lies) are revealed.
+    s.vote = { open: true, deadline: now + VOTE_SECONDS * 1000, votes: {} };
+  } else {
+    s.scores = baseScores(s);
+    if (s.leaker) {
+      s.vote = { open: false, deadline: null, votes: {} };
+    }
+  }
 }
 
 function requirePlayer(s: GameState, actor: PlayerId): EngineError | null {

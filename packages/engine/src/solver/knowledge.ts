@@ -24,6 +24,11 @@ export interface Knowledge {
   facts: Array<{ category: CategoryId; attr: string; value: boolean }>;
   /** Replay bookkeeping: the theory currently being resolved. */
   theory: Selection | null;
+  /**
+   * Leaker mode: any "couldn't disprove" might be a lie, so (unless I am the Leaker and know
+   * everyone else is honest) those claims are treated as unknown.
+   */
+  distrustCantDisprove: boolean;
 }
 
 /** Knowledge at the very start of the game (hand, face-up cards, clues). */
@@ -45,6 +50,7 @@ export function initialKnowledge(view: PlayerView): Knowledge {
     clues: view.me.clues.map(({ sender: _sender, ...logic }) => logic as ClueLogic),
     facts: [],
     theory: null,
+    distrustCantDisprove: view.leakerMode && !view.me.isLeaker,
   };
   for (const p of k.players) {
     k.has[p] = [];
@@ -65,7 +71,7 @@ export function absorb(k: Knowledge, entry: LogEntry): boolean {
       k.theory = { ...e.theory };
       return false;
     case 'couldNotDisprove':
-      if (e.player === k.me) return false;
+      if (e.player === k.me || k.distrustCantDisprove) return false;
       k.hasNone[e.player] = [...new Set([...(k.hasNone[e.player] ?? []), ...theoryCards()])];
       return true;
     case 'disproved':

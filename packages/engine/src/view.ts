@@ -1,6 +1,6 @@
-import { DISPROVE_SECONDS, isLockedOut, LOGS_PER_GAME, MAX_WRONG_ACCUSATIONS } from './game';
+import { DISPROVE_SECONDS, isLockedOut, LOGS_PER_GAME, MAX_WRONG_ACCUSATIONS, secretsRevealed } from './game';
 import { clone } from './rng';
-import type { GameEvent, GameState, LogEntry, PlayerId, PlayerView, ViewPending } from './types';
+import type { GameEvent, GameState, LogEntry, PlayerId, PlayerView, ViewPending, ViewVote } from './types';
 
 /**
  * The per-viewer projection of a game. This is the ONLY game data ever sent to a client.
@@ -13,6 +13,8 @@ export function viewFor(state: GameState, viewerId: PlayerId | null): PlayerView
   const me = viewerId ? state.players.find((p) => p.id === viewerId) : undefined;
   const isMe = (id: PlayerId | null | undefined): boolean => !!me && id === me.id;
   const over = state.phase === 'GAME_OVER';
+  const revealed = secretsRevealed(state);
+  const isLeaker = !!me && state.leaker === me.id;
 
   let pending: ViewPending | null = null;
   if (state.pending) {
@@ -26,6 +28,7 @@ export function viewFor(state: GameState, viewerId: PlayerId | null): PlayerView
       deadline: isDisprover ? p.deadline : p.startedAt + DISPROVE_SECONDS * 1000,
       validCards: isDisprover ? [...p.validCards] : null,
       auto: isDisprover ? p.auto : null,
+      canLie: isDisprover ? p.canLie : null,
     };
   }
 
@@ -39,13 +42,34 @@ export function viewFor(state: GameState, viewerId: PlayerId | null): PlayerView
       }
     : null;
 
+  let vote: ViewVote | null = null;
+  if (state.vote) {
+    const v = state.vote;
+    vote = {
+      open: v.open,
+      deadline: v.deadline,
+      voted: Object.keys(v.votes),
+      mine: me ? (v.votes[me.id] ?? null) : null,
+      votes: v.open ? null : { ...v.votes },
+    };
+  }
+
   return {
     gameId: state.id,
     caseId: state.caseId,
     settings: { ...state.settings },
     categories: [...state.categories],
     phase: state.phase,
-    me: me ? { id: me.id, hand: [...me.hand], left: me.left, clues: clone(me.clues) } : null,
+    me: me
+      ? {
+          id: me.id,
+          hand: [...me.hand],
+          left: me.left,
+          clues: clone(me.clues),
+          isLeaker,
+          leaksLeft: isLeaker ? state.leaksLeft : 0,
+        }
+      : null,
     players: state.players.map((p, seat) => ({
       id: p.id,
       name: p.name,
@@ -57,21 +81,27 @@ export function viewFor(state: GameState, viewerId: PlayerId | null): PlayerView
       lockedOut: isLockedOut(p),
       left: p.left,
       logsUsed: p.logsUsed,
+      bot: p.bot,
       revealedHand: p.left ? [...p.hand] : null,
     })),
     faceUp: [...state.faceUp],
     turn: { ...state.turn },
     pending,
     lastTheory,
-    log: state.log.map((entry) => redact(entry, me?.id ?? null)),
+    log: state.log.map((entry) => redact(entry, me?.id ?? null, revealed)),
     answer: over ? { ...state.answer } : null,
     result: state.result ? { ...state.result } : null,
+    leakerMode: state.settings.leakerMode,
+    leaker: revealed ? state.leaker : null,
+    vote,
+    scores: state.scores ? { ...state.scores } : null,
   };
 }
 
-function redact(entry: LogEntry, viewer: PlayerId | null): LogEntry {
+function redact(entry: LogEntry, viewer: PlayerId | null, revealed: boolean): LogEntry {
   const event = clone(entry.event);
-  if (entry.secret && !(viewer && entry.secret.for.includes(viewer))) {
+  const entitled = (viewer && entry.secret?.for.includes(viewer)) || (revealed && entry.secret?.revealAtEnd);
+  if (entry.secret && !entitled) {
     const e = event as unknown as Record<string, unknown>;
     for (const field of entry.secret.fields) delete e[field];
   }
@@ -84,6 +114,10 @@ export interface AvailableActions {
   accuse: boolean;
   endTurn: boolean;
   disprove: boolean;
+  /** Leaker mode: you're the disprover and may pretend you can't. */
+  lie: boolean;
+  /** Leaker mode: the post-game vote is open and you can vote. */
+  vote: boolean;
   runLogs: boolean;
   /** Log runs this viewer has left. */
   logsLeft: number;
@@ -102,6 +136,8 @@ export function availableActions(view: PlayerView): AvailableActions {
     accuse: myTurn && canAccuse && (view.phase === 'TURN' || view.phase === 'POST_THEORY'),
     endTurn: myTurn && view.phase === 'POST_THEORY',
     disprove: !!me && view.phase === 'AWAITING_DISPROVE' && view.pending?.disprover === me.id,
+    lie: !!me && view.phase === 'AWAITING_DISPROVE' && view.pending?.disprover === me.id && !!view.pending.canLie,
+    vote: !!me && !!p && !p.left && view.phase === 'GAME_OVER' && !!view.vote?.open,
     runLogs: myTurn && view.phase === 'TURN' && !!p && p.logsUsed < LOGS_PER_GAME,
     logsLeft: p ? Math.max(0, LOGS_PER_GAME - p.logsUsed) : 0,
     accusationsLeft: p ? Math.max(0, MAX_WRONG_ACCUSATIONS - p.wrongAccusations) : 0,

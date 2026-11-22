@@ -90,5 +90,7 @@ export function validateCase(c: Case): string[] {
     }
   }
   if (c.clueSenders.length === 0) problems.push('case needs at least one clue sender');
+  if (!c.chatChannel) problems.push('case needs a chat channel name');
+  if (!c.reveal.headline || !c.reveal.reportTitle || !c.reveal.causeLabel || !c.reveal.footnote) problems.push('case needs reveal copy');
   return problems;
 }

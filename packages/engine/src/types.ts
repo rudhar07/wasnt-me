@@ -60,8 +60,16 @@ export interface Case {
     template: string;
     /** Headline shown on the reveal screen when the case is solved. */
     headline: string;
+    /** Title of the fake report on the reveal screen, e.g. "Incident report". */
+    reportTitle: string;
+    /** Label before the reveal sentence, e.g. "Root cause". */
+    causeLabel: string;
+    /** One jokey closing line for the report. */
+    footnote: string;
   };
-  /** In-world chat handles used for clues (Phase 2). */
+  /** In-world chat channel the clues arrive in, e.g. "#incident-2am". */
+  chatChannel: string;
+  /** In-world chat handles used for clues. */
   clueSenders: string[];
 }
 
@@ -93,10 +101,14 @@ export interface Avatar {
   color: string;
 }
 
+export type BotLevel = 'easy' | 'sharp';
+
 export interface PlayerInit {
   id: PlayerId;
   name: string;
   avatar: Avatar;
+  /** Set for computer players. */
+  bot?: BotLevel | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -123,6 +135,7 @@ export type ClueLogic =
 export type Clue = ClueLogic & { sender: string };
 
 export interface GamePlayer extends PlayerInit {
+  bot: BotLevel | null;
   hand: CardId[];
   /** Private clues dealt at setup. Secret to this player. */
   clues: Clue[];
@@ -160,6 +173,8 @@ export interface PendingDisprove {
   deadline: number;
   /** True when the card will be chosen automatically (exactly one valid card). Secret. */
   auto: boolean;
+  /** Leaker mode: the disprover is the Leaker and may pretend they can't. Secret. */
+  canLie: boolean;
 }
 
 export interface LastTheory {
@@ -183,7 +198,8 @@ export type GameEvent =
   | { type: 'turnSkipped'; player: PlayerId; reason: 'timeout' | 'pip' | 'away'; pipLeft?: number }
   | { type: 'turnEnded'; player: PlayerId; reason: 'done' | 'timeout' | 'away' }
   | { type: 'theory'; player: PlayerId; theory: Selection }
-  | { type: 'couldNotDisprove'; player: PlayerId }
+  /** `lie` is secret to the Leaker until voting closes. */
+  | { type: 'couldNotDisprove'; player: PlayerId; lie?: boolean }
   /** `card` is secret to `by` and `to`. `timedOut` is public: the disprover didn't answer in time. */
   | { type: 'disproved'; by: PlayerId; to: PlayerId; card?: CardId; timedOut?: boolean }
   | { type: 'nobodyDisproved'; player: PlayerId }
@@ -193,7 +209,9 @@ export type GameEvent =
   | { type: 'pip'; player: PlayerId; turns: number }
   | { type: 'lockedOut'; player: PlayerId }
   | { type: 'playerLeft'; player: PlayerId; cards: CardId[] }
-  | { type: 'gameOver'; reason: GameOverReason; winner: PlayerId | null; answer: Selection };
+  | { type: 'gameOver'; reason: GameOverReason; winner: PlayerId | null; answer: Selection }
+  /** Leaker mode: votes are in, the Leaker is revealed and points are final. */
+  | { type: 'voteClosed'; leaker: PlayerId; votes: Record<PlayerId, PlayerId>; scores: Record<PlayerId, number> };
 
 export type GameEventType = GameEvent['type'];
 
@@ -202,8 +220,15 @@ export interface LogEntry {
   /** Turn number the event happened in. */
   turn: number;
   event: GameEvent;
-  /** Fields of `event` that only the listed players may see. */
-  secret?: { for: PlayerId[]; fields: string[] };
+  /** Fields of `event` that only the listed players may see (everyone, once secrets are revealed, if `revealAtEnd`). */
+  secret?: { for: PlayerId[]; fields: string[]; revealAtEnd?: boolean };
+}
+
+export interface VoteState {
+  open: boolean;
+  deadline: number | null;
+  /** voter -> suspect */
+  votes: Record<PlayerId, PlayerId>;
 }
 
 export interface GameState {
@@ -223,6 +248,14 @@ export interface GameState {
   log: LogEntry[];
   result: GameResult | null;
   seq: number;
+  /** Leaker mode: the secret Leaker (null when the mode is off). */
+  leaker: PlayerId | null;
+  /** Lies the Leaker has left. */
+  leaksLeft: number;
+  /** Leaker mode: the vote that follows the reveal. */
+  vote: VoteState | null;
+  /** Points earned this game, once final (at game over, or when voting closes in Leaker mode). */
+  scores: Record<PlayerId, number> | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -234,7 +267,11 @@ export type PlayerAction =
   | { type: 'disprove'; card: CardId }
   | { type: 'accuse'; accusation: Selection }
   | { type: 'endTurn' }
-  | { type: 'runLogs'; category: CategoryId; attr: string };
+  | { type: 'runLogs'; category: CategoryId; attr: string }
+  /** Leaker only: pretend you can't disprove. */
+  | { type: 'lie' }
+  /** Leaker mode, after the reveal: who was the Leaker? */
+  | { type: 'vote'; playerId: PlayerId };
 
 /** Actions only the server (SYSTEM actor) may apply. */
 export type SystemAction =
@@ -294,6 +331,7 @@ export interface ViewPlayer {
   lockedOut: boolean;
   left: boolean;
   logsUsed: number;
+  bot: BotLevel | null;
   /** Only present when the player has left (their hand is face-up for everyone). */
   revealedHand: CardId[] | null;
 }
@@ -308,6 +346,19 @@ export interface ViewPending {
   validCards: CardId[] | null;
   /** Only for the disprover. */
   auto: boolean | null;
+  /** Only for the disprover: they're the Leaker and may pretend they can't. */
+  canLie: boolean | null;
+}
+
+export interface ViewVote {
+  open: boolean;
+  deadline: number | null;
+  /** Who has voted so far (not for whom). */
+  voted: PlayerId[];
+  /** The viewer's own vote. */
+  mine: PlayerId | null;
+  /** Everyone's votes, once voting has closed. */
+  votes: Record<PlayerId, PlayerId> | null;
 }
 
 export interface PlayerView {
@@ -317,7 +368,7 @@ export interface PlayerView {
   categories: CategoryId[];
   phase: Phase;
   /** null for spectators. */
-  me: { id: PlayerId; hand: CardId[]; left: boolean; clues: Clue[] } | null;
+  me: { id: PlayerId; hand: CardId[]; left: boolean; clues: Clue[]; isLeaker: boolean; leaksLeft: number } | null;
   players: ViewPlayer[];
   faceUp: CardId[];
   turn: TurnState;
@@ -327,4 +378,10 @@ export interface PlayerView {
   /** Only once the phase is GAME_OVER. */
   answer: Selection | null;
   result: GameResult | null;
+  /** Leaker mode is on for this game. */
+  leakerMode: boolean;
+  /** The Leaker, once voting has closed. */
+  leaker: PlayerId | null;
+  vote: ViewVote | null;
+  scores: Record<PlayerId, number> | null;
 }
