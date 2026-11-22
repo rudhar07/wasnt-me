@@ -1,8 +1,10 @@
 import type { Case } from '../src/types';
+import { maggi } from './maggi';
 import { postmortem } from './postmortem';
+import { stolenProof } from './stolen-proof';
 
 /**
  * Registry of playable cases. Adding a case = adding a data file next to this one
  * and listing it here. No engine code changes needed.
  */
-export const CASES: readonly Case[] = [postmortem];
+export const CASES: readonly Case[] = [postmortem, maggi, stolenProof];
