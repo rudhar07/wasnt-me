@@ -1,0 +1,87 @@
+// Detective notebook: pure helpers (no React). The notebook only ever lives in this browser.
+import type { CardId, NotebookMode, PlayerId, PlayerView } from '@wasnt-me/engine';
+import { readJson, writeJson } from './storage';
+
+export type Mark = '' | 'x' | 'check' | 'maybe';
+/** Tap order: blank → ✗ → ✓ → ? → blank */
+export const MARK_CYCLE: readonly Mark[] = ['', 'x', 'check', 'maybe'];
+export const ANSWER_COL = '__answer';
+
+export type Marks = Record<string, Mark>;
+
+export const cellKey = (card: CardId, col: PlayerId | typeof ANSWER_COL): string => `${card}|${col}`;
+
+export function nextMark(m: Mark): Mark {
+  return MARK_CYCLE[(MARK_CYCLE.indexOf(m) + 1) % MARK_CYCLE.length]!;
+}
+
+export const MARK_SYMBOL: Record<Mark, string> = { '': '', x: '✗', check: '✓', maybe: '?' };
+export const MARK_LABEL: Record<Mark, string> = { '': 'blank', x: "doesn't have it", check: 'has it', maybe: 'suspect' };
+
+/**
+ * Marks filled in automatically. Only things the player has been shown directly:
+ * - both modes: your own hand
+ * - Rookie also: face-up cards (incl. hands of players who left) and every card shown to you
+ * Never conclusions (e.g. "couldn't disprove" ✗s) — working those out is the game.
+ */
+export function autoMarks(game: PlayerView, mode: NotebookMode): Marks {
+  const marks: Marks = {};
+  const me = game.me;
+  if (!me) return marks;
+  for (const c of me.hand) {
+    marks[cellKey(c, me.id)] = 'check';
+    marks[cellKey(c, ANSWER_COL)] = 'x';
+  }
+  if (mode === 'detective') return marks;
+  for (const c of game.faceUp) marks[cellKey(c, ANSWER_COL)] = 'x';
+  for (const p of game.players) {
+    for (const c of p.revealedHand ?? []) {
+      marks[cellKey(c, p.id)] = 'check';
+      marks[cellKey(c, ANSWER_COL)] = 'x';
+    }
+  }
+  for (const { event: e } of game.log) {
+    if (e.type === 'disproved' && e.to === me.id && e.card) {
+      marks[cellKey(e.card, e.by)] = 'check';
+      marks[cellKey(e.card, ANSWER_COL)] = 'x';
+    }
+  }
+  return marks;
+}
+
+/** Where we learned about a card, for the little tag next to the row. */
+export function rowSource(game: PlayerView, card: CardId): { kind: 'hand' | 'faceup' | 'shown' | 'left'; by?: PlayerId } | null {
+  const me = game.me;
+  if (me?.hand.includes(card)) return { kind: 'hand' };
+  if (game.faceUp.includes(card)) return { kind: 'faceup' };
+  const leaver = game.players.find((p) => p.revealedHand?.includes(card));
+  if (leaver) return { kind: 'left', by: leaver.id };
+  if (me) {
+    const shown = game.log.find((l) => l.event.type === 'disproved' && l.event.to === me.id && l.event.card === card);
+    if (shown && shown.event.type === 'disproved') return { kind: 'shown', by: shown.event.by };
+  }
+  return null;
+}
+
+export function notebookKey(code: string, gameId: string): string {
+  return `wm:notebook:${code}:${gameId}`;
+}
+
+export interface NotebookData {
+  marks: Marks;
+  hideRuledOut: boolean;
+}
+
+export function loadNotebook(code: string, gameId: string): NotebookData {
+  const data = readJson<NotebookData>(notebookKey(code, gameId));
+  return { marks: data?.marks ?? {}, hideRuledOut: data?.hideRuledOut ?? false };
+}
+
+export function saveNotebook(code: string, gameId: string, data: NotebookData): void {
+  writeJson(notebookKey(code, gameId), data);
+}
+
+/** Displayed mark: the player's own mark wins over an automatic one. */
+export function displayMark(user: Marks, auto: Marks, key: string): Mark {
+  return key in user ? user[key]! : (auto[key] ?? '');
+}

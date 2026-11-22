@@ -1,0 +1,112 @@
+'use client';
+
+import type { PlayerView } from '@wasnt-me/engine';
+import { PARTY, type ClientMessage, type RoomView, type ServerMessage } from '@wasnt-me/server/protocol';
+import PartySocket from 'partysocket';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { serverConfig } from './config';
+import { getToken, type Profile } from './identity';
+
+export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'not-found' | 'kicked' | 'full';
+
+export interface Toast {
+  id: number;
+  message: string;
+  tone: 'info' | 'warn' | 'good' | 'error';
+}
+
+export interface Snapshot {
+  room: RoomView;
+  game: PlayerView | null;
+  /** serverNow - Date.now() when the snapshot arrived; add to Date.now() to get server time. */
+  clockOffset: number;
+}
+
+let toastSeq = 0;
+
+/** One websocket per room page. The server sends full snapshots; we just keep the latest. */
+export function useRoom(code: string, profile: Profile | null) {
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [status, setStatus] = useState<ConnectionStatus>('connecting');
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const socketRef = useRef<PartySocket | null>(null);
+  const profileRef = useRef<Profile | null>(profile);
+  profileRef.current = profile;
+
+  const pushToast = useCallback((message: string, tone: Toast['tone'] = 'info') => {
+    const id = ++toastSeq;
+    setToasts((t) => [...t.slice(-3), { id, message, tone }]);
+    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), tone === 'error' ? 5000 : 4000);
+  }, []);
+
+  const dismissToast = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+
+  const sendJoin = useCallback(() => {
+    const ws = socketRef.current;
+    const p = profileRef.current;
+    if (!ws || ws.readyState !== WebSocket.OPEN || !p) return;
+    const msg: ClientMessage = { type: 'join', token: getToken(), name: p.name, avatar: p.avatar };
+    ws.send(JSON.stringify(msg));
+  }, []);
+
+  useEffect(() => {
+    const cfg = serverConfig();
+    const ws = new PartySocket({ host: cfg.host, protocol: cfg.wsProtocol, party: PARTY, room: code });
+    socketRef.current = ws;
+    let terminal = false;
+
+    ws.addEventListener('open', () => {
+      setStatus('open');
+      sendJoin();
+    });
+    ws.addEventListener('close', () => {
+      if (!terminal) setStatus('reconnecting');
+    });
+    ws.addEventListener('message', (e: MessageEvent) => {
+      let msg: ServerMessage;
+      try {
+        msg = JSON.parse(String(e.data)) as ServerMessage;
+      } catch {
+        return;
+      }
+      if (msg.type === 'view') {
+        setSnapshot({ room: msg.room, game: msg.game, clockOffset: msg.serverNow - Date.now() });
+      } else if (msg.type === 'toast') {
+        pushToast(msg.message, msg.tone);
+      } else if (msg.type === 'error') {
+        if (msg.code === 'ROOM_NOT_FOUND' || msg.code === 'KICKED' || msg.code === 'ROOM_FULL') {
+          terminal = true;
+          setStatus(msg.code === 'KICKED' ? 'kicked' : msg.code === 'ROOM_FULL' ? 'full' : 'not-found');
+          ws.close();
+          return;
+        }
+        pushToast(msg.message, 'error');
+      }
+    });
+
+    return () => {
+      terminal = true;
+      ws.close();
+      socketRef.current = null;
+    };
+  }, [code, pushToast, sendJoin]);
+
+  // (Re)join whenever the profile is set or edited.
+  useEffect(() => {
+    if (profile) sendJoin();
+  }, [profile, sendJoin]);
+
+  const send = useCallback(
+    (msg: ClientMessage) => {
+      const ws = socketRef.current;
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        pushToast('Reconnecting… try again in a second.', 'warn');
+        return;
+      }
+      ws.send(JSON.stringify(msg));
+    },
+    [pushToast],
+  );
+
+  return { snapshot, status, send, toasts, pushToast, dismissToast };
+}

@@ -1,0 +1,150 @@
+'use client';
+
+import { activeCategories, getCase, type PlayerView } from '@wasnt-me/engine';
+import { Fragment } from 'react';
+import { nameOf } from '@/lib/events';
+import {
+  ANSWER_COL,
+  cellKey,
+  displayMark,
+  MARK_LABEL,
+  MARK_SYMBOL,
+  nextMark,
+  rowSource,
+  type Mark,
+  type Marks,
+  type NotebookData,
+} from '@/lib/notebook';
+
+const MARK_STYLE: Record<Mark, string> = {
+  '': 'text-line',
+  x: 'text-muted',
+  check: 'text-ok font-bold',
+  maybe: 'text-warn font-bold',
+};
+
+export function Notebook({
+  game,
+  auto,
+  data,
+  onChange,
+}: {
+  game: PlayerView;
+  auto: Marks;
+  data: NotebookData;
+  onChange: (d: NotebookData) => void;
+}) {
+  const c = getCase(game.caseId);
+  const cats = activeCategories(c, game.settings);
+  const meId = game.me?.id ?? null;
+  const cols = [...game.players.map((p) => ({ id: p.id, label: p.name, emoji: p.avatar.emoji, me: p.id === meId })), { id: ANSWER_COL, label: 'Answer?', emoji: '🎯', me: false }];
+  const mark = (card: string, col: string) => displayMark(data.marks, auto, cellKey(card, col));
+  const isOut = (card: string) => mark(card, ANSWER_COL) === 'x';
+  const outCount = cats.reduce((n, cat) => n + cat.cards.filter((k) => isOut(k.id)).length, 0);
+
+  const cycle = (card: string, col: string) => {
+    const key = cellKey(card, col);
+    onChange({ ...data, marks: { ...data.marks, [key]: nextMark(mark(card, col)) } });
+  };
+
+  return (
+    <div className="panel flex min-h-0 flex-1 flex-col" data-testid="notebook">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-3">
+        <div>
+          <h2 className="panel-title">Detective notebook</h2>
+          <p className="mt-0.5 text-[11px] text-muted">
+            {game.settings.notebookMode === 'rookie' ? 'Rookie: auto-marks what you’ve been shown.' : 'Detective: only your hand is auto-marked.'} Tap: ✗ → ✓ → ? → blank
+          </p>
+        </div>
+        <button
+          className="btn-ghost min-h-9 px-3 text-xs"
+          aria-pressed={data.hideRuledOut}
+          onClick={() => onChange({ ...data, hideRuledOut: !data.hideRuledOut })}
+        >
+          {data.hideRuledOut ? `▸ Show ruled-out (${outCount})` : `▾ Hide ruled-out (${outCount})`}
+        </button>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-auto">
+        <table className="w-full border-separate border-spacing-0 text-sm">
+          <thead className="sticky top-0 z-10 bg-panel">
+            <tr>
+              <th scope="col" className="sticky left-0 z-20 min-w-28 border-b border-line bg-panel p-2 text-left font-mono text-[10px] text-muted uppercase">
+                Card
+              </th>
+              {cols.map((col) => (
+                <th
+                  key={col.id}
+                  scope="col"
+                  title={col.label}
+                  className={`min-w-11 border-b border-line p-1 text-center font-mono text-[10px] leading-tight ${col.me ? 'text-accent' : col.id === ANSWER_COL ? 'text-ink' : 'text-muted'}`}
+                >
+                  <div aria-hidden className="text-base">
+                    {col.emoji}
+                  </div>
+                  <div className="max-w-12 truncate">{col.me ? 'you' : col.label}</div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {cats.map((cat) => {
+              const hidden = cat.cards.filter((k) => data.hideRuledOut && isOut(k.id));
+              return (
+                <Fragment key={cat.id}>
+                  <tr>
+                    <th colSpan={cols.length + 1} scope="colgroup" className="sticky left-0 bg-panel-2/60 px-2 py-1 text-left font-mono text-[10px] tracking-widest text-muted uppercase">
+                      {cat.label}
+                      {hidden.length > 0 && <span className="ml-2 normal-case">· {hidden.length} ruled out (hidden)</span>}
+                    </th>
+                  </tr>
+                  {cat.cards
+                    .filter((k) => !(data.hideRuledOut && isOut(k.id)))
+                    .map((card) => {
+                      const src = rowSource(game, card.id);
+                      const out = isOut(card.id);
+                      const srcText =
+                        src?.kind === 'hand'
+                          ? 'yours'
+                          : src?.kind === 'faceup'
+                            ? 'face-up'
+                            : src?.kind === 'shown'
+                              ? `shown by ${nameOf(game, src.by)}`
+                              : src?.kind === 'left'
+                                ? `${nameOf(game, src.by)}’s (left)`
+                                : null;
+                      return (
+                        <tr key={card.id} data-testid={`nb-row-${card.id}`}>
+                          <th scope="row" className="sticky left-0 z-[5] border-b border-line/60 bg-panel px-2 py-1 text-left font-normal">
+                            <div className={`flex items-center gap-1.5 ${out ? 'text-muted line-through decoration-muted/60' : ''}`}>
+                              <span aria-hidden>{card.emoji}</span>
+                              <span className="truncate text-xs">{card.short}</span>
+                            </div>
+                            {srcText && <div className="font-mono text-[9px] text-muted">{srcText}</div>}
+                          </th>
+                          {cols.map((col) => {
+                            const m = mark(card.id, col.id);
+                            return (
+                              <td key={col.id} className={`border-b border-line/60 p-0 text-center ${col.id === ANSWER_COL ? 'bg-accent/5' : ''}`}>
+                                <button
+                                  className={`size-11 text-lg ${MARK_STYLE[m]} hover:bg-panel-2`}
+                                  onClick={() => cycle(card.id, col.id)}
+                                  aria-label={`${card.name}, ${col.id === ANSWER_COL ? 'answer' : col.me ? 'you' : col.label}: ${MARK_LABEL[m]}`}
+                                >
+                                  {MARK_SYMBOL[m] || '·'}
+                                </button>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

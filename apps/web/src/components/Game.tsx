@@ -1,0 +1,179 @@
+'use client';
+
+import { availableActions, getCase, type Selection } from '@wasnt-me/engine';
+import type { ClientMessage } from '@wasnt-me/server/protocol';
+import { useEffect, useMemo, useState } from 'react';
+import { ANSWER_COL, autoMarks, cellKey, displayMark, loadNotebook, saveNotebook, type NotebookData } from '@/lib/notebook';
+import type { Snapshot } from '@/lib/useRoom';
+import { ActionBar } from './ActionBar';
+import { Board } from './Board';
+import { EventLog } from './EventLog';
+import { HandPanel } from './HandPanel';
+import { AccuseModal, DisproveModal, ShownModal } from './modals';
+import { Notebook } from './Notebook';
+import { PlayersStrip } from './PlayersStrip';
+import { Reveal } from './Reveal';
+import { TopBar } from './TopBar';
+
+type Tab = 'board' | 'notebook' | 'log' | 'hand';
+const TABS: Array<[Tab, string, string]> = [
+  ['board', '🧩', 'Board'],
+  ['notebook', '📓', 'Notebook'],
+  ['log', '📜', 'Log'],
+  ['hand', '🖐', 'Hand'],
+];
+
+export function Game({ code, snapshot, send }: { code: string; snapshot: Snapshot; send: (m: ClientMessage) => void }) {
+  const game = snapshot.game!;
+  const { room, clockOffset } = snapshot;
+  const c = getCase(game.caseId);
+  const actions = availableActions(game);
+  const me = game.me;
+
+  const [tab, setTab] = useState<Tab>('board');
+  const [selection, setSelection] = useState<Selection>({});
+  const [notebook, setNotebook] = useState<NotebookData>({ marks: {}, hideRuledOut: false });
+  const [accuseOpen, setAccuseOpen] = useState(false);
+  const [disproveHidden, setDisproveHidden] = useState(false);
+  const [shownDismissed, setShownDismissed] = useState<string | null>(null);
+  const [revealOpen, setRevealOpen] = useState(true);
+  const [seenLog, setSeenLog] = useState(0);
+
+  // New game (rematch) → fresh selection and the notebook stored for this game id.
+  useEffect(() => {
+    setSelection({});
+    setNotebook(loadNotebook(code, game.gameId));
+    setRevealOpen(true);
+  }, [code, game.gameId]);
+
+  const updateNotebook = (next: NotebookData) => {
+    setNotebook(next);
+    saveNotebook(code, game.gameId, next);
+  };
+
+  const auto = useMemo(() => autoMarks(game, game.settings.notebookMode), [game]);
+  const ruledOut = useMemo(() => {
+    const set = new Set<string>();
+    for (const cat of c.categories) {
+      for (const card of cat.cards) {
+        if (displayMark(notebook.marks, auto, cellKey(card.id, ANSWER_COL)) === 'x') set.add(card.id);
+      }
+    }
+    return set;
+  }, [c, notebook.marks, auto]);
+
+  // Re-open the disprove sheet for every new request.
+  const pendingKey = game.pending ? `${game.turn.number}:${game.pending.theorist}` : null;
+  useEffect(() => setDisproveHidden(false), [pendingKey]);
+
+  const shownKey = game.lastTheory && game.phase === 'POST_THEORY' ? `${game.gameId}:${game.turn.number}` : null;
+  const showShown = !!shownKey && game.lastTheory?.theorist === me?.id && shownDismissed !== shownKey;
+
+  const unread = game.log.length - seenLog;
+  useEffect(() => {
+    if (tab === 'log') setSeenLog(game.log.length);
+  }, [tab, game.log.length]);
+
+  const over = game.phase === 'GAME_OVER';
+
+  const panel = (t: Tab, extra = '') => `${tab === t ? 'flex' : 'hidden'} lg:flex flex-col min-h-0 min-w-0 ${extra}`;
+
+  return (
+    <div className="flex min-h-dvh flex-col lg:h-dvh">
+      <TopBar code={code} game={game} clockOffset={clockOffset} />
+      <PlayersStrip game={game} room={room} />
+
+      {/* Mobile tabs */}
+      <nav className="sticky top-0 z-20 grid grid-cols-4 border-b border-line bg-bg/95 backdrop-blur lg:hidden" aria-label="Game sections">
+        {TABS.map(([t, icon, label]) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            aria-current={tab === t ? 'page' : undefined}
+            className={`relative flex min-h-12 flex-col items-center justify-center text-xs font-semibold ${
+              tab === t ? 'text-ink' : 'text-muted'
+            }`}
+          >
+            <span aria-hidden>{icon}</span>
+            {label}
+            {t === 'log' && unread > 0 && tab !== 'log' && (
+              <span className="absolute top-1 right-[22%] rounded-full bg-accent px-1.5 font-mono text-[10px] text-accent-ink">
+                {unread > 9 ? '9+' : unread}
+              </span>
+            )}
+            {tab === t && <span className="absolute inset-x-4 bottom-0 h-0.5 bg-accent" />}
+          </button>
+        ))}
+      </nav>
+
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 pb-44 lg:grid-cols-[280px_minmax(0,1fr)_minmax(340px,420px)] lg:grid-rows-[minmax(0,1fr)_200px] lg:pb-3">
+        <aside className={panel('hand', 'lg:row-span-1 lg:overflow-y-auto')}>
+          <HandPanel game={game} />
+        </aside>
+
+        <section className={panel('board', 'gap-3 lg:overflow-y-auto')}>
+          <Board game={game} selection={selection} onSelect={setSelection} ruledOut={ruledOut} />
+          <div className="sticky bottom-0 z-10 hidden border-t border-line bg-bg/95 pt-2 backdrop-blur lg:block">
+            <ActionBar
+              game={game}
+              actions={actions}
+              selection={selection}
+              send={send}
+              onAccuse={() => setAccuseOpen(true)}
+              onShowDisprove={() => setDisproveHidden(false)}
+              clockOffset={clockOffset}
+            />
+          </div>
+        </section>
+
+        <aside className={panel('notebook', 'lg:row-span-2 lg:overflow-hidden')}>
+          <Notebook game={game} auto={auto} data={notebook} onChange={updateNotebook} />
+        </aside>
+
+        <section className={panel('log', 'lg:col-span-2 lg:overflow-hidden')}>
+          <EventLog game={game} />
+        </section>
+      </div>
+
+      {/* Mobile: action bar pinned to the bottom */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 p-3 backdrop-blur lg:hidden">
+        <ActionBar
+          game={game}
+          actions={actions}
+          selection={selection}
+          send={send}
+          onAccuse={() => setAccuseOpen(true)}
+          onShowDisprove={() => setDisproveHidden(false)}
+          clockOffset={clockOffset}
+        />
+      </div>
+
+      <DisproveModal
+        open={actions.disprove && !disproveHidden}
+        game={game}
+        clockOffset={clockOffset}
+        onPick={(card) => send({ type: 'disprove', card })}
+        onHide={() => setDisproveHidden(true)}
+      />
+      <ShownModal open={showShown} game={game} onClose={() => setShownDismissed(shownKey)} />
+      <AccuseModal
+        open={accuseOpen && actions.accuse}
+        game={game}
+        initial={selection}
+        accusationsLeft={actions.accusationsLeft}
+        onClose={() => setAccuseOpen(false)}
+        onConfirm={(accusation) => {
+          send({ type: 'accuse', accusation });
+          setAccuseOpen(false);
+        }}
+      />
+
+      {over && revealOpen && <Reveal code={code} game={game} room={room} send={send} onClose={() => setRevealOpen(false)} />}
+      {over && !revealOpen && (
+        <button className="btn-primary fixed right-3 bottom-24 z-40 shadow-xl lg:bottom-4" onClick={() => setRevealOpen(true)}>
+          📄 Incident report
+        </button>
+      )}
+    </div>
+  );
+}

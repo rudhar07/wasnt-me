@@ -1,0 +1,115 @@
+'use client';
+
+import { ROOM_CODE_ALPHABET, ROOM_CODE_RE } from '@wasnt-me/server/protocol';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { serverConfig } from '@/lib/config';
+
+const HOW_TO_PLAY = [
+  ['🃏', 'One Who, How, Where and When card is hidden. Everyone else gets the rest.'],
+  ['🔎', 'On your turn, float a theory. The next player holding one of those cards secretly shows you one.'],
+  ['☝️', 'Tick off what you learn in your notebook. Accuse when you’re sure. Wrong guesses get you put on a PIP.'],
+];
+
+export function Landing() {
+  const router = useRouter();
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function createRoom() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`${serverConfig().httpOrigin}/api/rooms`, { method: 'POST' });
+      const data = (await res.json()) as { code?: string; error?: string };
+      if (!res.ok || !data.code) throw new Error(data.error ?? 'Could not create a room.');
+      router.push(`/${data.code}`);
+    } catch (e) {
+      setError(e instanceof Error && e.message !== 'Failed to fetch' ? e.message : "Can't reach the game server. Is it running?");
+      setBusy(false);
+    }
+  }
+
+  function join(e: React.FormEvent) {
+    e.preventDefault();
+    if (ROOM_CODE_RE.test(code)) router.push(`/${code}`);
+    else setError('Room codes are 4 letters, like KXRT.');
+  }
+
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-8 px-4 py-10">
+      <header className="text-center">
+        <div className="mb-3 text-7xl" aria-hidden>
+          🤷
+        </div>
+        <h1 className="text-4xl font-black tracking-tight">
+          Wasn<span className="text-accent">’</span>t Me
+        </h1>
+        <p className="mt-2 text-muted">Someone did it. Everyone says it wasn’t them.</p>
+        <p className="mt-4 inline-block rounded border border-accent/40 bg-accent/10 px-2 py-1 font-mono text-[11px] tracking-widest text-accent uppercase">
+          Case #1 · Postmortem · 3–6 players
+        </p>
+      </header>
+
+      <section className="panel flex flex-col gap-4 p-4">
+        <button className="btn-primary w-full text-base" onClick={createRoom} disabled={busy}>
+          {busy ? 'Opening incident…' : 'Create room'}
+        </button>
+        <div className="flex items-center gap-3 text-xs text-muted">
+          <span className="h-px flex-1 bg-line" /> or join one <span className="h-px flex-1 bg-line" />
+        </div>
+        <form onSubmit={join} className="flex gap-2">
+          <label htmlFor="code" className="sr-only">
+            Room code
+          </label>
+          <input
+            id="code"
+            inputMode="text"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            placeholder="CODE"
+            maxLength={4}
+            value={code}
+            onChange={(e) => {
+              setError(null);
+              setCode(
+                e.target.value
+                  .toUpperCase()
+                  .split('')
+                  .filter((ch) => ROOM_CODE_ALPHABET.includes(ch))
+                  .join(''),
+              );
+            }}
+            className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel-2 px-3 text-center font-mono text-xl tracking-[0.4em] uppercase placeholder:text-muted/50"
+          />
+          <button type="submit" className="btn-ghost" disabled={code.length !== 4}>
+            Join
+          </button>
+        </form>
+        {error && (
+          <p role="alert" className="text-sm text-bad">
+            ⚠️ {error}
+          </p>
+        )}
+      </section>
+
+      <section aria-labelledby="how" className="flex flex-col gap-3">
+        <h2 id="how" className="panel-title">
+          How to play
+        </h2>
+        <ul className="flex flex-col gap-3">
+          {HOW_TO_PLAY.map(([icon, text]) => (
+            <li key={icon} className="flex gap-3 text-sm leading-relaxed">
+              <span aria-hidden className="text-lg">
+                {icon}
+              </span>
+              <span>{text}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
+  );
+}

@@ -1,0 +1,102 @@
+'use client';
+
+import { activeCategories, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
+import { nameOf } from '@/lib/events';
+
+export function Board({
+  game,
+  selection,
+  onSelect,
+  ruledOut,
+}: {
+  game: PlayerView;
+  selection: Selection;
+  onSelect: (s: Selection) => void;
+  ruledOut: Set<string>;
+}) {
+  const c = getCase(game.caseId);
+  const cats = activeCategories(c, game.settings);
+  const meId = game.me?.id ?? null;
+  const hand = new Set(game.me?.hand ?? []);
+  const faceUp = new Set([...game.faceUp, ...game.players.flatMap((p) => p.revealedHand ?? [])]);
+
+  // What's happening with the current theory (if any).
+  const current = game.pending ?? game.lastTheory;
+  let theoryStatus: string | null = null;
+  if (game.pending) {
+    theoryStatus = `Waiting for ${nameOf(game, game.pending.disprover, meId)} to show a card…`;
+  } else if (game.lastTheory) {
+    const lt = game.lastTheory;
+    if (!lt.disprover) theoryStatus = '🤐 Nobody could disprove it.';
+    else if (lt.card) {
+      const card = findCard(c, lt.card);
+      theoryStatus =
+        lt.theorist === meId
+          ? `🃏 ${nameOf(game, lt.disprover)} showed you ${card?.emoji} ${card?.name}.`
+          : `🃏 You showed ${nameOf(game, lt.theorist)} ${card?.emoji} ${card?.name}.`;
+    } else theoryStatus = `🃏 ${nameOf(game, lt.disprover, meId)} showed ${nameOf(game, lt.theorist, meId)} a card.`;
+  }
+
+  return (
+    <div className="panel flex flex-col gap-4 p-3" data-testid="board">
+      <div className="flex items-center justify-between">
+        <h2 className="panel-title">Case board</h2>
+        {Object.keys(selection).length > 0 && (
+          <button className="font-mono text-xs text-muted underline-offset-2 hover:underline" onClick={() => onSelect({})}>
+            clear
+          </button>
+        )}
+      </div>
+
+      {current && theoryStatus && game.phase !== 'GAME_OVER' && (
+        <div className="rounded-lg border border-line bg-panel-2 p-3 text-sm" data-testid="current-theory">
+          <div className="font-mono text-xs text-muted">
+            {nameOf(game, current.theorist, meId)}
+            {current.theorist === meId ? 'r' : "'s"} theory
+          </div>
+          <div className="mt-0.5 font-semibold">{selectionText(c, game.categories, current.theory)}</div>
+          <div className="mt-1 text-muted">{theoryStatus}</div>
+        </div>
+      )}
+
+      {cats.map((cat) => (
+        <fieldset key={cat.id}>
+          <legend className="panel-title mb-2">
+            {cat.label}
+            {selection[cat.id] && <span className="ml-2 text-accent normal-case">· {findCard(c, selection[cat.id]!)?.short}</span>}
+          </legend>
+          <div className={`grid gap-2 ${cat.cards.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6'}`}>
+            {cat.cards.map((card) => {
+              const selected = selection[cat.id] === card.id;
+              const out = ruledOut.has(card.id);
+              const tag = hand.has(card.id) ? '🖐 yours' : faceUp.has(card.id) ? '👁 face-up' : null;
+              return (
+                <button
+                  key={card.id}
+                  data-testid={`board-${card.id}`}
+                  aria-pressed={selected}
+                  aria-label={`${cat.label}: ${card.name}${tag ? ` (${tag.slice(3)})` : ''}${out ? ', ruled out in your notebook' : ''}`}
+                  onClick={() => onSelect({ ...selection, [cat.id]: card.id })}
+                  className={`relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg border px-1 py-2 text-center transition ${
+                    selected ? 'border-accent bg-accent/15 ring-1 ring-accent' : 'border-line bg-panel-2 hover:border-muted'
+                  } ${out && !selected ? 'opacity-45' : ''}`}
+                >
+                  {selected && (
+                    <span className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-ink" aria-hidden>
+                      ✓
+                    </span>
+                  )}
+                  <span className="text-2xl leading-none" aria-hidden>
+                    {card.emoji}
+                  </span>
+                  <span className={`text-[11px] leading-tight font-medium ${out ? 'line-through decoration-muted' : ''}`}>{card.name}</span>
+                  {tag && <span className="font-mono text-[9px] text-muted">{tag}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      ))}
+    </div>
+  );
+}

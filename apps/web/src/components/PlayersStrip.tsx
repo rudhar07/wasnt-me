@@ -1,0 +1,45 @@
+import type { PlayerView } from '@wasnt-me/engine';
+import type { RoomView } from '@wasnt-me/server/protocol';
+import { AvatarBadge } from './ui';
+
+export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView }) {
+  const meId = game.me?.id;
+  const connected = new Map(room.members.map((m) => [m.id, m.connected]));
+  return (
+    <div className="border-b border-line bg-panel/60">
+      <ul className="flex gap-2 overflow-x-auto px-3 py-2" aria-label="Players">
+        {game.players.map((p) => {
+          const active = p.id === game.turn.playerId && game.phase !== 'GAME_OVER';
+          const disproving = game.pending?.disprover === p.id;
+          const online = connected.get(p.id) ?? false;
+          return (
+            <li
+              key={p.id}
+              data-testid={`player-${p.name}`}
+              className={`flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-2 py-1 ${
+                active ? 'border-accent bg-accent/10' : disproving ? 'border-warn bg-warn/10' : 'border-line bg-panel-2'
+              } ${p.left ? 'opacity-50' : ''}`}
+            >
+              <AvatarBadge avatar={p.avatar} size="sm" dim={p.left || !online} />
+              <div className="flex flex-col leading-tight">
+                <span className="max-w-24 truncate text-xs font-semibold">
+                  {active && <span aria-label="Current turn">▶ </span>}
+                  {p.name}
+                  {p.id === meId && <span className="text-muted"> (you)</span>}
+                </span>
+                <span className="flex gap-1.5 font-mono text-[10px] text-muted">
+                  <span title="Cards in hand">🃏{p.handCount}</span>
+                  {disproving && <span className="text-warn">showing…</span>}
+                  {p.pipTurns > 0 && <span className="text-bad">📎PIP {p.pipTurns}</span>}
+                  {p.lockedOut && <span className="text-bad">🔒out</span>}
+                  {p.wrongAccusations > 0 && !p.lockedOut && <span title="Wrong accusations">❌{p.wrongAccusations}</span>}
+                  {p.left ? <span>🚪left</span> : !online && <span>📵away</span>}
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

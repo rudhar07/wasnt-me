@@ -1,0 +1,82 @@
+'use client';
+
+import { DISPROVE_SECONDS, type PlayerView } from '@wasnt-me/engine';
+import { nameOf } from '@/lib/events';
+import { useCountdown } from './ui';
+
+export function TopBar({ code, game, clockOffset }: { code: string; game: PlayerView; clockOffset: number }) {
+  const meId = game.me?.id ?? null;
+  const active = game.players.find((p) => p.id === game.turn.playerId);
+  const myTurn = !!meId && game.turn.playerId === meId;
+
+  let deadline: number | null = null;
+  let total = 0;
+  let status = '';
+  switch (game.phase) {
+    case 'TURN':
+      deadline = game.turn.deadline;
+      total = game.settings.turnSeconds;
+      status = myTurn ? 'Your move: make a theory or accuse' : `${active?.name ?? '…'} is thinking`;
+      break;
+    case 'AWAITING_DISPROVE': {
+      const p = game.pending!;
+      deadline = p.deadline;
+      total = DISPROVE_SECONDS;
+      if (p.disprover === meId) status = `Show ${nameOf(game, p.theorist)} a card`;
+      else if (p.theorist === meId) status = `${nameOf(game, p.disprover)} is picking a card to show you`;
+      else status = `${nameOf(game, p.disprover)} is picking a card for ${nameOf(game, p.theorist)}`;
+      break;
+    }
+    case 'POST_THEORY':
+      deadline = game.turn.deadline;
+      total = game.settings.turnSeconds;
+      status = myTurn ? 'Accuse, or end your turn' : `${active?.name ?? '…'} is deciding`;
+      break;
+    case 'GAME_OVER':
+      status = 'Case closed';
+      break;
+  }
+  const secs = useCountdown(deadline, clockOffset);
+  const pct = deadline !== null && secs !== null && total > 0 ? Math.min(100, (secs / total) * 100) : 100;
+  const urgent = secs !== null && secs <= 10;
+
+  return (
+    <header className="border-b border-line bg-panel">
+      <div className="flex items-center gap-3 px-3 py-2">
+        <span className="font-mono text-xs text-muted" title="Room code">
+          🤷 <span className="font-bold tracking-widest text-ink">{code}</span>
+        </span>
+        <span className="hidden font-mono text-xs text-muted sm:inline">· turn {game.turn.number}</span>
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-2" data-testid="turn-status">
+          {active && game.phase !== 'GAME_OVER' && (
+            <span
+              className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full text-sm ${myTurn ? 'animate-pulse-ring' : ''}`}
+              style={{ background: `${active.avatar.color}33`, boxShadow: `inset 0 0 0 2px ${active.avatar.color}` }}
+              aria-hidden
+            >
+              {active.avatar.emoji}
+            </span>
+          )}
+          <span className={`truncate text-sm font-semibold ${myTurn ? 'text-accent' : ''}`}>
+            {myTurn && game.phase !== 'AWAITING_DISPROVE' ? (
+              <>
+                ▶ YOUR TURN<span className="hidden sm:inline"> · {status}</span>
+              </>
+            ) : (
+              status
+            )}
+          </span>
+          <span
+            className={`shrink-0 rounded px-2 py-0.5 font-mono text-sm font-bold tabular-nums ${urgent ? 'bg-bad/20 text-bad' : 'bg-panel-2 text-ink'}`}
+            aria-label={secs === null ? 'No timer' : `${secs} seconds left`}
+          >
+            {secs === null ? (game.phase === 'GAME_OVER' ? '■' : '∞') : `${urgent ? '⏰ ' : ''}${secs}s`}
+          </span>
+        </div>
+      </div>
+      <div className="h-1 bg-panel-2" aria-hidden>
+        <div className={`h-full transition-[width] duration-300 ${urgent ? 'bg-bad' : 'bg-accent'}`} style={{ width: `${pct}%` }} />
+      </div>
+    </header>
+  );
+}

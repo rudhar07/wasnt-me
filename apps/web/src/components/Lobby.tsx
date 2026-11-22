@@ -1,0 +1,250 @@
+'use client';
+
+import { findCase, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Settings } from '@wasnt-me/engine';
+import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
+import { useEffect, useState } from 'react';
+import { Scoreboard } from './Scoreboard';
+import { AvatarBadge } from './ui';
+
+export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m: ClientMessage) => void; onEditProfile: () => void }) {
+  const isHost = !!room.you?.isHost;
+  const players = room.members.filter((m) => m.role === 'player');
+  const spectators = room.members.filter((m) => m.role === 'spectator');
+  const host = room.members.find((m) => m.isHost);
+  const c = findCase(room.settings.caseId);
+  const [link, setLink] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [canShare, setCanShare] = useState(false);
+
+  useEffect(() => {
+    setLink(`${window.location.origin}/${room.code}`);
+    setCanShare(typeof navigator.share === 'function');
+  }, [room.code]);
+
+  const inviteText = `Someone took down prod. Help me find out who: join my "Wasn't Me" room ${room.code} → ${link}`;
+  const update = (s: Partial<Settings>) => send({ type: 'updateSettings', settings: s });
+  const need = Math.max(0, MIN_PLAYERS - players.length);
+
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6 pb-28">
+      <section className="panel p-4 text-center">
+        <p className="panel-title">Room code</p>
+        <p className="mt-1 font-mono text-6xl font-black tracking-[0.25em] text-accent" data-testid="room-code">
+          {room.code}
+        </p>
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          <button
+            className="btn-ghost px-2 text-xs whitespace-nowrap sm:text-sm"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(link);
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 1500);
+              } catch {
+                setCopied(false);
+              }
+            }}
+          >
+            {copied ? '✅ Copied' : '🔗 Copy'}
+          </button>
+          <button
+            className="btn-ghost px-2 text-xs whitespace-nowrap sm:text-sm"
+            disabled={!canShare}
+            onClick={() => navigator.share?.({ title: "Wasn't Me", text: inviteText, url: link }).catch(() => undefined)}
+          >
+            📤 Share
+          </button>
+          <a
+            className="btn-ghost px-2 text-xs whitespace-nowrap sm:text-sm"
+            href={`https://wa.me/?text=${encodeURIComponent(inviteText)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            💬 WhatsApp
+          </a>
+        </div>
+      </section>
+
+      {c && (
+        <section className="panel p-4">
+          <p className="panel-title">Case file</p>
+          <h2 className="mt-1 text-lg font-bold">{c.title}</h2>
+          <p className="mt-1 text-sm leading-relaxed text-muted">{c.story}</p>
+        </section>
+      )}
+
+      <section className="panel p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="panel-title">
+            Players {players.length}/{MAX_PLAYERS}
+          </h2>
+          <button className="btn-ghost min-h-9 px-3 text-xs" onClick={onEditProfile}>
+            ✏️ Edit me
+          </button>
+        </div>
+        <ul className="flex flex-col gap-2" data-testid="player-list">
+          {players.map((m) => (
+            <li key={m.id} className="flex min-h-12 items-center gap-3 rounded-lg bg-panel-2 px-3 py-2">
+              <AvatarBadge avatar={m.avatar} dim={!m.connected} />
+              <span className="min-w-0 flex-1 truncate font-medium">
+                {m.name}
+                {m.id === room.you?.id && <span className="text-muted"> (you)</span>}
+              </span>
+              {m.isHost && (
+                <span className="chip border-warn/50 text-warn" title="Host">
+                  👑 host
+                </span>
+              )}
+              {!m.connected && <span className="chip border-line text-muted">📵 away</span>}
+              {isHost && m.id !== room.you?.id && (
+                <button
+                  className="btn-danger min-h-9 px-3 text-xs"
+                  onClick={() => send({ type: 'kick', playerId: m.id })}
+                  aria-label={`Kick ${m.name}`}
+                >
+                  Kick
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+        {spectators.length > 0 && (
+          <>
+            <h3 className="panel-title mt-4 mb-2">Spectators</h3>
+            <ul className="flex flex-wrap gap-2">
+              {spectators.map((m) => (
+                <li key={m.id} className="chip border-line text-muted">
+                  {m.avatar.emoji} {m.name}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+
+      <section className="panel p-4">
+        <h2 className="panel-title mb-3">Settings {!isHost && <span className="normal-case">· host only</span>}</h2>
+        <div className="flex flex-col gap-4">
+          <Setting label="Case">
+            <select
+              className="min-h-11 rounded-lg border border-line bg-panel-2 px-3"
+              value={room.settings.caseId}
+              disabled={!isHost}
+              onChange={(e) => update({ caseId: e.target.value })}
+            >
+              {listCases().map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.title}
+                </option>
+              ))}
+            </select>
+          </Setting>
+          {c?.categories.some((cat) => cat.optional) && (
+            <Setting label={`Include ${c.categories.filter((cat) => cat.optional).map((cat) => cat.label).join(' & ')}`}>
+              <Toggle checked={room.settings.includeOptional} disabled={!isHost} onChange={(v) => update({ includeOptional: v })} />
+            </Setting>
+          )}
+          <Setting label="Notebook" hint={room.settings.notebookMode === 'rookie' ? 'Auto-marks your hand, face-up cards and cards shown to you.' : 'Auto-marks only your own hand.'}>
+            <Segmented
+              value={room.settings.notebookMode}
+              disabled={!isHost}
+              options={[
+                ['rookie', 'Rookie'],
+                ['detective', 'Detective'],
+              ]}
+              onChange={(v) => update({ notebookMode: v })}
+            />
+          </Setting>
+          <Setting label="Turn timer">
+            <Segmented
+              value={room.settings.turnSeconds}
+              disabled={!isHost}
+              options={TURN_SECONDS_OPTIONS.map((s) => [s, s ? `${s}s` : 'Off'] as const)}
+              onChange={(v) => update({ turnSeconds: v })}
+            />
+          </Setting>
+          <Setting label="Leaker mode" hint="Coming in a later update.">
+            <Toggle checked={false} disabled onChange={() => undefined} />
+          </Setting>
+        </div>
+      </section>
+
+      {room.gamesPlayed > 0 && <Scoreboard room={room} />}
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 p-3 backdrop-blur">
+        <div className="mx-auto max-w-2xl">
+          {isHost ? (
+            <button
+              className="btn-primary w-full text-base"
+              disabled={players.length < MIN_PLAYERS || players.length > MAX_PLAYERS}
+              onClick={() => send({ type: 'start' })}
+            >
+              {need > 0 ? `Need ${need} more player${need > 1 ? 's' : ''}` : room.gamesPlayed > 0 ? '🔁 Start rematch' : '🚨 Start the investigation'}
+            </button>
+          ) : (
+            <p className="py-3 text-center font-mono text-sm text-muted">
+              {room.you?.role === 'spectator' ? '👀 Spectating. ' : ''}Waiting for {host?.name ?? 'the host'} to start…
+            </p>
+          )}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function Setting({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="min-w-0">
+        <div className="text-sm font-medium">{label}</div>
+        {hint && <div className="text-xs text-muted">{hint}</div>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Toggle({ checked, disabled, onChange }: { checked: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={`btn min-w-20 border font-mono text-xs ${checked ? 'border-accent bg-accent/15 text-accent' : 'border-line bg-panel-2 text-muted'}`}
+    >
+      {checked ? '● ON' : '○ OFF'}
+    </button>
+  );
+}
+
+function Segmented<T extends string | number>({
+  value,
+  options,
+  disabled,
+  onChange,
+}: {
+  value: T;
+  options: ReadonlyArray<readonly [T, string]>;
+  disabled?: boolean;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div role="radiogroup" className="flex overflow-hidden rounded-lg border border-line">
+      {options.map(([v, label]) => (
+        <button
+          key={String(v)}
+          role="radio"
+          aria-checked={v === value}
+          disabled={disabled}
+          onClick={() => onChange(v)}
+          className={`min-h-11 min-w-12 px-3 font-mono text-xs font-semibold disabled:cursor-not-allowed ${
+            v === value ? 'bg-accent text-accent-ink' : 'bg-panel-2 text-muted'
+          } ${disabled && v !== value ? 'opacity-50' : ''}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}

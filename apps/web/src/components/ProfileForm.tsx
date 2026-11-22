@@ -1,0 +1,111 @@
+'use client';
+
+import type { Avatar } from '@wasnt-me/engine';
+import { AVATAR_COLORS, AVATAR_EMOJIS, NAME_MAX, sanitizeName } from '@wasnt-me/server/protocol';
+import { useState } from 'react';
+import { randomAvatar, type Profile } from '@/lib/identity';
+import { AvatarBadge } from './ui';
+
+export function ProfileForm({
+  code,
+  initial,
+  onSubmit,
+  onCancel,
+}: {
+  code: string;
+  initial: Profile | null;
+  onSubmit: (p: Profile) => void;
+  onCancel?: () => void;
+}) {
+  const [name, setName] = useState(initial?.name ?? '');
+  const [avatar, setAvatar] = useState<Avatar>(() => initial?.avatar ?? randomAvatar());
+  const clean = sanitizeName(name);
+
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-4 py-8">
+      <div className="text-center">
+        <p className="panel-title">Room {code}</p>
+        <h1 className="mt-2 text-2xl font-bold">Who are you, detective?</h1>
+      </div>
+      <form
+        className="panel flex flex-col gap-5 p-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (clean) onSubmit({ name: clean, avatar });
+        }}
+      >
+        <div className="flex items-center gap-3">
+          <AvatarBadge avatar={avatar} size="lg" />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <label htmlFor="nick" className="panel-title">
+              Nickname
+            </label>
+            <input
+              id="nick"
+              autoFocus
+              autoComplete="nickname"
+              maxLength={NAME_MAX + 4}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Priya"
+              className="min-h-11 rounded-lg border border-line bg-panel-2 px-3 text-base"
+            />
+            <span className="text-xs text-muted">2–16 characters.</span>
+          </div>
+        </div>
+
+        <fieldset>
+          <legend className="panel-title mb-2">Avatar</legend>
+          <div className="grid grid-cols-8 gap-1">
+            {AVATAR_EMOJIS.map((emoji) => (
+              <button
+                type="button"
+                key={emoji}
+                aria-label={`Avatar ${emoji}`}
+                aria-pressed={avatar.emoji === emoji}
+                onClick={() => setAvatar((a) => ({ ...a, emoji }))}
+                className={`flex aspect-square min-h-11 items-center justify-center rounded-lg border text-xl ${
+                  avatar.emoji === emoji ? 'border-accent bg-accent/15' : 'border-line bg-panel-2'
+                }`}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend className="panel-title mb-2">Colour</legend>
+          <div className="grid grid-cols-8 gap-1">
+            {AVATAR_COLORS.map((color, i) => (
+              <button
+                type="button"
+                key={color}
+                aria-label={`Colour ${i + 1}`}
+                aria-pressed={avatar.color === color}
+                onClick={() => setAvatar((a) => ({ ...a, color }))}
+                className="flex aspect-square min-h-11 items-center justify-center rounded-lg border border-line"
+                style={{ background: `${color}33` }}
+              >
+                <span className="size-5 rounded-full text-[10px] leading-5 font-bold text-black" style={{ background: color }}>
+                  {avatar.color === color ? '✓' : ''}
+                </span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className="flex gap-2">
+          {onCancel && (
+            <button type="button" className="btn-ghost flex-1" onClick={onCancel}>
+              Cancel
+            </button>
+          )}
+          <button type="submit" className="btn-primary flex-1" disabled={!clean}>
+            {onCancel ? 'Save' : 'Join room'}
+          </button>
+        </div>
+      </form>
+    </main>
+  );
+}

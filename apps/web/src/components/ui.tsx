@@ -1,0 +1,128 @@
+'use client';
+
+import type { Avatar as AvatarData, Card } from '@wasnt-me/engine';
+import { useEffect, useRef, useState } from 'react';
+import type { Toast } from '@/lib/useRoom';
+
+export function AvatarBadge({ avatar, size = 'md', dim = false }: { avatar: AvatarData; size?: 'sm' | 'md' | 'lg'; dim?: boolean }) {
+  const px = size === 'sm' ? 'size-7 text-base' : size === 'lg' ? 'size-14 text-3xl' : 'size-10 text-xl';
+  return (
+    <span
+      aria-hidden
+      className={`inline-flex shrink-0 items-center justify-center rounded-full ${px} ${dim ? 'opacity-40 grayscale' : ''}`}
+      style={{ background: `${avatar.color}26`, boxShadow: `inset 0 0 0 2px ${avatar.color}` }}
+    >
+      {avatar.emoji}
+    </span>
+  );
+}
+
+export function CardFace({ card, compact = false }: { card: Card; compact?: boolean }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <span aria-hidden className={compact ? 'text-lg' : 'text-2xl'}>
+        {card.emoji}
+      </span>
+      <span className={`min-w-0 leading-tight ${compact ? 'text-xs' : 'text-sm'} font-medium`}>{card.name}</span>
+    </span>
+  );
+}
+
+/** Seconds left until a server deadline, ticking locally. */
+export function useCountdown(deadline: number | null, clockOffset: number): number | null {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (deadline === null) return;
+    const id = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(id);
+  }, [deadline]);
+  if (deadline === null) return null;
+  return Math.max(0, Math.ceil((deadline - (now + clockOffset)) / 1000));
+}
+
+export function Modal({
+  open,
+  title,
+  children,
+  onClose,
+  labelledBy,
+}: {
+  open: boolean;
+  title?: React.ReactNode;
+  children: React.ReactNode;
+  onClose?: () => void;
+  labelledBy?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    ref.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && onClose) onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={labelledBy}
+        tabIndex={-1}
+        className="panel max-h-[92dvh] w-full max-w-lg animate-fade-up overflow-y-auto rounded-b-none p-4 outline-none sm:rounded-xl sm:p-5"
+      >
+        {(title || onClose) && (
+          <div className="mb-3 flex items-start justify-between gap-3">
+            <h2 id={labelledBy} className="text-lg font-bold">
+              {title}
+            </h2>
+            {onClose && (
+              <button className="btn-ghost -mt-1 -mr-1 px-3" onClick={onClose} aria-label="Close">
+                ✕
+              </button>
+            )}
+          </div>
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function Toasts({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: number) => void }) {
+  const tone = {
+    info: 'border-line',
+    good: 'border-ok/60',
+    warn: 'border-warn/60',
+    error: 'border-bad/70',
+  } as const;
+  const icon = { info: 'ℹ️', good: '✅', warn: '⚠️', error: '⛔' } as const;
+  return (
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-2 z-[60] flex flex-col items-center gap-2 px-4">
+      {toasts.map((t) => (
+        <button
+          key={t.id}
+          onClick={() => onDismiss(t.id)}
+          className={`pointer-events-auto flex min-h-11 w-full max-w-sm animate-fade-up items-center gap-2 rounded-lg border bg-panel-2 px-3 py-2 text-left text-sm shadow-xl ${tone[t.tone]}`}
+        >
+          <span aria-hidden>{icon[t.tone]}</span>
+          <span>{t.message}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Splash({ text }: { text: string }) {
+  return (
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-3 px-4 text-center">
+      <div className="animate-pulse text-5xl" aria-hidden>
+        🤷
+      </div>
+      <p className="font-mono text-sm text-muted">{text}</p>
+    </main>
+  );
+}

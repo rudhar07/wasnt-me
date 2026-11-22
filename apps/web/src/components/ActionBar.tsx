@@ -1,0 +1,106 @@
+'use client';
+
+import type { AvailableActions, PlayerView, Selection } from '@wasnt-me/engine';
+import type { ClientMessage } from '@wasnt-me/server/protocol';
+import { nameOf } from '@/lib/events';
+import { useCountdown } from './ui';
+
+export function ActionBar({
+  game,
+  actions,
+  selection,
+  send,
+  onAccuse,
+  onShowDisprove,
+  clockOffset,
+}: {
+  game: PlayerView;
+  actions: AvailableActions;
+  selection: Selection;
+  send: (m: ClientMessage) => void;
+  onAccuse: () => void;
+  onShowDisprove: () => void;
+  clockOffset: number;
+}) {
+  const me = game.me;
+  const meP = me ? game.players.find((p) => p.id === me.id) : undefined;
+  const complete = game.categories.every((cat) => selection[cat]);
+  const picked = game.categories.filter((cat) => selection[cat]).length;
+  const secs = useCountdown(actions.disprove ? (game.pending?.deadline ?? null) : null, clockOffset);
+
+  if (game.phase === 'GAME_OVER') {
+    return <Note>🏁 Case closed. Check the incident report.</Note>;
+  }
+  if (!me) {
+    return <Note>👀 Spectating · {nameOf(game, game.turn.playerId)}’s turn. You get a seat at the next rematch.</Note>;
+  }
+  if (meP?.left) return <Note>🚪 You left this game. Your cards are face-up.</Note>;
+
+  if (actions.disprove) {
+    return (
+      <button className="btn-primary w-full animate-pulse-ring" onClick={onShowDisprove}>
+        🃏 Show {nameOf(game, game.pending!.theorist)} a card {secs !== null && `· ${secs}s`}
+      </button>
+    );
+  }
+
+  if (actions.makeTheory || actions.endTurn || actions.accuse) {
+    return (
+      <div className="flex flex-col gap-2" data-testid="action-bar">
+        {actions.makeTheory && !complete && (
+          <p className="text-center font-mono text-xs text-muted">
+            Pick one card per row on the board ({picked}/{game.categories.length})
+          </p>
+        )}
+        <div className="flex gap-2">
+          {actions.makeTheory && (
+            <button
+              className="btn-primary flex-1"
+              disabled={!complete}
+              onClick={() => send({ type: 'makeTheory', theory: pick(selection, game.categories) })}
+            >
+              🔎 Make theory
+            </button>
+          )}
+          {actions.runLogs && <button className="btn-ghost">🖥️ Run the logs</button>}
+          {actions.endTurn && (
+            <button className="btn-ghost flex-1" onClick={() => send({ type: 'endTurn' })}>
+              ⏭ End turn
+            </button>
+          )}
+          <button className="btn-danger" disabled={!actions.accuse} onClick={onAccuse} title={`${actions.accusationsLeft} accusations left`}>
+            ☝️ Accuse
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Not my turn.
+  let line = `Waiting for ${nameOf(game, game.turn.playerId)}…`;
+  if (game.phase === 'AWAITING_DISPROVE' && game.pending) {
+    line =
+      game.pending.theorist === me.id
+        ? `Waiting for ${nameOf(game, game.pending.disprover)} to show you a card…`
+        : `${nameOf(game, game.pending.disprover)} is showing ${nameOf(game, game.pending.theorist)} a card…`;
+  }
+  return (
+    <Note>
+      {line}
+      {meP && meP.pipTurns > 0 && <span className="block text-bad">📎 You’re on a PIP: {meP.pipTurns} turn{meP.pipTurns > 1 ? 's' : ''} to sit out.</span>}
+      {meP?.lockedOut && <span className="block text-bad">🔒 You’re out of accusations, but you still disprove.</span>}
+    </Note>
+  );
+}
+
+function pick(sel: Selection, cats: string[]): Selection {
+  return Object.fromEntries(cats.map((c) => [c, sel[c]!]));
+}
+
+function Note({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="py-2 text-center font-mono text-xs leading-relaxed text-muted" data-testid="action-note">
+      {children}
+    </p>
+  );
+}
