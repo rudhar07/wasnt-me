@@ -166,15 +166,76 @@ Each entry gives the rule as built and, briefly, why.
     **Animations:** card flips, a "your turn" banner, a shake on a player's chip after a wrong
     accusation, and confetti on a solved case. All respect `prefers-reduced-motion`.
 
-## Phase 3 placeholders
+## Phase 3
 
-37. `vote` messages answer `NOT_IMPLEMENTED`, and Leaker mode shows as a disabled toggle.
+37. **Bots are room members.**
+    - **Lobby:** the host adds them (Easy or Sharp) or removes them. They get 🤖 avatars and names
+      like Beep and Boop, and are labelled "easy bot"/"sharp bot".
+    - **Never:** a bot never hosts, never disconnects, and never counts as room activity.
+    - **Humans gone:** if every human has left a game, it ends ("abandoned") instead of bots playing
+      on alone.
+    - **Message:** there's a new `addBot` message.
+
+38. **Bots decide only from their own `viewFor`**, exactly like a client, so they can't cheat.
+    - **Easy:** uses its hand, face-up cards, cards shown to it and hands of players who left. It
+      makes random theories among the still-unseen cards, never runs the logs, and accuses only when
+      a single combination remains.
+    - **Sharp:** runs the solver and scores every theory by the expected number of answers it would
+      rule out. It assumes a disprover shows one of the named cards they hold, uniformly, and it
+      handles the "nobody can disprove" case. It runs the logs when a question's expected yes/no split
+      beats the best theory, and accuses when exactly one answer remains. When disproving, it prefers
+      a card it has already shown that theorist.
+    - **Measured:** in tests, no bot ever accused wrongly. One Sharp bot beat two Easy bots in 30/30
+      games. Decisions take ≤ ~20 ms.
+
+39. **Bot delays** (human-like, run on server timers): showing a card 1.2–2.8 s, a theory
+    2.2–4.8 s, after a theory 0.9–2 s, voting 1.5–4 s.
+
+40. **The Leaker** is picked at random at deal time when Leaker mode is on and there are 4+
+    players. With fewer, the setting is quietly ignored, and the lobby says so. Only the Leaker is
+    told, privately, at the start.
+
+41. **Lies.**
+    - **Limit:** 2 per game, and only when the Leaker actually has to disprove (holds a matching card).
+    - **Looks honest:** a lie is the same public event as an honest "couldn't disprove", and others
+      see the same 30 s countdown. Then the round carries on to the next player.
+    - **No automatic show:** while lies remain, the Leaker always gets a real choice, so a single
+      matching card is never shown automatically. Otherwise an instant reveal would give them away.
+    - **Timeout:** running out of time shows a real card; it's never an automatic lie.
+
+42. **The vote.**
+    - **When:** it opens at game over, for a solved or cold case (not an abandoned one). It closes
+      after 60 s, or as soon as every remaining player has voted (bots too; spectators don't vote).
+    - **Rules:** you can't vote for yourself, you can change your vote until it closes, and nobody
+      sees who voted for whom until then. The Leaker votes too.
+    - **Rematch:** waits until the vote has closed.
+
+43. **Scoring.** Solving is +3 in every game. In Leaker mode, each right vote is +1; the Leaker's own
+    vote doesn't count. The Leaker gets +2 if fewer than half of the other votes were right; a tie
+    gives no bonus. The scoreboard shows points and wins, sorted by points.
+
+44. **Revealing the lies.** After the vote, the log marks the lies and the reveal lists them: turn,
+    whose theory, and "they could". It doesn't say which card they held, because hands are never
+    revealed.
+
+45. **The solver in Leaker mode.** Unless you are the Leaker, the solver ignores every "couldn't
+    disprove" claim, because any of them might be a lie. That's sound (the true answer is never ruled
+    out, which is tested with random lies) but a little weaker. Shown cards are always real. Hindsight
+    uses the same rule, since nobody knew which claims were lies during play.
+
+46. **New cases** are pure data files: `cases/maggi.ts` and `cases/stolen-proof.ts`. Each category's
+    attributes are split 3/3 where possible, so clues and log questions stay informative. The report
+    title, the label before the reveal sentence, the footnote and the chat channel moved into case
+    data too (they were Postmortem text in Phase 2).
+
+47. **The Next.js dev badge is turned off** (`devIndicators: false`) because it covered the action bar
+    on phones. Error overlays still show in dev.
 
 ## Tooling
 
-38. Current stable versions as of building: Next 16.4, React 19.3, Tailwind 4.3, TypeScript 7.0,
+48. Current stable versions as of building: Next 16.4, React 19.3, Tailwind 4.3, TypeScript 7.0,
     Vitest 5, Playwright 1.65, wrangler 4.166, partyserver 0.5. `next build` works with TypeScript 7.
-39. The Node `ws` fallback server was **not** needed: Durable Objects run locally under `wrangler dev`.
+49. The Node `ws` fallback server was **not** needed: Durable Objects run locally under `wrangler dev`.
     `RoomCore` is transport-agnostic, so a `ws` adapter would only need to forward connect, message,
     close and alarm events.
-40. No ESLint config. Strict `tsc` runs in every package via `pnpm typecheck`.
+50. No ESLint config. Strict `tsc` runs in every package via `pnpm typecheck`.

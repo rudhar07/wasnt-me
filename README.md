@@ -5,8 +5,8 @@
 An online party game for 3–6 players about working out whodunit. Open the site, create a room,
 share the 4-letter code, and play on your phones. No sign-in.
 
-**Status: Phase 2.** Everything from Phase 1 (rooms, lobby, reconnecting, theories and disproving,
-the detective notebook, accusations with PIPs, the reveal and rematches) plus:
+**Status: Phase 3 (all phases in `PROMPT.md` built).** Rooms, lobby, reconnecting, theories and
+disproving, the detective notebook, accusations with PIPs, the reveal and rematches, plus:
 
 - **Private tips**: at the start, each player gets 1 true clue (2 in 3-player games) as an in-world
   chat message, e.g. *"@cleaning-crew: if it was the Intern, it wasn't on the Rooftop."*
@@ -16,7 +16,13 @@ the detective notebook, accusations with PIPs, the reveal and rematches) plus:
 - **Sound and animations**: synthesized sound effects (muted by default, 🔇 in the top bar), card
   flips, a "your turn" banner, a shake on wrong accusations, and confetti for a win.
 
-Bots, Leaker mode and more cases come in Phase 3 (see `PROMPT.md` §12).
+- **Bots** 🤖: the host can fill empty seats with Easy bots (only use cards they've been shown) or
+  Sharp bots (full deduction), so 1–2 friends can still play. Bots pause like a human before moving.
+- **Leaker mode** (4+ players): one secret player may falsely claim they can't disprove, twice.
+  After the reveal everyone votes on who it was. Points: solve +3, right vote +1, a Leaker who
+  fools most of the table +2.
+- **Three cases**: *Postmortem* (startup outage), *Who Ate My Maggi?* (hostel), *The Stolen Proof*
+  (maths department).
 
 ---
 
@@ -56,7 +62,7 @@ pattern to `allowedDevOrigins` in `apps/web/next.config.ts`.
 |---|---|
 | `pnpm dev` | Room server (`:8787`) + web app (`:3000`) with live reload |
 | `pnpm test` | Engine + server unit tests (Vitest), including the property-based leak test |
-| `pnpm test:e2e` | Playwright end-to-end test (3 browsers play a full game). Reuses running dev servers or starts them |
+| `pnpm test:e2e` | Playwright end-to-end tests: 3 browsers play a full game; 1 human + 3 bots play Leaker mode (~2 min total, bots think like humans). Reuses running dev servers or starts them |
 | `pnpm typecheck` | `tsc` in every package (TypeScript strict everywhere) |
 | `pnpm build` | Production build of the web app |
 
@@ -70,12 +76,13 @@ The first time you run the e2e test, install the browser:
 ```
 wasnt-me/
   packages/engine/          pure TypeScript game logic (no network, no UI)
-    cases/postmortem.ts     Case #1 data (cards, attributes, copy). Cases are data, not code
+    cases/*.ts              case data (cards, attributes, copy). Cases are data, not code
     src/game.ts             createGame, applyAction (the full state machine), timers
     src/clues.ts            clue types, holds(), clue copy and the clue generator
+    src/bots.ts             Easy and Sharp bots (decide only from their own view)
     src/solver/             consistency solver (what could the answer be, given what I know?) + Hindsight
     src/view.ts             viewFor(): the ONLY game data ever sent to a client; availableActions()
-    test/                   rules, dealing, timeouts, clues, solver (vs brute force), leak test (fast-check)
+    test/                   rules, dealing, timeouts, clues, solver (vs brute force), bots, Leaker, leak test (fast-check)
   apps/server/              realtime room server
     src/room.ts             RoomCore: lobby, identity, seats, reconnects, host handover, timers,
                             rate limiting. Transport-agnostic (fed events + time, emits messages)
@@ -105,9 +112,10 @@ separate public player id, so nobody can impersonate another player from what th
 
 ### Adding a case
 
-1. Copy `packages/engine/cases/postmortem.ts` to a new file and change the data: categories (with
+1. Copy one of `packages/engine/cases/*.ts` to a new file and change the data: categories (with
    their `clueForms`), cards (name, short name, `phrase`, `ref`, attributes), attribute questions and
-   clue copy, the reveal template, and clue senders.
+   clue copy, the reveal copy (template, headline, report title, label, footnote), the chat channel
+   and clue senders.
 2. Add it to the list in `packages/engine/cases/index.ts`.
 3. `pnpm test` runs `validateCase` against every registered case.
 
