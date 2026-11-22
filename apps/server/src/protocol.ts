@@ -1,0 +1,201 @@
+// Wire protocol between the web client and the room server.
+// Pure types + validators: safe to import from the browser.
+import {
+  TURN_SECONDS_OPTIONS,
+  type Avatar,
+  type CardId,
+  type EngineErrorCode,
+  type PlayerId,
+  type PlayerView,
+  type Selection,
+  type Settings,
+} from '@wasnt-me/engine';
+
+export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+export const ROOM_CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ]{4}$/;
+export const NAME_MIN = 2;
+export const NAME_MAX = 16;
+export const MAX_MESSAGE_BYTES = 4096;
+/** Party name used in the websocket URL (/parties/room/<CODE>), derived from the `Room` binding. */
+export const PARTY = 'room';
+
+export const AVATAR_EMOJIS = [
+  '🦊', '🐼', '🐸', '🦉', '🐙', '🦄', '🐯', '🐨',
+  '🐧', '🦁', '🐵', '🐲', '🦖', '🐳', '🦩', '🌵',
+] as const;
+export const AVATAR_COLORS = [
+  '#FF5A36', '#FFB020', '#3DDC97', '#38BDF8', '#A78BFA', '#F472B6', '#FACC15', '#94A3B8',
+] as const;
+
+// ---------------------------------------------------------------------------
+// Messages
+// ---------------------------------------------------------------------------
+
+export type ClientMessage =
+  | { type: 'join'; token: string; name: string; avatar: Avatar }
+  | { type: 'updateSettings'; settings: Partial<Settings> }
+  | { type: 'kick'; playerId: PlayerId }
+  | { type: 'start' }
+  | { type: 'makeTheory'; theory: Selection }
+  | { type: 'disprove'; card: CardId }
+  | { type: 'runLogs'; question: string }
+  | { type: 'accuse'; accusation: Selection }
+  | { type: 'endTurn' }
+  | { type: 'vote'; playerId: PlayerId }
+  | { type: 'rematch' };
+
+export type ClientMessageType = ClientMessage['type'];
+
+export type ErrorCode =
+  | EngineErrorCode
+  | 'BAD_MESSAGE'
+  | 'MESSAGE_TOO_LARGE'
+  | 'RATE_LIMITED'
+  | 'NOT_JOINED'
+  | 'ROOM_NOT_FOUND'
+  | 'ROOM_FULL'
+  | 'KICKED'
+  | 'NOT_HOST'
+  | 'BAD_NAME'
+  | 'NOT_IN_LOBBY'
+  | 'NEED_PLAYERS'
+  | 'NO_GAME';
+
+export interface RoomMember {
+  id: PlayerId;
+  name: string;
+  avatar: Avatar;
+  role: 'player' | 'spectator';
+  connected: boolean;
+  isHost: boolean;
+}
+
+export interface ScoreEntry {
+  id: PlayerId;
+  name: string;
+  avatar: Avatar;
+  wins: number;
+}
+
+export interface RoomView {
+  code: string;
+  stage: 'lobby' | 'game';
+  you: { id: PlayerId; role: 'player' | 'spectator'; isHost: boolean } | null;
+  hostId: PlayerId | null;
+  /** Seated players in seat order, then spectators. */
+  members: RoomMember[];
+  settings: Settings;
+  scoreboard: ScoreEntry[];
+  gamesPlayed: number;
+}
+
+export type ServerMessage =
+  | { type: 'view'; serverNow: number; room: RoomView; game: PlayerView | null }
+  | { type: 'error'; code: ErrorCode; message: string }
+  | { type: 'toast'; message: string; tone: 'info' | 'warn' | 'good' };
+
+// ---------------------------------------------------------------------------
+// Validation
+// ---------------------------------------------------------------------------
+
+type Parsed = { ok: true; msg: ClientMessage } | { ok: false; error: string };
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const isStr = (v: unknown, max = 64): v is string => typeof v === 'string' && v.length > 0 && v.length <= max;
+
+function isSelection(v: unknown): v is Selection {
+  if (!isObj(v)) return false;
+  const entries = Object.entries(v);
+  return entries.length > 0 && entries.length <= 8 && entries.every(([k, c]) => isStr(k, 32) && isStr(c, 32));
+}
+
+export function isAvatar(v: unknown): v is Avatar {
+  return (
+    isObj(v) &&
+    (AVATAR_EMOJIS as readonly string[]).includes(v.emoji as string) &&
+    (AVATAR_COLORS as readonly string[]).includes(v.color as string)
+  );
+}
+
+function parseSettings(v: unknown): Partial<Settings> | null {
+  if (!isObj(v)) return null;
+  const out: Partial<Settings> = {};
+  for (const [k, val] of Object.entries(v)) {
+    switch (k) {
+      case 'caseId':
+        if (!isStr(val, 32)) return null;
+        out.caseId = val;
+        break;
+      case 'includeOptional':
+        if (typeof val !== 'boolean') return null;
+        out.includeOptional = val;
+        break;
+      case 'notebookMode':
+        if (val !== 'rookie' && val !== 'detective') return null;
+        out.notebookMode = val;
+        break;
+      case 'turnSeconds':
+        if (!(TURN_SECONDS_OPTIONS as readonly unknown[]).includes(val)) return null;
+        out.turnSeconds = val as Settings['turnSeconds'];
+        break;
+      case 'leakerMode':
+        if (typeof val !== 'boolean') return null;
+        out.leakerMode = val;
+        break;
+      default:
+        return null;
+    }
+  }
+  return out;
+}
+
+/** Strict structural validation of an incoming message (already JSON-parsed). */
+export function parseClientMessage(raw: unknown): Parsed {
+  const bad = (error = 'Malformed message.'): Parsed => ({ ok: false, error });
+  if (!isObj(raw) || typeof raw.type !== 'string') return bad();
+  switch (raw.type) {
+    case 'join':
+      if (!isStr(raw.token, 64) || !/^[A-Za-z0-9-]{16,64}$/.test(raw.token)) return bad('Bad player token.');
+      if (typeof raw.name !== 'string' || raw.name.length > 64) return bad('Bad nickname.');
+      if (!isAvatar(raw.avatar)) return bad('Bad avatar.');
+      return { ok: true, msg: { type: 'join', token: raw.token, name: raw.name, avatar: { emoji: raw.avatar.emoji, color: raw.avatar.color } } };
+    case 'updateSettings': {
+      const settings = parseSettings(raw.settings);
+      return settings ? { ok: true, msg: { type: 'updateSettings', settings } } : bad('Bad settings.');
+    }
+    case 'kick':
+    case 'vote':
+      return isStr(raw.playerId, 32) ? { ok: true, msg: { type: raw.type, playerId: raw.playerId } } : bad();
+    case 'start':
+    case 'endTurn':
+    case 'rematch':
+      return { ok: true, msg: { type: raw.type } };
+    case 'makeTheory':
+      return isSelection(raw.theory) ? { ok: true, msg: { type: 'makeTheory', theory: { ...raw.theory } } } : bad();
+    case 'accuse':
+      return isSelection(raw.accusation) ? { ok: true, msg: { type: 'accuse', accusation: { ...raw.accusation } } } : bad();
+    case 'disprove':
+      return isStr(raw.card, 32) ? { ok: true, msg: { type: 'disprove', card: raw.card } } : bad();
+    case 'runLogs':
+      return isStr(raw.question, 32) ? { ok: true, msg: { type: 'runLogs', question: raw.question } } : bad();
+    default:
+      return bad('Unknown message type.');
+  }
+}
+
+const CONTROL_OR_INVISIBLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
+
+/**
+ * Trim, strip control/invisible characters and angle brackets, collapse whitespace.
+ * Returns null if the result isn't 2–16 characters long.
+ */
+export function sanitizeName(raw: string): string | null {
+  const cleaned = raw.normalize('NFC').replace(CONTROL_OR_INVISIBLE, '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
+  const len = Array.from(cleaned).length;
+  if (len < NAME_MIN || len > NAME_MAX) return null;
+  return cleaned;
+}
+
+export function normalizeRoomCode(input: string): string {
+  return input.trim().toUpperCase();
+}

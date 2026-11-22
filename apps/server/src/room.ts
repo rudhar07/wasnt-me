@@ -1,0 +1,672 @@
+// Transport-agnostic room: lobby, identity, seats, reconnects, host handover,
+// timers and the game. Adapters (Durable Object, Node `ws`) feed it connection
+// events and wall-clock time, and deliver what it sends.
+import {
+  applyAction,
+  clone,
+  createGame,
+  DEFAULT_SETTINGS,
+  findCase,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  nextDeadline,
+  randomId,
+  SYSTEM,
+  viewFor,
+  type Action,
+  type Avatar,
+  type GameState,
+  type PlayerId,
+  type Rng,
+  type Settings,
+} from '@wasnt-me/engine';
+import {
+  MAX_MESSAGE_BYTES,
+  parseClientMessage,
+  sanitizeName,
+  NAME_MAX,
+  type ClientMessage,
+  type ErrorCode,
+  type RoomMember,
+  type RoomView,
+  type ScoreEntry,
+  type ServerMessage,
+} from './protocol';
+
+export const RECONNECT_GRACE_MS = 5 * 60_000;
+export const HOST_HANDOVER_MS = 30_000;
+/** When the active player is disconnected, their turn is skipped after this long (even with the timer off). */
+export const AWAY_SKIP_MS = 30_000;
+export const ROOM_TTL_MS = 30 * 60_000;
+export const MAX_MEMBERS = 16;
+const RATE_CAPACITY = 20;
+const RATE_REFILL_PER_SEC = 10;
+const RATE_STRIKES_BEFORE_CLOSE = 50;
+
+export interface Transport {
+  send(connId: string, msg: ServerMessage): void;
+  close(connId: string, code: number, reason: string): void;
+}
+
+export interface Member {
+  id: PlayerId;
+  /** Secret identity from the player's localStorage. Never sent to other clients. */
+  token: string;
+  name: string;
+  avatar: Avatar;
+  role: 'player' | 'spectator';
+  joinedAt: number;
+  /** null while at least one connection is open. */
+  disconnectedAt: number | null;
+}
+
+export interface RoomSnapshot {
+  v: 1;
+  code: string;
+  createdAt: number;
+  lastActivity: number;
+  hostId: PlayerId | null;
+  members: Member[];
+  settings: Settings;
+  game: GameState | null;
+  /** When the current turn number started (for the away-skip rule). */
+  turnSeen: { number: number; at: number } | null;
+  scoreboard: ScoreEntry[];
+  gamesPlayed: number;
+  kicked: string[];
+  expired: boolean;
+}
+
+interface Conn {
+  memberId: PlayerId | null;
+  tokens: number;
+  lastRefill: number;
+  strikes: number;
+  lastRateError: number;
+}
+
+export class RoomCore {
+  private s: RoomSnapshot;
+  private readonly conns = new Map<string, Conn>();
+  private dirty = true;
+
+  private constructor(
+    snapshot: RoomSnapshot,
+    private readonly transport: Transport,
+    private readonly rng: Rng,
+  ) {
+    this.s = snapshot;
+  }
+
+  static create(code: string, now: number, transport: Transport, rng: Rng): RoomCore {
+    return new RoomCore(
+      {
+        v: 1,
+        code,
+        createdAt: now,
+        lastActivity: now,
+        hostId: null,
+        members: [],
+        settings: { ...DEFAULT_SETTINGS },
+        game: null,
+        turnSeen: null,
+        scoreboard: [],
+        gamesPlayed: 0,
+        kicked: [],
+        expired: false,
+      },
+      transport,
+      rng,
+    );
+  }
+
+  /** Rebuild after the process was evicted. All connections are gone, so everyone starts disconnected. */
+  static restore(snapshot: RoomSnapshot, now: number, transport: Transport, rng: Rng): RoomCore {
+    const s = clone(snapshot);
+    for (const m of s.members) m.disconnectedAt ??= now;
+    return new RoomCore(s, transport, rng);
+  }
+
+  get code(): string {
+    return this.s.code;
+  }
+
+  get expired(): boolean {
+    return this.s.expired;
+  }
+
+  snapshot(): RoomSnapshot {
+    return clone(this.s);
+  }
+
+  /** True if state changed since the last call (adapters persist on true). */
+  takeDirty(): boolean {
+    const d = this.dirty;
+    this.dirty = false;
+    return d;
+  }
+
+  // -------------------------------------------------------------------------
+  // Connection events
+  // -------------------------------------------------------------------------
+
+  connect(connId: string, now: number): void {
+    if (this.s.expired) {
+      this.sendError(connId, 'ROOM_NOT_FOUND', 'This room has expired.');
+      this.transport.close(connId, 4004, 'Room expired');
+      return;
+    }
+    this.conns.set(connId, { memberId: null, tokens: RATE_CAPACITY, lastRefill: now, strikes: 0, lastRateError: Number.NEGATIVE_INFINITY });
+    this.touch(now);
+    // Anonymous connections get the public view so the page can show the room before joining.
+    this.sendView(connId, now);
+    this.tick(now);
+  }
+
+  disconnect(connId: string, now: number): void {
+    const conn = this.conns.get(connId);
+    if (!conn) return;
+    this.conns.delete(connId);
+    const m = conn.memberId ? this.member(conn.memberId) : undefined;
+    if (m && !this.isConnected(m.id)) {
+      m.disconnectedAt = now;
+      this.dirty = true;
+      this.broadcast(now);
+    }
+    this.tick(now);
+  }
+
+  receive(connId: string, raw: string, now: number): void {
+    const conn = this.conns.get(connId);
+    if (!conn || this.s.expired) return;
+
+    if (raw.length > MAX_MESSAGE_BYTES) {
+      this.sendError(connId, 'MESSAGE_TOO_LARGE', 'Message too large.');
+      return;
+    }
+    if (!this.takeToken(conn, now)) {
+      conn.strikes += 1;
+      if (conn.strikes >= RATE_STRIKES_BEFORE_CLOSE) {
+        this.transport.close(connId, 4008, 'Too many messages');
+        return;
+      }
+      if (now - conn.lastRateError > 1000) {
+        conn.lastRateError = now;
+        this.sendError(connId, 'RATE_LIMITED', 'Slow down a little.');
+      }
+      return;
+    }
+
+    let data: unknown;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      this.sendError(connId, 'BAD_MESSAGE', 'Malformed message.');
+      return;
+    }
+    const parsed = parseClientMessage(data);
+    if (!parsed.ok) {
+      this.sendError(connId, 'BAD_MESSAGE', parsed.error);
+      return;
+    }
+    const msg = parsed.msg;
+    if (msg.type !== 'join' && !conn.memberId) {
+      this.sendError(connId, 'NOT_JOINED', 'Join the room first.');
+      return;
+    }
+
+    this.touch(now);
+    const changed = this.handle(connId, conn, msg, now);
+    if (changed) {
+      this.dirty = true;
+      this.broadcast(now);
+    }
+    this.tick(now);
+  }
+
+  // -------------------------------------------------------------------------
+  // Timers
+  // -------------------------------------------------------------------------
+
+  /** Process everything that is due at `now`. Safe to call at any time. */
+  tick(now: number): void {
+    if (this.s.expired) return;
+    if (now - this.s.lastActivity >= ROOM_TTL_MS) {
+      this.expire();
+      return;
+    }
+    let changed = false;
+    for (let i = 0; i < 50; i++) {
+      const step =
+        this.processDepartures(now) || this.processHostHandover(now) || this.processAwaySkip(now) || this.processGameDeadline(now);
+      if (!step) break;
+      changed = true;
+    }
+    if (changed) {
+      this.dirty = true;
+      this.broadcast(now);
+    }
+  }
+
+  /** The next time `tick` has something to do, or null. Never returns a time that can't be acted on. */
+  nextWakeAt(): number | null {
+    if (this.s.expired) return null;
+    const times: number[] = [this.s.lastActivity + ROOM_TTL_MS];
+    for (const m of this.s.members) {
+      if (m.disconnectedAt !== null) times.push(m.disconnectedAt + RECONNECT_GRACE_MS);
+    }
+    const host = this.s.hostId ? this.member(this.s.hostId) : undefined;
+    if (host?.disconnectedAt != null && this.nextHostCandidate()) times.push(host.disconnectedAt + HOST_HANDOVER_MS);
+    const away = this.awaySkipAt();
+    if (away !== null) times.push(away);
+    const g = this.s.game;
+    if (g) {
+      const d = nextDeadline(g);
+      if (d !== null) times.push(d);
+    }
+    return Math.min(...times);
+  }
+
+  // -------------------------------------------------------------------------
+  // Message handling
+  // -------------------------------------------------------------------------
+
+  /** Returns true if room state changed. */
+  private handle(connId: string, conn: Conn, msg: ClientMessage, now: number): boolean {
+    if (msg.type === 'join') return this.join(connId, conn, msg.token, msg.name, msg.avatar, now);
+    const me = this.member(conn.memberId!);
+    if (!me) {
+      this.sendError(connId, 'NOT_JOINED', 'Join the room first.');
+      return false;
+    }
+    const isHost = this.s.hostId === me.id;
+    const hostOnly = (): boolean => {
+      if (!isHost) this.sendError(connId, 'NOT_HOST', 'Only the host can do that.');
+      return isHost;
+    };
+    const lobbyOnly = (): boolean => {
+      if (this.s.game) this.sendError(connId, 'NOT_IN_LOBBY', 'Only in the lobby.');
+      return !this.s.game;
+    };
+
+    switch (msg.type) {
+      case 'updateSettings': {
+        if (!hostOnly() || !lobbyOnly()) return false;
+        const next = { ...this.s.settings, ...msg.settings };
+        if (!findCase(next.caseId)) {
+          this.sendError(connId, 'BAD_MESSAGE', 'Unknown case.');
+          return false;
+        }
+        next.leakerMode = false; // Phase 3
+        this.s.settings = next;
+        return true;
+      }
+      case 'kick': {
+        if (!hostOnly() || !lobbyOnly()) return false;
+        const target = this.member(msg.playerId);
+        if (!target || target.id === me.id) {
+          this.sendError(connId, 'BAD_MESSAGE', "Can't kick that player.");
+          return false;
+        }
+        this.s.kicked.push(target.token);
+        this.removeMember(target.id);
+        for (const [id, c] of this.conns) {
+          if (c.memberId === target.id) {
+            this.sendError(id, 'KICKED', 'The host removed you from this room.');
+            c.memberId = null;
+            this.transport.close(id, 4003, 'Kicked');
+          }
+        }
+        this.fillSeats();
+        return true;
+      }
+      case 'start': {
+        if (!hostOnly() || !lobbyOnly()) return false;
+        const players = this.players();
+        if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) {
+          this.sendError(connId, 'NEED_PLAYERS', `You need ${MIN_PLAYERS}–${MAX_PLAYERS} players to start.`);
+          return false;
+        }
+        this.s.game = createGame(
+          this.s.settings,
+          players.map((p) => ({ id: p.id, name: p.name, avatar: { ...p.avatar } })),
+          this.rng,
+          now,
+        );
+        this.noteTurn(now);
+        return true;
+      }
+      case 'rematch': {
+        if (!hostOnly()) return false;
+        if (!this.s.game || this.s.game.phase !== 'GAME_OVER') {
+          this.sendError(connId, 'WRONG_PHASE', 'You can rematch once the case is closed.');
+          return false;
+        }
+        this.s.game = null;
+        this.s.turnSeen = null;
+        this.fillSeats();
+        return true;
+      }
+      case 'vote':
+        this.sendError(connId, 'NOT_IMPLEMENTED', 'Voting arrives with Leaker mode in Phase 3.');
+        return false;
+      case 'makeTheory':
+        return this.gameAction(connId, me.id, { type: 'makeTheory', theory: msg.theory }, now);
+      case 'disprove':
+        return this.gameAction(connId, me.id, { type: 'disprove', card: msg.card }, now);
+      case 'accuse':
+        return this.gameAction(connId, me.id, { type: 'accuse', accusation: msg.accusation }, now);
+      case 'endTurn':
+        return this.gameAction(connId, me.id, { type: 'endTurn' }, now);
+      case 'runLogs':
+        return this.gameAction(connId, me.id, { type: 'runLogs', question: msg.question }, now);
+    }
+  }
+
+  private join(connId: string, conn: Conn, token: string, rawName: string, avatar: Avatar, now: number): boolean {
+    if (this.s.kicked.includes(token)) {
+      this.sendError(connId, 'KICKED', 'The host removed you from this room.');
+      this.transport.close(connId, 4003, 'Kicked');
+      return false;
+    }
+    const name = sanitizeName(rawName);
+    let m = this.s.members.find((x) => x.token === token);
+
+    if (m) {
+      // Reconnect (or a second tab): same member, same seat, same hand.
+      if (!this.s.game && name) {
+        m.name = this.uniqueName(name, m.id);
+        m.avatar = { ...avatar };
+      }
+      m.disconnectedAt = null;
+      conn.memberId = m.id;
+      if (!this.s.hostId || !this.member(this.s.hostId)) this.s.hostId = m.id;
+      return true;
+    }
+
+    if (!name) {
+      this.sendError(connId, 'BAD_NAME', 'Nicknames need 2–16 characters.');
+      return false;
+    }
+    if (this.s.members.length >= MAX_MEMBERS) {
+      this.sendError(connId, 'ROOM_FULL', 'This room is full.');
+      return false;
+    }
+    const seated = !this.s.game && this.players().length < MAX_PLAYERS;
+    m = {
+      id: this.newMemberId(),
+      token,
+      name: this.uniqueName(name, null),
+      avatar: { ...avatar },
+      role: seated ? 'player' : 'spectator',
+      joinedAt: now,
+      disconnectedAt: null,
+    };
+    this.s.members.push(m);
+    conn.memberId = m.id;
+    if (!this.s.hostId || !this.member(this.s.hostId)) this.s.hostId = m.id;
+    if (!seated && this.s.game) {
+      this.toastTo(connId, "A game is in progress. You're spectating and get a seat at the next rematch.", 'info');
+    }
+    return true;
+  }
+
+  private gameAction(connId: string, actor: PlayerId, action: Action, now: number): boolean {
+    const g = this.s.game;
+    if (!g) {
+      this.sendError(connId, 'NO_GAME', 'No game is running.');
+      return false;
+    }
+    if (!g.players.some((p) => p.id === actor)) {
+      this.sendError(connId, 'NOT_A_PLAYER', "You're spectating this game.");
+      return false;
+    }
+    const r = applyAction(g, actor, action, { now, rng: this.rng });
+    if ('error' in r) {
+      this.sendError(connId, r.error.code, r.error.message);
+      return false;
+    }
+    this.setGame(r.state, now);
+    return true;
+  }
+
+  /** Apply a server-side action. Returns true if it changed anything. */
+  private systemAction(action: Action, now: number): boolean {
+    const g = this.s.game;
+    if (!g) return false;
+    const r = applyAction(g, SYSTEM, action, { now, rng: this.rng });
+    if ('error' in r) return false;
+    this.setGame(r.state, now);
+    return true;
+  }
+
+  private setGame(next: GameState, now: number): void {
+    const wasOver = this.s.game?.phase === 'GAME_OVER';
+    this.s.game = next;
+    this.noteTurn(now);
+    if (!wasOver && next.phase === 'GAME_OVER') this.recordResult(next);
+  }
+
+  private noteTurn(now: number): void {
+    const g = this.s.game;
+    if (g && this.s.turnSeen?.number !== g.turn.number) this.s.turnSeen = { number: g.turn.number, at: now };
+  }
+
+  private recordResult(g: GameState): void {
+    this.s.gamesPlayed += 1;
+    for (const p of g.players) {
+      let entry = this.s.scoreboard.find((e) => e.id === p.id);
+      if (!entry) {
+        entry = { id: p.id, name: p.name, avatar: { ...p.avatar }, wins: 0 };
+        this.s.scoreboard.push(entry);
+      }
+      entry.name = p.name;
+      entry.avatar = { ...p.avatar };
+      if (g.result?.winner === p.id) entry.wins += 1;
+    }
+    this.s.scoreboard.sort((a, b) => b.wins - a.wins);
+  }
+
+  // -------------------------------------------------------------------------
+  // Timer steps (each returns true if it changed something)
+  // -------------------------------------------------------------------------
+
+  private processDepartures(now: number): boolean {
+    const gone = this.s.members.find((m) => m.disconnectedAt !== null && now - m.disconnectedAt >= RECONNECT_GRACE_MS);
+    if (!gone) return false;
+    const g = this.s.game;
+    const inLiveGame = g && g.phase !== 'GAME_OVER' && g.players.some((p) => p.id === gone.id && !p.left);
+    if (inLiveGame) {
+      this.systemAction({ type: 'playerLeft', playerId: gone.id }, now);
+      this.toastAll(`${gone.name} left. Their cards are now face-up.`, 'warn');
+    }
+    this.removeMember(gone.id);
+    if (!this.s.game) this.fillSeats();
+    return true;
+  }
+
+  private processHostHandover(now: number): boolean {
+    const host = this.s.hostId ? this.member(this.s.hostId) : undefined;
+    const due = !host || (host.disconnectedAt !== null && now - host.disconnectedAt >= HOST_HANDOVER_MS);
+    if (!due) return false;
+    const next = this.nextHostCandidate();
+    if (!next || next.id === this.s.hostId) return false;
+    this.s.hostId = next.id;
+    this.toastAll(`👑 ${next.name} is now the host.`, 'info');
+    return true;
+  }
+
+  private processAwaySkip(now: number): boolean {
+    const at = this.awaySkipAt();
+    if (at === null || now < at) return false;
+    return this.systemAction({ type: 'skipTurn' }, now);
+  }
+
+  private processGameDeadline(now: number): boolean {
+    const g = this.s.game;
+    if (!g) return false;
+    const d = nextDeadline(g);
+    if (d === null || now < d) return false;
+    return this.systemAction({ type: 'timeout' }, now);
+  }
+
+  /** When the active player's turn should be skipped because they're disconnected. */
+  private awaySkipAt(): number | null {
+    const g = this.s.game;
+    if (!g || (g.phase !== 'TURN' && g.phase !== 'POST_THEORY')) return null;
+    const m = this.member(g.turn.playerId);
+    if (!m || m.disconnectedAt === null) return null;
+    const turnStart = this.s.turnSeen?.number === g.turn.number ? this.s.turnSeen.at : m.disconnectedAt;
+    return Math.max(m.disconnectedAt, turnStart) + AWAY_SKIP_MS;
+  }
+
+  private nextHostCandidate(): Member | undefined {
+    const players = this.players();
+    const n = players.length;
+    // Start just after the current host's seat (or at seat 0 if the host is gone).
+    const start = players.findIndex((p) => p.id === this.s.hostId);
+    for (let k = 1; k <= n; k++) {
+      const p = players[(((start + k) % n) + n) % n]!;
+      if (p.disconnectedAt === null && p.id !== this.s.hostId) return p;
+    }
+    return this.s.members.find((m) => m.role === 'spectator' && m.disconnectedAt === null);
+  }
+
+  private expire(): void {
+    this.s.expired = true;
+    this.dirty = true;
+    for (const id of this.conns.keys()) {
+      this.transport.send(id, { type: 'toast', message: 'This room expired after 30 minutes of quiet.', tone: 'warn' });
+      this.sendError(id, 'ROOM_NOT_FOUND', 'This room has expired.');
+      this.transport.close(id, 4004, 'Room expired');
+    }
+    this.conns.clear();
+  }
+
+  // -------------------------------------------------------------------------
+  // Views
+  // -------------------------------------------------------------------------
+
+  private broadcast(now: number): void {
+    for (const id of this.conns.keys()) this.sendView(id, now);
+  }
+
+  private sendView(connId: string, now: number): void {
+    const conn = this.conns.get(connId);
+    if (!conn) return;
+    const me = conn.memberId ? this.member(conn.memberId) : undefined;
+    this.transport.send(connId, {
+      type: 'view',
+      serverNow: now,
+      room: this.roomView(me),
+      game: this.s.game ? viewFor(this.s.game, me?.id ?? null) : null,
+    });
+  }
+
+  private roomView(me: Member | undefined): RoomView {
+    const order = [...this.players(), ...this.s.members.filter((m) => m.role === 'spectator')];
+    const members: RoomMember[] = order.map((m) => ({
+      id: m.id,
+      name: m.name,
+      avatar: { ...m.avatar },
+      role: m.role,
+      connected: m.disconnectedAt === null,
+      isHost: m.id === this.s.hostId,
+    }));
+    return {
+      code: this.s.code,
+      stage: this.s.game ? 'game' : 'lobby',
+      you: me ? { id: me.id, role: me.role, isHost: me.id === this.s.hostId } : null,
+      hostId: this.s.hostId,
+      members,
+      settings: { ...this.s.settings },
+      scoreboard: this.s.scoreboard.map((e) => ({ ...e, avatar: { ...e.avatar } })),
+      gamesPlayed: this.s.gamesPlayed,
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // Helpers
+  // -------------------------------------------------------------------------
+
+  private member(id: PlayerId): Member | undefined {
+    return this.s.members.find((m) => m.id === id);
+  }
+
+  private players(): Member[] {
+    return this.s.members.filter((m) => m.role === 'player');
+  }
+
+  private isConnected(memberId: PlayerId): boolean {
+    for (const c of this.conns.values()) if (c.memberId === memberId) return true;
+    return false;
+  }
+
+  private removeMember(id: PlayerId): void {
+    this.s.members = this.s.members.filter((m) => m.id !== id);
+    if (this.s.hostId === id) {
+      this.s.hostId = null;
+      const next = this.nextHostCandidate() ?? this.s.members[0];
+      if (next) {
+        this.s.hostId = next.id;
+        this.toastAll(`👑 ${next.name} is now the host.`, 'info');
+      }
+    }
+  }
+
+  /** In the lobby, give free seats to spectators in the order they arrived. */
+  private fillSeats(): void {
+    let free = MAX_PLAYERS - this.players().length;
+    for (const m of this.s.members) {
+      if (free <= 0) break;
+      if (m.role === 'spectator') {
+        m.role = 'player';
+        free -= 1;
+      }
+    }
+  }
+
+  private uniqueName(base: string, selfId: PlayerId | null): string {
+    const taken = new Set(this.s.members.filter((m) => m.id !== selfId).map((m) => m.name.toLowerCase()));
+    if (!taken.has(base.toLowerCase())) return base;
+    for (let n = 2; ; n++) {
+      const suffix = ` ${n}`;
+      const trimmed = Array.from(base).slice(0, NAME_MAX - suffix.length).join('').trimEnd();
+      const candidate = `${trimmed}${suffix}`;
+      if (!taken.has(candidate.toLowerCase())) return candidate;
+    }
+  }
+
+  private newMemberId(): PlayerId {
+    for (;;) {
+      const id = randomId(this.rng, 8);
+      if (!this.member(id)) return id;
+    }
+  }
+
+  private takeToken(conn: Conn, now: number): boolean {
+    const elapsed = Math.max(0, now - conn.lastRefill) / 1000;
+    conn.tokens = Math.min(RATE_CAPACITY, conn.tokens + elapsed * RATE_REFILL_PER_SEC);
+    conn.lastRefill = now;
+    if (conn.tokens < 1) return false;
+    conn.tokens -= 1;
+    return true;
+  }
+
+  private touch(now: number): void {
+    this.s.lastActivity = now;
+    this.dirty = true;
+  }
+
+  private sendError(connId: string, code: ErrorCode, message: string): void {
+    this.transport.send(connId, { type: 'error', code, message });
+  }
+
+  private toastTo(connId: string, message: string, tone: 'info' | 'warn' | 'good'): void {
+    this.transport.send(connId, { type: 'toast', message, tone });
+  }
+
+  private toastAll(message: string, tone: 'info' | 'warn' | 'good'): void {
+    for (const id of this.conns.keys()) this.toastTo(id, message, tone);
+  }
+}
