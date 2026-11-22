@@ -156,3 +156,59 @@ test('three players create, join, play to the reveal, reconnect and rematch', as
   await expect(host.getByRole('button', { name: /Start rematch/ })).toBeVisible();
   await expect(p3.getByTestId('scoreboard')).toContainText('1 case');
 });
+
+test('one human plus three bots: a different case, Leaker mode, the vote and a rematch', async ({ browser }) => {
+  test.setTimeout(300_000);
+  const me = await newPlayer(browser);
+  await me.goto('/');
+  await me.getByRole('button', { name: 'Create room' }).click();
+  await me.waitForURL(/\/[A-Z]{4}$/);
+  await fillProfile(me, 'Arjun');
+
+  // Lobby: three sharp bots, the hostel case, no When, no timer, Leaker mode on.
+  for (let i = 0; i < 3; i++) await me.getByRole('button', { name: /Sharp bot/ }).click();
+  await expect(me.getByTestId('player-list').locator('li')).toHaveCount(4);
+  await expect(me.getByTestId('player-list')).toContainText('sharp bot');
+  await me.getByRole('combobox').selectOption('maggi');
+  await me.getByRole('switch').first().click(); // Include When → off
+  await me.getByRole('radio', { name: 'Off' }).click();
+  await me.getByRole('switch').nth(1).click(); // Leaker mode → on
+  await expect(me.getByRole('switch').nth(1)).toHaveAttribute('aria-checked', 'true');
+  await me.getByRole('button', { name: /Start the investigation/ }).click();
+
+  // Briefing: either "you're the Leaker" or the Leaker-mode warning, plus a tip.
+  await expect(me.getByTestId('inbox')).toContainText(/Leaker/);
+  await me.getByRole('button', { name: 'Noted' }).click();
+
+  // Play until the case closes: theory on my turn, show a card when asked.
+  for (let i = 0; i < 400; i++) {
+    if (await me.getByTestId('reveal').isVisible()) break;
+    const disprove = me.getByTestId('disprove-modal');
+    if (await disprove.isVisible()) {
+      const card = disprove.locator('button[data-testid^="disprove-"]:enabled:not([data-testid="disprove-lie"])').first();
+      if (await card.count()) await card.click().catch(() => undefined);
+    } else if (await me.getByTestId('shown-modal').isVisible()) {
+      await me.getByRole('button', { name: 'Got it' }).click();
+    } else if (await me.getByRole('button', { name: /End turn/ }).isVisible()) {
+      await me.getByRole('button', { name: /End turn/ }).click();
+    } else if (await me.getByRole('button', { name: /Make theory/ }).isVisible()) {
+      for (const id of ['roommate', 'kettle', 'room_204']) await me.getByTestId(`board-${id}`).click();
+      await me.getByRole('button', { name: /Make theory/ }).click();
+    }
+    await me.waitForTimeout(250);
+  }
+
+  const reveal = me.getByTestId('reveal');
+  await expect(reveal).toBeVisible();
+  await expect(reveal).toContainText('Hostel complaint');
+  await expect(me.getByTestId('root-cause')).toContainText('Verdict:');
+  // The Leaker vote: pick someone, then the bots vote and the Leaker is revealed.
+  await expect(me.getByTestId('leaker-vote')).toBeVisible();
+  await expect(me.getByTestId('rematch')).toBeDisabled();
+  await me.getByTestId('leaker-vote').locator('button').first().click();
+  await expect(me.getByTestId('leaker-name')).toContainText('the Leaker', { timeout: 30_000 });
+  await expect(me.getByTestId('hindsight').locator('li')).toHaveCount(4);
+  await expect(me.getByTestId('scoreboard')).toContainText('pts');
+  await me.getByTestId('rematch').click();
+  await expect(me.getByRole('button', { name: /Start rematch/ })).toBeVisible();
+});
