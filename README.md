@@ -5,9 +5,18 @@
 An online party game for 3–6 players about working out whodunit. Open the site, create a room,
 share the 4-letter code, and play on your phones. No sign-in.
 
-**Status: Phase 1 (playable core).** Rooms, lobby, reconnecting, theories and disproving,
-the detective notebook, accusations with PIPs, the reveal screen and rematches all work.
-Slack clues, Run the logs, Hindsight, bots and Leaker mode come in later phases (see `PROMPT.md` §12).
+**Status: Phase 2.** Everything from Phase 1 (rooms, lobby, reconnecting, theories and disproving,
+the detective notebook, accusations with PIPs, the reveal and rematches) plus:
+
+- **Private tips**: at the start, each player gets 1 true clue (2 in 3-player games) as an in-world
+  chat message, e.g. *"@cleaning-crew: if it was the Intern, it wasn't on the Rooftop."*
+- **Run the logs**: twice per game, spend your turn on a private yes/no question about the answer.
+- **Hindsight**: the reveal screen shows when each player could first have known the answer
+  (*"Arjun could have solved it on turn 7 and accused on turn 12."*).
+- **Sound and animations**: synthesized sound effects (muted by default, 🔇 in the top bar), card
+  flips, a "your turn" banner, a shake on wrong accusations, and confetti for a win.
+
+Bots, Leaker mode and more cases come in Phase 3 (see `PROMPT.md` §12).
 
 ---
 
@@ -63,8 +72,10 @@ wasnt-me/
   packages/engine/          pure TypeScript game logic (no network, no UI)
     cases/postmortem.ts     Case #1 data (cards, attributes, copy). Cases are data, not code
     src/game.ts             createGame, applyAction (the full state machine), timers
+    src/clues.ts            clue types, holds(), clue copy and the clue generator
+    src/solver/             consistency solver (what could the answer be, given what I know?) + Hindsight
     src/view.ts             viewFor(): the ONLY game data ever sent to a client; availableActions()
-    test/                   rules, dealing, timeouts, leak test (fast-check)
+    test/                   rules, dealing, timeouts, clues, solver (vs brute force), leak test (fast-check)
   apps/server/              realtime room server
     src/room.ts             RoomCore: lobby, identity, seats, reconnects, host handover, timers,
                             rate limiting. Transport-agnostic (fed events + time, emits messages)
@@ -94,8 +105,9 @@ separate public player id, so nobody can impersonate another player from what th
 
 ### Adding a case
 
-1. Copy `packages/engine/cases/postmortem.ts` to a new file and change the data: categories, cards,
-   attributes and clue copy, the reveal template, and clue senders.
+1. Copy `packages/engine/cases/postmortem.ts` to a new file and change the data: categories (with
+   their `clueForms`), cards (name, short name, `phrase`, `ref`, attributes), attribute questions and
+   clue copy, the reveal template, and clue senders.
 2. Add it to the list in `packages/engine/cases/index.ts`.
 3. `pnpm test` runs `validateCase` against every registered case.
 

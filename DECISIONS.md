@@ -113,16 +113,68 @@ Each entry gives the rule as built and, briefly, why.
     Room", "on the Rooftop") rather than the spec example's "from the Server Room", so the sentence
     reads well with every How card.
 
-## Phase 2/3 placeholders
+## Phase 2
 
-28. `runLogs` and `vote` messages are accepted by the protocol but answer `NOT_IMPLEMENTED`. The Run
-    the logs button and the clues panel are hidden, and Leaker mode shows as a disabled toggle.
+28. **Clues look like a generic in-world chat** (`#incident-2am`, handles like `@security-guard`), in
+    our own style. The word "Slack" never appears in the UI (spec: don't copy Slack's branding).
+    The mobile tab is called "Hand & tips", and a "new messages" sheet shows the tips once per game.
+
+29. **Clue generation.** Candidates only mention cards the player doesn't hold and that aren't
+    face-up (a clue about a face-up card would be wasted). Each clue rules out 15–45% of the answers
+    that player can't already rule out. Together, a player's clues never leave fewer than 2 answers.
+    The second clue in a 3-player game must also rule out something new, and must be a different type
+    from the first.
+    - **Type choice:** the least-used type across the table goes first, with random tie-breaks.
+    - **Fallback:** if no candidate is in the band, the closest one is used. This never happened in 480
+      test deals.
+    - **PAIR_NOT is rare** (~2% of clues): it only rules out one Who×Where-style pair, which is usually
+      under 15% of the remaining answers. That's a consequence of the spec's own band.
+
+30. **`holds(clue, answer, caseData)`** takes the case as a third argument, because ATTRIBUTE clues
+    look up card attributes there. It's still pure.
+
+31. **Clue copy** comes from the case data. Each category has `clueForms`
+    (`is: "it was {ref}"`, `isNot: "it wasn't {ref}"`, …), and each card has a `ref` noun phrase.
+    That way all four clue types read naturally, e.g. *"if it happened in the Server Room, it was
+    during the 2 AM Deploy."*
+
+32. **Run the logs** is chosen *instead of* a theory, at the start of your turn. It ends your turn
+    immediately. The question and the answer are private, and everyone else sees "X ran the logs."
+    How many times each player has run the logs is public (it's in the log anyway).
+
+33. **The Rookie notebook doesn't auto-mark from clues or log answers.** Those are deductions, which
+    the spec says the notebook must never fill in.
+
+34. **Hindsight** runs on the server after GAME_OVER, one player per deferred step, so it never blocks
+    the room. Each player's knowledge is rebuilt from **their own `viewFor`**, so the solver can't use
+    anything they didn't know.
+    - **Solvable turn:** the global turn number at which exactly one answer first fitted.
+    - **"Solved it the moment it became possible":** the correct accusation came on that player's first
+      own turn at or after the solvable turn.
+    - **Other lines:** an accusation before the answer was provable gets a "bold" line. Players who
+      never got to one answer get "never had enough to be sure (N left)".
+    - **Leaker lies** (Phase 3) aren't modelled yet.
+    - **Cost:** about 60 ms per game on average, 250 ms worst seen (40-turn game, 6 players).
+
+35. **The solver** is checked against brute force: a tiny 9-card case is solved by enumerating every
+    possible deal, and the solver must give the same answer set in 300 random scenarios. It's also
+    checked for soundness: in real random games, the true answer is never ruled out for anyone.
+
+36. **Sound** is synthesized with the Web Audio API (no files), muted by default, and remembered per
+    browser (`wm:sound`). It plays for: your turn, you have to show a card, a card shown to you, a log
+    result, your wrong accusation, and win/lose.
+    **Animations:** card flips, a "your turn" banner, a shake on a player's chip after a wrong
+    accusation, and confetti on a solved case. All respect `prefers-reduced-motion`.
+
+## Phase 3 placeholders
+
+37. `vote` messages answer `NOT_IMPLEMENTED`, and Leaker mode shows as a disabled toggle.
 
 ## Tooling
 
-29. Current stable versions as of building: Next 16.4, React 19.3, Tailwind 4.3, TypeScript 7.0,
+38. Current stable versions as of building: Next 16.4, React 19.3, Tailwind 4.3, TypeScript 7.0,
     Vitest 5, Playwright 1.65, wrangler 4.166, partyserver 0.5. `next build` works with TypeScript 7.
-30. The Node `ws` fallback server was **not** needed: Durable Objects run locally under `wrangler dev`.
+39. The Node `ws` fallback server was **not** needed: Durable Objects run locally under `wrangler dev`.
     `RoomCore` is transport-agnostic, so a `ws` adapter would only need to forward connect, message,
     close and alarm events.
-31. No ESLint config. Strict `tsc` runs in every package via `pnpm typecheck`.
+40. No ESLint config. Strict `tsc` runs in every package via `pnpm typecheck`.
