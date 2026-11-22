@@ -11,12 +11,14 @@ export function DisproveModal({
   game,
   clockOffset,
   onPick,
+  onLie,
   onHide,
 }: {
   open: boolean;
   game: PlayerView;
   clockOffset: number;
   onPick: (card: string) => void;
+  onLie: () => void;
   onHide: () => void;
 }) {
   const p = game.pending;
@@ -64,6 +66,20 @@ export function DisproveModal({
             );
           })}
         </ul>
+        {p.canLie && (
+          <button
+            data-testid="disprove-lie"
+            disabled={!!sent}
+            onClick={() => {
+              setSent('lie');
+              onLie();
+            }}
+            className="flex min-h-12 w-full items-center justify-between gap-2 rounded-lg border border-dashed border-warn/70 bg-warn/10 px-3 text-left text-sm text-warn"
+          >
+            <span>🤥 Pretend you can’t disprove</span>
+            <span className="font-mono text-[10px]">{game.me.leaksLeft} lie{game.me.leaksLeft === 1 ? '' : 's'} left · only you see this</span>
+          </button>
+        )}
         <p className="text-center font-mono text-xs text-muted" aria-live="polite">
           {p.auto
             ? `Showing in ${secs ?? 0}s…`
@@ -277,13 +293,26 @@ export function LogResultModal({ result, onClose }: { result: LogResult | null; 
 }
 
 export function InboxModal({ open, game, onClose }: { open: boolean; game: PlayerView; onClose: () => void }) {
-  if (!open || !game.me || game.me.clues.length === 0) return null;
+  if (!open || !game.me || (game.me.clues.length === 0 && !game.leakerMode)) return null;
   const n = game.me.clues.length;
   return (
-    <Modal open title={`📨 ${n} new message${n > 1 ? 's' : ''}`} labelledBy="inbox-title" onClose={onClose}>
+    <Modal open title={game.me.isLeaker ? '🤫 Psst. You’re the Leaker.' : `📨 ${n} new message${n === 1 ? '' : 's'}`} labelledBy="inbox-title" onClose={onClose}>
       <div className="flex flex-col gap-3" data-testid="inbox">
-        <p className="text-sm text-muted">Private tips from around the office. They’re true, and only you can see them.</p>
-        <ul className="flex flex-col gap-3 rounded-lg border border-line bg-panel-2/50 p-3">
+        {game.me.isLeaker ? (
+          <div className="rounded-lg border border-warn/60 bg-warn/10 p-3 text-sm" data-testid="leaker-briefing">
+            Twice this game, when you have to show a card, you can <b>pretend you can’t</b>. You can’t show a fake card. After the
+            reveal everyone votes on who the Leaker was: fool most of them for <b>+2</b>.
+          </div>
+        ) : (
+          game.leakerMode && (
+            <div className="rounded-lg border border-line bg-panel-2 p-3 text-sm">
+              🕵️ <b>Leaker mode is on.</b> Someone at this table may falsely say they can’t disprove (twice). Trust “couldn’t
+              disprove” with care. Spot them in the vote after the reveal for <b>+1</b>.
+            </div>
+          )
+        )}
+        {n > 0 && <p className="text-sm text-muted">Private tips. They’re true, and only you can see them.</p>}
+        <ul className={`flex flex-col gap-3 rounded-lg border border-line bg-panel-2/50 p-3 ${n === 0 ? 'hidden' : ''}`}>
           {game.me.clues.map((clue, i) => (
             <li key={i} className="flex gap-2.5">
               <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-panel text-base">

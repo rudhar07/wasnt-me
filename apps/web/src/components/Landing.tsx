@@ -48,7 +48,7 @@ export function Landing() {
         </h1>
         <p className="mt-2 text-muted">Someone did it. Everyone says it wasn’t them.</p>
         <p className="mt-4 inline-block rounded border border-accent/40 bg-accent/10 px-2 py-1 font-mono text-[11px] tracking-widest text-accent uppercase">
-          Case #1 · Postmortem · 3–6 players
+          3 cases · 3–6 players · bots welcome
         </p>
       </header>
 

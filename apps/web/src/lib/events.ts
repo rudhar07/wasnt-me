@@ -45,6 +45,8 @@ export function describe(game: PlayerView, entry: LogEntry): EventLine | null {
     case 'theory':
       return line('🔎', `${n(e.player)}${e.player === meId ? 'r' : "'s"} theory: ${sel(e.theory)}`);
     case 'couldNotDisprove':
+      if (e.lie && e.player === meId && !game.leaker) return line('🤫', 'You pretended you couldn’t disprove. Nobody knows. Yet.', 'private');
+      if (e.lie) return line('🤥', `${n(e.player)} said they couldn't disprove. It was a lie!`, 'bad');
       return line('🙅', `${n(e.player)} couldn't disprove.`);
     case 'disproved': {
       const late = e.timedOut ? ' (picked at random: they ran out of time)' : '';
@@ -79,6 +81,8 @@ export function describe(game: PlayerView, entry: LogEntry): EventLine | null {
       if (e.reason === 'solved') return line('🏁', `Case closed. ${n(e.winner)} solved it.`, 'good');
       if (e.reason === 'cold') return line('🧊', 'Everyone is out of accusations. The case went cold.', 'bad');
       return line('🏚️', 'Not enough players left. Case closed.', 'bad');
+    case 'voteClosed':
+      return line('🗳️', `Votes are in. The Leaker was ${n(e.leaker)}.`, 'good');
   }
 }
 

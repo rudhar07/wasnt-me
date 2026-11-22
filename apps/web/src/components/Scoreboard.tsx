@@ -12,9 +12,15 @@ export function Scoreboard({ room }: { room: RoomView }) {
           <li key={e.id} className="flex min-h-11 items-center gap-3 rounded-lg bg-panel-2 px-3">
             <span className="w-5 font-mono text-xs text-muted">{i + 1}.</span>
             <AvatarBadge avatar={e.avatar} size="sm" />
-            <span className="min-w-0 flex-1 truncate">{e.name}</span>
+            <span className="min-w-0 flex-1 truncate">
+              {e.name}
+              {e.bot && <span className="ml-1 text-xs text-muted">🤖</span>}
+            </span>
             <span className="font-mono text-sm font-bold">
-              {e.wins} <span className="font-normal text-muted">win{e.wins === 1 ? '' : 's'}</span>
+              {e.points} <span className="font-normal text-muted">pts</span>
+              <span className="ml-2 font-normal text-muted">
+                {e.wins} win{e.wins === 1 ? '' : 's'}
+              </span>
             </span>
           </li>
         ))}

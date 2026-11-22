@@ -1,6 +1,6 @@
 'use client';
 
-import { DISPROVE_SECONDS, type PlayerView } from '@wasnt-me/engine';
+import { DISPROVE_SECONDS, VOTE_SECONDS, type PlayerView } from '@wasnt-me/engine';
 import { nameOf } from '@/lib/events';
 import { useCountdown } from './ui';
 
@@ -45,7 +45,11 @@ export function TopBar({
       status = myTurn ? 'Accuse, or end your turn' : `${active?.name ?? '…'} is deciding`;
       break;
     case 'GAME_OVER':
-      status = 'Case closed';
+      if (game.vote?.open) {
+        deadline = game.vote.deadline;
+        total = VOTE_SECONDS;
+        status = '🗳️ Vote: who was the Leaker?';
+      } else status = 'Case closed';
       break;
   }
   const secs = useCountdown(deadline, clockOffset);

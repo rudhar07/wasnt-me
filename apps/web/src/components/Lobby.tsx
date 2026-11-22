@@ -1,6 +1,6 @@
 'use client';
 
-import { findCase, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Settings } from '@wasnt-me/engine';
+import { findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Settings } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { useEffect, useState } from 'react';
 import { Scoreboard } from './Scoreboard';
@@ -86,9 +86,16 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
           {players.map((m) => (
             <li key={m.id} className="flex min-h-12 items-center gap-3 rounded-lg bg-panel-2 px-3 py-2">
               <AvatarBadge avatar={m.avatar} dim={!m.connected} />
-              <span className="min-w-0 flex-1 truncate font-medium">
-                {m.name}
-                {m.id === room.you?.id && <span className="text-muted"> (you)</span>}
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate font-medium">
+                  {m.name}
+                  {m.id === room.you?.id && <span className="text-muted"> (you)</span>}
+                </span>
+                {m.bot && (
+                  <span className="font-mono text-[10px] text-muted" title={m.bot === 'sharp' ? 'Uses full deduction' : 'Only uses cards it has seen'}>
+                    🤖 {m.bot} bot
+                  </span>
+                )}
               </span>
               {m.isHost && (
                 <span className="chip border-warn/50 text-warn" title="Host">
@@ -100,14 +107,25 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                 <button
                   className="btn-danger min-h-9 px-3 text-xs"
                   onClick={() => send({ type: 'kick', playerId: m.id })}
-                  aria-label={`Kick ${m.name}`}
+                  aria-label={`${m.bot ? 'Remove' : 'Kick'} ${m.name}`}
                 >
-                  Kick
+                  {m.bot ? 'Remove' : 'Kick'}
                 </button>
               )}
             </li>
           ))}
         </ul>
+        {isHost && players.length < MAX_PLAYERS && (
+          <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="add-bots">
+            <span className="text-xs text-muted">Short on detectives?</span>
+            <button className="btn-ghost min-h-9 px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'easy' })}>
+              + 🤖 Easy bot
+            </button>
+            <button className="btn-ghost min-h-9 px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'sharp' })}>
+              + 🤖 Sharp bot
+            </button>
+          </div>
+        )}
         {spectators.length > 0 && (
           <>
             <h3 className="panel-title mt-4 mb-2">Spectators</h3>
@@ -163,8 +181,15 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
               onChange={(v) => update({ turnSeconds: v })}
             />
           </Setting>
-          <Setting label="Leaker mode" hint="Coming in a later update.">
-            <Toggle checked={false} disabled onChange={() => undefined} />
+          <Setting
+            label="Leaker mode"
+            hint={
+              players.length < LEAKER_MIN_PLAYERS
+                ? `Needs ${LEAKER_MIN_PLAYERS}+ players. One secret player may lie twice.`
+                : 'One secret player may pretend they can’t disprove, twice. Vote them out at the end.'
+            }
+          >
+            <Toggle checked={room.settings.leakerMode} disabled={!isHost} onChange={(v) => update({ leakerMode: v })} />
           </Setting>
         </div>
       </section>

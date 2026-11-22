@@ -26,6 +26,7 @@ export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView 
                   {active && <span aria-label="Current turn">▶ </span>}
                   {p.name}
                   {p.id === meId && <span className="text-muted"> (you)</span>}
+                  {p.bot && <span className="text-muted" title={`${p.bot} bot`}> 🤖</span>}
                 </span>
                 <span className="flex gap-1.5 font-mono text-[10px] text-muted">
                   <span title="Cards in hand">🃏{p.handCount}</span>
@@ -34,7 +35,7 @@ export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView 
                   {p.lockedOut && <span className="text-bad">🔒out</span>}
                   {p.wrongAccusations > 0 && !p.lockedOut && <span title="Wrong accusations">❌{p.wrongAccusations}</span>}
                   {p.logsUsed > 0 && <span title="Times they ran the logs">🖥️{p.logsUsed}</span>}
-                  {p.left ? <span>🚪left</span> : !online && <span>📵away</span>}
+                  {p.left ? <span>🚪left</span> : !online && !p.bot && <span>📵away</span>}
                 </span>
               </div>
             </li>

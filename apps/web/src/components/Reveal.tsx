@@ -1,9 +1,10 @@
 'use client';
 
-import { findCard, getCase, revealSentence, type PlayerView } from '@wasnt-me/engine';
+import { findCard, getCase, revealSentence, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { hindsightLine, nameOf } from '@/lib/events';
 import { Scoreboard } from './Scoreboard';
+import { AvatarBadge, useCountdown } from './ui';
 
 const FLIP_MS = 700;
 
@@ -13,12 +14,14 @@ export function Reveal({
   room,
   send,
   onClose,
+  clockOffset,
 }: {
   code: string;
   game: PlayerView;
   room: RoomView;
   send: (m: ClientMessage) => void;
   onClose: () => void;
+  clockOffset: number;
 }) {
   const c = getCase(game.caseId);
   const answer = game.answer ?? {};
@@ -49,7 +52,7 @@ export function Reveal({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="font-mono text-[11px] tracking-[0.2em] text-accent uppercase">
-              Incident report · {code}-{room.gamesPlayed}
+              {c.reveal.reportTitle} · {code}-{room.gamesPlayed}
             </p>
             <h1 id="reveal-title" className="mt-1 text-2xl leading-tight font-black sm:text-3xl">
               {headline}
@@ -85,9 +88,9 @@ export function Reveal({
         </div>
 
         <section className="panel animate-fade-up p-4 font-mono text-sm" style={{ animationDelay: `${reportDelay}ms` }}>
-          <p className="text-[11px] tracking-widest text-muted uppercase">Postmortem · status: resolved</p>
+          <p className="text-[11px] tracking-widest text-muted uppercase">{c.reveal.reportTitle} · status: closed</p>
           <p className="mt-2 leading-relaxed" data-testid="root-cause">
-            <span className="font-bold text-accent">Root cause:</span> {revealSentence(c, answer)}
+            <span className="font-bold text-accent">{c.reveal.causeLabel}:</span> {revealSentence(c, answer)}
           </p>
           {wrong.length > 0 && (
             <div className="mt-3 text-xs text-muted">
@@ -102,8 +105,14 @@ export function Reveal({
               {wrong.length > 5 && <p className="mt-1">…and {wrong.length - 5} more.</p>}
             </div>
           )}
-          <p className="mt-3 text-xs text-muted">Action items: buy the office dog a chew toy. Never deploy on a Friday.</p>
+          <p className="mt-3 text-xs text-muted">{c.reveal.footnote}</p>
         </section>
+
+        {game.leakerMode && game.vote && (
+          <div className="animate-fade-up" style={{ animationDelay: `${reportDelay + 100}ms` }}>
+            <LeakerVote game={game} send={send} clockOffset={clockOffset} />
+          </div>
+        )}
 
         <section className="panel animate-fade-up p-4" style={{ animationDelay: `${reportDelay + 150}ms` }} data-testid="hindsight">
           <h2 className="panel-title mb-3">Hindsight · when could you have known?</h2>
@@ -130,8 +139,13 @@ export function Reveal({
 
         <div className="animate-fade-up pb-4" style={{ animationDelay: `${reportDelay + 300}ms` }}>
           {room.you?.isHost ? (
-            <button className="btn-primary w-full text-base" onClick={() => send({ type: 'rematch' })} data-testid="rematch">
-              🔁 Rematch
+            <button
+              className="btn-primary w-full text-base"
+              disabled={!!game.vote?.open}
+              onClick={() => send({ type: 'rematch' })}
+              data-testid="rematch"
+            >
+              {game.vote?.open ? '🗳️ Waiting for votes…' : '🔁 Rematch'}
             </button>
           ) : (
             <p className="text-center font-mono text-sm text-muted">Waiting for {host?.name ?? 'the host'} to start a rematch…</p>
@@ -157,5 +171,98 @@ function Confetti() {
         </span>
       ))}
     </div>
+  );
+}
+
+function LeakerVote({ game, send, clockOffset }: { game: PlayerView; send: (m: ClientMessage) => void; clockOffset: number }) {
+  const vote = game.vote!;
+  const meId = game.me?.id ?? null;
+  const secs = useCountdown(vote.open ? vote.deadline : null, clockOffset);
+  const c = getCase(game.caseId);
+  const eligible = game.players.filter((p) => !p.left);
+
+  if (vote.open) {
+    const canVote = !!game.me && !game.me.left;
+    return (
+      <section className="panel border-warn/60 p-4" data-testid="leaker-vote">
+        <h2 className="panel-title mb-1 text-warn">🗳️ Who was the Leaker?</h2>
+        <p className="mb-3 text-sm text-muted">
+          {game.me?.isLeaker ? 'You were. Vote for someone else to blend in. ' : 'Right guess: +1. '}
+          {vote.voted.length}/{eligible.length} voted · {secs ?? 0}s left
+        </p>
+        {canVote ? (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {game.players
+              .filter((p) => p.id !== meId)
+              .map((p) => (
+                <button
+                  key={p.id}
+                  data-testid={`vote-${p.name}`}
+                  aria-pressed={vote.mine === p.id}
+                  onClick={() => send({ type: 'vote', playerId: p.id })}
+                  className={`flex min-h-12 items-center gap-2 rounded-lg border px-2 text-left text-sm ${
+                    vote.mine === p.id ? 'border-warn bg-warn/15' : 'border-line bg-panel-2'
+                  }`}
+                >
+                  <AvatarBadge avatar={p.avatar} size="sm" />
+                  <span className="min-w-0 truncate">{p.name}</span>
+                  {vote.mine === p.id && <span className="ml-auto text-warn">✓</span>}
+                </button>
+              ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted">Spectators don’t vote. Results in a moment…</p>
+        )}
+      </section>
+    );
+  }
+
+  // Voting closed: reveal the Leaker, their lies, the votes and the points.
+  const leaker = game.leaker;
+  let theory: Selection | null = null;
+  let theorist: string | null = null;
+  const lies: Array<{ turn: number; theorist: string | null; theory: Selection | null }> = [];
+  for (const entry of game.log) {
+    const e = entry.event;
+    if (e.type === 'theory') {
+      theory = e.theory;
+      theorist = e.player;
+    }
+    if (e.type === 'couldNotDisprove' && e.lie) lies.push({ turn: entry.turn, theorist, theory });
+  }
+  return (
+    <section className="panel border-warn/60 p-4" data-testid="leaker-result">
+      <h2 className="panel-title mb-2 text-warn">🤫 The Leaker</h2>
+      <p className="text-lg font-bold" data-testid="leaker-name">
+        {leaker ? `${nameOf(game, leaker, meId)} ${leaker === meId ? 'were' : 'was'} the Leaker.` : 'Nobody leaked.'}
+      </p>
+      <ul className="mt-2 flex flex-col gap-1 text-sm text-muted">
+        {lies.length === 0 && <li>{leaker === meId ? 'You' : 'They'} never actually lied. Sneaky in a different way.</li>}
+        {lies.map((l, i) => (
+          <li key={i}>
+            🤥 Turn {l.turn}: claimed they couldn’t disprove {nameOf(game, l.theorist, meId)}’s theory
+            {l.theory ? ` (${selectionText(c, game.categories, l.theory)})` : ''}. They could.
+          </li>
+        ))}
+      </ul>
+      {vote.votes && Object.keys(vote.votes).length > 0 && (
+        <ul className="mt-3 flex flex-col gap-1 text-sm">
+          {Object.entries(vote.votes).map(([voter, suspect]) => (
+            <li key={voter}>
+              {suspect === leaker ? '✅' : '❌'} {nameOf(game, voter, meId)} voted for {nameOf(game, suspect, meId)}
+            </li>
+          ))}
+        </ul>
+      )}
+      {game.scores && (
+        <p className="mt-3 font-mono text-xs text-muted">
+          Points this game:{' '}
+          {game.players
+            .filter((p) => (game.scores?.[p.id] ?? 0) > 0)
+            .map((p) => `${p.name} +${game.scores![p.id]}`)
+            .join(' · ') || 'nobody scored'}
+        </p>
+      )}
+    </section>
   );
 }

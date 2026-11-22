@@ -59,7 +59,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   // Tips inbox: once per game, remembered across refreshes.
   useEffect(() => {
     const key = `wm:inbox:${game.gameId}`;
-    if (me && me.clues.length && game.phase !== 'GAME_OVER' && !readStorage(key)) setInboxOpen(true);
+    if (me && (me.clues.length || game.leakerMode) && game.phase !== 'GAME_OVER' && !readStorage(key)) setInboxOpen(true);
   }, [game.gameId, me, game.phase]);
   const closeInbox = () => {
     writeStorage(`wm:inbox:${game.gameId}`, '1');
@@ -198,6 +198,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         game={game}
         clockOffset={clockOffset}
         onPick={(card) => send({ type: 'disprove', card })}
+        onLie={() => send({ type: 'lie' })}
         onHide={() => setDisproveHidden(true)}
       />
       <ShownModal open={showShown} game={game} onClose={() => setShownDismissed(shownKey)} />
@@ -226,7 +227,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       <LogResultModal result={freshLogResult} onClose={() => setSeenLogSeq(latestLog?.seq ?? 0)} />
       <InboxModal open={inboxOpen} game={game} onClose={closeInbox} />
 
-      {over && revealOpen && <Reveal code={code} game={game} room={room} send={send} onClose={() => setRevealOpen(false)} />}
+      {over && revealOpen && (
+        <Reveal code={code} game={game} room={room} send={send} clockOffset={clockOffset} onClose={() => setRevealOpen(false)} />
+      )}
       {over && !revealOpen && (
         <button className="btn-primary fixed right-3 bottom-24 z-40 shadow-xl lg:bottom-4" onClick={() => setRevealOpen(true)}>
           📄 Incident report

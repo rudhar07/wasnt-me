@@ -1,4 +1,4 @@
-import type { PlayerView } from '@wasnt-me/engine';
+import { getCase, type PlayerView } from '@wasnt-me/engine';
 import { chatTime, clueMessage, myLogResults, senderIcon } from '@/lib/clues';
 
 /** Private tips (in-world chat) and this player's own "Run the logs" results. */
@@ -6,11 +6,18 @@ export function CluesFeed({ game }: { game: PlayerView }) {
   const me = game.me;
   if (!me) return null;
   const logs = myLogResults(game);
+  const channel = getCase(game.caseId).chatChannel;
   return (
     <section className="panel overflow-hidden" data-testid="clues">
+      {me.isLeaker && !game.leaker && (
+        <div className="border-b border-warn/50 bg-warn/10 px-3 py-2 text-xs text-warn" data-testid="leaker-badge">
+          🤫 You’re the Leaker · {me.leaksLeft} lie{me.leaksLeft === 1 ? '' : 's'} left
+        </div>
+      )}
       <header className="flex items-center justify-between border-b border-line bg-panel-2/60 px-3 py-2">
         <h2 className="font-mono text-xs font-semibold">
-          <span className="text-muted">#</span>incident-2am
+          <span className="text-muted">#</span>
+          {channel.replace(/^#/, '')}
         </h2>
         <span className="chip border-line text-muted">🔒 only you</span>
       </header>
