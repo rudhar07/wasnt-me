@@ -5,6 +5,7 @@ import {
   type Avatar,
   type CardId,
   type EngineErrorCode,
+  type HindsightResult,
   type PlayerId,
   type PlayerView,
   type Selection,
@@ -38,7 +39,7 @@ export type ClientMessage =
   | { type: 'start' }
   | { type: 'makeTheory'; theory: Selection }
   | { type: 'disprove'; card: CardId }
-  | { type: 'runLogs'; question: string }
+  | { type: 'runLogs'; category: string; attr: string }
   | { type: 'accuse'; accusation: Selection }
   | { type: 'endTurn' }
   | { type: 'vote'; playerId: PlayerId }
@@ -87,6 +88,8 @@ export interface RoomView {
   settings: Settings;
   scoreboard: ScoreEntry[];
   gamesPlayed: number;
+  /** Hindsight for the finished game (computed after the game, null until ready). */
+  hindsight: HindsightResult[] | null;
 }
 
 export type ServerMessage =
@@ -177,7 +180,9 @@ export function parseClientMessage(raw: unknown): Parsed {
     case 'disprove':
       return isStr(raw.card, 32) ? { ok: true, msg: { type: 'disprove', card: raw.card } } : bad();
     case 'runLogs':
-      return isStr(raw.question, 32) ? { ok: true, msg: { type: 'runLogs', question: raw.question } } : bad();
+      return isStr(raw.category, 32) && isStr(raw.attr, 32)
+        ? { ok: true, msg: { type: 'runLogs', category: raw.category, attr: raw.attr } }
+        : bad();
     default:
       return bad('Unknown message type.');
   }

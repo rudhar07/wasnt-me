@@ -7,6 +7,7 @@ import {
   createGame,
   DEFAULT_SETTINGS,
   findCase,
+  hindsightFor,
   MAX_PLAYERS,
   MIN_PLAYERS,
   nextDeadline,
@@ -16,6 +17,7 @@ import {
   type Action,
   type Avatar,
   type GameState,
+  type HindsightResult,
   type PlayerId,
   type Rng,
   type Settings,
@@ -46,6 +48,8 @@ const RATE_STRIKES_BEFORE_CLOSE = 50;
 export interface Transport {
   send(connId: string, msg: ServerMessage): void;
   close(connId: string, code: number, reason: string): void;
+  /** Run `fn` soon, outside the current event, so heavy work never blocks the room. */
+  defer(fn: () => void): void;
 }
 
 export interface Member {
@@ -75,6 +79,8 @@ export interface RoomSnapshot {
   gamesPlayed: number;
   kicked: string[];
   expired: boolean;
+  /** Hindsight for the finished game, computed one player at a time after GAME_OVER. */
+  hindsight: { gameId: string; results: HindsightResult[]; pending: PlayerId[] } | null;
 }
 
 interface Conn {
@@ -114,6 +120,7 @@ export class RoomCore {
         gamesPlayed: 0,
         kicked: [],
         expired: false,
+        hindsight: null,
       },
       transport,
       rng,
@@ -124,7 +131,10 @@ export class RoomCore {
   static restore(snapshot: RoomSnapshot, now: number, transport: Transport, rng: Rng): RoomCore {
     const s = clone(snapshot);
     for (const m of s.members) m.disconnectedAt ??= now;
-    return new RoomCore(s, transport, rng);
+    s.hindsight ??= null;
+    const room = new RoomCore(s, transport, rng);
+    if (s.hindsight?.pending.length) room.scheduleHindsight();
+    return room;
   }
 
   get code(): string {
@@ -344,11 +354,12 @@ export class RoomCore {
         }
         this.s.game = null;
         this.s.turnSeen = null;
+        this.s.hindsight = null;
         this.fillSeats();
         return true;
       }
       case 'vote':
-        this.sendError(connId, 'NOT_IMPLEMENTED', 'Voting arrives with Leaker mode in Phase 3.');
+        this.sendError(connId, 'NOT_IMPLEMENTED', 'Voting arrives with Leaker mode in a later update.');
         return false;
       case 'makeTheory':
         return this.gameAction(connId, me.id, { type: 'makeTheory', theory: msg.theory }, now);
@@ -359,7 +370,7 @@ export class RoomCore {
       case 'endTurn':
         return this.gameAction(connId, me.id, { type: 'endTurn' }, now);
       case 'runLogs':
-        return this.gameAction(connId, me.id, { type: 'runLogs', question: msg.question }, now);
+        return this.gameAction(connId, me.id, { type: 'runLogs', category: msg.category, attr: msg.attr }, now);
     }
   }
 
@@ -465,6 +476,26 @@ export class RoomCore {
       if (g.result?.winner === p.id) entry.wins += 1;
     }
     this.s.scoreboard.sort((a, b) => b.wins - a.wins);
+    this.s.hindsight = { gameId: g.id, results: [], pending: g.players.map((p) => p.id) };
+    this.scheduleHindsight();
+  }
+
+  /** Work through Hindsight one player per deferred step, then broadcast. */
+  private scheduleHindsight(): void {
+    this.transport.defer(() => {
+      const h = this.s.hindsight;
+      const g = this.s.game;
+      if (this.s.expired || !h || !g || g.id !== h.gameId || h.pending.length === 0) return;
+      const next = h.pending.shift()!;
+      try {
+        h.results.push(hindsightFor(g, next));
+      } catch {
+        // A solver failure must never take the room down; that player just gets no line.
+      }
+      this.dirty = true;
+      if (h.pending.length) this.scheduleHindsight();
+      else this.broadcast(Date.now());
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -582,6 +613,10 @@ export class RoomCore {
       settings: { ...this.s.settings },
       scoreboard: this.s.scoreboard.map((e) => ({ ...e, avatar: { ...e.avatar } })),
       gamesPlayed: this.s.gamesPlayed,
+      hindsight:
+        this.s.game && this.s.hindsight?.gameId === this.s.game.id && this.s.hindsight.pending.length === 0
+          ? this.s.hindsight.results.map((r) => ({ ...r }))
+          : null,
     };
   }
 

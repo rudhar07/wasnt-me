@@ -34,6 +34,13 @@ export class RoomServer extends Server<Env> {
         // Already closed.
       }
     },
+    // Heavy work (Hindsight) runs in small steps between events and is persisted after each step.
+    defer: (fn) => {
+      setTimeout(() => {
+        fn();
+        void this.save();
+      }, 0);
+    },
   };
 
   override async onStart(): Promise<void> {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getCase, seededRng, type PlayerView } from '@wasnt-me/engine';
+import { clueCards, getCase, seededRng, type PlayerView } from '@wasnt-me/engine';
 import {
   AWAY_SKIP_MS,
   HOST_HANDOVER_MS,
@@ -15,6 +15,18 @@ import { parseClientMessage, sanitizeName } from '../src/protocol';
 class FakeTransport implements Transport {
   sent = new Map<string, ServerMessage[]>();
   closed = new Map<string, number>();
+  deferred: Array<() => void> = [];
+  defer(fn: () => void): void {
+    this.deferred.push(fn);
+  }
+  flush(): number {
+    let n = 0;
+    while (this.deferred.length) {
+      this.deferred.shift()!();
+      n++;
+    }
+    return n;
+  }
   send(id: string, msg: ServerMessage): void {
     if (!this.sent.has(id)) this.sent.set(id, []);
     this.sent.get(id)!.push(msg);
@@ -110,7 +122,7 @@ describe('game flow through the room', () => {
     const all = c.categories.flatMap((cat) => cat.cards.map((k) => k.id));
     for (const v of views) {
       const json = JSON.stringify(v);
-      const mine = new Set([...v.me!.hand, ...v.faceUp]);
+      const mine = new Set([...v.me!.hand, ...v.faceUp, ...v.me!.clues.flatMap(clueCards)]);
       for (const id of all) if (!mine.has(id)) expect(json).not.toContain(`"${id}"`);
       expect(v.answer).toBeNull();
     }
@@ -136,6 +148,11 @@ describe('game flow through the room', () => {
     expect(over.phase).toBe('GAME_OVER');
     expect(over.answer).not.toBeNull();
     expect(t.last('c5').room.gamesPlayed).toBe(1);
+    // Hindsight is computed after the game, one player per deferred step.
+    expect(t.last('c1').room.hindsight).toBeNull();
+    expect(t.flush()).toBe(3);
+    const hs = t.last('c5').room.hindsight!;
+    expect(hs.map((h) => h.player).sort()).toEqual(over.players.map((p) => p.id).sort());
     const sb = t.last('c1').room.scoreboard;
     expect(sb).toHaveLength(3);
     expect(sb.reduce((a, e) => a + e.wins, 0)).toBe(over.result?.winner ? 1 : 0);
@@ -151,6 +168,7 @@ describe('game flow through the room', () => {
     const g2 = t.last('c5').game!;
     expect(g2.players).toHaveLength(4);
     expect(g2.gameId).not.toBe(over.gameId);
+    expect(t.last('c1').room.hindsight).toBeNull();
     expect(t.last('c1').room.scoreboard).toEqual(sb);
     expect(room.code).toBe('KXRT');
   });
