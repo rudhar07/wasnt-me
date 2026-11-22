@@ -1,4 +1,4 @@
-import { DISPROVE_SECONDS, isLockedOut, MAX_WRONG_ACCUSATIONS } from './game';
+import { DISPROVE_SECONDS, isLockedOut, LOGS_PER_GAME, MAX_WRONG_ACCUSATIONS } from './game';
 import { clone } from './rng';
 import type { GameEvent, GameState, LogEntry, PlayerId, PlayerView, ViewPending } from './types';
 
@@ -45,7 +45,7 @@ export function viewFor(state: GameState, viewerId: PlayerId | null): PlayerView
     settings: { ...state.settings },
     categories: [...state.categories],
     phase: state.phase,
-    me: me ? { id: me.id, hand: [...me.hand], left: me.left } : null,
+    me: me ? { id: me.id, hand: [...me.hand], left: me.left, clues: clone(me.clues) } : null,
     players: state.players.map((p, seat) => ({
       id: p.id,
       name: p.name,
@@ -56,6 +56,7 @@ export function viewFor(state: GameState, viewerId: PlayerId | null): PlayerView
       wrongAccusations: p.wrongAccusations,
       lockedOut: isLockedOut(p),
       left: p.left,
+      logsUsed: p.logsUsed,
       revealedHand: p.left ? [...p.hand] : null,
     })),
     faceUp: [...state.faceUp],
@@ -83,8 +84,9 @@ export interface AvailableActions {
   accuse: boolean;
   endTurn: boolean;
   disprove: boolean;
-  /** Phase 2. */
   runLogs: boolean;
+  /** Log runs this viewer has left. */
+  logsLeft: number;
   /** Accusations this viewer has left (0 for spectators). */
   accusationsLeft: number;
 }
@@ -100,7 +102,8 @@ export function availableActions(view: PlayerView): AvailableActions {
     accuse: myTurn && canAccuse && (view.phase === 'TURN' || view.phase === 'POST_THEORY'),
     endTurn: myTurn && view.phase === 'POST_THEORY',
     disprove: !!me && view.phase === 'AWAITING_DISPROVE' && view.pending?.disprover === me.id,
-    runLogs: false,
+    runLogs: myTurn && view.phase === 'TURN' && !!p && p.logsUsed < LOGS_PER_GAME,
+    logsLeft: p ? Math.max(0, LOGS_PER_GAME - p.logsUsed) : 0,
     accusationsLeft: p ? Math.max(0, MAX_WRONG_ACCUSATIONS - p.wrongAccusations) : 0,
   };
 }

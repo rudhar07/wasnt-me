@@ -78,12 +78,17 @@ export function validateCase(c: Case): string[] {
     for (const card of cat.cards) {
       if (seen.has(card.id)) problems.push(`duplicate card id ${card.id}`);
       seen.add(card.id);
-      if (!card.name || !card.short || !card.emoji || !card.phrase) problems.push(`card ${card.id} is missing text`);
+      if (!card.name || !card.short || !card.emoji || !card.phrase || !card.ref) problems.push(`card ${card.id} is missing text`);
       for (const a of attrIds) {
         if (typeof card.attrs[a] !== 'boolean') problems.push(`card ${card.id} is missing attribute ${a}`);
       }
     }
     if (!c.reveal.template.includes(`{${cat.id}}`)) problems.push(`reveal template is missing {${cat.id}}`);
+    if (!cat.clueForms?.is || !cat.clueForms?.isNot) problems.push(`category ${cat.id} needs clueForms.is and clueForms.isNot`);
+    for (const a of cat.attributes) {
+      if (!a.question || !a.clue?.yes || !a.clue?.no) problems.push(`attribute ${cat.id}.${a.id} needs a question and clue copy`);
+    }
   }
+  if (c.clueSenders.length === 0) problems.push('case needs at least one clue sender');
   return problems;
 }

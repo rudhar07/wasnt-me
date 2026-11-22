@@ -14,6 +14,7 @@ export const postmortem: Case = {
       id: 'who',
       label: 'Who',
       optional: false,
+      clueForms: { is: "it was {ref}", isNot: "it wasn't {ref}" },
       attributes: [
         {
           id: 'technical',
@@ -33,18 +34,19 @@ export const postmortem: Case = {
         },
       ],
       cards: [
-        { id: 'founder', name: 'The Founder', short: 'Founder', emoji: '🧑‍💼', phrase: 'The Founder', attrs: { technical: true, senior: true } },
-        { id: 'intern', name: 'The Intern', short: 'Intern', emoji: '🧑‍🎓', phrase: 'The Intern', attrs: { technical: true, senior: false } },
-        { id: 'tenx', name: 'The 10x Engineer', short: '10x Engineer', emoji: '🧙', phrase: 'The 10x Engineer', attrs: { technical: true, senior: true } },
-        { id: 'pm', name: 'The PM', short: 'PM', emoji: '📋', phrase: 'The PM', attrs: { technical: false, senior: true } },
-        { id: 'designer', name: 'The Designer', short: 'Designer', emoji: '🎨', phrase: 'The Designer', attrs: { technical: false, senior: false } },
-        { id: 'dog', name: 'The Office Dog', short: 'Office Dog', emoji: '🐕', phrase: 'The Office Dog', attrs: { technical: false, senior: false } },
+        { id: 'founder', name: 'The Founder', short: 'Founder', emoji: '🧑‍💼', phrase: 'The Founder', ref: 'the Founder', attrs: { technical: true, senior: true } },
+        { id: 'intern', name: 'The Intern', short: 'Intern', emoji: '🧑‍🎓', phrase: 'The Intern', ref: 'the Intern', attrs: { technical: true, senior: false } },
+        { id: 'tenx', name: 'The 10x Engineer', short: '10x Engineer', emoji: '🧙', phrase: 'The 10x Engineer', ref: 'the 10x Engineer', attrs: { technical: true, senior: true } },
+        { id: 'pm', name: 'The PM', short: 'PM', emoji: '📋', phrase: 'The PM', ref: 'the PM', attrs: { technical: false, senior: true } },
+        { id: 'designer', name: 'The Designer', short: 'Designer', emoji: '🎨', phrase: 'The Designer', ref: 'the Designer', attrs: { technical: false, senior: false } },
+        { id: 'dog', name: 'The Office Dog', short: 'Office Dog', emoji: '🐕', phrase: 'The Office Dog', ref: 'the Office Dog', attrs: { technical: false, senior: false } },
       ],
     },
     {
       id: 'how',
       label: 'How',
       optional: false,
+      clueForms: { is: "someone {phrase}", isNot: "nobody {phrase}" },
       attributes: [
         {
           id: 'keyboard',
@@ -64,18 +66,19 @@ export const postmortem: Case = {
         },
       ],
       cards: [
-        { id: 'rm_rf', name: 'rm -rf /', short: 'rm -rf /', emoji: '💀', phrase: 'ran rm -rf /', attrs: { keyboard: true, admin: true } },
-        { id: 'force_push', name: 'Force-pushed to main', short: 'Force push', emoji: '🔀', phrase: 'force-pushed to main', attrs: { keyboard: true, admin: true } },
-        { id: 'friday_deploy', name: 'Friday deploy', short: 'Friday deploy', emoji: '🚀', phrase: 'shipped a Friday deploy', attrs: { keyboard: true, admin: false } },
-        { id: 'unpaid_bill', name: 'Unpaid cloud bill', short: 'Unpaid bill', emoji: '💸', phrase: 'let the cloud bill go unpaid', attrs: { keyboard: false, admin: true } },
-        { id: 'chai', name: 'Spilled chai on the server', short: 'Spilled chai', emoji: '☕', phrase: 'spilled chai on the server', attrs: { keyboard: false, admin: false } },
-        { id: 'cable', name: 'Tripped over the power cable', short: 'Power cable', emoji: '🔌', phrase: 'tripped over the power cable', attrs: { keyboard: false, admin: false } },
+        { id: 'rm_rf', name: 'rm -rf /', short: 'rm -rf /', emoji: '💀', phrase: 'ran rm -rf /', ref: 'rm -rf /', attrs: { keyboard: true, admin: true } },
+        { id: 'force_push', name: 'Force-pushed to main', short: 'Force push', emoji: '🔀', phrase: 'force-pushed to main', ref: 'the force-push to main', attrs: { keyboard: true, admin: true } },
+        { id: 'friday_deploy', name: 'Friday deploy', short: 'Friday deploy', emoji: '🚀', phrase: 'shipped a Friday deploy', ref: 'the Friday deploy', attrs: { keyboard: true, admin: false } },
+        { id: 'unpaid_bill', name: 'Unpaid cloud bill', short: 'Unpaid bill', emoji: '💸', phrase: 'let the cloud bill go unpaid', ref: 'the unpaid cloud bill', attrs: { keyboard: false, admin: true } },
+        { id: 'chai', name: 'Spilled chai on the server', short: 'Spilled chai', emoji: '☕', phrase: 'spilled chai on the server', ref: 'the spilled chai', attrs: { keyboard: false, admin: false } },
+        { id: 'cable', name: 'Tripped over the power cable', short: 'Power cable', emoji: '🔌', phrase: 'tripped over the power cable', ref: 'the power cable', attrs: { keyboard: false, admin: false } },
       ],
     },
     {
       id: 'where',
       label: 'Where',
       optional: false,
+      clueForms: { is: "it happened {phrase}", isNot: "it wasn't {phrase}" },
       attributes: [
         {
           id: 'upstairs',
@@ -95,18 +98,19 @@ export const postmortem: Case = {
         },
       ],
       cards: [
-        { id: 'pantry', name: 'Pantry', short: 'Pantry', emoji: '🍪', phrase: 'in the Pantry', attrs: { upstairs: false, restricted: false } },
-        { id: 'server_room', name: 'Server Room', short: 'Server room', emoji: '🖥️', phrase: 'in the Server Room', attrs: { upstairs: false, restricted: true } },
-        { id: 'pingpong', name: 'Ping-Pong Table', short: 'Ping-pong', emoji: '🏓', phrase: 'at the Ping-Pong Table', attrs: { upstairs: false, restricted: false } },
-        { id: 'rooftop', name: 'Rooftop', short: 'Rooftop', emoji: '🌆', phrase: 'on the Rooftop', attrs: { upstairs: true, restricted: true } },
-        { id: 'boardroom', name: 'Boardroom', short: 'Boardroom', emoji: '🪑', phrase: 'in the Boardroom', attrs: { upstairs: true, restricted: true } },
-        { id: 'nap_pod', name: 'Nap Pod', short: 'Nap pod', emoji: '😴', phrase: 'in the Nap Pod', attrs: { upstairs: true, restricted: false } },
+        { id: 'pantry', name: 'Pantry', short: 'Pantry', emoji: '🍪', phrase: 'in the Pantry', ref: 'the Pantry', attrs: { upstairs: false, restricted: false } },
+        { id: 'server_room', name: 'Server Room', short: 'Server room', emoji: '🖥️', phrase: 'in the Server Room', ref: 'the Server Room', attrs: { upstairs: false, restricted: true } },
+        { id: 'pingpong', name: 'Ping-Pong Table', short: 'Ping-pong', emoji: '🏓', phrase: 'at the Ping-Pong Table', ref: 'the Ping-Pong Table', attrs: { upstairs: false, restricted: false } },
+        { id: 'rooftop', name: 'Rooftop', short: 'Rooftop', emoji: '🌆', phrase: 'on the Rooftop', ref: 'the Rooftop', attrs: { upstairs: true, restricted: true } },
+        { id: 'boardroom', name: 'Boardroom', short: 'Boardroom', emoji: '🪑', phrase: 'in the Boardroom', ref: 'the Boardroom', attrs: { upstairs: true, restricted: true } },
+        { id: 'nap_pod', name: 'Nap Pod', short: 'Nap pod', emoji: '😴', phrase: 'in the Nap Pod', ref: 'the Nap Pod', attrs: { upstairs: true, restricted: false } },
       ],
     },
     {
       id: 'when',
       label: 'When',
       optional: true,
+      clueForms: { is: "it was {phrase}", isNot: "it wasn't {phrase}" },
       attributes: [
         {
           id: 'after_hours',
@@ -126,10 +130,10 @@ export const postmortem: Case = {
         },
       ],
       cards: [
-        { id: 'standup', name: 'During Standup (9:30 AM)', short: 'Standup', emoji: '☀️', phrase: 'during Standup', attrs: { after_hours: false, team_present: true } },
-        { id: 'lunch', name: 'Lunch (1 PM)', short: 'Lunch', emoji: '🍛', phrase: 'at Lunch', attrs: { after_hours: false, team_present: true } },
-        { id: 'rehearsal', name: 'Demo Rehearsal (7 PM)', short: 'Rehearsal', emoji: '🎤', phrase: 'during Demo Rehearsal', attrs: { after_hours: true, team_present: true } },
-        { id: 'deploy_2am', name: 'The 2 AM Deploy', short: '2 AM', emoji: '🌙', phrase: 'during the 2 AM Deploy', attrs: { after_hours: true, team_present: false } },
+        { id: 'standup', name: 'During Standup (9:30 AM)', short: 'Standup', emoji: '☀️', phrase: 'during Standup', ref: 'Standup', attrs: { after_hours: false, team_present: true } },
+        { id: 'lunch', name: 'Lunch (1 PM)', short: 'Lunch', emoji: '🍛', phrase: 'at Lunch', ref: 'Lunch', attrs: { after_hours: false, team_present: true } },
+        { id: 'rehearsal', name: 'Demo Rehearsal (7 PM)', short: 'Rehearsal', emoji: '🎤', phrase: 'during Demo Rehearsal', ref: 'Demo Rehearsal', attrs: { after_hours: true, team_present: true } },
+        { id: 'deploy_2am', name: 'The 2 AM Deploy', short: '2 AM', emoji: '🌙', phrase: 'during the 2 AM Deploy', ref: 'the 2 AM Deploy', attrs: { after_hours: true, team_present: false } },
       ],
     },
   ],

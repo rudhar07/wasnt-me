@@ -1,4 +1,5 @@
-import { activeCategories, getCase, sortCards } from './case';
+import { activeCategories, findCard, getCase, sortCards } from './case';
+import { dealClues } from './clues';
 import { clone, randomId, shuffle } from './rng';
 import type {
   Action,
@@ -32,6 +33,8 @@ export const AUTO_SHOW_MIN_MS = 1500;
 export const AUTO_SHOW_JITTER_MS = 2500;
 export const PIP_TURNS = 2;
 export const MAX_WRONG_ACCUSATIONS = 3;
+/** Each player may run the logs this many times per game. */
+export const LOGS_PER_GAME = 2;
 
 /** Actor id for actions the server applies on its own (timeouts, players leaving). */
 export const SYSTEM: PlayerId = '@system';
@@ -87,6 +90,8 @@ export function createGame(settings: Settings, players: PlayerInit[], rng: Rng, 
       name: p.name,
       avatar: { ...p.avatar },
       hand: sortCards(c, hands[i]!),
+      clues: [],
+      logsUsed: 0,
       pipTurns: 0,
       wrongAccusations: 0,
       left: false,
@@ -100,6 +105,7 @@ export function createGame(settings: Settings, players: PlayerInit[], rng: Rng, 
     result: null,
     seq: 0,
   };
+  dealClues(state, c, rng);
   const out: LogEntry[] = [];
   log(state, out, { type: 'gameStarted', firstPlayer: state.turn.playerId, faceUp: [...faceUp] });
   startTurn(state, out, state.turn.playerId, now);
@@ -180,7 +186,7 @@ export function applyAction(state: GameState, actor: PlayerId, action: Action, c
       err = endTurn(s, out, actor, ctx);
       break;
     case 'runLogs':
-      err = requirePlayer(s, actor) ?? { code: 'NOT_IMPLEMENTED', message: 'Running the logs arrives in Phase 2.' };
+      err = runLogs(s, out, actor, action.category, action.attr, ctx);
       break;
     case 'timeout':
       err = timeout(s, out, actor, ctx);
@@ -276,6 +282,28 @@ function accuse(s: GameState, out: LogEntry[], actor: PlayerId, accusation: unkn
 
   if (checkColdCase(s, out)) return null;
   s.pending = null;
+  advanceTurn(s, out, ctx.now);
+  return null;
+}
+
+function runLogs(s: GameState, out: LogEntry[], actor: PlayerId, category: unknown, attr: unknown, ctx: ActionContext): EngineError | null {
+  const e = requireActiveTurn(s, actor, ['TURN']);
+  if (e) return e;
+  const p = findPlayer(s, actor)!;
+  if (p.logsUsed >= LOGS_PER_GAME) return err('NOT_ALLOWED', "You've already run the logs twice this game.");
+  const c = getCase(s.caseId);
+  const cat = typeof category === 'string' && s.categories.includes(category) ? c.categories.find((k) => k.id === category) : undefined;
+  const question = cat && typeof attr === 'string' ? cat.attributes.find((a) => a.id === attr) : undefined;
+  if (!cat || !question) return err('INVALID_SELECTION', 'Pick one of the log questions.');
+  const answer = findCard(c, s.answer[cat.id]!)?.attrs[question.id] === true;
+  p.logsUsed += 1;
+  log(
+    s,
+    out,
+    { type: 'ranLogs', player: actor, category: cat.id, attr: question.id, answer },
+    { for: [actor], fields: ['category', 'attr', 'answer'] },
+  );
+  // Running the logs uses up the turn.
   advanceTurn(s, out, ctx.now);
   return null;
 }

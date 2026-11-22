@@ -19,8 +19,10 @@ export interface Card {
   /** Short name used in one-line theory text, e.g. "Intern". */
   short: string;
   emoji: string;
-  /** Fragment used in the reveal sentence, e.g. "force-pushed to main". */
+  /** Fragment used in the reveal sentence and clues, e.g. "force-pushed to main" or "in the Server Room". */
   phrase: string;
+  /** Noun phrase for use mid-sentence, e.g. "the Intern", "the Friday deploy". */
+  ref: string;
   /** Yes/no attributes (keys must match the category's attribute ids). */
   attrs: Record<string, boolean>;
 }
@@ -40,6 +42,11 @@ export interface Category {
   optional: boolean;
   cards: Card[];
   attributes: AttributeDef[];
+  /**
+   * How clues talk about one card of this category. Tokens: {ref}, {phrase}.
+   * `is` = "the answer is this card" (e.g. "it was {ref}"), `isNot` = the negation (e.g. "it wasn't {ref}").
+   */
+  clueForms: { is: string; isNot: string };
 }
 
 export interface Case {
@@ -92,8 +99,35 @@ export interface PlayerInit {
   avatar: Avatar;
 }
 
+// ---------------------------------------------------------------------------
+// Clues (true statements about the answer, delivered as in-world chat messages)
+// ---------------------------------------------------------------------------
+
+export interface CardRef {
+  category: CategoryId;
+  card: CardId;
+}
+
+export type ClueType = 'ATTRIBUTE' | 'DOUBLE_NO' | 'PAIR_NOT' | 'IF_THEN';
+
+export type ClueLogic =
+  /** answer[category] has attrs[attr] === value */
+  | { type: 'ATTRIBUTE'; category: CategoryId; attr: string; value: boolean }
+  /** answer[category] is neither of two cards */
+  | { type: 'DOUBLE_NO'; category: CategoryId; cards: [CardId, CardId] }
+  /** not (answer[a.category] == a.card and answer[b.category] == b.card) */
+  | { type: 'PAIR_NOT'; a: CardRef; b: CardRef }
+  /** answer[a.category] != a.card or answer[b.category] == b.card */
+  | { type: 'IF_THEN'; a: CardRef; b: CardRef };
+
+export type Clue = ClueLogic & { sender: string };
+
 export interface GamePlayer extends PlayerInit {
   hand: CardId[];
+  /** Private clues dealt at setup. Secret to this player. */
+  clues: Clue[];
+  /** How many times this player has run the logs. */
+  logsUsed: number;
   /** Turns still to skip because of a wrong accusation. */
   pipTurns: number;
   wrongAccusations: number;
@@ -153,6 +187,8 @@ export type GameEvent =
   /** `card` is secret to `by` and `to`. `timedOut` is public: the disprover didn't answer in time. */
   | { type: 'disproved'; by: PlayerId; to: PlayerId; card?: CardId; timedOut?: boolean }
   | { type: 'nobodyDisproved'; player: PlayerId }
+  /** `category`, `attr` and `answer` are secret to `player`. Everyone else sees "X ran the logs." */
+  | { type: 'ranLogs'; player: PlayerId; category?: CategoryId; attr?: string; answer?: boolean }
   | { type: 'accused'; player: PlayerId; accusation: Selection; correct: boolean }
   | { type: 'pip'; player: PlayerId; turns: number }
   | { type: 'lockedOut'; player: PlayerId }
@@ -198,7 +234,7 @@ export type PlayerAction =
   | { type: 'disprove'; card: CardId }
   | { type: 'accuse'; accusation: Selection }
   | { type: 'endTurn' }
-  | { type: 'runLogs'; question: string };
+  | { type: 'runLogs'; category: CategoryId; attr: string };
 
 /** Actions only the server (SYSTEM actor) may apply. */
 export type SystemAction =
@@ -257,6 +293,7 @@ export interface ViewPlayer {
   wrongAccusations: number;
   lockedOut: boolean;
   left: boolean;
+  logsUsed: number;
   /** Only present when the player has left (their hand is face-up for everyone). */
   revealedHand: CardId[] | null;
 }
@@ -280,7 +317,7 @@ export interface PlayerView {
   categories: CategoryId[];
   phase: Phase;
   /** null for spectators. */
-  me: { id: PlayerId; hand: CardId[]; left: boolean } | null;
+  me: { id: PlayerId; hand: CardId[]; left: boolean; clues: Clue[] } | null;
   players: ViewPlayer[];
   faceUp: CardId[];
   turn: TurnState;
