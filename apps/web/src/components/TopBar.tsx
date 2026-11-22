@@ -4,7 +4,19 @@ import { DISPROVE_SECONDS, type PlayerView } from '@wasnt-me/engine';
 import { nameOf } from '@/lib/events';
 import { useCountdown } from './ui';
 
-export function TopBar({ code, game, clockOffset }: { code: string; game: PlayerView; clockOffset: number }) {
+export function TopBar({
+  code,
+  game,
+  clockOffset,
+  soundOn,
+  onToggleSound,
+}: {
+  code: string;
+  game: PlayerView;
+  clockOffset: number;
+  soundOn: boolean;
+  onToggleSound: () => void;
+}) {
   const meId = game.me?.id ?? null;
   const active = game.players.find((p) => p.id === game.turn.playerId);
   const myTurn = !!meId && game.turn.playerId === meId;
@@ -72,6 +84,15 @@ export function TopBar({ code, game, clockOffset }: { code: string; game: Player
           >
             {secs === null ? (game.phase === 'GAME_OVER' ? '■' : '∞') : `${urgent ? '⏰ ' : ''}${secs}s`}
           </span>
+          <button
+            className="-my-1 flex size-11 shrink-0 items-center justify-center rounded-lg text-lg hover:bg-panel-2"
+            onClick={onToggleSound}
+            aria-pressed={soundOn}
+            aria-label={soundOn ? 'Sound on. Tap to mute.' : 'Sound off. Tap to turn on.'}
+            title={soundOn ? 'Mute' : 'Sound on'}
+          >
+            {soundOn ? '🔊' : '🔇'}
+          </button>
         </div>
       </div>
       <div className="h-1 bg-panel-2" aria-hidden>

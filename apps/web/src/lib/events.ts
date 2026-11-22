@@ -1,5 +1,5 @@
 // Turns log entries into short, jokey lines. Presentation only.
-import { findCard, getCase, selectionText, type CardId, type LogEntry, type PlayerId, type PlayerView } from '@wasnt-me/engine';
+import { findCard, getCase, selectionText, type CardId, type HindsightResult, type LogEntry, type PlayerId, type PlayerView } from '@wasnt-me/engine';
 
 export interface EventLine {
   seq: number;
@@ -54,6 +54,13 @@ export function describe(game: PlayerView, entry: LogEntry): EventLine | null {
     }
     case 'nobodyDisproved':
       return line('🤐', 'Nobody could disprove it.');
+    case 'ranLogs': {
+      if (e.player === meId && e.category && e.attr && e.answer !== undefined) {
+        const q = c.categories.find((k) => k.id === e.category)?.attributes.find((a) => a.id === e.attr)?.question ?? 'the logs';
+        return line('🖥️', `You ran the logs: “${q}” ${e.answer ? 'YES' : 'NO'}.`, 'private');
+      }
+      return line('🖥️', `${n(e.player)} ran the logs.`);
+    }
     case 'accused':
       return e.correct
         ? line('🏆', `${n(e.player)} accused ${sel(e.accusation)} and cracked the case!`, 'good')
@@ -73,4 +80,27 @@ export function describe(game: PlayerView, entry: LogEntry): EventLine | null {
       if (e.reason === 'cold') return line('🧊', 'Everyone is out of accusations. The case went cold.', 'bad');
       return line('🏚️', 'Not enough players left. Case closed.', 'bad');
   }
+}
+
+/** One line of Hindsight for the reveal screen. */
+export function hindsightLine(game: PlayerView, h: HindsightResult): { icon: string; text: string } {
+  const meId = game.me?.id ?? null;
+  const name = nameOf(game, h.player, meId);
+  const you = h.player === meId;
+  if (h.accusedTurn !== null) {
+    if (h.solvableTurn === null || h.accusedTurn < h.solvableTurn) {
+      return { icon: '🎲', text: `${name} accused on turn ${h.accusedTurn}, before it could be proven. Bold.` };
+    }
+    if (h.firstChanceTurn === h.accusedTurn) {
+      return { icon: '⚡', text: `${name} solved it the moment it became possible.` };
+    }
+    return { icon: '🐢', text: `${name} could have solved it on turn ${h.solvableTurn} and accused on turn ${h.accusedTurn}.` };
+  }
+  if (h.solvableTurn !== null) {
+    return { icon: '🤦', text: `${name} could have solved it on turn ${h.solvableTurn}${h.left ? ', then left' : ''}.` };
+  }
+  return {
+    icon: '🤷',
+    text: `${name} never had enough to be sure (${h.remainingAtEnd} possible answer${h.remainingAtEnd === 1 ? '' : 's'} left${you ? ' for you' : ''}).`,
+  };
 }

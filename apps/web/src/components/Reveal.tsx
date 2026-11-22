@@ -2,7 +2,7 @@
 
 import { findCard, getCase, revealSentence, type PlayerView } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
-import { nameOf } from '@/lib/events';
+import { hindsightLine, nameOf } from '@/lib/events';
 import { Scoreboard } from './Scoreboard';
 
 const FLIP_MS = 700;
@@ -44,6 +44,7 @@ export function Reveal({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-bg/97 backdrop-blur" role="dialog" aria-modal="true" aria-labelledby="reveal-title" data-testid="reveal">
+      {result?.reason === 'solved' && <Confetti />}
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -92,15 +93,35 @@ export function Reveal({
             <div className="mt-3 text-xs text-muted">
               <p className="font-bold">Contributing factors (wrong accusations):</p>
               <ul className="mt-1 list-inside list-disc">
-                {wrong.map((w, i) => (
+                {wrong.slice(-5).map((w, i) => (
                   <li key={i}>
                     {nameOf(game, w.player, meId)}: {game.categories.map((k) => findCard(c, w.accusation[k]!)?.short).join(' · ')}
                   </li>
                 ))}
               </ul>
+              {wrong.length > 5 && <p className="mt-1">…and {wrong.length - 5} more.</p>}
             </div>
           )}
           <p className="mt-3 text-xs text-muted">Action items: buy the office dog a chew toy. Never deploy on a Friday.</p>
+        </section>
+
+        <section className="panel animate-fade-up p-4" style={{ animationDelay: `${reportDelay + 150}ms` }} data-testid="hindsight">
+          <h2 className="panel-title mb-3">Hindsight · when could you have known?</h2>
+          {room.hindsight ? (
+            <ul className="flex flex-col gap-2 text-sm">
+              {room.hindsight.map((h) => {
+                const line = hindsightLine(game, h);
+                return (
+                  <li key={h.player} className="flex gap-2">
+                    <span aria-hidden>{line.icon}</span>
+                    <span>{line.text}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="animate-pulse font-mono text-xs text-muted">Replaying everyone’s notes…</p>
+          )}
         </section>
 
         <div className="animate-fade-up" style={{ animationDelay: `${reportDelay + 200}ms` }}>
@@ -117,6 +138,24 @@ export function Reveal({
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+const CONFETTI = ['🎉', '🧯', '🃏', '🔎', '✨', '🎊', '☕', '💾'];
+
+function Confetti() {
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-0 z-[51] overflow-hidden">
+      {Array.from({ length: 28 }, (_, i) => (
+        <span
+          key={i}
+          className="absolute top-0 animate-fall text-2xl"
+          style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 7) * 0.18 + FLIP_MS * 0.004}s` }}
+        >
+          {CONFETTI[i % CONFETTI.length]}
+        </span>
+      ))}
     </div>
   );
 }

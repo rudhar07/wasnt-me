@@ -1,4 +1,5 @@
 import { findCard, getCase, type CardId, type PlayerView } from '@wasnt-me/engine';
+import { CluesFeed } from './CluesFeed';
 import { CardFace } from './ui';
 
 export function HandPanel({ game }: { game: PlayerView }) {
@@ -6,6 +7,7 @@ export function HandPanel({ game }: { game: PlayerView }) {
   const leavers = game.players.filter((p) => p.left && p.revealedHand?.length);
   return (
     <div className="flex flex-col gap-3">
+      <CluesFeed game={game} />
       <section className="panel p-3">
         <h2 className="panel-title mb-2">{game.me ? `Your hand · ${game.me.hand.length}` : 'Spectating'}</h2>
         {game.me ? (

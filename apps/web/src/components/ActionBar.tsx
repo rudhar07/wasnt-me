@@ -11,6 +11,7 @@ export function ActionBar({
   selection,
   send,
   onAccuse,
+  onRunLogs,
   onShowDisprove,
   clockOffset,
 }: {
@@ -19,6 +20,7 @@ export function ActionBar({
   selection: Selection;
   send: (m: ClientMessage) => void;
   onAccuse: () => void;
+  onRunLogs: () => void;
   onShowDisprove: () => void;
   clockOffset: number;
 }) {
@@ -55,20 +57,30 @@ export function ActionBar({
         <div className="flex gap-2">
           {actions.makeTheory && (
             <button
-              className="btn-primary flex-1"
+              className="btn-primary flex-1 px-3"
               disabled={!complete}
               onClick={() => send({ type: 'makeTheory', theory: pick(selection, game.categories) })}
             >
               🔎 Make theory
             </button>
           )}
-          {actions.runLogs && <button className="btn-ghost">🖥️ Run the logs</button>}
+          {actions.makeTheory && (
+            <button
+              className="btn-ghost px-3"
+              disabled={!actions.runLogs}
+              onClick={onRunLogs}
+              aria-label={`Run the logs (${actions.logsLeft} left)`}
+              title="Ask one yes/no question about the answer. Uses your turn."
+            >
+              🖥️ Logs <span className="font-mono text-xs text-muted">{actions.logsLeft}</span>
+            </button>
+          )}
           {actions.endTurn && (
             <button className="btn-ghost flex-1" onClick={() => send({ type: 'endTurn' })}>
               ⏭ End turn
             </button>
           )}
-          <button className="btn-danger" disabled={!actions.accuse} onClick={onAccuse} title={`${actions.accusationsLeft} accusations left`}>
+          <button className="btn-danger px-3" disabled={!actions.accuse} onClick={onAccuse} title={`${actions.accusationsLeft} accusations left`}>
             ☝️ Accuse
           </button>
         </div>

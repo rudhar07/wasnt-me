@@ -20,6 +20,9 @@
   --animate-flip-in: flip-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-fade-up: fade-up 0.4s ease-out both;
   --animate-pulse-ring: pulse-ring 1.6s ease-out infinite;
+  --animate-shake: shake 0.5s ease-in-out both;
+  --animate-banner: banner 1.9s ease-out both;
+  --animate-fall: fall 2.6s ease-in both;
 
   @keyframes flip-in {
     0% {
@@ -39,6 +42,45 @@
     100% {
       transform: none;
       opacity: 1;
+    }
+  }
+  @keyframes shake {
+    0%,
+    100% {
+      transform: none;
+    }
+    20%,
+    60% {
+      transform: translateX(-5px);
+    }
+    40%,
+    80% {
+      transform: translateX(5px);
+    }
+  }
+  @keyframes banner {
+    0% {
+      transform: translateY(-120%);
+      opacity: 0;
+    }
+    12%,
+    80% {
+      transform: none;
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(-120%);
+      opacity: 0;
+    }
+  }
+  @keyframes fall {
+    0% {
+      transform: translateY(-10vh) rotate(0deg);
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(105vh) rotate(540deg);
+      opacity: 0.2;
     }
   }
   @keyframes pulse-ring {

@@ -14,9 +14,9 @@ export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView 
           const online = connected.get(p.id) ?? false;
           return (
             <li
-              key={p.id}
+              key={`${p.id}:${p.wrongAccusations}`}
               data-testid={`player-${p.name}`}
-              className={`flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-2 py-1 ${
+              className={`flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-2 py-1 ${p.wrongAccusations ? 'animate-shake' : ''} ${
                 active ? 'border-accent bg-accent/10' : disproving ? 'border-warn bg-warn/10' : 'border-line bg-panel-2'
               } ${p.left ? 'opacity-50' : ''}`}
             >
@@ -33,6 +33,7 @@ export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView 
                   {p.pipTurns > 0 && <span className="text-bad">📎PIP {p.pipTurns}</span>}
                   {p.lockedOut && <span className="text-bad">🔒out</span>}
                   {p.wrongAccusations > 0 && !p.lockedOut && <span title="Wrong accusations">❌{p.wrongAccusations}</span>}
+                  {p.logsUsed > 0 && <span title="Times they ran the logs">🖥️{p.logsUsed}</span>}
                   {p.left ? <span>🚪left</span> : !online && <span>📵away</span>}
                 </span>
               </div>

@@ -2,6 +2,7 @@
 
 import { activeCategories, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { useEffect, useState } from 'react';
+import { chatTime, clueMessage, logQuestions, senderIcon, type LogQuestion, type LogResult } from '@/lib/clues';
 import { nameOf } from '@/lib/events';
 import { CardFace, Modal, useCountdown } from './ui';
 
@@ -191,6 +192,116 @@ export function AccuseModal({
             </div>
           </div>
         )}
+      </div>
+    </Modal>
+  );
+}
+
+export function RunLogsModal({
+  open,
+  game,
+  logsLeft,
+  onClose,
+  onRun,
+}: {
+  open: boolean;
+  game: PlayerView;
+  logsLeft: number;
+  onClose: () => void;
+  onRun: (category: string, attr: string) => void;
+}) {
+  const [pick, setPick] = useState<LogQuestion | null>(null);
+  useEffect(() => {
+    if (open) setPick(null);
+  }, [open]);
+  if (!open) return null;
+  const questions = logQuestions(game);
+  return (
+    <Modal open title="🖥️ Run the logs" labelledBy="logs-title" onClose={onClose}>
+      <div className="flex flex-col gap-3" data-testid="logs-modal">
+        <p className="text-sm text-muted">
+          Ask the server one yes/no question about what really happened. Only you see the answer. It uses up your turn.{' '}
+          <span className="font-semibold text-ink">{logsLeft} left</span> this game.
+        </p>
+        <ul className="flex flex-col gap-1.5">
+          {questions.map((q) => {
+            const on = pick?.category === q.category && pick.attr === q.attr;
+            return (
+              <li key={`${q.category}.${q.attr}`}>
+                <button
+                  data-testid={`logs-q-${q.category}-${q.attr}`}
+                  aria-pressed={on}
+                  onClick={() => setPick(q)}
+                  className={`flex min-h-11 w-full items-center gap-3 rounded-lg border px-3 py-2 text-left font-mono text-xs ${
+                    on ? 'border-accent bg-accent/15' : 'border-line bg-panel-2 hover:border-muted'
+                  }`}
+                >
+                  <span className="w-12 shrink-0 text-[10px] tracking-widest text-muted uppercase">{q.categoryLabel}</span>
+                  <span className="flex-1">{q.question}</span>
+                  {on && <span aria-hidden className="text-accent">✓</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="flex gap-2">
+          <button className="btn-ghost flex-1" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn-primary flex-1" disabled={!pick} data-testid="logs-run" onClick={() => pick && onRun(pick.category, pick.attr)}>
+            Run query (ends turn)
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+export function LogResultModal({ result, onClose }: { result: LogResult | null; onClose: () => void }) {
+  if (!result) return null;
+  return (
+    <Modal open title="🖥️ Logs say…" labelledBy="logres-title" onClose={onClose}>
+      <div className="flex flex-col gap-4 font-mono" data-testid="logs-result">
+        <p className="text-sm text-muted">$ query “{result.question}”</p>
+        <p className={`animate-flip-in rounded-xl border-2 p-5 text-center text-3xl font-black ${result.answer ? 'border-ok text-ok' : 'border-bad text-bad'}`}>
+          {result.answer ? 'YES ✓' : 'NO ✗'}
+        </p>
+        <p className="text-sm">{result.detail}</p>
+        <p className="text-xs text-muted">Saved under “Your log queries” in the Hand tab. Nobody else saw the question or the answer.</p>
+        <button className="btn-primary font-sans" onClick={onClose} autoFocus>
+          Got it
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+export function InboxModal({ open, game, onClose }: { open: boolean; game: PlayerView; onClose: () => void }) {
+  if (!open || !game.me || game.me.clues.length === 0) return null;
+  const n = game.me.clues.length;
+  return (
+    <Modal open title={`📨 ${n} new message${n > 1 ? 's' : ''}`} labelledBy="inbox-title" onClose={onClose}>
+      <div className="flex flex-col gap-3" data-testid="inbox">
+        <p className="text-sm text-muted">Private tips from around the office. They’re true, and only you can see them.</p>
+        <ul className="flex flex-col gap-3 rounded-lg border border-line bg-panel-2/50 p-3">
+          {game.me.clues.map((clue, i) => (
+            <li key={i} className="flex gap-2.5">
+              <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-panel text-base">
+                {senderIcon(clue.sender)}
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-baseline gap-2">
+                  <span className="font-mono text-xs font-bold text-accent">{clue.sender}</span>
+                  <span className="font-mono text-[10px] text-muted">{chatTime(i)}</span>
+                </div>
+                <p className="text-sm leading-snug">{clueMessage(game.caseId, clue)}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <button className="btn-primary" onClick={onClose} autoFocus>
+          Noted
+        </button>
       </div>
     </Modal>
   );

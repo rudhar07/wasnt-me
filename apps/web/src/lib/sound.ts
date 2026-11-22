@@ -1,0 +1,105 @@
+'use client';
+
+// Tiny synthesized sound effects (Web Audio, no files). Muted by default.
+import { useEffect, useRef, useState } from 'react';
+import type { PlayerView } from '@wasnt-me/engine';
+import { readStorage, writeStorage } from './storage';
+
+export type Sfx = 'yourTurn' | 'mustShow' | 'shown' | 'wrong' | 'win' | 'lose' | 'tick';
+
+const KEY = 'wm:sound';
+let ctx: AudioContext | null = null;
+
+function audio(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  if (!ctx) {
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return null;
+    ctx = new AC();
+  }
+  if (ctx.state === 'suspended') void ctx.resume();
+  return ctx;
+}
+
+function tone(freq: number, start: number, dur: number, type: OscillatorType = 'sine', gain = 0.12): void {
+  const a = audio();
+  if (!a) return;
+  const t0 = a.currentTime + start;
+  const osc = a.createOscillator();
+  const g = a.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g).connect(a.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.05);
+}
+
+export function play(sfx: Sfx): void {
+  switch (sfx) {
+    case 'yourTurn':
+      tone(660, 0, 0.18);
+      tone(990, 0.12, 0.25);
+      break;
+    case 'mustShow':
+      tone(880, 0, 0.12, 'square', 0.06);
+      tone(880, 0.18, 0.12, 'square', 0.06);
+      break;
+    case 'shown':
+      tone(520, 0, 0.08, 'triangle');
+      tone(780, 0.06, 0.2, 'triangle');
+      break;
+    case 'wrong':
+      tone(196, 0, 0.35, 'sawtooth', 0.08);
+      tone(147, 0.18, 0.45, 'sawtooth', 0.08);
+      break;
+    case 'win':
+      [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.3, 'triangle'));
+      break;
+    case 'lose':
+      [392, 330, 262].forEach((f, i) => tone(f, i * 0.16, 0.35, 'sine', 0.08));
+      break;
+    case 'tick':
+      tone(1200, 0, 0.04, 'square', 0.03);
+      break;
+  }
+}
+
+/** Sound on/off, remembered per browser. Off by default. */
+export function useSoundSetting(): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(false);
+  useEffect(() => setOn(readStorage(KEY) === '1'), []);
+  return [
+    on,
+    (next: boolean) => {
+      setOn(next);
+      writeStorage(KEY, next ? '1' : '0');
+      if (next) play('shown'); // also unlocks audio on iOS (needs a user gesture)
+    },
+  ];
+}
+
+/** Play effects for new log entries that matter to this player. */
+export function useGameSounds(game: PlayerView, enabled: boolean): void {
+  const seen = useRef<{ gameId: string; seq: number } | null>(null);
+  useEffect(() => {
+    const last = game.log.at(-1)?.seq ?? 0;
+    const prev = seen.current;
+    seen.current = { gameId: game.gameId, seq: last };
+    if (!enabled || !prev || prev.gameId !== game.gameId) return;
+    const me = game.me?.id;
+    const fresh = game.log.filter((e) => e.seq > prev.seq);
+    let sfx: Sfx | null = null;
+    for (const { event: e } of fresh) {
+      if (e.type === 'turnStarted' && e.player === me) sfx = 'yourTurn';
+      if (e.type === 'theory' && game.pending?.disprover === me) sfx = 'mustShow';
+      if (e.type === 'disproved' && e.to === me) sfx = 'shown';
+      if (e.type === 'ranLogs' && e.player === me) sfx = 'shown';
+      if (e.type === 'accused' && !e.correct && e.player === me) sfx = 'wrong';
+      if (e.type === 'gameOver') sfx = e.winner && e.winner === me ? 'win' : 'lose';
+    }
+    if (sfx) play(sfx);
+  }, [game, enabled]);
+}

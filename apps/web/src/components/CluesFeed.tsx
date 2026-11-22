@@ -1,0 +1,53 @@
+import type { PlayerView } from '@wasnt-me/engine';
+import { chatTime, clueMessage, myLogResults, senderIcon } from '@/lib/clues';
+
+/** Private tips (in-world chat) and this player's own "Run the logs" results. */
+export function CluesFeed({ game }: { game: PlayerView }) {
+  const me = game.me;
+  if (!me) return null;
+  const logs = myLogResults(game);
+  return (
+    <section className="panel overflow-hidden" data-testid="clues">
+      <header className="flex items-center justify-between border-b border-line bg-panel-2/60 px-3 py-2">
+        <h2 className="font-mono text-xs font-semibold">
+          <span className="text-muted">#</span>incident-2am
+        </h2>
+        <span className="chip border-line text-muted">🔒 only you</span>
+      </header>
+      <ul className="flex flex-col gap-3 p-3">
+        {me.clues.map((clue, i) => (
+          <li key={i} className="flex animate-fade-up gap-2.5" data-testid="clue">
+            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-panel-2 text-base">
+              {senderIcon(clue.sender)}
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-baseline gap-2">
+                <span className="font-mono text-xs font-bold text-accent">{clue.sender}</span>
+                <span className="font-mono text-[10px] text-muted">{chatTime(i)}</span>
+              </div>
+              <p className="text-sm leading-snug">{clueMessage(game.caseId, clue)}</p>
+            </div>
+          </li>
+        ))}
+        {me.clues.length === 0 && <li className="text-sm text-muted">No tips this time. You’re on your own.</li>}
+      </ul>
+      {logs.length > 0 && (
+        <div className="border-t border-line bg-black/30 p-3 font-mono text-xs" data-testid="log-results">
+          <p className="mb-2 text-[10px] tracking-widest text-muted uppercase">Your log queries</p>
+          <ul className="flex flex-col gap-2">
+            {logs.map((r) => (
+              <li key={r.seq}>
+                <div className="text-muted">
+                  $ query <span className="text-ink">“{r.question}”</span>
+                </div>
+                <div className={r.answer ? 'text-ok' : 'text-bad'}>
+                  → {r.answer ? 'YES' : 'NO'} <span className="text-muted">· {r.detail}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}

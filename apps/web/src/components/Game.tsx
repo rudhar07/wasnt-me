@@ -3,13 +3,16 @@
 import { availableActions, getCase, type Selection } from '@wasnt-me/engine';
 import type { ClientMessage } from '@wasnt-me/server/protocol';
 import { useEffect, useMemo, useState } from 'react';
+import { myLogResults } from '@/lib/clues';
+import { useGameSounds, useSoundSetting } from '@/lib/sound';
+import { readStorage, writeStorage } from '@/lib/storage';
 import { ANSWER_COL, autoMarks, cellKey, displayMark, loadNotebook, saveNotebook, type NotebookData } from '@/lib/notebook';
 import type { Snapshot } from '@/lib/useRoom';
 import { ActionBar } from './ActionBar';
 import { Board } from './Board';
 import { EventLog } from './EventLog';
 import { HandPanel } from './HandPanel';
-import { AccuseModal, DisproveModal, ShownModal } from './modals';
+import { AccuseModal, DisproveModal, InboxModal, LogResultModal, RunLogsModal, ShownModal } from './modals';
 import { Notebook } from './Notebook';
 import { PlayersStrip } from './PlayersStrip';
 import { Reveal } from './Reveal';
@@ -20,7 +23,7 @@ const TABS: Array<[Tab, string, string]> = [
   ['board', '🧩', 'Board'],
   ['notebook', '📓', 'Notebook'],
   ['log', '📜', 'Log'],
-  ['hand', '🖐', 'Hand'],
+  ['hand', '🖐', 'Hand & tips'],
 ];
 
 export function Game({ code, snapshot, send }: { code: string; snapshot: Snapshot; send: (m: ClientMessage) => void }) {
@@ -38,6 +41,39 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const [shownDismissed, setShownDismissed] = useState<string | null>(null);
   const [revealOpen, setRevealOpen] = useState(true);
   const [seenLog, setSeenLog] = useState(0);
+  const [logsOpen, setLogsOpen] = useState(false);
+  const [inboxOpen, setInboxOpen] = useState(false);
+  const [banner, setBanner] = useState<number | null>(null);
+  const [soundOn, setSoundOn] = useSoundSetting();
+  useGameSounds(game, soundOn);
+
+  // Log results: pop up only ones that arrive while this page is open.
+  const logResults = myLogResults(game);
+  const latestLog = logResults.at(-1) ?? null;
+  const [seenLogSeq, setSeenLogSeq] = useState<number | null>(null);
+  useEffect(() => {
+    if (seenLogSeq === null) setSeenLogSeq(latestLog?.seq ?? 0);
+  }, [seenLogSeq, latestLog]);
+  const freshLogResult = latestLog && seenLogSeq !== null && latestLog.seq > seenLogSeq ? latestLog : null;
+
+  // Tips inbox: once per game, remembered across refreshes.
+  useEffect(() => {
+    const key = `wm:inbox:${game.gameId}`;
+    if (me && me.clues.length && game.phase !== 'GAME_OVER' && !readStorage(key)) setInboxOpen(true);
+  }, [game.gameId, me, game.phase]);
+  const closeInbox = () => {
+    writeStorage(`wm:inbox:${game.gameId}`, '1');
+    setInboxOpen(false);
+  };
+
+  // "Your turn" banner.
+  const myTurnNow = !!me && game.turn.playerId === me.id && game.phase === 'TURN';
+  useEffect(() => {
+    if (!myTurnNow) return;
+    setBanner(game.turn.number);
+    const t = window.setTimeout(() => setBanner(null), 1900);
+    return () => window.clearTimeout(t);
+  }, [myTurnNow, game.turn.number]);
 
   // New game (rematch) → fresh selection and the notebook stored for this game id.
   useEffect(() => {
@@ -80,7 +116,14 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
 
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh">
-      <TopBar code={code} game={game} clockOffset={clockOffset} />
+      <TopBar code={code} game={game} clockOffset={clockOffset} soundOn={soundOn} onToggleSound={() => setSoundOn(!soundOn)} />
+      {banner !== null && !inboxOpen && (
+        <div aria-hidden className="pointer-events-none fixed inset-x-0 top-16 z-40 flex justify-center px-4">
+          <div className="animate-banner rounded-xl border border-accent bg-accent px-6 py-3 font-mono text-lg font-black tracking-widest text-accent-ink shadow-2xl">
+            ▶ YOUR TURN
+          </div>
+        </div>
+      )}
       <PlayersStrip game={game} room={room} />
 
       {/* Mobile tabs */}
@@ -120,6 +163,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
               selection={selection}
               send={send}
               onAccuse={() => setAccuseOpen(true)}
+              onRunLogs={() => setLogsOpen(true)}
               onShowDisprove={() => setDisproveHidden(false)}
               clockOffset={clockOffset}
             />
@@ -143,6 +187,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           selection={selection}
           send={send}
           onAccuse={() => setAccuseOpen(true)}
+          onRunLogs={() => setLogsOpen(true)}
           onShowDisprove={() => setDisproveHidden(false)}
           clockOffset={clockOffset}
         />
@@ -167,6 +212,19 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           setAccuseOpen(false);
         }}
       />
+
+      <RunLogsModal
+        open={logsOpen && actions.runLogs}
+        game={game}
+        logsLeft={actions.logsLeft}
+        onClose={() => setLogsOpen(false)}
+        onRun={(category, attr) => {
+          send({ type: 'runLogs', category, attr });
+          setLogsOpen(false);
+        }}
+      />
+      <LogResultModal result={freshLogResult} onClose={() => setSeenLogSeq(latestLog?.seq ?? 0)} />
+      <InboxModal open={inboxOpen} game={game} onClose={closeInbox} />
 
       {over && revealOpen && <Reveal code={code} game={game} room={room} send={send} onClose={() => setRevealOpen(false)} />}
       {over && !revealOpen && (
