@@ -1,0 +1,332 @@
+import { describe, expect, it } from 'vitest';
+import { getCase, seededRng, type PlayerView } from '@wasnt-me/engine';
+import {
+  AWAY_SKIP_MS,
+  HOST_HANDOVER_MS,
+  RECONNECT_GRACE_MS,
+  ROOM_TTL_MS,
+  RoomCore,
+  type Transport,
+} from '../src/room';
+import type { RoomView, ServerMessage } from '../src/protocol';
+import { generateRoomCode, isBlockedCode } from '../src/codes';
+import { parseClientMessage, sanitizeName } from '../src/protocol';
+
+class FakeTransport implements Transport {
+  sent = new Map<string, ServerMessage[]>();
+  closed = new Map<string, number>();
+  send(id: string, msg: ServerMessage): void {
+    if (!this.sent.has(id)) this.sent.set(id, []);
+    this.sent.get(id)!.push(msg);
+  }
+  close(id: string, code: number): void {
+    this.closed.set(id, code);
+  }
+  last(id: string): { room: RoomView; game: PlayerView | null } {
+    const views = (this.sent.get(id) ?? []).filter((m) => m.type === 'view');
+    const v = views.at(-1);
+    if (!v || v.type !== 'view') throw new Error(`no view for ${id}`);
+    return v;
+  }
+  errors(id: string): string[] {
+    return (this.sent.get(id) ?? []).flatMap((m) => (m.type === 'error' ? [m.code] : []));
+  }
+  toasts(id: string): string[] {
+    return (this.sent.get(id) ?? []).flatMap((m) => (m.type === 'toast' ? [m.message] : []));
+  }
+}
+
+const AV = { emoji: '🦊', color: '#FF5A36' };
+const tok = (name: string) => `token-${name.replace(/[^A-Za-z0-9]/g, '')}-0123456789abcdef`;
+
+function setup(names = ['Arjun', 'Priya', 'Rahul'], now = 1_000) {
+  const t = new FakeTransport();
+  const room = RoomCore.create('KXRT', now, t, seededRng(42));
+  const send = (conn: string, msg: object, at = now) => room.receive(conn, JSON.stringify(msg), at);
+  const join = (conn: string, name: string, at = now, token = tok(name)) => {
+    room.connect(conn, at);
+    send(conn, { type: 'join', token, name, avatar: AV }, at);
+  };
+  names.forEach((n, i) => join(`c${i + 1}`, n));
+  const id = (conn: string) => t.last(conn).room.you!.id;
+  return { t, room, send, join, id };
+}
+
+describe('lobby', () => {
+  it('first player is host; names are sanitized and de-duplicated', () => {
+    const { t, join } = setup(['Arjun']);
+    join('c2', '  priya  ');
+    join('c3', 'ARJUN', 1_000, tok('arjun-two'));
+    join('c4', 'x');
+    const room = t.last('c1').room;
+    expect(room.members.map((m) => [m.name, m.isHost])).toEqual([
+      ['Arjun', true],
+      ['priya', false],
+      ['ARJUN 2', false],
+    ]);
+    expect(t.errors('c4')).toEqual(['BAD_NAME']);
+    expect(JSON.stringify(room)).not.toContain('token-');
+  });
+
+  it('only the host can change settings and start; start needs 3 players', () => {
+    const { t, send, join } = setup(['Arjun', 'Priya']);
+    send('c2', { type: 'updateSettings', settings: { turnSeconds: 30 } });
+    expect(t.errors('c2')).toEqual(['NOT_HOST']);
+    send('c1', { type: 'updateSettings', settings: { turnSeconds: 30, includeOptional: false, notebookMode: 'detective' } });
+    expect(t.last('c2').room.settings).toMatchObject({ turnSeconds: 30, includeOptional: false, notebookMode: 'detective' });
+    send('c1', { type: 'updateSettings', settings: { turnSeconds: 31 } });
+    expect(t.errors('c1')).toEqual(['BAD_MESSAGE']);
+    send('c1', { type: 'start' });
+    expect(t.errors('c1')).toContain('NEED_PLAYERS');
+    join('c3', 'Rahul');
+    send('c1', { type: 'start' });
+    expect(t.last('c3').game?.phase).toBe('TURN');
+    expect(t.last('c3').game?.categories).toEqual(['who', 'how', 'where']);
+  });
+
+  it('the host can kick in the lobby and the kicked player cannot come back', () => {
+    const { t, send, join, id } = setup();
+    send('c1', { type: 'kick', playerId: id('c3') });
+    expect(t.closed.get('c3')).toBe(4003);
+    expect(t.last('c1').room.members.map((m) => m.name)).toEqual(['Arjun', 'Priya']);
+    join('c9', 'Rahul');
+    expect(t.errors('c9')).toContain('KICKED');
+  });
+
+  it('seats at most 6; the rest spectate and get a seat when one frees up', () => {
+    const { t, send, id } = setup(['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7']);
+    expect(t.last('c7').room.you?.role).toBe('spectator');
+    send('c1', { type: 'kick', playerId: id('c2') });
+    expect(t.last('c7').room.you?.role).toBe('player');
+  });
+});
+
+describe('game flow through the room', () => {
+  it('each connection only gets its own hand', () => {
+    const { t, send } = setup(['Arjun', 'Priya', 'Rahul', 'Meera']);
+    send('c1', { type: 'start' });
+    const views = ['c1', 'c2', 'c3', 'c4'].map((c) => t.last(c).game!);
+    const c = getCase('postmortem');
+    const all = c.categories.flatMap((cat) => cat.cards.map((k) => k.id));
+    for (const v of views) {
+      const json = JSON.stringify(v);
+      const mine = new Set([...v.me!.hand, ...v.faceUp]);
+      for (const id of all) if (!mine.has(id)) expect(json).not.toContain(`"${id}"`);
+      expect(v.answer).toBeNull();
+    }
+  });
+
+  it('spectators who join mid-game see only the public view and get a seat at the rematch', () => {
+    const { t, send, join, room } = setup();
+    send('c1', { type: 'start' });
+    join('c5', 'Late');
+    expect(t.last('c5').room.you?.role).toBe('spectator');
+    expect(t.last('c5').game?.me).toBeNull();
+    send('c5', { type: 'endTurn' });
+    expect(t.errors('c5')).toContain('NOT_A_PLAYER');
+
+    // Play to the end: everyone accuses the same wrong-or-right thing until it's over.
+    let guard = 0;
+    while (t.last('c1').game!.phase !== 'GAME_OVER' && guard++ < 50) {
+      const g = t.last('c1').game!;
+      const conn = ['c1', 'c2', 'c3'].find((c) => t.last(c).room.you!.id === g.turn.playerId)!;
+      send(conn, { type: 'accuse', accusation: { who: 'dog', how: 'cable', where: 'pantry', when: 'lunch' } });
+    }
+    const over = t.last('c5').game!;
+    expect(over.phase).toBe('GAME_OVER');
+    expect(over.answer).not.toBeNull();
+    expect(t.last('c5').room.gamesPlayed).toBe(1);
+    const sb = t.last('c1').room.scoreboard;
+    expect(sb).toHaveLength(3);
+    expect(sb.reduce((a, e) => a + e.wins, 0)).toBe(over.result?.winner ? 1 : 0);
+
+    // Rematch: only the host, back to the lobby, the spectator is seated, settings can change.
+    send('c2', { type: 'rematch' });
+    expect(t.errors('c2')).toContain('NOT_HOST');
+    send('c1', { type: 'rematch' });
+    expect(t.last('c5').room.stage).toBe('lobby');
+    expect(t.last('c5').room.you?.role).toBe('player');
+    send('c1', { type: 'updateSettings', settings: { includeOptional: false } });
+    send('c1', { type: 'start' });
+    const g2 = t.last('c5').game!;
+    expect(g2.players).toHaveLength(4);
+    expect(g2.gameId).not.toBe(over.gameId);
+    expect(t.last('c1').room.scoreboard).toEqual(sb);
+    expect(room.code).toBe('KXRT');
+  });
+
+  it('runs the turn timer on the server', () => {
+    const { t, send, room } = setup();
+    send('c1', { type: 'start' });
+    const g = t.last('c1').game!;
+    expect(room.nextWakeAt()).toBe(g.turn.deadline);
+    room.tick(g.turn.deadline! - 1);
+    expect(t.last('c1').game!.turn.number).toBe(1);
+    room.tick(g.turn.deadline!);
+    const g2 = t.last('c1').game!;
+    expect(g2.turn.number).toBe(2);
+    expect(g2.log.some((e) => e.event.type === 'turnSkipped' && e.event.reason === 'timeout')).toBe(true);
+  });
+
+  it('rejects game actions out of turn with an error, not a crash', () => {
+    const { t, send } = setup();
+    send('c1', { type: 'start' });
+    const turn = t.last('c1').game!.turn.playerId;
+    const other = ['c1', 'c2', 'c3'].find((c) => t.last(c).room.you!.id !== turn)!;
+    send(other, { type: 'makeTheory', theory: { who: 'dog', how: 'cable', where: 'pantry', when: 'lunch' } });
+    expect(t.errors(other)).toContain('NOT_YOUR_TURN');
+  });
+});
+
+describe('reconnecting and leaving', () => {
+  it('a player who refreshes gets the same seat and hand', () => {
+    const { t, send, room, join, id } = setup();
+    send('c1', { type: 'start' });
+    const before = t.last('c2').game!.me!;
+    const seat = id('c2');
+    room.disconnect('c2', 2_000);
+    expect(t.last('c1').room.members.find((m) => m.id === seat)?.connected).toBe(false);
+    join('c2b', 'Priya', 2_000 + RECONNECT_GRACE_MS - 1);
+    expect(t.last('c2b').room.you?.id).toBe(seat);
+    expect(t.last('c2b').game!.me!.hand).toEqual(before.hand);
+  });
+
+  it('after 5 minutes away mid-game the hand goes face-up and they leave the turn order', () => {
+    const { t, send, room, id } = setup(['Arjun', 'Priya', 'Rahul', 'Meera'], 0);
+    send('c1', { type: 'updateSettings', settings: { turnSeconds: 0 } }, 0);
+    send('c1', { type: 'start' }, 0);
+    const gone = id('c4');
+    const hand = t.last('c4').game!.me!.hand;
+    room.disconnect('c4', 10);
+    // Keep the room active so it doesn't expire.
+    room.tick(10 + RECONNECT_GRACE_MS);
+    const v = t.last('c1');
+    const p = v.game!.players.find((x) => x.id === gone)!;
+    expect(p.left).toBe(true);
+    expect(p.revealedHand).toEqual(hand);
+    expect(v.room.members.some((m) => m.id === gone)).toBe(false);
+    expect(t.toasts('c1').some((m) => m.includes('left'))).toBe(true);
+  });
+
+  it('skips the active player after 30 s away, even with the timer off', () => {
+    const { t, send, room } = setup(['Arjun', 'Priya', 'Rahul'], 0);
+    send('c1', { type: 'updateSettings', settings: { turnSeconds: 0 } }, 0);
+    send('c1', { type: 'start' }, 0);
+    const active = t.last('c1').game!.turn.playerId;
+    const conn = ['c1', 'c2', 'c3'].find((c) => t.last(c).room.you!.id === active)!;
+    room.disconnect(conn, 100);
+    const watcher = ['c1', 'c2', 'c3'].find((c) => c !== conn)!;
+    expect(room.nextWakeAt()).toBe(100 + AWAY_SKIP_MS);
+    room.tick(100 + AWAY_SKIP_MS);
+    const g = t.last(watcher).game!;
+    expect(g.turn.playerId).not.toBe(active);
+    expect(g.log.some((e) => e.event.type === 'turnSkipped' && e.event.reason === 'away')).toBe(true);
+  });
+
+  it('hands hosting to the next connected player after 30 s', () => {
+    const { t, room, id } = setup(['Arjun', 'Priya', 'Rahul'], 0);
+    room.disconnect('c1', 0);
+    room.tick(HOST_HANDOVER_MS - 1);
+    expect(t.last('c2').room.hostId).toBe(id('c1'));
+    room.tick(HOST_HANDOVER_MS);
+    expect(t.last('c2').room.hostId).toBe(id('c2'));
+    expect(t.toasts('c3').some((m) => m.includes('now the host'))).toBe(true);
+  });
+
+  it('never schedules a wake-up in the past', () => {
+    const { room, send } = setup(['Arjun', 'Priya', 'Rahul'], 0);
+    send('c1', { type: 'start' }, 0);
+    room.disconnect('c1', 0);
+    room.disconnect('c2', 0);
+    room.disconnect('c3', 0);
+    let now = 0;
+    for (let i = 0; i < 200; i++) {
+      const wake = room.nextWakeAt();
+      if (wake === null) break;
+      expect(wake).toBeGreaterThan(now);
+      now = wake;
+      room.tick(now);
+    }
+    expect(room.expired).toBe(true);
+  });
+});
+
+describe('persistence', () => {
+  it('restores from a snapshot after eviction: same seats and hands, everyone starts disconnected', () => {
+    const { t, send, room, id } = setup(['Arjun', 'Priya', 'Rahul'], 0);
+    send('c1', { type: 'start' }, 0);
+    const seat = id('c2');
+    const hand = t.last('c2').game!.me!.hand;
+    const snap = JSON.parse(JSON.stringify(room.snapshot()));
+
+    const t2 = new FakeTransport();
+    const restored = RoomCore.restore(snap, 5_000, t2, seededRng(3));
+    expect(restored.nextWakeAt()).toBeLessThanOrEqual(5_000 + RECONNECT_GRACE_MS);
+    restored.connect('n1', 6_000);
+    expect(t2.last('n1').room.members.every((m) => !m.connected)).toBe(true);
+    restored.receive('n1', JSON.stringify({ type: 'join', token: tok('Priya'), name: 'Priya', avatar: AV }), 6_000);
+    expect(t2.last('n1').room.you?.id).toBe(seat);
+    expect(t2.last('n1').game!.me!.hand).toEqual(hand);
+    expect(JSON.stringify(snap)).not.toContain('"expired":true');
+  });
+});
+
+describe('expiry, limits and validation', () => {
+  it('expires after 30 minutes without activity', () => {
+    const { t, room } = setup(['Arjun'], 0);
+    room.tick(ROOM_TTL_MS - 1);
+    expect(room.expired).toBe(false);
+    room.tick(ROOM_TTL_MS);
+    expect(room.expired).toBe(true);
+    expect(t.closed.get('c1')).toBe(4004);
+  });
+
+  it('caps message size and rate', () => {
+    const { t, room } = setup(['Arjun'], 0);
+    room.receive('c1', 'x'.repeat(5000), 0);
+    expect(t.errors('c1')).toContain('MESSAGE_TOO_LARGE');
+    for (let i = 0; i < 40; i++) room.receive('c1', JSON.stringify({ type: 'endTurn' }), 1);
+    expect(t.errors('c1')).toContain('RATE_LIMITED');
+    for (let i = 0; i < 60; i++) room.receive('c1', '{}', 2);
+    expect(t.closed.get('c1')).toBe(4008);
+  });
+
+  it('rejects junk and unjoined messages', () => {
+    const t = new FakeTransport();
+    const room = RoomCore.create('KXRT', 0, t, seededRng(1));
+    room.connect('x', 0);
+    room.receive('x', 'not json', 0);
+    room.receive('x', JSON.stringify({ type: 'start' }), 0);
+    room.receive('x', JSON.stringify({ type: 'nope' }), 0);
+    expect(t.errors('x')).toEqual(['BAD_MESSAGE', 'NOT_JOINED', 'BAD_MESSAGE']);
+  });
+
+  it('validates messages strictly', () => {
+    expect(parseClientMessage({ type: 'join', token: 'short', name: 'A', avatar: AV }).ok).toBe(false);
+    expect(parseClientMessage({ type: 'join', token: tok('a'), name: 'Arjun', avatar: { emoji: '💩', color: '#FF5A36' } }).ok).toBe(false);
+    expect(parseClientMessage({ type: 'updateSettings', settings: { evil: true } }).ok).toBe(false);
+    expect(parseClientMessage({ type: 'makeTheory', theory: ['who'] }).ok).toBe(false);
+    expect(parseClientMessage({ type: 'disprove', card: 'x'.repeat(100) }).ok).toBe(false);
+    expect(parseClientMessage({ type: 'endTurn', extra: 1 }).ok).toBe(true);
+  });
+
+  it('sanitizes nicknames', () => {
+    expect(sanitizeName('  Priya   K  ')).toBe('Priya K');
+    expect(sanitizeName('<b>hi</b>')).toBe('bhi/b');
+    expect(sanitizeName('a​b')).toBe('ab');
+    expect(sanitizeName('x')).toBeNull();
+    expect(sanitizeName('x'.repeat(17))).toBeNull();
+    expect(sanitizeName('🕵️‍♀️🕵️‍♀️')).not.toBeNull();
+  });
+
+  it('room codes avoid look-alike letters and the blocklist', () => {
+    const rng = seededRng(9);
+    for (let i = 0; i < 2000; i++) {
+      const code = generateRoomCode(rng);
+      expect(code).toMatch(/^[ABCDEFGHJKMNPQRSTUVWXYZ]{4}$/);
+      expect(isBlockedCode(code)).toBe(false);
+    }
+    expect(isBlockedCode('FUCK')).toBe(true);
+    expect(isBlockedCode('XASS')).toBe(true);
+  });
+});
