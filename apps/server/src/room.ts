@@ -3,6 +3,7 @@
 // events and wall-clock time, and deliver what it sends.
 import {
   applyAction,
+  botAction,
   clone,
   createGame,
   DEFAULT_SETTINGS,
@@ -16,6 +17,7 @@ import {
   viewFor,
   type Action,
   type Avatar,
+  type BotLevel,
   type GameState,
   type HindsightResult,
   type PlayerId,
@@ -23,6 +25,7 @@ import {
   type Settings,
 } from '@wasnt-me/engine';
 import {
+  AVATAR_COLORS,
   MAX_MESSAGE_BYTES,
   parseClientMessage,
   sanitizeName,
@@ -44,6 +47,14 @@ export const MAX_MEMBERS = 16;
 const RATE_CAPACITY = 20;
 const RATE_REFILL_PER_SEC = 10;
 const RATE_STRIKES_BEFORE_CLOSE = 50;
+const BOT_NAMES = ['Beep', 'Boop', 'Sprocket', 'Nibble', 'Pixel', 'Bolt'];
+/** Human-like thinking time for bots, in ms: [min, max]. */
+const BOT_DELAY = {
+  disprove: [1200, 2800],
+  turn: [2200, 4800],
+  post: [900, 2000],
+  vote: [1500, 4000],
+} as const;
 
 export interface Transport {
   send(connId: string, msg: ServerMessage): void;
@@ -62,6 +73,8 @@ export interface Member {
   joinedAt: number;
   /** null while at least one connection is open. */
   disconnectedAt: number | null;
+  /** Computer player. Bots are always "connected" and never host. */
+  bot?: BotLevel | null;
 }
 
 export interface RoomSnapshot {
@@ -95,6 +108,10 @@ export class RoomCore {
   private s: RoomSnapshot;
   private readonly conns = new Map<string, Conn>();
   private dirty = true;
+  /** The next bot move (in memory only; recomputed after a restart). */
+  private botPlan: { key: string; bot: PlayerId; at: number } | null = null;
+  /** A decision point a bot had nothing to do at (so we don't keep asking). */
+  private botSkipKey: string | null = null;
 
   private constructor(
     snapshot: RoomSnapshot,
@@ -248,10 +265,15 @@ export class RoomCore {
     let changed = false;
     for (let i = 0; i < 50; i++) {
       const step =
-        this.processDepartures(now) || this.processHostHandover(now) || this.processAwaySkip(now) || this.processGameDeadline(now);
+        this.processDepartures(now) ||
+        this.processHostHandover(now) ||
+        this.processAwaySkip(now) ||
+        this.processGameDeadline(now) ||
+        this.processBot(now);
       if (!step) break;
       changed = true;
     }
+    this.planBot(now);
     if (changed) {
       this.dirty = true;
       this.broadcast(now);
@@ -274,6 +296,7 @@ export class RoomCore {
       const d = nextDeadline(g);
       if (d !== null) times.push(d);
     }
+    if (this.botPlan) times.push(this.botPlan.at);
     return Math.min(...times);
   }
 
@@ -307,7 +330,6 @@ export class RoomCore {
           this.sendError(connId, 'BAD_MESSAGE', 'Unknown case.');
           return false;
         }
-        next.leakerMode = false; // Phase 3
         this.s.settings = next;
         return true;
       }
@@ -318,7 +340,7 @@ export class RoomCore {
           this.sendError(connId, 'BAD_MESSAGE', "Can't kick that player.");
           return false;
         }
-        this.s.kicked.push(target.token);
+        if (!target.bot) this.s.kicked.push(target.token);
         this.removeMember(target.id);
         for (const [id, c] of this.conns) {
           if (c.memberId === target.id) {
@@ -339,7 +361,7 @@ export class RoomCore {
         }
         this.s.game = createGame(
           this.s.settings,
-          players.map((p) => ({ id: p.id, name: p.name, avatar: { ...p.avatar } })),
+          players.map((p) => ({ id: p.id, name: p.name, avatar: { ...p.avatar }, bot: p.bot ?? null })),
           this.rng,
           now,
         );
@@ -352,6 +374,10 @@ export class RoomCore {
           this.sendError(connId, 'WRONG_PHASE', 'You can rematch once the case is closed.');
           return false;
         }
+        if (this.s.game.vote?.open) {
+          this.sendError(connId, 'WRONG_PHASE', 'Wait for the Leaker vote to finish.');
+          return false;
+        }
         this.s.game = null;
         this.s.turnSeen = null;
         this.s.hindsight = null;
@@ -359,8 +385,33 @@ export class RoomCore {
         return true;
       }
       case 'vote':
-        this.sendError(connId, 'NOT_IMPLEMENTED', 'Voting arrives with Leaker mode in a later update.');
-        return false;
+        return this.gameAction(connId, me.id, { type: 'vote', playerId: msg.playerId }, now);
+      case 'lie':
+        return this.gameAction(connId, me.id, { type: 'lie' }, now);
+      case 'addBot': {
+        if (!hostOnly() || !lobbyOnly()) return false;
+        if (this.players().length >= MAX_PLAYERS) {
+          this.sendError(connId, 'ROOM_FULL', 'All 6 seats are taken.');
+          return false;
+        }
+        if (this.s.members.length >= MAX_MEMBERS) {
+          this.sendError(connId, 'ROOM_FULL', 'This room is full.');
+          return false;
+        }
+        const id = this.newMemberId();
+        const base = BOT_NAMES.find((n) => !this.s.members.some((m) => m.name.toLowerCase() === n.toLowerCase())) ?? 'Bot';
+        this.s.members.push({
+          id,
+          token: `bot:${id}`,
+          name: this.uniqueName(base, null),
+          avatar: { emoji: '🤖', color: AVATAR_COLORS[this.rng.int(AVATAR_COLORS.length)]! },
+          role: 'player',
+          joinedAt: now,
+          disconnectedAt: null,
+          bot: msg.level,
+        });
+        return true;
+      }
       case 'makeTheory':
         return this.gameAction(connId, me.id, { type: 'makeTheory', theory: msg.theory }, now);
       case 'disprove':
@@ -452,10 +503,31 @@ export class RoomCore {
   }
 
   private setGame(next: GameState, now: number): void {
-    const wasOver = this.s.game?.phase === 'GAME_OVER';
+    const prev = this.s.game;
+    const wasOver = prev?.phase === 'GAME_OVER';
+    const hadScores = !!prev?.scores && prev.id === next.id;
     this.s.game = next;
     this.noteTurn(now);
     if (!wasOver && next.phase === 'GAME_OVER') this.recordResult(next);
+    if (!hadScores && next.scores) this.recordPoints(next);
+  }
+
+  private scoreEntry(p: { id: PlayerId; name: string; avatar: Avatar; bot: BotLevel | null }): ScoreEntry {
+    let entry = this.s.scoreboard.find((e) => e.id === p.id);
+    if (!entry) {
+      entry = { id: p.id, name: p.name, avatar: { ...p.avatar }, wins: 0, points: 0, bot: p.bot };
+      this.s.scoreboard.push(entry);
+    }
+    entry.name = p.name;
+    entry.avatar = { ...p.avatar };
+    entry.points ??= 0;
+    entry.bot ??= p.bot;
+    return entry;
+  }
+
+  private recordPoints(g: GameState): void {
+    for (const p of g.players) this.scoreEntry(p).points += g.scores?.[p.id] ?? 0;
+    this.s.scoreboard.sort((a, b) => b.points - a.points || b.wins - a.wins);
   }
 
   private noteTurn(now: number): void {
@@ -466,16 +538,10 @@ export class RoomCore {
   private recordResult(g: GameState): void {
     this.s.gamesPlayed += 1;
     for (const p of g.players) {
-      let entry = this.s.scoreboard.find((e) => e.id === p.id);
-      if (!entry) {
-        entry = { id: p.id, name: p.name, avatar: { ...p.avatar }, wins: 0 };
-        this.s.scoreboard.push(entry);
-      }
-      entry.name = p.name;
-      entry.avatar = { ...p.avatar };
+      const entry = this.scoreEntry(p);
       if (g.result?.winner === p.id) entry.wins += 1;
     }
-    this.s.scoreboard.sort((a, b) => b.wins - a.wins);
+    this.s.scoreboard.sort((a, b) => b.points - a.points || b.wins - a.wins);
     this.s.hindsight = { gameId: g.id, results: [], pending: g.players.map((p) => p.id) };
     this.scheduleHindsight();
   }
@@ -541,6 +607,65 @@ export class RoomCore {
     return this.systemAction({ type: 'timeout' }, now);
   }
 
+  /** Which bot (if any) has to move now, and what kind of move it is. */
+  private botToAct(): { bot: Member; kind: keyof typeof BOT_DELAY } | null {
+    const g = this.s.game;
+    if (!g) return null;
+    const botMember = (id: PlayerId | undefined) => {
+      const m = id ? this.member(id) : undefined;
+      return m?.bot && g.players.some((p) => p.id === m.id && !p.left) ? m : undefined;
+    };
+    if (g.phase === 'AWAITING_DISPROVE') {
+      const m = botMember(g.pending?.disprover);
+      return m ? { bot: m, kind: 'disprove' } : null;
+    }
+    if (g.phase === 'TURN' || g.phase === 'POST_THEORY') {
+      const m = botMember(g.turn.playerId);
+      return m ? { bot: m, kind: g.phase === 'TURN' ? 'turn' : 'post' } : null;
+    }
+    if (g.phase === 'GAME_OVER' && g.vote?.open) {
+      const p = g.players.find((x) => !x.left && !g.vote!.votes[x.id] && botMember(x.id));
+      const m = p ? this.member(p.id) : undefined;
+      return m ? { bot: m, kind: 'vote' } : null;
+    }
+    return null;
+  }
+
+  /** Give the next bot move a human-like delay (once per decision point). */
+  private planBot(now: number): void {
+    const next = this.botToAct();
+    const g = this.s.game;
+    if (!next || !g) {
+      this.botPlan = null;
+      return;
+    }
+    const key = `${g.id}:${g.seq}:${next.bot.id}:${next.kind}`;
+    if (key === this.botSkipKey) {
+      this.botPlan = null;
+      return;
+    }
+    if (this.botPlan?.key === key) return;
+    const [min, max] = BOT_DELAY[next.kind];
+    this.botPlan = { key, bot: next.bot.id, at: now + min + this.rng.int(max - min + 1) };
+  }
+
+  private processBot(now: number): boolean {
+    this.planBot(now);
+    const plan = this.botPlan;
+    const g = this.s.game;
+    if (!plan || !g || now < plan.at) return false;
+    this.botPlan = null;
+    const level = this.member(plan.bot)?.bot;
+    const action = level ? botAction(viewFor(g, plan.bot), level, this.rng) : null;
+    const r = action ? applyAction(g, plan.bot, action, { now, rng: this.rng }) : null;
+    if (!r || 'error' in r) {
+      this.botSkipKey = plan.key; // nothing sensible to do here; wait for the state to change
+      return false;
+    }
+    this.setGame(r.state, now);
+    return true;
+  }
+
   /** When the active player's turn should be skipped because they're disconnected. */
   private awaySkipAt(): number | null {
     const g = this.s.game;
@@ -552,7 +677,7 @@ export class RoomCore {
   }
 
   private nextHostCandidate(): Member | undefined {
-    const players = this.players();
+    const players = this.players().filter((m) => !m.bot);
     const n = players.length;
     // Start just after the current host's seat (or at seat 0 if the host is gone).
     const start = players.findIndex((p) => p.id === this.s.hostId);
@@ -560,7 +685,7 @@ export class RoomCore {
       const p = players[(((start + k) % n) + n) % n]!;
       if (p.disconnectedAt === null && p.id !== this.s.hostId) return p;
     }
-    return this.s.members.find((m) => m.role === 'spectator' && m.disconnectedAt === null);
+    return this.s.members.find((m) => m.role === 'spectator' && m.disconnectedAt === null && !m.bot);
   }
 
   private expire(): void {
@@ -603,6 +728,7 @@ export class RoomCore {
       role: m.role,
       connected: m.disconnectedAt === null,
       isHost: m.id === this.s.hostId,
+      bot: m.bot ?? null,
     }));
     return {
       code: this.s.code,
@@ -611,7 +737,7 @@ export class RoomCore {
       hostId: this.s.hostId,
       members,
       settings: { ...this.s.settings },
-      scoreboard: this.s.scoreboard.map((e) => ({ ...e, avatar: { ...e.avatar } })),
+      scoreboard: this.s.scoreboard.map((e) => ({ ...e, points: e.points ?? 0, bot: e.bot ?? null, avatar: { ...e.avatar } })),
       gamesPlayed: this.s.gamesPlayed,
       hindsight:
         this.s.game && this.s.hindsight?.gameId === this.s.game.id && this.s.hindsight.pending.length === 0
@@ -641,7 +767,7 @@ export class RoomCore {
     this.s.members = this.s.members.filter((m) => m.id !== id);
     if (this.s.hostId === id) {
       this.s.hostId = null;
-      const next = this.nextHostCandidate() ?? this.s.members[0];
+      const next = this.nextHostCandidate() ?? this.s.members.find((m) => !m.bot);
       if (next) {
         this.s.hostId = next.id;
         this.toastAll(`👑 ${next.name} is now the host.`, 'info');

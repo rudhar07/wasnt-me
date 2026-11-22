@@ -3,6 +3,7 @@
 import {
   TURN_SECONDS_OPTIONS,
   type Avatar,
+  type BotLevel,
   type CardId,
   type EngineErrorCode,
   type HindsightResult,
@@ -43,7 +44,11 @@ export type ClientMessage =
   | { type: 'accuse'; accusation: Selection }
   | { type: 'endTurn' }
   | { type: 'vote'; playerId: PlayerId }
-  | { type: 'rematch' };
+  | { type: 'rematch' }
+  /** Host, lobby only: fill a seat with a computer player. */
+  | { type: 'addBot'; level: BotLevel }
+  /** Leaker only, when asked to disprove: pretend you can't. */
+  | { type: 'lie' };
 
 export type ClientMessageType = ClientMessage['type'];
 
@@ -69,6 +74,7 @@ export interface RoomMember {
   role: 'player' | 'spectator';
   connected: boolean;
   isHost: boolean;
+  bot: BotLevel | null;
 }
 
 export interface ScoreEntry {
@@ -76,6 +82,9 @@ export interface ScoreEntry {
   name: string;
   avatar: Avatar;
   wins: number;
+  /** Solving +3; in Leaker mode also +1 per correct vote and +2 for a Leaker who fools the table. */
+  points: number;
+  bot: BotLevel | null;
 }
 
 export interface RoomView {
@@ -172,7 +181,10 @@ export function parseClientMessage(raw: unknown): Parsed {
     case 'start':
     case 'endTurn':
     case 'rematch':
+    case 'lie':
       return { ok: true, msg: { type: raw.type } };
+    case 'addBot':
+      return raw.level === 'easy' || raw.level === 'sharp' ? { ok: true, msg: { type: 'addBot', level: raw.level } } : bad('Bad bot level.');
     case 'makeTheory':
       return isSelection(raw.theory) ? { ok: true, msg: { type: 'makeTheory', theory: { ...raw.theory } } } : bad();
     case 'accuse':

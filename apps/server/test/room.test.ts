@@ -269,6 +269,107 @@ describe('reconnecting and leaving', () => {
   });
 });
 
+describe('bots', () => {
+  it('the host can add and remove bots; a human plus two bots play a whole game', () => {
+    const { t, send, room, id } = setup(['Arjun'], 0);
+    send('c1', { type: 'addBot', level: 'sharp' }, 0);
+    send('c1', { type: 'addBot', level: 'easy' }, 0);
+    send('c1', { type: 'addBot', level: 'easy' }, 0);
+    let members = t.last('c1').room.members;
+    expect(members.map((m) => m.bot)).toEqual([null, 'sharp', 'easy', 'easy']);
+    expect(members.slice(1).every((m) => m.avatar.emoji === '🤖' && m.connected && !m.isHost)).toBe(true);
+    send('c1', { type: 'kick', playerId: members[3]!.id }, 0);
+    members = t.last('c1').room.members;
+    expect(members).toHaveLength(3);
+    send('c1', { type: 'updateSettings', settings: { turnSeconds: 0, includeOptional: false } }, 0);
+    send('c1', { type: 'start' }, 0);
+
+    const me = id('c1');
+    let now = 0;
+    for (let i = 0; i < 2000; i++) {
+      const g = t.last('c1').game!;
+      if (g.phase === 'GAME_OVER') break;
+      if (g.pending?.disprover === me) send('c1', { type: 'disprove', card: g.pending.validCards![0] }, now);
+      else if (g.turn.playerId === me && g.phase === 'TURN') {
+        send('c1', { type: 'makeTheory', theory: { who: 'dog', how: 'chai', where: 'pantry' } }, now);
+      } else if (g.turn.playerId === me && g.phase === 'POST_THEORY') send('c1', { type: 'endTurn' }, now);
+      else {
+        const wake = room.nextWakeAt()!;
+        expect(wake).toBeGreaterThan(now);
+        now = wake;
+        room.tick(now);
+      }
+      now += 1;
+    }
+    const over = t.last('c1').game!;
+    expect(over.phase).toBe('GAME_OVER');
+    expect(over.result?.reason).toBe('solved');
+    t.flush();
+    const room2 = t.last('c1').room;
+    expect(room2.hindsight).toHaveLength(3);
+    expect(room2.scoreboard.reduce((a, e) => a + e.points, 0)).toBe(3);
+  });
+
+  it('bots act with a human-like delay, not instantly', () => {
+    const { t, send, room } = setup(['Arjun'], 0);
+    send('c1', { type: 'addBot', level: 'easy' }, 0);
+    send('c1', { type: 'addBot', level: 'easy' }, 0);
+    send('c1', { type: 'start' }, 0);
+    const g = t.last('c1').game!;
+    const botTurn = g.players.find((p) => p.id === g.turn.playerId)!.bot;
+    if (botTurn) {
+      const wake = room.nextWakeAt()!;
+      expect(wake).toBeGreaterThanOrEqual(1200);
+      expect(wake).toBeLessThanOrEqual(5000);
+    }
+  });
+
+  it('only the host adds bots, only in the lobby, and only into free seats', () => {
+    const { t, send } = setup(['A1', 'A2', 'A3', 'A4', 'A5']);
+    send('c2', { type: 'addBot', level: 'easy' });
+    expect(t.errors('c2')).toContain('NOT_HOST');
+    send('c1', { type: 'addBot', level: 'easy' });
+    send('c1', { type: 'addBot', level: 'easy' });
+    expect(t.errors('c1')).toContain('ROOM_FULL');
+    send('c1', { type: 'start' });
+    send('c1', { type: 'addBot', level: 'easy' });
+    expect(t.errors('c1')).toContain('NOT_IN_LOBBY');
+  });
+});
+
+describe('Leaker mode through the room', () => {
+  it('votes go through the room, and the rematch waits for the vote', () => {
+    const { t, send, room, id } = setup(['Arjun', 'Priya', 'Rahul', 'Meera'], 0);
+    send('c1', { type: 'updateSettings', settings: { leakerMode: true, turnSeconds: 0 } }, 0);
+    expect(t.last('c2').room.settings.leakerMode).toBe(true);
+    send('c1', { type: 'start' }, 0);
+    const views = ['c1', 'c2', 'c3', 'c4'].map((c) => t.last(c).game!);
+    expect(views.filter((v) => v.me!.isLeaker)).toHaveLength(1);
+    // Everyone accuses wrongly until the case goes cold.
+    let guard = 0;
+    while (t.last('c1').game!.phase !== 'GAME_OVER' && guard++ < 50) {
+      const g = t.last('c1').game!;
+      const conn = ['c1', 'c2', 'c3', 'c4'].find((c) => id(c) === g.turn.playerId)!;
+      const a = { who: 'dog', how: 'cable', where: 'pantry', when: 'lunch' };
+      send(conn, { type: 'accuse', accusation: a }, 1000 + guard);
+    }
+    expect(t.last('c1').game!.vote?.open).toBe(true);
+    send('c1', { type: 'rematch' }, 2000);
+    expect(t.errors('c1')).toContain('WRONG_PHASE');
+    for (const c of ['c1', 'c2', 'c3', 'c4']) {
+      const others = t.last(c).game!.players.filter((p) => p.id !== id(c));
+      send(c, { type: 'vote', playerId: others[0]!.id }, 2000);
+    }
+    const g = t.last('c2').game!;
+    expect(g.vote?.open).toBe(false);
+    expect(g.leaker).not.toBeNull();
+    expect(t.last('c2').room.scoreboard.every((e) => typeof e.points === 'number')).toBe(true);
+    send('c1', { type: 'rematch' }, 3000);
+    expect(t.last('c1').room.stage).toBe('lobby');
+    expect(room.code).toBe('KXRT');
+  });
+});
+
 describe('persistence', () => {
   it('restores from a snapshot after eviction: same seats and hands, everyone starts disconnected', () => {
     const { t, send, room, id } = setup(['Arjun', 'Priya', 'Rahul'], 0);
