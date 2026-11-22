@@ -16,7 +16,7 @@ async function fillProfile(page: Page, name: string) {
 }
 
 async function myHand(page: Page): Promise<string[]> {
-  await page.getByRole('button', { name: /Hand$/ }).click();
+  await page.getByRole('button', { name: /^Hand/ }).click();
   const items = page.getByTestId('my-hand').locator('li');
   await expect(items.first()).toBeVisible();
   const ids = await items.evaluateAll((els) => els.map((e) => e.getAttribute('data-card') ?? ''));
@@ -83,10 +83,18 @@ test('three players create, join, play to the reveal, reconnect and rematch', as
   await host.getByRole('radio', { name: 'Off' }).click();
   await expect(p3.getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true');
   await host.getByRole('button', { name: /Start the investigation/ }).click();
-  for (const p of pages) await expect(p.getByTestId('turn-status')).toBeVisible();
+  for (const p of pages) {
+    await expect(p.getByTestId('turn-status')).toBeVisible();
+    // 3-player games: two private tips each, shown once in an inbox.
+    await expect(p.getByTestId('inbox').locator('li')).toHaveCount(2);
+    await p.getByRole('button', { name: 'Noted' }).click();
+  }
 
-  // Hands are private and disjoint.
+  // Hands are private and disjoint; tips sit next to the hand.
   const hands = await Promise.all(pages.map(myHand));
+  await host.getByRole('button', { name: /^Hand/ }).click();
+  await expect(host.getByTestId('clues').getByTestId('clue')).toHaveCount(2);
+  await host.getByRole('button', { name: /Board$/ }).click();
   for (const h of hands) expect(h).toHaveLength(6); // 3 players with When: 18 cards → 6 each
   expect(new Set(hands.flat()).size).toBe(18);
 
@@ -107,6 +115,19 @@ test('three players create, join, play to the reveal, reconnect and rematch', as
   const name = ['Arjun', 'Priya', 'Rahul'][idx]!;
   await expect(refreshed.getByTestId(`player-${name}`)).toContainText('(you)');
 
+  // Run the logs: private answer, uses up the turn, everyone else just sees that it happened.
+  const logger = await activePage(pages);
+  await logger.getByRole('button', { name: /Run the logs/ }).click();
+  await logger.getByTestId('logs-q-who-technical').click();
+  await logger.getByTestId('logs-run').click();
+  await expect(logger.getByTestId('logs-result')).toContainText(/YES|NO/);
+  await logger.getByRole('button', { name: 'Got it' }).click();
+  const watcher = pages.find((p) => p !== logger)!;
+  await watcher.getByRole('button', { name: /^Log/ }).click();
+  await expect(watcher.getByTestId('event-log')).toContainText('ran the logs.');
+  await expect(watcher.getByTestId('event-log')).not.toContainText('technical');
+  await watcher.getByRole('button', { name: /Board$/ }).click();
+
   // Play on: whoever's turn it is accuses until the case is solved or goes cold (max 9 wrong).
   for (let i = 0; i < 12; i++) {
     if (await host.getByTestId('reveal').isVisible()) break;
@@ -125,6 +146,8 @@ test('three players create, join, play to the reveal, reconnect and rematch', as
     await expect(p.getByTestId('reveal')).toBeVisible();
     await expect(p.getByTestId('root-cause')).toContainText('Root cause:');
     await expect(p.getByTestId('scoreboard')).toBeVisible();
+    // Hindsight is computed on the server after the game, then shown to everyone.
+    await expect(p.getByTestId('hindsight').locator('li')).toHaveCount(3);
   }
 
   // Rematch: host only, back to the lobby with the scoreboard kept.
