@@ -1,0 +1,135 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+
+const WHO = ['founder', 'intern', 'tenx', 'pm', 'designer', 'dog'];
+const HOW = ['rm_rf', 'force_push', 'friday_deploy', 'unpaid_bill', 'chai', 'cable'];
+const WHERE = ['pantry', 'server_room', 'pingpong', 'rooftop', 'boardroom', 'nap_pod'];
+const WHEN = ['standup', 'lunch', 'rehearsal', 'deploy_2am'];
+
+async function newPlayer(browser: Browser): Promise<Page> {
+  const ctx = await browser.newContext();
+  return ctx.newPage();
+}
+
+async function fillProfile(page: Page, name: string) {
+  await page.getByLabel('Nickname').fill(name);
+  await page.getByRole('button', { name: 'Join room' }).click();
+}
+
+async function myHand(page: Page): Promise<string[]> {
+  await page.getByRole('button', { name: /Hand$/ }).click();
+  const items = page.getByTestId('my-hand').locator('li');
+  await expect(items.first()).toBeVisible();
+  const ids = await items.evaluateAll((els) => els.map((e) => e.getAttribute('data-card') ?? ''));
+  await page.getByRole('button', { name: /Board$/ }).click();
+  return ids;
+}
+
+/** The page whose player can act right now (has an enabled Accuse button). */
+async function activePage(pages: Page[]): Promise<Page> {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    for (const p of pages) {
+      const accuse = p.getByRole('button', { name: /Accuse$/ });
+      if ((await accuse.count()) && (await accuse.isEnabled())) return p;
+    }
+    await pages[0]!.waitForTimeout(250);
+  }
+  throw new Error('Nobody can act');
+}
+
+/** Answer any disprove request and dismiss "shown" popups until the theory is resolved. */
+async function settleTheory(pages: Page[], theorist: Page) {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    for (const p of pages) {
+      const modal = p.getByTestId('disprove-modal');
+      if (await modal.isVisible()) {
+        const choice = modal.locator('button[data-testid^="disprove-"]:enabled').first();
+        if (await choice.count()) await choice.click().catch(() => undefined);
+      }
+    }
+    if (await theorist.getByTestId('shown-modal').isVisible()) {
+      await theorist.getByRole('button', { name: 'Got it' }).click();
+      return;
+    }
+    await theorist.waitForTimeout(250);
+  }
+  throw new Error('Theory never resolved');
+}
+
+test('three players create, join, play to the reveal, reconnect and rematch', async ({ browser }) => {
+  const host = await newPlayer(browser);
+  await host.goto('/');
+  await host.getByRole('button', { name: 'Create room' }).click();
+  await host.waitForURL(/\/[A-Z]{4}$/);
+  const code = new URL(host.url()).pathname.slice(1);
+  await fillProfile(host, 'Arjun');
+  await expect(host.getByTestId('room-code')).toHaveText(code);
+
+  const p2 = await newPlayer(browser);
+  const p3 = await newPlayer(browser);
+  // One joins via the landing page code box, one by opening the link.
+  await p2.goto('/');
+  await p2.getByLabel('Room code').fill(code.toLowerCase());
+  await p2.getByRole('button', { name: 'Join', exact: true }).click();
+  await p2.waitForURL(`/${code}`);
+  await fillProfile(p2, 'Priya');
+  await p3.goto(`/${code}`);
+  await fillProfile(p3, 'Rahul');
+
+  const pages = [host, p2, p3];
+  await expect(host.getByTestId('player-list').locator('li')).toHaveCount(3);
+  await expect(p2.getByText('Waiting for Arjun to start')).toBeVisible();
+
+  // Host: turn the timer off so the test isn't racing the clock, then start.
+  await host.getByRole('radio', { name: 'Off' }).click();
+  await expect(p3.getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true');
+  await host.getByRole('button', { name: /Start the investigation/ }).click();
+  for (const p of pages) await expect(p.getByTestId('turn-status')).toBeVisible();
+
+  // Hands are private and disjoint.
+  const hands = await Promise.all(pages.map(myHand));
+  for (const h of hands) expect(h).toHaveLength(6); // 3 players with When: 18 cards → 6 each
+  expect(new Set(hands.flat()).size).toBe(18);
+
+  // Turn 1: the active player makes a theory; someone disproves (or nobody can).
+  const first = await activePage(pages);
+  for (const id of [WHO[0], HOW[0], WHERE[0], WHEN[0]]) await first.getByTestId(`board-${id}`).click();
+  await first.getByRole('button', { name: /Make theory/ }).click();
+  await settleTheory(pages, first);
+  await first.getByRole('button', { name: /End turn/ }).click();
+
+  // Refresh a player mid-game: same seat, same hand.
+  const refreshed = pages.find((p) => p !== first)!;
+  const idx = pages.indexOf(refreshed);
+  const before = hands[idx]!;
+  await refreshed.reload();
+  await expect(refreshed.getByTestId('turn-status')).toBeVisible();
+  expect(await myHand(refreshed)).toEqual(before);
+  const name = ['Arjun', 'Priya', 'Rahul'][idx]!;
+  await expect(refreshed.getByTestId(`player-${name}`)).toContainText('(you)');
+
+  // Play on: whoever's turn it is accuses until the case is solved or goes cold (max 9 wrong).
+  for (let i = 0; i < 12; i++) {
+    if (await host.getByTestId('reveal').isVisible()) break;
+    const p = await activePage(pages).catch(() => null);
+    if (!p) break;
+    await p.getByRole('button', { name: /Accuse$/ }).click();
+    const modal = p.getByTestId('accuse-modal');
+    for (const id of [WHO[i % 6], HOW[(i + 1) % 6], WHERE[(i + 2) % 6], WHEN[i % 4]]) await modal.getByTestId(`accuse-${id}`).click();
+    await modal.getByRole('button', { name: 'Next' }).click();
+    await expect(p.getByRole('heading', { name: /This is final/ })).toBeVisible();
+    await p.getByTestId('confirm-accuse').click();
+    await p.waitForTimeout(300);
+  }
+
+  for (const p of pages) {
+    await expect(p.getByTestId('reveal')).toBeVisible();
+    await expect(p.getByTestId('root-cause')).toContainText('Root cause:');
+    await expect(p.getByTestId('scoreboard')).toBeVisible();
+  }
+
+  // Rematch: host only, back to the lobby with the scoreboard kept.
+  await expect(p2.getByText(/Waiting for Arjun to start a rematch/)).toBeVisible();
+  await host.getByTestId('rematch').click();
+  await expect(host.getByRole('button', { name: /Start rematch/ })).toBeVisible();
+  await expect(p3.getByTestId('scoreboard')).toContainText('1 case');
+});
