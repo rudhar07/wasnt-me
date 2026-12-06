@@ -14,15 +14,17 @@ const TONE: Record<EventLine['tone'], string> = {
 
 export function EventLog({ game }: { game: PlayerView }) {
   const lines = useMemo(() => game.log.map((e) => describe(game, e)).filter((l): l is EventLine => !!l), [game]);
-  const end = useRef<HTMLLIElement>(null);
+  const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'nearest' });
+    // Scroll only the log itself (scrollIntoView would also scroll the whole page).
+    const el = list.current;
+    if (el) el.scrollTop = el.scrollHeight;
   }, [lines.length]);
 
   return (
     <div className="panel flex min-h-0 flex-1 flex-col">
       <h2 className="panel-title border-b border-line p-3">Incident log</h2>
-      <ol className="min-h-0 flex-1 overflow-y-auto p-2 font-mono text-xs leading-relaxed" aria-live="polite" data-testid="event-log">
+      <ol ref={list} className="min-h-0 flex-1 overflow-y-auto p-2 font-mono text-xs leading-relaxed" aria-live="polite" data-testid="event-log">
         {lines.map((l) => (
           <li key={l.seq} className={`flex gap-2 rounded px-2 py-1 ${TONE[l.tone]}`}>
             <span aria-hidden className="w-5 shrink-0 text-center">
@@ -35,7 +37,6 @@ export function EventLog({ game }: { game: PlayerView }) {
             </span>
           </li>
         ))}
-        <li ref={end} aria-hidden />
       </ol>
     </div>
   );

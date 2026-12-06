@@ -115,7 +115,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const panel = (t: Tab, extra = '') => `${tab === t ? 'flex' : 'hidden'} lg:flex flex-col min-h-0 min-w-0 ${extra}`;
 
   return (
-    <div className="flex min-h-dvh flex-col lg:h-dvh">
+    <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
       <TopBar code={code} game={game} clockOffset={clockOffset} soundOn={soundOn} onToggleSound={() => setSoundOn(!soundOn)} />
       {banner !== null && !inboxOpen && (
         <div aria-hidden className="pointer-events-none fixed inset-x-0 top-16 z-40 flex justify-center px-4">

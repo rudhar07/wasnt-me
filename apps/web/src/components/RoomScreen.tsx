@@ -61,7 +61,7 @@ export function RoomScreen({ code }: { code: string }) {
   return (
     <>
       {status === 'reconnecting' && (
-        <div role="status" className="sticky top-0 z-40 bg-warn px-4 py-1 text-center font-mono text-xs font-semibold text-black">
+        <div role="status" className="fixed inset-x-0 top-0 z-[55] bg-warn pt-[env(safe-area-inset-top)] px-4 py-1 text-center font-mono text-xs font-semibold text-black">
           ⚡ Connection lost. Reconnecting…
         </div>
       )}
