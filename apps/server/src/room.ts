@@ -830,7 +830,7 @@ export class RoomCore {
     if (!taken.has(base.toLowerCase())) return base;
     for (let n = 2; ; n++) {
       const suffix = ` ${n}`;
-      const trimmed = Array.from(base).slice(0, NAME_MAX - suffix.length).join('').trimEnd();
+      const trimmed = trimGraphemes(base, NAME_MAX - suffix.length).trimEnd();
       const candidate = `${trimmed}${suffix}`;
       if (!taken.has(candidate.toLowerCase())) return candidate;
     }
@@ -868,4 +868,17 @@ export class RoomCore {
   private toastAll(message: string, tone: 'info' | 'warn' | 'good'): void {
     for (const id of this.conns.keys()) this.toastTo(id, message, tone);
   }
+}
+
+/** Cut to at most `max` code points without splitting a flag or emoji in half. */
+function trimGraphemes(text: string, max: number): string {
+  let out = '';
+  let len = 0;
+  for (const { segment } of new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)) {
+    const l = Array.from(segment).length;
+    if (len + l > max) break;
+    out += segment;
+    len += l;
+  }
+  return out;
 }

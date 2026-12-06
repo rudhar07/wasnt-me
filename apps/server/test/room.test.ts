@@ -80,6 +80,13 @@ describe('lobby', () => {
     expect(JSON.stringify(room)).not.toContain('token-');
   });
 
+  it('shortening a duplicate name never splits a flag in half', () => {
+    const flags = 'A' + '🇮🇳'.repeat(7) + 'X'; // 16 code points
+    const { t, join } = setup([flags]);
+    join('c2', flags, 1_000, tok('flags-two'));
+    expect(t.last('c1').room.members[1]!.name).toBe('A' + '🇮🇳'.repeat(6) + ' 2');
+  });
+
   it('only the host can change settings and start; start needs 3 players', () => {
     const { t, send, join } = setup(['Arjun', 'Priya']);
     send('c2', { type: 'updateSettings', settings: { turnSeconds: 30 } });
