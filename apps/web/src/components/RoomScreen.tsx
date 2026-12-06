@@ -17,6 +17,15 @@ export function RoomScreen({ code }: { code: string }) {
   useEffect(() => {
     setProfile(loadProfile());
     setMounted(true);
+    // Keep this tab in step when the profile is edited in another tab.
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'wm:profile') {
+        const p = loadProfile();
+        if (p) setProfile(p);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   const { snapshot, status, send, toasts, dismissToast } = useRoom(code, mounted ? profile : null);

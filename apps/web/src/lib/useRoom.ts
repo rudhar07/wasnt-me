@@ -5,7 +5,7 @@ import { PARTY, type ClientMessage, type RoomView, type ServerMessage } from '@w
 import PartySocket from 'partysocket';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { serverConfig } from './config';
-import { getToken, type Profile } from './identity';
+import { getToken, loadProfile, type Profile } from './identity';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'not-found' | 'kicked' | 'full';
 
@@ -43,7 +43,8 @@ export function useRoom(code: string, profile: Profile | null) {
 
   const sendJoin = useCallback(() => {
     const ws = socketRef.current;
-    const p = profileRef.current;
+    // Another tab may have renamed us since this one loaded; rejoin with the saved profile.
+    const p = profileRef.current ? (loadProfile() ?? profileRef.current) : null;
     if (!ws || ws.readyState !== WebSocket.OPEN || !p) return;
     const msg: ClientMessage = { type: 'join', token: getToken(), name: p.name, avatar: p.avatar };
     ws.send(JSON.stringify(msg));
