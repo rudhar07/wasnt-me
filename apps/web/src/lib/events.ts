@@ -46,7 +46,10 @@ export function describe(game: PlayerView, entry: LogEntry): EventLine | null {
       return line('🔎', `${n(e.player)}${e.player === meId ? 'r' : "'s"} theory: ${sel(e.theory)}`);
     case 'couldNotDisprove':
       if (e.lie && e.player === meId && !game.leaker) return line('🤫', 'You pretended you couldn’t disprove. Nobody knows. Yet.', 'private');
-      if (e.lie) return line('🤥', `${n(e.player)} said they couldn't disprove. It was a lie!`, 'bad');
+      if (e.lie) {
+        const who = e.player === meId ? "You said you couldn't disprove" : `${n(e.player)} said they couldn't disprove`;
+        return line('🤥', `${who}. It was a lie!`, 'bad');
+      }
       return line('🙅', `${n(e.player)} couldn't disprove.`);
     case 'disproved': {
       const late = e.timedOut ? ' (picked at random: they ran out of time)' : '';
