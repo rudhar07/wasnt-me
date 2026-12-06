@@ -3,6 +3,7 @@
 import { findCard, getCase, revealSentence, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { hindsightLine, nameOf } from '@/lib/events';
+import { FeedbackButton } from './Feedback';
 import { Scoreboard } from './Scoreboard';
 import { AvatarBadge, useCountdown } from './ui';
 
@@ -61,9 +62,12 @@ export function Reveal({
               {winnerLine}
             </p>
           </div>
-          <button className="btn-ghost shrink-0 px-3 text-xs" onClick={onClose}>
-            View board
-          </button>
+          <div className="flex shrink-0 gap-2">
+            <FeedbackButton room={code} className="btn-ghost shrink-0 px-3 text-xs" label="💬" />
+            <button className="btn-ghost shrink-0 px-3 text-xs" onClick={onClose}>
+              View board
+            </button>
+          </div>
         </div>
 
         <div className={`grid gap-3 ${game.categories.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>

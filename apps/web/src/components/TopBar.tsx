@@ -2,6 +2,7 @@
 
 import { DISPROVE_SECONDS, VOTE_SECONDS, type PlayerView } from '@wasnt-me/engine';
 import { nameOf } from '@/lib/events';
+import { FeedbackButton } from './Feedback';
 import { Alibi } from './Mascot';
 import { useCountdown } from './ui';
 
@@ -89,6 +90,7 @@ export function TopBar({
           >
             {secs === null ? (game.phase === 'GAME_OVER' ? '■' : '∞') : `${urgent ? '⏰ ' : ''}${secs}s`}
           </span>
+          <FeedbackButton room={code} className="-my-1 flex size-11 shrink-0 items-center justify-center rounded-lg text-lg hover:bg-panel-2" label="💬" />
           <button
             className="-my-1 flex size-11 shrink-0 items-center justify-center rounded-lg text-lg hover:bg-panel-2"
             onClick={onToggleSound}

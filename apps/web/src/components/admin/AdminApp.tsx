@@ -1,0 +1,524 @@
+'use client';
+
+import { findCase } from '@wasnt-me/engine';
+import { useCallback, useEffect, useState } from 'react';
+import { serverConfig } from '@/lib/config';
+import { Alibi } from '../Mascot';
+
+const KEY = 'wm:admin';
+
+interface Summary {
+  totals: Record<string, number | null>;
+  perDay: Array<{ date: string; started: number; finished: number }>;
+  byCase: Array<{ key: string; n: number }>;
+  byPlayers: Array<{ key: number; n: number }>;
+  byReason: Array<{ key: string; n: number }>;
+  durations: { avgMs: number | null; avgTurns: number | null };
+  openErrors: { n: number; hits: number };
+  newFeedback: number;
+  rating: { avg: number | null; n: number };
+}
+interface ErrorRow {
+  id: number;
+  source: string;
+  kind: string;
+  message: string;
+  stack: string | null;
+  path: string | null;
+  room: string | null;
+  ua: string | null;
+  count: number;
+  first_seen: number;
+  last_seen: number;
+  resolved: number;
+}
+interface FeedbackRow {
+  id: number;
+  created_at: number;
+  category: string;
+  rating: number | null;
+  message: string;
+  room: string | null;
+  path: string | null;
+  ua: string | null;
+  status: string;
+  note: string | null;
+}
+
+type Tab = 'overview' | 'bugs' | 'feedback';
+
+function useAdminApi(password: string | null, onUnauthorized: () => void) {
+  return useCallback(
+    async <T,>(path: string, init?: RequestInit): Promise<T> => {
+      const res = await fetch(`${serverConfig().httpOrigin}/api/admin/${path}`, {
+        ...init,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${password ?? ''}`, ...init?.headers },
+      });
+      if (res.status === 401) {
+        onUnauthorized();
+        throw new Error('Wrong password.');
+      }
+      const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+      if (!res.ok) throw new Error(data.error ?? `Request failed (${res.status})`);
+      return data;
+    },
+    [password, onUnauthorized],
+  );
+}
+
+export function AdminApp() {
+  const [password, setPassword] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    try {
+      setPassword(sessionStorage.getItem(KEY));
+    } catch {
+      setPassword(null);
+    }
+    setReady(true);
+  }, []);
+  const logout = useCallback(() => {
+    try {
+      sessionStorage.removeItem(KEY);
+    } catch {
+      // ignore
+    }
+    setPassword(null);
+  }, []);
+
+  if (!ready) return null;
+  if (!password) {
+    return (
+      <Login
+        onLogin={(p) => {
+          try {
+            sessionStorage.setItem(KEY, p);
+          } catch {
+            // memory only
+          }
+          setPassword(p);
+        }}
+      />
+    );
+  }
+  return <Dashboard password={password} onLogout={logout} />;
+}
+
+function Login({ onLogin }: { onLogin: (p: string) => void }) {
+  const [value, setValue] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const res = await fetch(`${serverConfig().httpOrigin}/api/admin/summary`, { headers: { Authorization: `Bearer ${value}` } });
+      if (res.ok) onLogin(value);
+      else setError(((await res.json().catch(() => ({}))) as { error?: string }).error ?? 'Could not sign in.');
+    } catch {
+      setError('Can’t reach the server.');
+    }
+    setBusy(false);
+  }
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-sm flex-col items-center justify-center gap-5 px-4">
+      <Alibi size={96} title={null} />
+      <h1 className="text-xl font-bold">Wasn’t Me · Admin</h1>
+      <form onSubmit={submit} className="panel flex w-full flex-col gap-3 p-4">
+        <label className="flex flex-col gap-1.5">
+          <span className="panel-title">Admin password</span>
+          <input
+            type="password"
+            autoFocus
+            autoComplete="current-password"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            className="min-h-11 rounded-lg border border-line bg-panel-2 px-3 text-base"
+          />
+        </label>
+        {error && (
+          <p role="alert" className="text-sm text-bad">
+            ⚠️ {error}
+          </p>
+        )}
+        <button className="btn-primary" disabled={!value || busy}>
+          {busy ? 'Checking…' : 'Sign in'}
+        </button>
+      </form>
+    </main>
+  );
+}
+
+function Dashboard({ password, onLogout }: { password: string; onLogout: () => void }) {
+  const api = useAdminApi(password, onLogout);
+  const [tab, setTab] = useState<Tab>('overview');
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [error, setError] = useState('');
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      setSummary(await api<Summary>('summary'));
+      setUpdatedAt(new Date());
+      setError('');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load.');
+    }
+  }, [api]);
+
+  useEffect(() => {
+    void refresh();
+    const t = window.setInterval(() => void refresh(), 60_000);
+    return () => window.clearInterval(t);
+  }, [refresh]);
+
+  const tabs: Array<[Tab, string, number | null]> = [
+    ['overview', '📊 Overview', null],
+    ['bugs', '🐞 Bugs', summary?.openErrors.n ?? null],
+    ['feedback', '💬 Feedback', summary?.newFeedback ?? null],
+  ];
+
+  return (
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6" data-testid="admin">
+      <header className="flex flex-wrap items-center gap-3">
+        <Alibi size={40} title={null} />
+        <h1 className="text-xl font-bold">Wasn’t Me · Admin</h1>
+        <span className="font-mono text-xs text-muted">{updatedAt ? `updated ${updatedAt.toLocaleTimeString()}` : 'loading…'}</span>
+        <div className="ml-auto flex gap-2">
+          <button className="btn-ghost min-h-9 px-3 text-xs" onClick={() => void refresh()}>
+            ↻ Refresh
+          </button>
+          <button className="btn-ghost min-h-9 px-3 text-xs" onClick={onLogout}>
+            Sign out
+          </button>
+        </div>
+      </header>
+      {error && (
+        <p role="alert" className="rounded-lg border border-bad/60 bg-bad/10 p-3 text-sm text-bad">
+          ⚠️ {error}
+        </p>
+      )}
+      <nav className="flex gap-2 border-b border-line" aria-label="Admin sections">
+        {tabs.map(([t, label, badge]) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            aria-current={tab === t ? 'page' : undefined}
+            className={`-mb-px flex min-h-11 items-center gap-2 border-b-2 px-3 text-sm font-semibold ${
+              tab === t ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'
+            }`}
+          >
+            {label}
+            {badge ? <span className="rounded-full bg-accent px-1.5 font-mono text-[10px] text-accent-ink">{badge}</span> : null}
+          </button>
+        ))}
+      </nav>
+      {tab === 'overview' && (summary ? <Overview s={summary} /> : <p className="text-muted">Loading…</p>)}
+      {tab === 'bugs' && <Bugs api={api} onChange={refresh} />}
+      {tab === 'feedback' && <Feedback api={api} onChange={refresh} />}
+    </main>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Overview
+// ---------------------------------------------------------------------------
+
+function pct(a: number | null | undefined, b: number | null | undefined): string {
+  return b ? `${Math.round(((a ?? 0) / b) * 100)}%` : '–';
+}
+
+function Overview({ s }: { s: Summary }) {
+  const t = s.totals;
+  const started = t.started ?? 0;
+  const avgMs = s.durations.avgMs;
+  const avgGame = avgMs === null || avgMs === undefined ? '–' : avgMs < 60_000 ? `${Math.round(avgMs / 1000)} s` : `${Math.round(avgMs / 60_000)} min`;
+  const tiles: Array<[string, string, string?]> = [
+    ['Rooms created', String(t.rooms ?? 0), `${t.rooms24h ?? 0} in the last 24 h`],
+    ['Games started', String(started), `${t.started24h ?? 0} today · ${t.started7d ?? 0} this week`],
+    ['Games finished', String(t.finished ?? 0), `${pct(t.finished, started)} completion`],
+    ['Avg game', avgGame, s.durations.avgTurns ? `${Math.round(s.durations.avgTurns)} turns` : undefined],
+    ['With bots', pct(t.withBots, started), `bots won ${t.botWins ?? 0} games`],
+    ['Leaker mode', pct(t.withLeaker, started), `When included in ${pct(t.withWhen, started)}`],
+    ['Open bugs', String(s.openErrors.n), `${s.openErrors.hits} occurrences`],
+    ['Feedback', s.rating.avg ? `${s.rating.avg.toFixed(1)} ★` : '–', `${s.newFeedback} new · ${s.rating.n} ratings`],
+  ];
+  return (
+    <div className="flex flex-col gap-4">
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Key numbers">
+        {tiles.map(([label, value, sub]) => (
+          <div key={label} className="panel p-3">
+            <div className="panel-title">{label}</div>
+            <div className="mt-1 text-2xl font-black tabular-nums">{value}</div>
+            {sub && <div className="text-xs text-muted">{sub}</div>}
+          </div>
+        ))}
+      </section>
+      <GamesPerDay days={s.perDay} />
+      <div className="grid gap-4 md:grid-cols-3">
+        <Breakdown title="Cases played" rows={s.byCase.map((r) => [findCase(r.key)?.title ?? r.key, r.n])} />
+        <Breakdown title="Table size" rows={s.byPlayers.map((r) => [`${r.key} players`, r.n])} />
+        <Breakdown
+          title="How games ended"
+          rows={s.byReason.map((r) => [{ solved: 'Solved', cold: 'Went cold', abandoned: 'Abandoned' }[r.key] ?? r.key, r.n])}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** Single-series bar chart: games started per day (hover shows finished too). */
+function GamesPerDay({ days }: { days: Summary['perDay'] }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const max = Math.max(1, ...days.map((d) => d.started));
+  const W = 700;
+  const H = 180;
+  const pad = { l: 28, r: 8, t: 12, b: 24 };
+  const bw = (W - pad.l - pad.r) / days.length;
+  const y = (v: number) => pad.t + (H - pad.t - pad.b) * (1 - v / max);
+  const h = hover !== null ? days[hover] : null;
+  return (
+    <section className="panel p-4" aria-labelledby="gpd">
+      <div className="mb-2 flex items-baseline justify-between">
+        <h2 id="gpd" className="panel-title">
+          Games started per day · last 14 days
+        </h2>
+        <span className="font-mono text-xs text-muted" aria-live="polite">
+          {h ? `${h.date}: ${h.started} started · ${h.finished} finished` : 'hover a bar'}
+        </span>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Games started per day, last 14 days">
+        {[...new Set([0, Math.round(max / 2), max])].map((v) => (
+          <g key={v}>
+            <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--color-line)" strokeWidth="1" />
+            <text x={pad.l - 6} y={y(v) + 4} textAnchor="end" fontSize="10" fill="var(--color-muted)">
+              {v}
+            </text>
+          </g>
+        ))}
+        {days.map((d, i) => {
+          const x = pad.l + i * bw + 1;
+          const top = y(d.started);
+          return (
+            <g key={d.date} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
+              <rect x={pad.l + i * bw} y={pad.t} width={bw} height={H - pad.t - pad.b} fill="transparent" />
+              {d.started > 0 && (
+                <path
+                  d={`M${x} ${H - pad.b} V${top + 4} Q${x} ${top} ${x + 4} ${top} H${x + bw - 6} Q${x + bw - 2} ${top} ${x + bw - 2} ${top + 4} V${H - pad.b} Z`}
+                  fill="var(--color-accent)"
+                  opacity={hover === null || hover === i ? 1 : 0.45}
+                />
+              )}
+              {i % 2 === 0 && (
+                <text x={x + bw / 2} y={H - 8} textAnchor="middle" fontSize="10" fill="var(--color-muted)">
+                  {d.date.slice(5)}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+      <table className="sr-only">
+        <caption>Games per day</caption>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Started</th>
+            <th>Finished</th>
+          </tr>
+        </thead>
+        <tbody>
+          {days.map((d) => (
+            <tr key={d.date}>
+              <td>{d.date}</td>
+              <td>{d.started}</td>
+              <td>{d.finished}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function Breakdown({ title, rows }: { title: string; rows: Array<[string, number]> }) {
+  const max = Math.max(1, ...rows.map((r) => r[1]));
+  return (
+    <section className="panel p-4">
+      <h2 className="panel-title mb-3">{title}</h2>
+      {rows.length === 0 && <p className="text-sm text-muted">No games yet.</p>}
+      <ul className="flex flex-col gap-2">
+        {rows.map(([label, n]) => (
+          <li key={label} className="text-sm">
+            <div className="flex justify-between">
+              <span>{label}</span>
+              <span className="font-mono tabular-nums">{n}</span>
+            </div>
+            <div className="mt-1 h-2 rounded bg-panel-2">
+              <div className="h-2 rounded bg-accent" style={{ width: `${(n / max) * 100}%` }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Bugs & feedback
+// ---------------------------------------------------------------------------
+
+type Api = ReturnType<typeof useAdminApi>;
+
+function ago(ms: number): string {
+  const s = Math.round((Date.now() - ms) / 1000);
+  if (s < 60) return `${s}s ago`;
+  if (s < 3600) return `${Math.round(s / 60)}m ago`;
+  if (s < 86400) return `${Math.round(s / 3600)}h ago`;
+  return `${Math.round(s / 86400)}d ago`;
+}
+
+function Filter<T extends string>({ value, options, onChange }: { value: T; options: Array<[T, string]>; onChange: (v: T) => void }) {
+  return (
+    <div role="radiogroup" className="flex w-fit overflow-hidden rounded-lg border border-line">
+      {options.map(([v, label]) => (
+        <button
+          key={v}
+          role="radio"
+          aria-checked={v === value}
+          onClick={() => onChange(v)}
+          className={`min-h-9 px-3 font-mono text-xs font-semibold ${v === value ? 'bg-accent text-accent-ink' : 'bg-panel-2 text-muted'}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Bugs({ api, onChange }: { api: Api; onChange: () => void }) {
+  const [status, setStatus] = useState<'open' | 'resolved' | 'all'>('open');
+  const [items, setItems] = useState<ErrorRow[] | null>(null);
+  const [open, setOpen] = useState<number | null>(null);
+  const load = useCallback(async () => setItems((await api<{ items: ErrorRow[] }>(`errors?status=${status}`)).items), [api, status]);
+  useEffect(() => {
+    void load().catch(() => setItems([]));
+  }, [load]);
+
+  async function toggle(row: ErrorRow) {
+    await api(`errors/${row.id}`, { method: 'PATCH', body: JSON.stringify({ resolved: !row.resolved }) });
+    await load();
+    onChange();
+  }
+
+  return (
+    <section className="flex flex-col gap-3" data-testid="admin-bugs">
+      <Filter value={status} onChange={setStatus} options={[['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All']]} />
+      {items === null && <p className="text-muted">Loading…</p>}
+      {items?.length === 0 && <p className="text-muted">No bugs here. 🎉</p>}
+      <ul className="flex flex-col gap-2">
+        {items?.map((e) => (
+          <li key={e.id} className="panel p-3">
+            <div className="flex flex-wrap items-start gap-2">
+              <span className={`chip ${e.source === 'server' ? 'border-warn/60 text-warn' : 'border-line text-muted'}`}>{e.source}</span>
+              <span className="chip border-line text-muted">{e.kind}</span>
+              <span className="chip border-bad/60 font-bold text-bad">×{e.count}</span>
+              <span className="ml-auto font-mono text-[11px] text-muted">
+                first {ago(e.first_seen)} · last {ago(e.last_seen)}
+              </span>
+            </div>
+            <p className="mt-2 font-mono text-sm break-words">{e.message}</p>
+            <div className="mt-1 font-mono text-[11px] text-muted">
+              {[e.path && `path ${e.path}`, e.room && `room ${e.room}`].filter(Boolean).join(' · ')}
+            </div>
+            <div className="mt-2 flex gap-2">
+              <button className="btn-ghost min-h-9 px-3 text-xs" onClick={() => void toggle(e)}>
+                {e.resolved ? '↺ Reopen' : '✓ Mark resolved'}
+              </button>
+              {(e.stack || e.ua) && (
+                <button className="btn-ghost min-h-9 px-3 text-xs" onClick={() => setOpen(open === e.id ? null : e.id)} aria-expanded={open === e.id}>
+                  {open === e.id ? 'Hide details' : 'Details'}
+                </button>
+              )}
+            </div>
+            {open === e.id && (
+              <pre className="mt-2 max-h-64 overflow-auto rounded bg-black/40 p-2 font-mono text-[11px] whitespace-pre-wrap text-muted">
+                {e.stack}
+                {e.ua ? `\n\n${e.ua}` : ''}
+              </pre>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const CATEGORY_LABEL: Record<string, string> = { bug: '🐞 Bug', idea: '💡 Idea', other: '💬 Other' };
+
+function Feedback({ api, onChange }: { api: Api; onChange: () => void }) {
+  const [status, setStatus] = useState<'new' | 'read' | 'done' | 'all'>('new');
+  const [items, setItems] = useState<FeedbackRow[] | null>(null);
+  const load = useCallback(async () => setItems((await api<{ items: FeedbackRow[] }>(`feedback?status=${status}`)).items), [api, status]);
+  useEffect(() => {
+    void load().catch(() => setItems([]));
+  }, [load]);
+
+  async function patch(id: number, body: { status?: string; note?: string }) {
+    await api(`feedback/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+    await load();
+    onChange();
+  }
+
+  return (
+    <section className="flex flex-col gap-3" data-testid="admin-feedback">
+      <Filter value={status} onChange={setStatus} options={[['new', 'New'], ['read', 'Read'], ['done', 'Done'], ['all', 'All']]} />
+      {items === null && <p className="text-muted">Loading…</p>}
+      {items?.length === 0 && <p className="text-muted">Nothing here yet.</p>}
+      <ul className="flex flex-col gap-2">
+        {items?.map((f) => (
+          <FeedbackItem key={f.id} f={f} onPatch={(b) => void patch(f.id, b)} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function FeedbackItem({ f, onPatch }: { f: FeedbackRow; onPatch: (b: { status?: string; note?: string }) => void }) {
+  const [note, setNote] = useState(f.note ?? '');
+  return (
+    <li className="panel p-3" data-testid="admin-feedback-item">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="chip border-line">{CATEGORY_LABEL[f.category] ?? f.category}</span>
+        {f.rating && <span className="chip border-warn/60 text-warn" aria-label={`${f.rating} out of 5`}>{'★'.repeat(f.rating)}</span>}
+        <span className="chip border-line text-muted">{f.status}</span>
+        <span className="ml-auto font-mono text-[11px] text-muted">
+          {ago(f.created_at)}
+          {f.room ? ` · room ${f.room}` : ''}
+          {f.path ? ` · ${f.path}` : ''}
+        </span>
+      </div>
+      <p className="mt-2 text-sm whitespace-pre-wrap">{f.message}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {(['new', 'read', 'done'] as const)
+          .filter((s) => s !== f.status)
+          .map((s) => (
+            <button key={s} className="btn-ghost min-h-9 px-3 text-xs" onClick={() => onPatch({ status: s })}>
+              Mark {s}
+            </button>
+          ))}
+        <input
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="Private note"
+          maxLength={1000}
+          className="min-h-9 min-w-0 flex-1 rounded-lg border border-line bg-panel-2 px-2 text-sm"
+        />
+        <button className="btn-ghost min-h-9 px-3 text-xs" disabled={note === (f.note ?? '')} onClick={() => onPatch({ note })}>
+          Save note
+        </button>
+      </div>
+    </li>
+  );
+}

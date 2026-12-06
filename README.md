@@ -177,6 +177,33 @@ personal is logged: no names, no tokens, and page paths without query strings.
 
 **Smoke test after deploying:** `E2E_BASE_URL=https://<your-site>.vercel.app pnpm test:e2e`.
 
+## Admin dashboard
+
+`/admin` on the website (e.g. https://wasnt-me-game.vercel.app/admin) shows:
+
+- **Overview:** rooms created, games started and finished, completion rate, average game length,
+  games per day, which cases and table sizes get played, how games end, bot and Leaker mode usage,
+  and the average feedback rating.
+- **Bugs:** server errors and player crash reports, grouped by fingerprint, with counts, first and
+  last seen, stack traces, and a resolve/reopen switch. A resolved bug reopens if it happens again.
+- **Feedback:** everything sent with the in-game “Send feedback” button (category, optional 1–5
+  rating, message, room code). Mark it read or done and add private notes.
+
+Data lives in a Cloudflare D1 database (`wasnt-me-db`, schema in `apps/server/migrations/`). No
+player names or tokens are stored.
+
+**Setup (once):**
+
+```bash
+cd apps/server
+npx wrangler d1 create wasnt-me-db          # put the printed database_id in wrangler.jsonc
+npx wrangler secret put ADMIN_PASSWORD       # choose the dashboard password
+pnpm run deploy                              # applies migrations, then deploys with the origin lock
+```
+
+**Locally:** `pnpm dev` creates a local database automatically. Put `ADMIN_PASSWORD=dev-admin` in
+`apps/server/.dev.vars` (gitignored) and sign in at http://localhost:3000/admin.
+
 ## Troubleshooting
 
 - **"Can't reach the game server"**: the room server isn't running, or `NEXT_PUBLIC_SERVER_URL` is wrong.

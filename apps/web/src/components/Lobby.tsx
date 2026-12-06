@@ -3,6 +3,7 @@
 import { findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Settings } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { useEffect, useState } from 'react';
+import { FeedbackButton } from './Feedback';
 import { Scoreboard } from './Scoreboard';
 import { AvatarBadge } from './ui';
 
@@ -195,6 +196,10 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
       </section>
 
       {room.gamesPlayed > 0 && <Scoreboard room={room} />}
+
+      <div className="flex justify-center">
+        <FeedbackButton room={room.code} className="btn-ghost min-h-10 px-3 text-xs" label="💬 Send feedback" />
+      </div>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
         <div className="mx-auto max-w-2xl">

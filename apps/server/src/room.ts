@@ -37,6 +37,7 @@ import {
   type ScoreEntry,
   type ServerMessage,
 } from './protocol';
+import type { AnalyticsEvent } from './admin';
 
 export const RECONNECT_GRACE_MS = 5 * 60_000;
 export const HOST_HANDOVER_MS = 30_000;
@@ -61,6 +62,8 @@ export interface Transport {
   close(connId: string, code: number, reason: string): void;
   /** Run `fn` soon, outside the current event, so heavy work never blocks the room. */
   defer(fn: () => void): void;
+  /** Usage events for the admin dashboard (optional; nothing personal). */
+  analytics?(e: AnalyticsEvent): void;
 }
 
 export interface Member {
@@ -94,6 +97,8 @@ export interface RoomSnapshot {
   expired: boolean;
   /** Hindsight for the finished game, computed one player at a time after GAME_OVER. */
   hindsight: { gameId: string; results: HindsightResult[]; pending: PlayerId[] } | null;
+  /** When the current game was dealt (for game-length stats). */
+  gameStartedAt?: number | null;
 }
 
 interface Conn {
@@ -138,6 +143,7 @@ export class RoomCore {
         kicked: [],
         expired: false,
         hindsight: null,
+        gameStartedAt: null,
       },
       transport,
       rng,
@@ -366,6 +372,18 @@ export class RoomCore {
           now,
         );
         this.noteTurn(now);
+        this.s.gameStartedAt = now;
+        const g = this.s.game;
+        this.transport.analytics?.({
+          type: 'game_started',
+          room: this.s.code,
+          gameId: g.id,
+          caseId: g.caseId,
+          players: g.players.length,
+          bots: g.players.filter((p) => p.bot).length,
+          leaker: g.settings.leakerMode,
+          includeOptional: g.settings.includeOptional,
+        });
         return true;
       }
       case 'rematch': {
@@ -508,7 +526,23 @@ export class RoomCore {
     const hadScores = !!prev?.scores && prev.id === next.id;
     this.s.game = next;
     this.noteTurn(now);
-    if (!wasOver && next.phase === 'GAME_OVER') this.recordResult(next);
+    if (!wasOver && next.phase === 'GAME_OVER') {
+      this.recordResult(next);
+      const winner = next.players.find((p) => p.id === next.result?.winner);
+      this.transport.analytics?.({
+        type: 'game_over',
+        room: this.s.code,
+        gameId: next.id,
+        caseId: next.caseId,
+        players: next.players.length,
+        bots: next.players.filter((p) => p.bot).length,
+        leaker: next.settings.leakerMode,
+        reason: next.result?.reason ?? 'abandoned',
+        winnerBot: !!winner?.bot,
+        turns: next.turn.number,
+        durationMs: this.s.gameStartedAt ? now - this.s.gameStartedAt : 0,
+      });
+    }
     if (!hadScores && next.scores) this.recordPoints(next);
   }
 
