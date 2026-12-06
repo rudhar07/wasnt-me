@@ -62,7 +62,7 @@ export function TopBar({
     <header className="border-b border-line bg-panel pt-[env(safe-area-inset-top)]">
       <div className="flex items-center gap-3 px-3 py-2">
         <span className="flex items-center gap-1.5 font-mono text-xs text-muted" title="Room code">
-          <Alibi size={22} title={null} /> <span className="font-bold tracking-widest text-ink">{code}</span>
+          <Alibi size={24} mood={myTurn && urgent && game.phase !== 'AWAITING_DISPROVE' ? 'panic' : 'shrug'} title={null} /> <span className="font-bold tracking-widest text-ink">{code}</span>
         </span>
         <span className="hidden font-mono text-xs text-muted sm:inline">· turn {game.turn.number}</span>
         <div className="flex min-w-0 flex-1 items-center justify-end gap-2" data-testid="turn-status">

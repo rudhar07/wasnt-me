@@ -43,7 +43,7 @@ export function Landing() {
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-8 px-4 py-10">
       <header className="text-center">
         <div className="mb-2 flex justify-center">
-          <Alibi size={132} className="animate-wiggle drop-shadow-[0_8px_24px_rgba(255,90,54,0.25)]" />
+          <Alibi size={140} animated tipHat={busy} className="animate-wiggle drop-shadow-[0_8px_24px_rgba(255,90,54,0.25)]" />
         </div>
         <h1 className="text-4xl font-black tracking-tight">
           Wasn<span className="text-accent">’</span>t Me

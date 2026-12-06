@@ -120,7 +120,7 @@ export function Toasts({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id:
 export function Splash({ text }: { text: string }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-3 px-4 text-center">
-      <Alibi size={84} className="animate-wiggle" title={null} />
+      <Alibi size={84} animated className="animate-wiggle" title={null} />
       <p className="font-mono text-sm text-muted">{text}</p>
     </main>
   );

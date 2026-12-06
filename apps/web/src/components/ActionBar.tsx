@@ -3,6 +3,7 @@
 import type { AvailableActions, PlayerView, Selection } from '@wasnt-me/engine';
 import type { ClientMessage } from '@wasnt-me/server/protocol';
 import { nameOf } from '@/lib/events';
+import { Alibi } from './Mascot';
 import { useCountdown } from './ui';
 
 export function ActionBar({
@@ -99,7 +100,12 @@ export function ActionBar({
   return (
     <Note>
       {line}
-      {meP && meP.pipTurns > 0 && <span className="block text-bad">📎 You’re on a PIP: {meP.pipTurns} turn{meP.pipTurns > 1 ? 's' : ''} to sit out.</span>}
+      {meP && meP.pipTurns > 0 && (
+        <span className="mt-1 flex items-center justify-center gap-2 text-bad">
+          <Alibi size={32} mood="caught" title={null} />
+          📎 You’re on a PIP: {meP.pipTurns} turn{meP.pipTurns > 1 ? 's' : ''} to sit out.
+        </span>
+      )}
       {meP?.lockedOut && <span className="block text-bad">🔒 You’re out of accusations, but you still disprove.</span>}
     </Note>
   );

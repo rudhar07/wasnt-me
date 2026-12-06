@@ -8,7 +8,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   useEffect(() => reportError('react', error, error.digest), [error]);
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
-      <Alibi size={110} title={null} />
+      <Alibi size={110} mood="panic" animated title={null} />
       <h1 className="text-2xl font-bold">Something broke. Wasn’t us. (It was us.)</h1>
       <p className="text-muted">We’ve logged it. Your seat and hand are safe on the server: try again and you’ll rejoin.</p>
       <div className="flex gap-2">

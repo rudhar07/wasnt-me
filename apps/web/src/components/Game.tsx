@@ -9,6 +9,7 @@ import { readStorage, writeStorage } from '@/lib/storage';
 import { ANSWER_COL, autoMarks, cellKey, displayMark, loadNotebook, saveNotebook, type NotebookData } from '@/lib/notebook';
 import type { Snapshot } from '@/lib/useRoom';
 import { ActionBar } from './ActionBar';
+import { Alibi } from './Mascot';
 import { Board } from './Board';
 import { EventLog } from './EventLog';
 import { HandPanel } from './HandPanel';
@@ -119,7 +120,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       <TopBar code={code} game={game} clockOffset={clockOffset} soundOn={soundOn} onToggleSound={() => setSoundOn(!soundOn)} />
       {banner !== null && !inboxOpen && (
         <div aria-hidden className="pointer-events-none fixed inset-x-0 top-16 z-40 flex justify-center px-4">
-          <div className="animate-banner rounded-xl border border-accent bg-accent px-6 py-3 font-mono text-lg font-black tracking-widest text-accent-ink shadow-2xl">
+          <div className="flex animate-banner items-center gap-3 rounded-xl border border-accent bg-accent py-2 pr-6 pl-3 font-mono text-lg font-black tracking-widest text-accent-ink shadow-2xl">
+            <Alibi size={48} mood="smug" title={null} />
             ▶ YOUR TURN
           </div>
         </div>

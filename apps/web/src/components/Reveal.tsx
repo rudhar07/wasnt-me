@@ -4,6 +4,7 @@ import { findCard, getCase, revealSentence, selectionText, type PlayerView, type
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { hindsightLine, nameOf } from '@/lib/events';
 import { FeedbackButton } from './Feedback';
+import { Alibi } from './Mascot';
 import { Scoreboard } from './Scoreboard';
 import { AvatarBadge, useCountdown } from './ui';
 
@@ -51,7 +52,8 @@ export function Reveal({
       {result?.reason === 'solved' && <Confetti />}
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
         <div className="flex items-start justify-between gap-3">
-          <div>
+          <Alibi size={84} mood={result?.winner && result.winner === meId ? 'triumph' : 'caught'} animated className="shrink-0" title={null} />
+          <div className="min-w-0 flex-1">
             <p className="font-mono text-[11px] tracking-[0.2em] text-accent uppercase">
               {c.reveal.reportTitle} · {code}-{room.gamesPlayed}
             </p>
