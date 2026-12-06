@@ -182,7 +182,7 @@ export async function adminSummary(db: D1Database, now = Date.now()) {
       `SELECT
          SUM(type = 'room_created') AS rooms,
          SUM(type = 'game_started') AS started,
-         SUM(type = 'game_over') AS finished,
+         SUM(type = 'game_over' AND COALESCE(reason, '') != 'abandoned') AS finished,
          SUM(type = 'game_started' AND at >= ?1) AS started24h,
          SUM(type = 'game_started' AND at >= ?2) AS started7d,
          SUM(type = 'room_created' AND at >= ?1) AS rooms24h,
@@ -193,7 +193,7 @@ export async function adminSummary(db: D1Database, now = Date.now()) {
        FROM events`,
     ).bind(now - DAY, now - 7 * DAY),
     db.prepare(
-      `SELECT CAST((at - ?1) / ${DAY} AS INTEGER) AS day, SUM(type = 'game_started') AS started, SUM(type = 'game_over') AS finished
+      `SELECT CAST((at - ?1) / ${DAY} AS INTEGER) AS day, SUM(type = 'game_started') AS started, SUM(type = 'game_over' AND COALESCE(reason, '') != 'abandoned') AS finished
        FROM events WHERE at >= ?1 GROUP BY day ORDER BY day`,
     ).bind(since14),
     db.prepare(`SELECT case_id AS key, COUNT(*) AS n FROM events WHERE type = 'game_started' GROUP BY case_id ORDER BY n DESC`),

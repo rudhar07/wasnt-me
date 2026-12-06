@@ -236,7 +236,7 @@ function Overview({ s }: { s: Summary }) {
   const avgGame = avgMs === null || avgMs === undefined ? '–' : avgMs < 60_000 ? `${Math.round(avgMs / 1000)} s` : `${Math.round(avgMs / 60_000)} min`;
   const tiles: Array<[string, string, string?]> = [
     ['Rooms created', String(t.rooms ?? 0), `${t.rooms24h ?? 0} in the last 24 h`],
-    ['Games started', String(started), `${t.started24h ?? 0} today · ${t.started7d ?? 0} this week`],
+    ['Games started', String(started), `${t.started24h ?? 0} in the last 24 h · ${t.started7d ?? 0} this week`],
     ['Games finished', String(t.finished ?? 0), `${pct(t.finished, started)} completion`],
     ['Avg game', avgGame, s.durations.avgTurns ? `${Math.round(s.durations.avgTurns)} turns` : undefined],
     ['With bots', pct(t.withBots, started), `bots won ${t.botWins ?? 0} games`],
