@@ -4,6 +4,7 @@ import { ROOM_CODE_ALPHABET, ROOM_CODE_RE } from '@wasnt-me/server/protocol';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { serverConfig } from '@/lib/config';
+import { Alibi } from './Mascot';
 
 const HOW_TO_PLAY = [
   ['🃏', 'One Who, How, Where and When card is hidden. Everyone else gets the rest.'],
@@ -40,13 +41,14 @@ export function Landing() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-8 px-4 py-10">
       <header className="text-center">
-        <div className="mb-3 text-7xl" aria-hidden>
-          🤷
+        <div className="mb-2 flex justify-center">
+          <Alibi size={132} className="animate-wiggle drop-shadow-[0_8px_24px_rgba(255,90,54,0.25)]" />
         </div>
         <h1 className="text-4xl font-black tracking-tight">
           Wasn<span className="text-accent">’</span>t Me
         </h1>
         <p className="mt-2 text-muted">Someone did it. Everyone says it wasn’t them.</p>
+        <p className="mt-1 text-xs text-muted/80">Meet Alibi. Swears it wasn’t them either.</p>
         <p className="mt-4 inline-block rounded border border-accent/40 bg-accent/10 px-2 py-1 font-mono text-[11px] tracking-widest text-accent uppercase">
           3 cases · 3–6 players · bots welcome
         </p>

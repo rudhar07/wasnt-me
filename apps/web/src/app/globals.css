@@ -21,6 +21,7 @@
   --animate-fade-up: fade-up 0.4s ease-out both;
   --animate-pulse-ring: pulse-ring 1.6s ease-out infinite;
   --animate-shake: shake 0.5s ease-in-out both;
+  --animate-wiggle: wiggle 2.8s ease-in-out infinite;
   --animate-banner: banner 1.9s ease-out both;
   --animate-fall: fall 2.6s ease-in both;
 
@@ -42,6 +43,21 @@
     100% {
       transform: none;
       opacity: 1;
+    }
+  }
+  @keyframes wiggle {
+    0%,
+    100% {
+      transform: rotate(0deg) translateY(0);
+    }
+    20% {
+      transform: rotate(-4deg) translateY(-2px);
+    }
+    40% {
+      transform: rotate(3deg) translateY(0);
+    }
+    60% {
+      transform: rotate(-2deg) translateY(-1px);
     }
   }
   @keyframes shake {

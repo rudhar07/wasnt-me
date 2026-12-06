@@ -3,6 +3,7 @@
 import type { Avatar as AvatarData, Card } from '@wasnt-me/engine';
 import { useEffect, useRef, useState } from 'react';
 import type { Toast } from '@/lib/useRoom';
+import { Alibi } from './Mascot';
 
 export function AvatarBadge({ avatar, size = 'md', dim = false }: { avatar: AvatarData; size?: 'sm' | 'md' | 'lg'; dim?: boolean }) {
   const px = size === 'sm' ? 'size-7 text-base' : size === 'lg' ? 'size-14 text-3xl' : 'size-10 text-xl';
@@ -119,9 +120,7 @@ export function Toasts({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id:
 export function Splash({ text }: { text: string }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-3 px-4 text-center">
-      <div className="animate-pulse text-5xl" aria-hidden>
-        🤷
-      </div>
+      <Alibi size={84} className="animate-wiggle" title={null} />
       <p className="font-mono text-sm text-muted">{text}</p>
     </main>
   );
