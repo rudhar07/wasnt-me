@@ -93,9 +93,12 @@ export function Notebook({
               return (
                 <Fragment key={cat.id}>
                   <tr>
-                    <th colSpan={cols.length + 1} scope="colgroup" className="sticky left-0 bg-panel-2/60 px-2 py-1 text-left font-mono text-[10px] tracking-widest text-muted uppercase">
-                      {cat.label}
-                      {hidden.length > 0 && <span className="ml-2 normal-case">· {hidden.length} ruled out (hidden)</span>}
+                    <th colSpan={cols.length + 1} scope="colgroup" className="bg-panel-2/60 px-2 py-1 text-left font-mono text-[10px] tracking-widest text-muted uppercase">
+                      {/* A full-width cell can't stick, so the label inside it does. */}
+                      <span className="sticky left-2 inline-block">
+                        {cat.label}
+                        {hidden.length > 0 && <span className="ml-2 normal-case">· {hidden.length} ruled out (hidden)</span>}
+                      </span>
                     </th>
                   </tr>
                   {cat.cards
