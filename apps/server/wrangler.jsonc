@@ -19,7 +19,7 @@
   // Admin dashboard storage: errors, feedback and usage events. ADMIN_PASSWORD is a secret
   // (`wrangler secret put ADMIN_PASSWORD`; locally in .dev.vars).
   "d1_databases": [
-    { "binding": "DB", "database_name": "wasnt-me-db", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "wasnt-me-db", "database_id": "31e304a1-1dcb-499c-990d-07a3510adbec", "migrations_dir": "migrations" }
   ],
   "observability": { "enabled": true }
 }
