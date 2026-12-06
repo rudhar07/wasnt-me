@@ -77,7 +77,7 @@ export function Notebook({
                   key={col.id}
                   scope="col"
                   title={col.label}
-                  className={`min-w-11 border-b border-line p-1 text-center font-mono text-[10px] leading-tight ${col.me ? 'text-accent' : col.id === ANSWER_COL ? 'text-ink' : 'text-muted'}`}
+                  className={`min-w-11 border-b border-line p-1 text-center font-mono text-[10px] leading-tight ${col.me ? 'text-accent' : col.id === ANSWER_COL ? 'text-ink' : 'text-muted'} ${col.id === ANSWER_COL ? STICKY_ANSWER_HEAD : ''}`}
                 >
                   <div aria-hidden className="text-base">
                     {col.emoji}
@@ -125,9 +125,9 @@ export function Notebook({
                           {cols.map((col) => {
                             const m = mark(card.id, col.id);
                             return (
-                              <td key={col.id} className={`border-b border-line/60 p-0 text-center ${col.id === ANSWER_COL ? 'bg-accent/5' : ''}`}>
+                              <td key={col.id} className={`border-b border-line/60 p-0 text-center ${col.id === ANSWER_COL ? STICKY_ANSWER_CELL : ''}`}>
                                 <button
-                                  className={`size-11 text-lg ${MARK_STYLE[m]} hover:bg-panel-2`}
+                                  className={`size-11 text-lg ${MARK_STYLE[m]} hover:bg-panel-2 ${col.id === ANSWER_COL ? 'bg-accent/5' : ''}`}
                                   onClick={() => cycle(card.id, col.id)}
                                   aria-label={`${card.name}, ${col.id === ANSWER_COL ? 'answer' : col.me ? 'you' : col.label}: ${MARK_LABEL[m]}`}
                                 >
@@ -148,3 +148,8 @@ export function Notebook({
     </div>
   );
 }
+
+// The Answer? column stays pinned to the right edge so it's reachable when 5–6 players
+// make the table wider than a phone (or the desktop notebook column).
+const STICKY_ANSWER_HEAD = 'sticky right-0 z-20 border-l border-line bg-panel';
+const STICKY_ANSWER_CELL = 'sticky right-0 z-[5] border-l border-line/60 bg-panel';
