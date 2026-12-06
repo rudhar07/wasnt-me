@@ -33,6 +33,8 @@ export interface Env {
   DB?: D1Database;
   /** Secret. Unset = admin API disabled. */
   ADMIN_PASSWORD?: string;
+  /** Test/CI only: speed up bots (e.g. "0.2"). Unset in production. */
+  BOT_DELAY_SCALE?: string;
 }
 
 const MAX_LOG_BYTES = 4096;
@@ -75,6 +77,8 @@ export class RoomServer extends Server<Env> {
   };
 
   override async onStart(): Promise<void> {
+    const scale = Number(this.env.BOT_DELAY_SCALE);
+    if (scale > 0 && scale <= 1) RoomCore.botDelayScale = scale;
     // A snapshot is persisted after every change so a game survives the object being evicted
     // (e.g. everyone's phone screen locks at once).
     const snap = await this.ctx.storage.get<RoomSnapshot>(STORAGE_KEY);

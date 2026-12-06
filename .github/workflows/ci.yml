@@ -37,7 +37,7 @@ jobs:
 
       # Local-only admin password for the dashboard e2e test (never a real secret).
       - name: Configure local room server
-        run: echo "ADMIN_PASSWORD=dev-admin" > apps/server/.dev.vars
+        run: printf 'ADMIN_PASSWORD=dev-admin\nBOT_DELAY_SCALE=0.2\n' > apps/server/.dev.vars
 
       - name: Install Playwright browser
         run: pnpm --filter @wasnt-me/web exec playwright install --with-deps chromium

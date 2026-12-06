@@ -110,6 +110,9 @@ interface Conn {
 }
 
 export class RoomCore {
+  /** Multiplier for bots' thinking time. 1 in production; tests/CI set it lower (BOT_DELAY_SCALE). */
+  static botDelayScale = 1;
+
   private s: RoomSnapshot;
   private readonly conns = new Map<string, Conn>();
   private dirty = true;
@@ -679,7 +682,8 @@ export class RoomCore {
       return;
     }
     if (this.botPlan?.key === key) return;
-    const [min, max] = BOT_DELAY[next.kind];
+    const scale = RoomCore.botDelayScale;
+    const [min, max] = BOT_DELAY[next.kind].map((ms) => Math.round(ms * scale)) as [number, number];
     this.botPlan = { key, bot: next.bot.id, at: now + min + this.rng.int(max - min + 1) };
   }
 
