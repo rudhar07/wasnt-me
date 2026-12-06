@@ -76,6 +76,7 @@ export function Modal({
     if (!ref.current?.contains(document.activeElement)) ref.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeRef.current?.();
+      else if (e.key === 'Tab' && ref.current) trapTab(e, ref.current);
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -111,6 +112,29 @@ export function Modal({
       </div>
     </div>
   );
+}
+
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Keep Tab and Shift+Tab cycling inside `box` instead of escaping to the page behind it. */
+export function trapTab(e: KeyboardEvent, box: HTMLElement): void {
+  const items = Array.from(box.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.getClientRects().length > 0);
+  if (items.length === 0) {
+    e.preventDefault();
+    box.focus();
+    return;
+  }
+  const first = items[0]!;
+  const last = items.at(-1)!;
+  const active = document.activeElement;
+  const inside = box.contains(active);
+  if (e.shiftKey && (!inside || active === first || active === box)) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && (!inside || active === last)) {
+    e.preventDefault();
+    first.focus();
+  }
 }
 
 export function Toasts({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: number) => void }) {
