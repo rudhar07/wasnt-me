@@ -212,11 +212,12 @@ export class RoomCore {
     this.tick(now);
   }
 
-  receive(connId: string, raw: string, now: number): void {
+  /** Handle one websocket frame. `raw` is null for a binary frame, which still counts against the rate limit. */
+  receive(connId: string, raw: string | null, now: number): void {
     const conn = this.conns.get(connId);
     if (!conn || this.s.expired) return;
 
-    if (raw.length > MAX_MESSAGE_BYTES) {
+    if (raw !== null && raw.length > MAX_MESSAGE_BYTES) {
       this.sendError(connId, 'MESSAGE_TOO_LARGE', 'Message too large.');
       return;
     }
@@ -233,6 +234,10 @@ export class RoomCore {
       return;
     }
 
+    if (raw === null) {
+      this.sendError(connId, 'BAD_MESSAGE', 'Text messages only.');
+      return;
+    }
     let data: unknown;
     try {
       data = JSON.parse(raw);

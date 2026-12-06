@@ -150,12 +150,7 @@ export class RoomServer extends Server<Env> {
 
   private async handleMessage(conn: Connection, message: WSMessage): Promise<void> {
     if (!this.core) return;
-    if (typeof message !== 'string') {
-      const msg: ServerMessage = { type: 'error', code: 'BAD_MESSAGE', message: 'Text messages only.' };
-      conn.send(JSON.stringify(msg));
-      return;
-    }
-    this.core.receive(conn.id, message, Date.now());
+    this.core.receive(conn.id, typeof message === 'string' ? message : null, Date.now());
     await this.save();
   }
 
