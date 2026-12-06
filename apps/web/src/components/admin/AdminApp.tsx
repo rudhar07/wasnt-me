@@ -513,7 +513,7 @@ function FeedbackItem({ f, onPatch }: { f: FeedbackRow; onPatch: (b: { status?: 
           onChange={(e) => setNote(e.target.value)}
           placeholder="Private note"
           maxLength={1000}
-          className="min-h-9 min-w-0 flex-1 rounded-lg border border-line bg-panel-2 px-2 text-sm"
+          className="min-h-9 min-w-[12rem] flex-1 rounded-lg border border-line bg-panel-2 px-2 text-sm"
         />
         <button className="btn-ghost min-h-9 px-3 text-xs" disabled={note === (f.note ?? '')} onClick={() => onPatch({ note })}>
           Save note
