@@ -156,6 +156,8 @@ function Dashboard({ password, onLogout }: { password: string; onLogout: () => v
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState('');
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  // Bumped by Refresh and the auto-refresh so the open list reloads along with the badges.
+  const [tick, setTick] = useState(0);
 
   const refresh = useCallback(async () => {
     try {
@@ -169,7 +171,10 @@ function Dashboard({ password, onLogout }: { password: string; onLogout: () => v
 
   useEffect(() => {
     void refresh();
-    const t = window.setInterval(() => void refresh(), 60_000);
+    const t = window.setInterval(() => {
+      setTick((n) => n + 1);
+      void refresh();
+    }, 60_000);
     return () => window.clearInterval(t);
   }, [refresh]);
 
@@ -186,7 +191,11 @@ function Dashboard({ password, onLogout }: { password: string; onLogout: () => v
         <h1 className="text-xl font-bold">Wasn’t Me · Admin</h1>
         <span className="font-mono text-xs text-muted">{updatedAt ? `updated ${updatedAt.toLocaleTimeString()}` : 'loading…'}</span>
         <div className="ml-auto flex gap-2">
-          <button className="btn-ghost min-h-9 px-3 text-xs" onClick={() => void refresh()}>
+          <button className="btn-ghost min-h-9 px-3 text-xs" onClick={() => {
+              setTick((n) => n + 1);
+              void refresh();
+            }}
+          >
             ↻ Refresh
           </button>
           <button className="btn-ghost min-h-9 px-3 text-xs" onClick={onLogout}>
@@ -215,8 +224,8 @@ function Dashboard({ password, onLogout }: { password: string; onLogout: () => v
         ))}
       </nav>
       {tab === 'overview' && (summary ? <Overview s={summary} /> : <p className="text-muted">Loading…</p>)}
-      {tab === 'bugs' && <Bugs api={api} onChange={refresh} />}
-      {tab === 'feedback' && <Feedback api={api} onChange={refresh} />}
+      {tab === 'bugs' && <Bugs api={api} reloadKey={tick} onChange={refresh} />}
+      {tab === 'feedback' && <Feedback api={api} reloadKey={tick} onChange={refresh} />}
     </main>
   );
 }
@@ -397,14 +406,14 @@ function Filter<T extends string>({ value, options, onChange }: { value: T; opti
   );
 }
 
-function Bugs({ api, onChange }: { api: Api; onChange: () => void }) {
+function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onChange: () => void }) {
   const [status, setStatus] = useState<'open' | 'resolved' | 'all'>('open');
   const [items, setItems] = useState<ErrorRow[] | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const load = useCallback(async () => setItems((await api<{ items: ErrorRow[] }>(`errors?status=${status}`)).items), [api, status]);
   useEffect(() => {
     void load().catch(() => setItems([]));
-  }, [load]);
+  }, [load, reloadKey]);
 
   async function toggle(row: ErrorRow) {
     await api(`errors/${row.id}`, { method: 'PATCH', body: JSON.stringify({ resolved: !row.resolved }) });
@@ -457,13 +466,13 @@ function Bugs({ api, onChange }: { api: Api; onChange: () => void }) {
 
 const CATEGORY_LABEL: Record<string, string> = { bug: '🐞 Bug', idea: '💡 Idea', other: '💬 Other' };
 
-function Feedback({ api, onChange }: { api: Api; onChange: () => void }) {
+function Feedback({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onChange: () => void }) {
   const [status, setStatus] = useState<'new' | 'read' | 'done' | 'all'>('new');
   const [items, setItems] = useState<FeedbackRow[] | null>(null);
   const load = useCallback(async () => setItems((await api<{ items: FeedbackRow[] }>(`feedback?status=${status}`)).items), [api, status]);
   useEffect(() => {
     void load().catch(() => setItems([]));
-  }, [load]);
+  }, [load, reloadKey]);
 
   async function patch(id: number, body: { status?: string; note?: string }) {
     await api(`feedback/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
