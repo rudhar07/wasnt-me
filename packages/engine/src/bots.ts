@@ -84,8 +84,21 @@ function sharpTurn(view: PlayerView, c: Case, candidates: Selection[], canRunLog
     options[cat] = [...new Set([...possible, ...own])];
   }
 
+  // In Leaker mode a non-Leaker's solver ignores "nobody could disprove" (it may be a lie),
+  // so that outcome teaches this bot nothing and must not make a theory look useful.
+  const trustNobody = !(view.leakerMode && !view.me?.isLeaker);
+
+  // A repeated theory gets the same answers as last time, so don't waste a turn on it
+  // (unless every option has been tried).
+  const tried = new Set(
+    view.log.flatMap((l) => (l.event.type === 'theory' && l.event.player === view.me?.id ? [theoryKey(l.event.theory, view.categories)] : [])),
+  );
+  const fresh = (t: Selection) => !tried.has(theoryKey(t, view.categories));
+  const all = [...product(view.categories, options)];
+  const pool = all.some(fresh) ? all.filter(fresh) : all;
+
   let best: { theory: Selection; score: number }[] = [];
-  for (const theory of product(view.categories, options)) {
+  for (const theory of pool) {
     const named = Object.values(theory).filter((id) => !mine.has(id));
     let total = 0;
     for (const s of candidates) {
@@ -94,7 +107,7 @@ function sharpTurn(view: PlayerView, c: Case, candidates: Selection[], canRunLog
       if (held.length) {
         // Someone shows one of them: every answer containing it is ruled out.
         total += held.reduce((a, id) => a + (count.get(id) ?? 0), 0) / held.length;
-      } else {
+      } else if (trustNobody) {
         // Nobody can disprove: everything not containing all the named cards is ruled out.
         total += candidates.filter((t) => !named.every((id) => Object.values(t).includes(id))).length;
       }
@@ -172,4 +185,8 @@ function botVote(view: PlayerView, level: BotLevel, rng: Rng): PlayerId {
   const max = Math.max(...tally.values());
   const top = others.filter((id) => tally.get(id) === max);
   return top[rng.int(top.length)]!;
+}
+
+function theoryKey(t: Selection, cats: string[]): string {
+  return cats.map((c) => t[c]).join('|');
 }

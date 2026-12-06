@@ -28,6 +28,9 @@ function botGame(levels: BotLevel[], seed: number, opts: { leakerMode?: boolean;
   const accusations: Array<{ by: PlayerId; correct: boolean }> = [];
   let slowest = 0;
   let lies = 0;
+  // Times a bot made exactly the same theory as its previous one.
+  let repeats = 0;
+  const lastTheory = new Map<PlayerId, string>();
   for (let step = 0; step < 3000; step++) {
     if (s.phase === 'GAME_OVER' && !s.vote?.open) break;
     const id =
@@ -41,12 +44,17 @@ function botGame(levels: BotLevel[], seed: number, opts: { leakerMode?: boolean;
     slowest = Math.max(slowest, Date.now() - t0);
     if (!action) throw new Error(`bot ${id} stalled in ${s.phase}`);
     if (action.type === 'lie') lies++;
+    if (action.type === 'makeTheory') {
+      const key = JSON.stringify(action.theory);
+      if (lastTheory.get(id) === key) repeats++;
+      lastTheory.set(id, key);
+    }
     const r = applyAction(s, id, action, { now: step * 1000, rng });
     if ('error' in r) throw new Error(`bot ${id} made an illegal move: ${r.error.code} ${JSON.stringify(action)}`);
     if (action.type === 'accuse') accusations.push({ by: id, correct: r.state.result?.winner === id });
     s = r.state;
   }
-  return { s, accusations, slowest, lies };
+  return { s, accusations, slowest, lies, repeats };
 }
 
 describe('bots', () => {
@@ -76,16 +84,20 @@ describe('bots', () => {
 
   it('play Leaker mode: lie sometimes, vote at the end, still never accuse wrongly', () => {
     let totalLies = 0;
+    let totalRepeats = 0;
     for (let seed = 1; seed <= 12; seed++) {
-      const { s, accusations, lies } = botGame(['sharp', 'easy', 'sharp', 'easy', 'sharp'], seed, { leakerMode: true });
+      const { s, accusations, lies, repeats } = botGame(['sharp', 'easy', 'sharp', 'easy', 'sharp'], seed, { leakerMode: true });
       expect(s.vote?.open).toBe(false);
       expect(Object.keys(s.vote!.votes).length).toBe(5);
       expect(s.scores).not.toBeNull();
       expect(accusations.every((a) => a.correct)).toBe(true);
       expect(lies).toBeLessThanOrEqual(LEAKER_LIES);
       totalLies += lies;
+      totalRepeats += repeats;
     }
     expect(totalLies).toBeGreaterThan(0);
+    // Sharp bots used to repeat a theory nobody could disprove, learning nothing each time.
+    expect(totalRepeats).toBe(0);
   });
 
   it('easy bots only use cards they have seen', () => {
