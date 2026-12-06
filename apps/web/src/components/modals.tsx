@@ -109,7 +109,17 @@ export function ShownModal({ open, game, onClose }: { open: boolean; game: Playe
           </div>
         ) : (
           <p className="text-sm text-muted">
-            Nobody else holds any of {selectionText(c, game.categories, lt.theory)}. Either it’s the answer, or the cards are in your own hand or face-up.
+            {game.leakerMode && !game.me?.isLeaker ? (
+              <>
+                Nobody said they could disprove {selectionText(c, game.categories, lt.theory)}. The Leaker may be lying, so either it’s the answer,
+                the cards are in your own hand or face-up, or the Leaker is hiding one.
+              </>
+            ) : (
+              <>
+                Nobody else holds any of {selectionText(c, game.categories, lt.theory)}. Either it’s the answer, or the cards are in your own hand or
+                face-up.
+              </>
+            )}
           </p>
         )}
         {card && game.settings.notebookMode === 'rookie' && <p className="text-xs text-muted">Marked in your notebook.</p>}
