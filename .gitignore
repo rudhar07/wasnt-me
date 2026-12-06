@@ -8,3 +8,6 @@ node_modules/
 .dev.vars
 coverage/
 .vercel
+
+# Build spec: kept locally, not in the repo
+PROMPT.md
