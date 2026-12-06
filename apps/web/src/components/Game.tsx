@@ -104,7 +104,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   useEffect(() => setDisproveHidden(false), [pendingKey]);
 
   const shownKey = game.lastTheory && game.phase === 'POST_THEORY' ? `${game.gameId}:${game.turn.number}` : null;
-  const showShown = !!shownKey && game.lastTheory?.theorist === me?.id && shownDismissed !== shownKey;
+  // Remember the dismissal (one key, overwritten each time) so a reload or a second tab doesn't reopen it.
+  const showShown =
+    !!shownKey && game.lastTheory?.theorist === me?.id && shownDismissed !== shownKey && readStorage('wm:shown') !== shownKey;
 
   const unread = game.log.length - seenLog;
   useEffect(() => {
@@ -203,7 +205,14 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         onLie={() => send({ type: 'lie' })}
         onHide={() => setDisproveHidden(true)}
       />
-      <ShownModal open={showShown} game={game} onClose={() => setShownDismissed(shownKey)} />
+      <ShownModal
+        open={showShown}
+        game={game}
+        onClose={() => {
+          if (shownKey) writeStorage('wm:shown', shownKey);
+          setShownDismissed(shownKey);
+        }}
+      />
       <AccuseModal
         open={accuseOpen && actions.accuse}
         game={game}
