@@ -488,7 +488,7 @@ function Feedback({ api, onChange }: { api: Api; onChange: () => void }) {
 function FeedbackItem({ f, onPatch }: { f: FeedbackRow; onPatch: (b: { status?: string; note?: string }) => void }) {
   const [note, setNote] = useState(f.note ?? '');
   return (
-    <li className="panel p-3" data-testid="admin-feedback-item">
+    <li className="panel min-w-0 p-3" data-testid="admin-feedback-item">
       <div className="flex flex-wrap items-center gap-2">
         <span className="chip border-line">{CATEGORY_LABEL[f.category] ?? f.category}</span>
         {f.rating && <span className="chip border-warn/60 text-warn" aria-label={`${f.rating} out of 5`}>{'★'.repeat(f.rating)}</span>}
@@ -499,7 +499,7 @@ function FeedbackItem({ f, onPatch }: { f: FeedbackRow; onPatch: (b: { status?: 
           {f.path ? ` · ${f.path}` : ''}
         </span>
       </div>
-      <p className="mt-2 text-sm whitespace-pre-wrap">{f.message}</p>
+      <p className="mt-2 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{f.message}</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {(['new', 'read', 'done'] as const)
           .filter((s) => s !== f.status)
