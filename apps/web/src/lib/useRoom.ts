@@ -63,6 +63,9 @@ export function useRoom(code: string, profile: Profile | null) {
     });
     socketRef.current = ws;
     let terminal = false;
+    // A late-delivered message only ever makes the offset sample too small, so keep the
+    // largest recent sample. It expires after a minute so a real clock change still lands.
+    let best: { offset: number; at: number } | null = null;
 
     ws.addEventListener('open', () => {
       setStatus('open');
@@ -79,7 +82,10 @@ export function useRoom(code: string, profile: Profile | null) {
         return;
       }
       if (msg.type === 'view') {
-        setSnapshot({ room: msg.room, game: msg.game, clockOffset: msg.serverNow - Date.now() });
+        const at = Date.now();
+        const sample = msg.serverNow - at;
+        if (!best || sample > best.offset || at - best.at > 60_000) best = { offset: sample, at };
+        setSnapshot({ room: msg.room, game: msg.game, clockOffset: best.offset });
       } else if (msg.type === 'toast') {
         pushToast(msg.message, msg.tone);
       } else if (msg.type === 'error') {
