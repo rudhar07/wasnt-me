@@ -57,7 +57,7 @@ export function Notebook({
           </p>
         </div>
         <button
-          className="btn-ghost min-h-9 px-3 text-xs"
+          className="btn-ghost px-3 text-xs"
           aria-pressed={data.hideRuledOut}
           onClick={() => onChange({ ...data, hideRuledOut: !data.hideRuledOut })}
         >

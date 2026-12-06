@@ -115,7 +115,7 @@ export function Landing() {
       </section>
 
       <footer className="flex justify-center">
-        <FeedbackButton className="btn-ghost min-h-10 px-3 text-xs" label="💬 Send feedback" />
+        <FeedbackButton className="btn-ghost px-3 text-xs" label="💬 Send feedback" />
       </footer>
     </main>
   );

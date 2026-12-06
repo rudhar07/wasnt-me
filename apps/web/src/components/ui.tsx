@@ -83,7 +83,7 @@ export function Modal({
               {title}
             </h2>
             {onClose && (
-              <button className="btn-ghost -mt-1 -mr-1 px-3" onClick={onClose} aria-label="Close">
+              <button className="btn-ghost -mt-1 -mr-1 min-w-11 px-3" onClick={onClose} aria-label="Close">
                 ✕
               </button>
             )}

@@ -42,7 +42,7 @@ export function Board({
       <div className="flex items-center justify-between">
         <h2 className="panel-title">Case board</h2>
         {Object.keys(selection).length > 0 && (
-          <button className="font-mono text-xs text-muted underline-offset-2 hover:underline" onClick={() => onSelect({})}>
+          <button className="-my-3 -mr-2 min-h-11 min-w-11 px-2 font-mono text-xs text-muted underline-offset-2 hover:underline" onClick={() => onSelect({})}>
             clear
           </button>
         )}

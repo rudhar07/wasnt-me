@@ -79,7 +79,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
           <h2 className="panel-title">
             Players {players.length}/{MAX_PLAYERS}
           </h2>
-          <button className="btn-ghost min-h-9 px-3 text-xs" onClick={onEditProfile}>
+          <button className="btn-ghost px-3 text-xs" onClick={onEditProfile}>
             ✏️ Edit me
           </button>
         </div>
@@ -106,7 +106,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
               {!m.connected && <span className="chip border-line text-muted">📵 away</span>}
               {isHost && m.id !== room.you?.id && (
                 <button
-                  className="btn-danger min-h-9 px-3 text-xs"
+                  className="btn-danger px-3 text-xs"
                   onClick={() => send({ type: 'kick', playerId: m.id })}
                   aria-label={`${m.bot ? 'Remove' : 'Kick'} ${m.name}`}
                 >
@@ -119,10 +119,10 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
         {isHost && players.length < MAX_PLAYERS && (
           <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="add-bots">
             <span className="text-xs text-muted">Short on detectives?</span>
-            <button className="btn-ghost min-h-9 px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'easy' })}>
+            <button className="btn-ghost px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'easy' })}>
               + 🤖 Easy bot
             </button>
-            <button className="btn-ghost min-h-9 px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'sharp' })}>
+            <button className="btn-ghost px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'sharp' })}>
               + 🤖 Sharp bot
             </button>
           </div>
@@ -198,7 +198,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
       {room.gamesPlayed > 0 && <Scoreboard room={room} />}
 
       <div className="flex justify-center">
-        <FeedbackButton room={room.code} className="btn-ghost min-h-10 px-3 text-xs" label="💬 Send feedback" />
+        <FeedbackButton room={room.code} className="btn-ghost px-3 text-xs" label="💬 Send feedback" />
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
