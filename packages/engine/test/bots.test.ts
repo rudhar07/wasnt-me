@@ -14,7 +14,7 @@ import {
   type GameState,
   type PlayerId,
 } from '../src/index';
-import { act, riggedFour } from './helpers';
+import { act, riggedFour, skipPasses } from './helpers';
 
 /** Play a whole game where every seat is a bot. */
 function botGame(levels: BotLevel[], seed: number, opts: { leakerMode?: boolean; caseId?: string } = {}) {
@@ -33,6 +33,11 @@ function botGame(levels: BotLevel[], seed: number, opts: { leakerMode?: boolean;
   const lastTheory = new Map<PlayerId, string>();
   for (let step = 0; step < 3000; step++) {
     if (s.phase === 'GAME_OVER' && !s.vote?.open) break;
+    if (s.phase === 'AWAITING_DISPROVE' && s.pending!.validCards.length === 0) {
+      // An honest Leaker-mode "can't": nothing for the bot to do, the server's timer moves on.
+      s = skipPasses(s);
+      continue;
+    }
     const id =
       s.phase === 'AWAITING_DISPROVE'
         ? s.pending!.disprover
@@ -111,12 +116,12 @@ describe('bots', () => {
     s.leaker = 'p3';
     s.leaksLeft = LEAKER_LIES;
     // p1's theory names pm; p3 (who holds pm) lies and says they can't.
-    s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'force_push', where: 'server_room' } });
-    s = act(s, 'p3', { type: 'lie' });
+    s = skipPasses(act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'force_push', where: 'server_room' } }));
+    s = skipPasses(act(s, 'p3', { type: 'lie' }));
     s = act(s, 'p1', { type: 'endTurn' });
     while (s.turn.playerId !== 'p1') s = act(s, SYSTEM, { type: 'skipTurn' });
     // Later p3 has to show p1 the PM: caught.
-    s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'unpaid_bill', where: 'server_room' } });
+    s = skipPasses(act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'unpaid_bill', where: 'server_room' } }));
     s = act(s, 'p3', { type: 'disprove', card: 'pm' });
     s = act(s, 'p1', { type: 'accuse', accusation: { who: 'intern', how: 'force_push', where: 'server_room' } });
     for (let seed = 1; seed <= 10; seed++) {

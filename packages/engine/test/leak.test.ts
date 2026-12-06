@@ -169,7 +169,7 @@ function randomGame(n: number, includeOptional: boolean, seed: number, choices: 
       if (p.canLie && roll < 30) {
         actor = p.disprover;
         action = { type: 'lie' };
-      } else if (roll < 70) {
+      } else if (roll < 70 && p.validCards.length > 0) {
         actor = p.disprover;
         action = { type: 'disprove', card: p.validCards[next() % p.validCards.length]! };
       } else {

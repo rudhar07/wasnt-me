@@ -7,6 +7,7 @@ import {
   clone,
   activeCategories,
   seededRng,
+  SYSTEM,
   type Action,
   type ActionContext,
   type CardId,
@@ -45,6 +46,15 @@ export function act(state: GameState, actor: PlayerId, action: Action, now = 0, 
   const r = applyAction(state, actor, action, { now, rng });
   if ('error' in r) throw new Error(`Unexpected engine error ${r.error.code}: ${r.error.message}`);
   return r.state;
+}
+
+/** Leaker mode: let any honest "can't disprove" steps run out, up to the next real decision. */
+export function skipPasses(state: GameState): GameState {
+  let s = state;
+  while (s.phase === 'AWAITING_DISPROVE' && s.pending && s.pending.validCards.length === 0) {
+    s = act(s, SYSTEM, { type: 'timeout' }, s.pending.deadline);
+  }
+  return s;
 }
 
 export function expectError(state: GameState, actor: PlayerId, action: Action, code: string, now = 0): void {

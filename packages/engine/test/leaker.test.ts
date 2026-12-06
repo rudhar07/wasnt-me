@@ -17,7 +17,7 @@ import {
   activeCategories,
   type GameState,
 } from '../src/index';
-import { act, expectError, makePlayers, newGame, riggedFour, settings } from './helpers';
+import { act, expectError, makePlayers, newGame, riggedFour, settings, skipPasses } from './helpers';
 
 const ANSWER = { who: 'intern', how: 'force_push', where: 'server_room' };
 
@@ -57,8 +57,18 @@ describe('lying', () => {
     let s = leakerFour();
     // p2 holds nothing named, p3 (Leaker) holds pm only: normally an automatic show.
     s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'chai', where: 'server_room' } }, 1000);
+    // p2 can't disprove, but in Leaker mode that still shows as a public "deciding" step,
+    // the same as the Leaker's, so a lie can't be told apart by its shape.
+    expect(s.pending).toMatchObject({ disprover: 'p2', validCards: [] });
+    const passView = viewFor(s, 'p1').pending;
+    expect(availableActions(viewFor(s, 'p2')).disprove).toBe(false);
+    s = skipPasses(s);
     expect(s.pending).toMatchObject({ disprover: 'p3', auto: false, canLie: true });
-    expect(s.pending!.deadline).toBe(1000 + DISPROVE_SECONDS * 1000);
+    expect(s.pending!.deadline).toBe(s.pending!.startedAt + DISPROVE_SECONDS * 1000);
+    expect(Object.keys(viewFor(s, 'p1').pending!)).toEqual(Object.keys(passView!));
+    // Others see the nominal 30 s window for both, never the short real deadline of a pass.
+    expect(passView!.deadline).toBe(1000 + DISPROVE_SECONDS * 1000);
+    expect(viewFor(s, 'p1').pending!.deadline).toBe(s.pending!.startedAt + DISPROVE_SECONDS * 1000);
     expect(viewFor(s, 'p3').pending).toMatchObject({ canLie: true, auto: false });
     expect(availableActions(viewFor(s, 'p3')).lie).toBe(true);
     for (const v of ['p1', 'p2', 'p4', null]) expect(viewFor(s, v).pending?.canLie).toBeNull();
@@ -82,17 +92,17 @@ describe('lying', () => {
 
   it('a lie can end with nobody disproving, and the Leaker only gets two', () => {
     let s = leakerFour();
-    s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'force_push', where: 'server_room' } });
-    s = act(s, 'p3', { type: 'lie' });
+    s = skipPasses(act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'force_push', where: 'server_room' } }));
+    s = skipPasses(act(s, 'p3', { type: 'lie' }));
     expect(s.phase).toBe('POST_THEORY');
     expect(s.lastTheory?.disprover).toBeNull();
     s = act(s, 'p1', { type: 'endTurn' });
-    s = act(s, 'p2', { type: 'makeTheory', theory: { who: 'pm', how: 'force_push', where: 'server_room' } });
-    s = act(s, 'p3', { type: 'lie' });
+    s = skipPasses(act(s, 'p2', { type: 'makeTheory', theory: { who: 'pm', how: 'force_push', where: 'server_room' } }));
+    s = skipPasses(act(s, 'p3', { type: 'lie' }));
     expect(s.leaksLeft).toBe(0);
     s = act(s, 'p2', { type: 'endTurn' });
     while (s.turn.playerId !== 'p4') s = act(s, SYSTEM, { type: 'skipTurn' });
-    s = act(s, 'p4', { type: 'makeTheory', theory: { who: 'pm', how: 'force_push', where: 'server_room' } });
+    s = skipPasses(act(s, 'p4', { type: 'makeTheory', theory: { who: 'pm', how: 'force_push', where: 'server_room' } }));
     // p1, p2 have nothing; p3 must now show pm (and it's automatic again).
     expect(s.pending).toMatchObject({ disprover: 'p3', canLie: false, auto: true });
     expectError(s, 'p3', { type: 'lie' }, 'NOT_ALLOWED');
@@ -100,8 +110,8 @@ describe('lying', () => {
 
   it('timing out as the Leaker shows a real card', () => {
     let s = leakerFour();
-    s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'chai', where: 'server_room' } }, 0);
-    s = act(s, SYSTEM, { type: 'timeout' }, DISPROVE_SECONDS * 1000);
+    s = skipPasses(act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'chai', where: 'server_room' } }, 0));
+    s = act(s, SYSTEM, { type: 'timeout' }, s.pending!.deadline);
     expect(s.lastTheory).toMatchObject({ disprover: 'p3', card: 'pm' });
     expect(s.leaksLeft).toBe(LEAKER_LIES);
   });
@@ -115,8 +125,8 @@ describe('the vote and scoring', () => {
 
   it('opens after the reveal, keeps the Leaker secret until everyone has voted, then scores', () => {
     let s = leakerFour();
-    s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'force_push', where: 'server_room' } });
-    s = act(s, 'p3', { type: 'lie' });
+    s = skipPasses(act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'force_push', where: 'server_room' } }));
+    s = skipPasses(act(s, 'p3', { type: 'lie' }));
     s = act(s, 'p1', { type: 'endTurn' });
     s = endSolvedBy(s, 'p2');
     expect(s.phase).toBe('GAME_OVER');
@@ -174,6 +184,10 @@ describe('solver with possible lies', () => {
       for (let step = 0; step < 150 && s.phase !== 'GAME_OVER'; step++) {
         const actor = s.phase === 'AWAITING_DISPROVE' ? s.pending!.disprover : s.turn.playerId;
         let action;
+        if (s.phase === 'AWAITING_DISPROVE' && s.pending!.validCards.length === 0) {
+          s = act(s, SYSTEM, { type: 'timeout' }, s.pending!.deadline);
+          continue;
+        }
         if (s.phase === 'AWAITING_DISPROVE') {
           action = s.pending!.canLie && rng.int(2) ? { type: 'lie' as const } : { type: 'disprove' as const, card: s.pending!.validCards[0]! };
         } else if (s.phase === 'POST_THEORY') action = { type: 'endTurn' as const };

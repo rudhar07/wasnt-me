@@ -158,7 +158,8 @@ test('three players create, join, play to the reveal, reconnect and rematch', as
 });
 
 test('one human plus three bots: a different case, Leaker mode, the vote and a rematch', async ({ browser }) => {
-  test.setTimeout(300_000);
+  // Leaker mode gives every honest "can't disprove" a short public pause, so this game runs longer.
+  test.setTimeout(480_000);
   const me = await newPlayer(browser);
   await me.goto('/');
   await me.getByRole('button', { name: 'Create room' }).click();

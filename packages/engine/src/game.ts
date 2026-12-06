@@ -256,9 +256,26 @@ function makeTheory(s: GameState, out: LogEntry[], actor: PlayerId, theory: unkn
 function askAround(s: GameState, out: LogEntry[], theorist: PlayerId, sel: Selection, order: GamePlayer[], ctx: ActionContext): void {
   for (const p of order) {
     const valid = matchingCards(p, sel);
-    if (valid.length === 0) {
+    if (valid.length === 0 && s.leaker === null) {
       log(s, out, { type: 'couldNotDisprove', player: p.id });
       continue;
+    }
+    if (valid.length === 0) {
+      // Leaker mode: an honest "can't" goes through the same public "deciding" step as a
+      // lie, after a random short pause, so a lie can't be spotted by its shape.
+      s.pending = {
+        theorist,
+        theory: sel,
+        disprover: p.id,
+        validCards: [],
+        startedAt: ctx.now,
+        deadline: ctx.now + AUTO_SHOW_MIN_MS + ctx.rng.int(AUTO_SHOW_JITTER_MS + 1),
+        auto: true,
+        canLie: false,
+      };
+      s.phase = 'AWAITING_DISPROVE';
+      s.turn.deadline = null;
+      return;
     }
     const canLie = p.id === s.leaker && s.leaksLeft > 0;
     // The Leaker always gets a real choice (show or pretend), so never auto-pick for them.
@@ -294,10 +311,29 @@ function lie(s: GameState, out: LogEntry[], actor: PlayerId, ctx: ActionContext)
   s.leaksLeft -= 1;
   s.pending = null;
   log(s, out, { type: 'couldNotDisprove', player: actor, lie: true }, { for: [actor], fields: ['lie'], revealAtEnd: true });
-  // Carry on round the table after the Leaker.
-  const order = disproveOrder(s, theorist);
-  askAround(s, out, theorist, theory, order.slice(order.findIndex((p) => p.id === actor) + 1), ctx);
+  askAfter(s, out, theorist, theory, actor, ctx);
   return null;
+}
+
+/** Leaker mode: the pending player honestly has none of the cards. */
+function pass(s: GameState, out: LogEntry[], ctx: ActionContext): void {
+  const { theorist, theory, disprover } = s.pending!;
+  s.pending = null;
+  log(s, out, { type: 'couldNotDisprove', player: disprover });
+  askAfter(s, out, theorist, theory, disprover, ctx);
+}
+
+/** Carry on round the table after `after` (who may have just left, so go by seat). */
+function askAfter(s: GameState, out: LogEntry[], theorist: PlayerId, theory: Selection, after: PlayerId, ctx: ActionContext): void {
+  const n = s.players.length;
+  const start = s.players.findIndex((p) => p.id === theorist);
+  const offset = (s.players.findIndex((p) => p.id === after) - start + n) % n;
+  const rest: GamePlayer[] = [];
+  for (let k = offset + 1; k < n; k++) {
+    const p = s.players[(start + k) % n]!;
+    if (!p.left) rest.push(p);
+  }
+  askAround(s, out, theorist, theory, rest, ctx);
 }
 
 function vote(s: GameState, out: LogEntry[], actor: PlayerId, suspect: unknown, ctx: ActionContext): EngineError | null {
@@ -429,6 +465,10 @@ function timeout(s: GameState, out: LogEntry[], actor: PlayerId, ctx: ActionCont
       return null;
     case 'AWAITING_DISPROVE': {
       const pending = s.pending!;
+      if (pending.validCards.length === 0) {
+        pass(s, out, ctx);
+        return null;
+      }
       const card = pending.auto
         ? pending.validCards[0]!
         : pending.validCards[ctx.rng.int(pending.validCards.length)]!;
@@ -486,6 +526,10 @@ function playerLeft(s: GameState, out: LogEntry[], actor: PlayerId, playerId: un
       advanceTurn(s, out, ctx.now);
     } else if (s.pending.disprover === p.id) {
       const valid = s.pending.validCards;
+      if (valid.length === 0) {
+        pass(s, out, ctx);
+        return null;
+      }
       resolveDisprove(s, out, valid[ctx.rng.int(valid.length)]!, true, ctx.now);
     }
     return null;

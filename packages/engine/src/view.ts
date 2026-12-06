@@ -135,7 +135,8 @@ export function availableActions(view: PlayerView): AvailableActions {
     makeTheory: myTurn && view.phase === 'TURN',
     accuse: myTurn && canAccuse && (view.phase === 'TURN' || view.phase === 'POST_THEORY'),
     endTurn: myTurn && view.phase === 'POST_THEORY',
-    disprove: !!me && view.phase === 'AWAITING_DISPROVE' && view.pending?.disprover === me.id,
+    // (A Leaker-mode "pass" step has no valid cards: there's nothing to do but wait.)
+    disprove: !!me && view.phase === 'AWAITING_DISPROVE' && view.pending?.disprover === me.id && !!view.pending.validCards?.length,
     lie: !!me && view.phase === 'AWAITING_DISPROVE' && view.pending?.disprover === me.id && !!view.pending.canLie,
     vote: !!me && !!p && !p.left && view.phase === 'GAME_OVER' && !!view.vote?.open,
     runLogs: myTurn && view.phase === 'TURN' && !!p && p.logsUsed < LOGS_PER_GAME,

@@ -93,9 +93,11 @@ export function ActionBar({
   let line = `Waiting for ${nameOf(game, game.turn.playerId)}…`;
   if (game.phase === 'AWAITING_DISPROVE' && game.pending) {
     line =
-      game.pending.theorist === me.id
-        ? `Waiting for ${nameOf(game, game.pending.disprover)} to show you a card…`
-        : `${nameOf(game, game.pending.disprover)} is showing ${nameOf(game, game.pending.theorist)} a card…`;
+      game.pending.disprover === me.id
+        ? '🙅 You have none of those cards. Passing in a moment…'
+        : game.pending.theorist === me.id
+          ? `Waiting for ${nameOf(game, game.pending.disprover)} to show you a card…`
+          : `${nameOf(game, game.pending.disprover)} is showing ${nameOf(game, game.pending.theorist)} a card…`;
   }
   return (
     <Note>

@@ -24,7 +24,10 @@ export function Board({
   const current = game.pending ?? game.lastTheory;
   let theoryStatus: string | null = null;
   if (game.pending) {
-    theoryStatus = `Waiting for ${nameOf(game, game.pending.disprover, meId)} to show a card…`;
+    theoryStatus =
+      game.pending.disprover === meId && game.pending.validCards?.length === 0
+        ? 'You have none of those cards. Passing…'
+        : `Waiting for ${nameOf(game, game.pending.disprover, meId)} to show a card…`;
   } else if (game.lastTheory) {
     const lt = game.lastTheory;
     if (!lt.disprover) theoryStatus = '🤐 Nobody could disprove it.';
