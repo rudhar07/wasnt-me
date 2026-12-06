@@ -1,12 +1,13 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { findCard, getCase, revealSentence, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { hindsightLine, nameOf } from '@/lib/events';
 import { FeedbackButton } from './Feedback';
 import { Alibi } from './Mascot';
 import { Scoreboard } from './Scoreboard';
-import { AvatarBadge, useCountdown } from './ui';
+import { AvatarBadge, trapTab, useCountdown } from './ui';
 
 const FLIP_MS = 700;
 
@@ -47,8 +48,23 @@ export function Reveal({
   const reportDelay = game.categories.length * FLIP_MS + 200;
   const wrong = game.log.flatMap((l) => (l.event.type === 'accused' && !l.event.correct ? [l.event] : []));
 
+  // It's a full-screen dialog: take focus when it opens and keep Tab inside it.
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    if (!box.contains(document.activeElement)) box.focus();
+    const onKey = (e: KeyboardEvent) => {
+      // A dialog opened on top (e.g. feedback) handles its own Tab.
+      const inner = document.activeElement?.closest('[role="dialog"]');
+      if (e.key === 'Tab' && (!inner || inner === box)) trapTab(e, box);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-bg/97 backdrop-blur" role="dialog" aria-modal="true" aria-labelledby="reveal-title" data-testid="reveal">
+    <div ref={ref} tabIndex={-1} className="fixed inset-0 z-50 overflow-y-auto bg-bg/97 outline-none backdrop-blur" role="dialog" aria-modal="true" aria-labelledby="reveal-title" data-testid="reveal">
       {result?.reason === 'solved' && <Confetti />}
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
         <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
