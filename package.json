@@ -10,6 +10,7 @@
     "build": "pnpm -r build",
     "test": "pnpm -r --if-present test",
     "test:e2e": "pnpm --filter @wasnt-me/web test:e2e",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "test:e2e:iphone": "pnpm --filter @wasnt-me/web test:e2e:iphone"
   }
 }

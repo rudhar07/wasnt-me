@@ -5,8 +5,9 @@
 An online party game for 3–6 players about working out whodunit. Open the site, create a room,
 share the 4-letter code, and play on your phones. No sign-in.
 
-**Status: Phase 3 (all phases in `PROMPT.md` built).** Rooms, lobby, reconnecting, theories and
-disproving, the detective notebook, accusations with PIPs, the reveal and rematches, plus:
+**Status: Phase 4 (launch-ready).** All phases in `PROMPT.md` are built (rooms, lobby, reconnecting,
+theories and disproving, the detective notebook, accusations with PIPs, the reveal and rematches),
+plus CI, rate limits, error logging and phone fixes. The game also has:
 
 - **Private tips**: at the start, each player gets 1 true clue (2 in 3-player games) as an in-world
   chat message, e.g. *"@cleaning-crew: if it was the Intern, it wasn't on the Rooftop."*
@@ -62,12 +63,20 @@ pattern to `allowedDevOrigins` in `apps/web/next.config.ts`.
 |---|---|
 | `pnpm dev` | Room server (`:8787`) + web app (`:3000`) with live reload |
 | `pnpm test` | Engine + server unit tests (Vitest), including the property-based leak test |
-| `pnpm test:e2e` | Playwright end-to-end tests: 3 browsers play a full game; 1 human + 3 bots play Leaker mode (~2 min total, bots think like humans). Reuses running dev servers or starts them |
+| `pnpm test:e2e` | Playwright end-to-end tests in Chromium (Android phone size): 3 browsers play a full game; 1 human + 3 bots play Leaker mode; a dropped connection recovers (~2 min total, bots think like humans). Reuses running dev servers or starts them |
+| `pnpm test:e2e:iphone` | The same tests in WebKit (Safari) at iPhone 15 size. First run: `pnpm --filter @wasnt-me/web exec playwright install webkit` |
 | `pnpm typecheck` | `tsc` in every package (TypeScript strict everywhere) |
 | `pnpm build` | Production build of the web app |
 
-The first time you run the e2e test, install the browser:
+The first time you run the e2e tests, install the browser:
 `pnpm --filter @wasnt-me/web exec playwright install chromium`.
+
+To run the e2e tests against a deployed site instead of local servers:
+`E2E_BASE_URL=https://your-site.example pnpm test:e2e`.
+
+**CI.** GitHub Actions (`.github/workflows/ci.yml`) runs on every push to `main` and every pull
+request: frozen install, typecheck, unit tests, build, then the Chromium e2e tests (Playwright starts
+the servers itself). Playwright traces are uploaded if anything fails.
 
 ---
 
@@ -123,34 +132,48 @@ No engine, server or UI code changes are needed. The lobby's case picker lists e
 
 ---
 
-## Deployment (not done yet: ask before deploying)
+## Deployment
 
-Nothing has been deployed. When you're ready:
+The room server runs on **Cloudflare Workers + Durable Objects**, and the website on **Vercel**.
+Both fit in the free plans (Workers Free with SQLite-backed Durable Objects; Vercel Hobby is for
+non-commercial use).
 
-**Room server → Cloudflare Workers + Durable Objects**
+**1. Room server (Cloudflare)**
 
 ```bash
 cd apps/server
 npx wrangler login
-pnpm run deploy            # = wrangler deploy
+npx wrangler deploy
 ```
 
-This gives you `https://wasnt-me-server.<your-subdomain>.workers.dev`. The Durable Object uses the
-SQLite storage backend (`new_sqlite_classes` in `wrangler.jsonc`), which Cloudflare offers on the free
-Workers plan (check current limits). Optionally lock the server to your site's origin:
-`npx wrangler secret put ALLOWED_ORIGINS` (or add it under `vars`), e.g. `https://wasntme.example`.
+This prints `https://wasnt-me-server.<your-subdomain>.workers.dev`. Room creation, socket connects and
+browser error reports are rate-limited per IP (see `ratelimits` in `wrangler.jsonc`).
 
-**Web app → any Next.js host** (e.g. Vercel, or Cloudflare via OpenNext)
+**2. Website (Vercel)**
 
-Set one environment variable and deploy `apps/web`:
+Create a Vercel project from this repo with:
 
+- **Root Directory:** `apps/web` (Vercel installs the pnpm workspace from the repo root)
+- **Environment variables:**
+  - `NEXT_PUBLIC_SERVER_URL` = the workers.dev URL from step 1
+  - `ENABLE_EXPERIMENTAL_COREPACK` = `1`, so Vercel uses the pnpm version pinned in `package.json`
+
+Then deploy (`npx vercel deploy --prod`, or push to `main` once the project is linked to GitHub).
+
+**3. Lock the server to your site**
+
+```bash
+cd apps/server
+npx wrangler deploy --var ALLOWED_ORIGINS:https://<your-site>.vercel.app
 ```
-NEXT_PUBLIC_SERVER_URL=https://wasnt-me-server.<your-subdomain>.workers.dev
-```
 
-See `apps/web/.env.example`. In dev this isn't needed: the app uses `<page host>:8787`.
+Browsers on other origins (including Vercel preview URLs) are then refused.
 
----
+**Logs.** Server errors and browser crash reports are structured JSON lines. See them in the
+Cloudflare dashboard (Workers → `wasnt-me-server` → Logs) or live with `npx wrangler tail`. Nothing
+personal is logged: no names, no tokens, and page paths without query strings.
+
+**Smoke test after deploying:** `E2E_BASE_URL=https://<your-site>.vercel.app pnpm test:e2e`.
 
 ## Troubleshooting
 

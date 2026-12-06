@@ -57,7 +57,7 @@ export function TopBar({
   const urgent = secs !== null && secs <= 10;
 
   return (
-    <header className="border-b border-line bg-panel">
+    <header className="border-b border-line bg-panel pt-[env(safe-area-inset-top)]">
       <div className="flex items-center gap-3 px-3 py-2">
         <span className="font-mono text-xs text-muted" title="Room code">
           🤷 <span className="font-bold tracking-widest text-ink">{code}</span>

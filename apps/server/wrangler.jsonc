@@ -7,5 +7,12 @@
     "bindings": [{ "name": "Room", "class_name": "RoomServer" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomServer"] }],
+  // Approximate, per-location limits keyed by client IP. Generous on purpose: a whole
+  // party often shares one Wi-Fi (and mobile carriers share IPs too).
+  "ratelimits": [
+    { "name": "CREATE_LIMITER", "namespace_id": "4201", "simple": { "limit": 15, "period": 60 } },
+    { "name": "CONNECT_LIMITER", "namespace_id": "4202", "simple": { "limit": 300, "period": 60 } },
+    { "name": "LOG_LIMITER", "namespace_id": "4203", "simple": { "limit": 30, "period": 60 } }
+  ],
   "observability": { "enabled": true }
 }

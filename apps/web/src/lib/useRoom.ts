@@ -51,7 +51,16 @@ export function useRoom(code: string, profile: Profile | null) {
 
   useEffect(() => {
     const cfg = serverConfig();
-    const ws = new PartySocket({ host: cfg.host, protocol: cfg.wsProtocol, party: PARTY, room: code });
+    const ws = new PartySocket({
+      host: cfg.host,
+      protocol: cfg.wsProtocol,
+      party: PARTY,
+      room: code,
+      // Retry quickly after a blip, back off if the server is really gone.
+      minReconnectionDelay: 400,
+      maxReconnectionDelay: 8000,
+      reconnectionDelayGrowFactor: 1.6,
+    });
     socketRef.current = ws;
     let terminal = false;
 
@@ -84,8 +93,20 @@ export function useRoom(code: string, profile: Profile | null) {
       }
     });
 
+    // Phones drop sockets when the screen locks; reconnect the moment the page is back
+    // instead of waiting for the backoff timer.
+    const wake = () => {
+      if (!terminal && document.visibilityState === 'visible' && ws.readyState !== WebSocket.OPEN && ws.readyState !== WebSocket.CONNECTING) {
+        ws.reconnect();
+      }
+    };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('online', wake);
+
     return () => {
       terminal = true;
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('online', wake);
       ws.close();
       socketRef.current = null;
     };

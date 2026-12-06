@@ -233,9 +233,58 @@ Each entry gives the rule as built and, briefly, why.
 
 ## Tooling
 
-48. Current stable versions as of building: Next 16.4, React 19.3, Tailwind 4.3, TypeScript 7.0,
+## Phase 4: launch-ready
+
+48. **Rate limits** use Workers Rate Limiting bindings, keyed by client IP:
+    - 15 new rooms per minute
+    - 300 socket connects per minute
+    - 30 browser error reports per minute
+
+    Limits are per Cloudflare location and approximate. They're generous on purpose, because a whole
+    party often shares one Wi-Fi network (and mobile carriers share IPs). If a binding is missing
+    (e.g. an older local setup), nothing is blocked.
+
+49. **Server error logging.** Logs are structured JSON lines on stdout/stderr, which Cloudflare Workers
+    Logs collects (observability is on). Every Durable Object handler (connect, message, close, alarm,
+    deferred work) is wrapped, so an unexpected error is logged with the room code and the room keeps
+    running. There's no third-party error service.
+
+50. **Browser error logging.** Uncaught errors, unhandled promise rejections and React error boundaries
+    are POSTed to the room server's `/api/log`.
+    - **Limits:** at most 8 reports per page, each field trimmed, and the page path without its query
+      string.
+    - **Never sent:** names or tokens.
+    - **What players see:** friendly error screens at route and root level (they report too).
+
+51. **Phones.** The viewport uses `viewport-fit=cover`. Fixed bars, bottom sheets, toasts and the
+    reveal pad themselves with `env(safe-area-inset-*)`, so the iPhone home bar never covers a button.
+    Playwright runs every e2e test in WebKit at iPhone 15 size, and all of them pass. Real devices are
+    still untested.
+
+52. **Reconnecting.** The socket retries after 0.4 s and backs off to 8 s (partysocket's default waits
+    1–5 s at random). It reconnects immediately when the tab becomes visible again or the network comes
+    back. An e2e test cuts the socket from the server side and checks it recovers on its own.
+
+53. **CI** (GitHub Actions) runs on pushes to `main` and on pull requests: Node 26, the pnpm version
+    pinned in `package.json`, a frozen install, typecheck, unit tests, build, then the Chromium e2e
+    tests (Playwright starts the servers itself). Traces are uploaded on failure. The WebKit run stays
+    local (`pnpm test:e2e:iphone`) to keep CI fast.
+
+54. **Security headers** on the website: `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY` and a
+    restrictive `Permissions-Policy`. There's no CSP yet: Next's inline scripts would need nonces,
+    which isn't worth it for v1.
+
+55. **Link previews.** A generated Open Graph image (text and shapes only, so nothing is fetched at
+    build time) makes WhatsApp shares look like the game. Room pages are titled "Join room KXRT" and
+    marked `noindex`.
+
+56. **Deployment:** the website on Vercel (Root Directory `apps/web`, corepack so pnpm 11 is used) and
+    the server on Cloudflare Workers. Once deployed, `ALLOWED_ORIGINS` locks the server to the
+    production site, so Vercel preview deployments can't reach it. That's by design.
+
+57. Current stable versions as of building: Next 16.4, React 19.3, Tailwind 4.3, TypeScript 7.0,
     Vitest 5, Playwright 1.65, wrangler 4.166, partyserver 0.5. `next build` works with TypeScript 7.
-49. The Node `ws` fallback server was **not** needed: Durable Objects run locally under `wrangler dev`.
+58. The Node `ws` fallback server was **not** needed: Durable Objects run locally under `wrangler dev`.
     `RoomCore` is transport-agnostic, so a `ws` adapter would only need to forward connect, message,
     close and alarm events.
-50. No ESLint config. Strict `tsc` runs in every package via `pnpm typecheck`.
+59. No ESLint config. Strict `tsc` runs in every package via `pnpm typecheck`.

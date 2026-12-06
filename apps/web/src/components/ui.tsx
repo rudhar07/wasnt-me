@@ -72,7 +72,7 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={labelledBy}
         tabIndex={-1}
-        className="panel max-h-[92dvh] w-full max-w-lg animate-fade-up overflow-y-auto rounded-b-none p-4 outline-none sm:rounded-xl sm:p-5"
+        className="panel max-h-[92dvh] w-full max-w-lg animate-fade-up overflow-y-auto rounded-b-none p-4 pb-[max(1rem,env(safe-area-inset-bottom))] outline-none sm:rounded-xl sm:p-5"
       >
         {(title || onClose) && (
           <div className="mb-3 flex items-start justify-between gap-3">
@@ -101,7 +101,7 @@ export function Toasts({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id:
   } as const;
   const icon = { info: 'ℹ️', good: '✅', warn: '⚠️', error: '⛔' } as const;
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-2 z-[60] flex flex-col items-center gap-2 px-4">
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-[60] flex flex-col items-center gap-2 px-4">
       {toasts.map((t) => (
         <button
           key={t.id}

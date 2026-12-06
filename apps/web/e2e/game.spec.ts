@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page, type WebSocketRoute } from '@playwright/test';
 
 const WHO = ['founder', 'intern', 'tenx', 'pm', 'designer', 'dog'];
 const HOW = ['rm_rf', 'force_push', 'friday_deploy', 'unpaid_bill', 'chai', 'cable'];
@@ -211,4 +211,23 @@ test('one human plus three bots: a different case, Leaker mode, the vote and a r
   await expect(me.getByTestId('scoreboard')).toContainText('pts');
   await me.getByTestId('rematch').click();
   await expect(me.getByRole('button', { name: /Start rematch/ })).toBeVisible();
+});
+
+test('a dropped connection (phone asleep, bad Wi-Fi) recovers on its own', async ({ page }) => {
+  // Proxy the room socket so the test can cut it from the server side.
+  const sockets: WebSocketRoute[] = [];
+  await page.routeWebSocket(/\/parties\/room\//, (ws) => {
+    ws.connectToServer();
+    sockets.push(ws);
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create room' }).click();
+  await page.waitForURL(/\/[A-Z]{4}$/);
+  await fillProfile(page, 'Arjun');
+  await expect(page.getByTestId('player-list')).toContainText('Arjun');
+  await sockets.at(-1)!.close({ code: 1006, reason: 'phone slept' });
+  await expect(page.getByText('Connection lost')).toBeVisible({ timeout: 5000 });
+  await expect(page.getByText('Connection lost')).toBeHidden({ timeout: 10_000 });
+  await expect(page.getByTestId('player-list')).toContainText('Arjun (you)');
+  expect(sockets.length).toBe(2);
 });
