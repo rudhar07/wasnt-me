@@ -246,7 +246,7 @@ function LeakerVote({ game, send, clockOffset }: { game: PlayerView; send: (m: C
         {lies.length === 0 && <li>{leaker === meId ? 'You' : 'They'} never actually lied. Sneaky in a different way.</li>}
         {lies.map((l, i) => (
           <li key={i}>
-            🤥 Turn {l.turn}: claimed they couldn’t disprove {nameOf(game, l.theorist, meId)}’s theory
+            🤥 Turn {l.turn}: claimed they couldn’t disprove {l.theorist === meId ? 'your' : `${nameOf(game, l.theorist, meId)}’s`} theory
             {l.theory ? ` (${selectionText(c, game.categories, l.theory)})` : ''}. They could.
           </li>
         ))}
