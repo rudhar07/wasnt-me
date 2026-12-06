@@ -248,6 +248,15 @@ describe('reconnecting and leaving', () => {
     expect(g.log.some((e) => e.event.type === 'turnSkipped' && e.event.reason === 'away')).toBe(true);
   });
 
+  it('a socket that joins as someone else lets go of its first identity', () => {
+    const { t, send, id } = setup(['Arjun', 'Priya']);
+    const first = id('c2');
+    send('c2', { type: 'join', token: tok('Fill1'), name: 'Fill1', avatar: AV });
+    const members = t.last('c1').room.members;
+    expect(members.find((m) => m.id === first)?.connected).toBe(false);
+    expect(members.find((m) => m.name === 'Fill1')?.connected).toBe(true);
+  });
+
   it('hands hosting to the next connected player after 30 s', () => {
     const { t, room, id } = setup(['Arjun', 'Priya', 'Rahul'], 0);
     room.disconnect('c1', 0);

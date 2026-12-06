@@ -447,6 +447,21 @@ export class RoomCore {
   }
 
   private join(connId: string, conn: Conn, token: string, rawName: string, avatar: Avatar, now: number): boolean {
+    const prev = conn.memberId;
+    const ok = this.joinAs(connId, conn, token, rawName, avatar, now);
+    // A socket that switches identity lets go of the old one, or that member would stay
+    // "connected" forever and the game would wait on their turns.
+    if (prev && prev !== conn.memberId && !this.isConnected(prev)) {
+      const pm = this.member(prev);
+      if (pm && pm.disconnectedAt === null) {
+        pm.disconnectedAt = now;
+        this.dirty = true;
+      }
+    }
+    return ok;
+  }
+
+  private joinAs(connId: string, conn: Conn, token: string, rawName: string, avatar: Avatar, now: number): boolean {
     if (this.s.kicked.includes(token)) {
       this.sendError(connId, 'KICKED', 'The host removed you from this room.');
       this.transport.close(connId, 4003, 'Kicked');
