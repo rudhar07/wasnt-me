@@ -2,6 +2,8 @@
 
 *Someone did it. Everyone says it wasn't them.*
 
+**Play it:** https://wasnt-me-game.vercel.app (room server: https://wasnt-me-server.wasnt-me-server.workers.dev)
+
 An online party game for 3–6 players about working out whodunit. Open the site, create a room,
 share the 4-letter code, and play on your phones. No sign-in.
 
