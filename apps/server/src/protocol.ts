@@ -200,14 +200,17 @@ export function parseClientMessage(raw: unknown): Parsed {
   }
 }
 
-const CONTROL_OR_INVISIBLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
+// U+200D (zero-width joiner) is kept here so emoji like 👨‍👩‍👧 or 🧑‍💻 survive; stray ones go below.
+const CONTROL_OR_INVISIBLE = /(?!\u200D)[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
+/** A ZWJ that doesn't sit between two pictographs (allowing a VS16 or skin tone before it). */
+const STRAY_ZWJ = /(?<!\p{Extended_Pictographic}[\uFE0F\u{1F3FB}-\u{1F3FF}]?)\u200D|\u200D(?!\p{Extended_Pictographic})/gu;
 
 /**
  * Trim, strip control/invisible characters and angle brackets, collapse whitespace.
  * Returns null if the result isn't 2–16 characters long.
  */
 export function sanitizeName(raw: string): string | null {
-  const cleaned = raw.normalize('NFC').replace(CONTROL_OR_INVISIBLE, '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
+  const cleaned = raw.normalize('NFC').replace(CONTROL_OR_INVISIBLE, '').replace(STRAY_ZWJ, '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
   const len = Array.from(cleaned).length;
   if (len < NAME_MIN || len > NAME_MAX) return null;
   return cleaned;

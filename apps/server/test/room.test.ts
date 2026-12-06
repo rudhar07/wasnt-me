@@ -436,6 +436,10 @@ describe('expiry, limits and validation', () => {
     expect(sanitizeName('x')).toBeNull();
     expect(sanitizeName('x'.repeat(17))).toBeNull();
     expect(sanitizeName('🕵️‍♀️🕵️‍♀️')).not.toBeNull();
+    // Joiners inside emoji survive; stray ones are dropped.
+    expect(sanitizeName('👨\u200D👩\u200D👧 Fam')).toBe('👨\u200D👩\u200D👧 Fam');
+    expect(sanitizeName('Dev 🧑\u200D💻')).toBe('Dev 🧑\u200D💻');
+    expect(sanitizeName('a\u200Db')).toBe('ab');
   });
 
   it('room codes avoid look-alike letters and the blocklist', () => {
