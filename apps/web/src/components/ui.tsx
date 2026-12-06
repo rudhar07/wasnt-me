@@ -57,15 +57,33 @@ export function Modal({
   labelledBy?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Callers pass a fresh onClose every render; keep it in a ref so a room update doesn't
+  // re-run the effect and yank focus back to the dialog.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  // Note what had focus as the dialog opens. This happens during render because a child's
+  // autoFocus has already moved focus by the time effects run.
+  const openerRef = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
+  if (open && !wasOpen.current && typeof document !== 'undefined') {
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
+  wasOpen.current = open;
   useEffect(() => {
     if (!open) return;
-    ref.current?.focus();
+    const opener = openerRef.current;
+    // Respect a child's autoFocus; otherwise focus the dialog itself.
+    if (!ref.current?.contains(document.activeElement)) ref.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && onClose) onClose();
+      if (e.key === 'Escape') closeRef.current?.();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      // Put focus back where it was when the dialog opened.
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [open]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4">
