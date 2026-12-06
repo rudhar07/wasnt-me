@@ -51,10 +51,10 @@ export function Reveal({
     <div className="fixed inset-0 z-50 overflow-y-auto bg-bg/97 backdrop-blur" role="dialog" aria-modal="true" aria-labelledby="reveal-title" data-testid="reveal">
       {result?.reason === 'solved' && <Confetti />}
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
           <Alibi size={84} mood={result?.winner && result.winner === meId ? 'triumph' : 'caught'} animated className="shrink-0" title={null} />
-          <div className="min-w-0 flex-1">
-            <p className="font-mono text-[11px] tracking-[0.2em] text-accent uppercase">
+          <div className="min-w-0 flex-1 basis-48">
+            <p className="font-mono text-[11px] tracking-[0.2em] break-words text-accent uppercase">
               {c.reveal.reportTitle} · {code}-{room.gamesPlayed}
             </p>
             <h1 id="reveal-title" className="mt-1 text-2xl leading-tight font-black sm:text-3xl">
@@ -64,7 +64,8 @@ export function Reveal({
               {winnerLine}
             </p>
           </div>
-          <div className="flex shrink-0 gap-2">
+          {/* On narrow phones the buttons take their own row above the title instead of squashing it. */}
+          <div className="order-first flex w-full shrink-0 justify-end gap-2 sm:order-none sm:w-auto">
             <FeedbackButton room={code} className="btn-ghost shrink-0 px-3 text-xs" label="💬" />
             <button className="btn-ghost shrink-0 px-3 text-xs" onClick={onClose}>
               View board
