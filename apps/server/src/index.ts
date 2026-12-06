@@ -1,6 +1,19 @@
 // Cloudflare Worker entry: one Durable Object per room code.
 import { cryptoRng } from '@wasnt-me/engine';
 import { getServerByName, routePartykitRequest, Server, type Connection, type WSMessage } from 'partyserver';
+import {
+  adminErrors,
+  adminFeedback,
+  adminSummary,
+  bearer,
+  parseFeedback,
+  recordError,
+  recordEvent,
+  recordFeedback,
+  safeEqual,
+  setErrorResolved,
+  updateFeedback,
+} from './admin';
 import { generateRoomCode } from './codes';
 import { errorFields, log, parseClientReport } from './log';
 import { ROOM_CODE_RE, type ServerMessage } from './protocol';
@@ -14,6 +27,12 @@ export interface Env {
   CREATE_LIMITER?: RateLimit;
   CONNECT_LIMITER?: RateLimit;
   LOG_LIMITER?: RateLimit;
+  FEEDBACK_LIMITER?: RateLimit;
+  ADMIN_LIMITER?: RateLimit;
+  /** Admin dashboard storage (errors, feedback, usage events). */
+  DB?: D1Database;
+  /** Secret. Unset = admin API disabled. */
+  ADMIN_PASSWORD?: string;
 }
 
 const MAX_LOG_BYTES = 4096;
@@ -40,6 +59,9 @@ export class RoomServer extends Server<Env> {
       } catch {
         // Already closed.
       }
+    },
+    analytics: (e) => {
+      this.ctx.waitUntil(recordEvent(this.env.DB, e).catch((err) => log('warn', 'analytics.failed', errorFields(err))));
     },
     // Heavy work (Hindsight) runs in small steps between events and is persisted after each step.
     defer: (fn) => {
@@ -72,12 +94,19 @@ export class RoomServer extends Server<Env> {
     try {
       await fn();
     } catch (err) {
-      log('error', 'room.handler_failed', { room: this.core?.code ?? null, handler: event, ...errorFields(err) });
+      this.reportServerError(`room.${event}`, err);
     }
   }
 
   override onException(err: unknown): void {
-    log('error', 'room.exception', { room: this.core?.code ?? null, ...errorFields(err) });
+    this.reportServerError('room.exception', err);
+  }
+
+  private reportServerError(kind: string, err: unknown): void {
+    const room = this.core?.code ?? null;
+    const fields = errorFields(err);
+    log('error', kind, { room, ...fields });
+    this.ctx.waitUntil(recordError(this.env.DB, { source: 'server', kind, room, ...fields }).catch(() => undefined));
   }
 
   override async onConnect(conn: Connection): Promise<void> {
@@ -159,8 +188,8 @@ function corsHeaders(req: Request, env: Env): Record<string, string> {
   const origin = req.headers.get('Origin') ?? '*';
   return {
     'Access-Control-Allow-Origin': env.ALLOWED_ORIGINS ? origin : '*',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -189,7 +218,45 @@ function json(req: Request, env: Env, body: unknown, status = 200): Response {
   });
 }
 
-async function handle(req: Request, env: Env): Promise<Response> {
+async function readJson(req: Request, max = 4096): Promise<unknown> {
+  const body = await req.text();
+  if (body.length > max) return null;
+  try {
+    return JSON.parse(body);
+  } catch {
+    return null;
+  }
+}
+
+async function handleAdmin(req: Request, env: Env, url: URL): Promise<Response> {
+  if (!env.ADMIN_PASSWORD || !env.DB) return json(req, env, { error: 'Admin is not configured on this server.' }, 503);
+  const given = bearer(req);
+  if (!given || !safeEqual(given, env.ADMIN_PASSWORD)) {
+    if (await overLimit(env.ADMIN_LIMITER, `admin:${clientKey(req)}`)) return json(req, env, { error: 'Too many attempts. Wait a minute.' }, 429);
+    log('warn', 'admin.denied', {});
+    return json(req, env, { error: 'Wrong password.' }, 401);
+  }
+  const db = env.DB;
+  const parts = url.pathname.replace(/^\/api\/admin\/?/, '').split('/').filter(Boolean);
+  const status = url.searchParams.get('status') ?? '';
+  if (req.method === 'GET' && parts[0] === 'summary') return json(req, env, await adminSummary(db));
+  if (req.method === 'GET' && parts[0] === 'errors') return json(req, env, { items: await adminErrors(db, status) });
+  if (req.method === 'GET' && parts[0] === 'feedback') return json(req, env, { items: await adminFeedback(db, status) });
+  const id = Number(parts[1]);
+  if (req.method === 'PATCH' && parts[0] === 'errors' && Number.isInteger(id)) {
+    const body = (await readJson(req)) as { resolved?: unknown } | null;
+    await setErrorResolved(db, id, body?.resolved === true);
+    return json(req, env, { ok: true });
+  }
+  if (req.method === 'PATCH' && parts[0] === 'feedback' && Number.isInteger(id)) {
+    const body = ((await readJson(req)) ?? {}) as { status?: unknown; note?: unknown };
+    if (!(await updateFeedback(db, id, body))) return json(req, env, { error: 'Nothing to update.' }, 400);
+    return json(req, env, { ok: true });
+  }
+  return json(req, env, { error: 'Not found' }, 404);
+}
+
+async function handle(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(req.url);
   if (!originAllowed(req, env)) return new Response('Forbidden origin', { status: 403 });
   if (req.method === 'OPTIONS' && url.pathname.startsWith('/api/')) {
@@ -206,7 +273,10 @@ async function handle(req: Request, env: Env): Promise<Response> {
     for (let attempt = 0; attempt < 12; attempt++) {
       const code = generateRoomCode(rng);
       const stub = await getServerByName(env.Room, code);
-      if (await stub.claim(code)) return json(req, env, { code });
+      if (await stub.claim(code)) {
+        ctx.waitUntil(recordEvent(env.DB, { type: 'room_created', room: code }).catch(() => undefined));
+        return json(req, env, { code });
+      }
     }
     log('error', 'rooms.no_free_code', {});
     return json(req, env, { error: 'Could not find a free room code. Try again.' }, 503);
@@ -224,10 +294,31 @@ async function handle(req: Request, env: Env): Promise<Response> {
       } catch {
         report = null;
       }
-      if (report) log('error', 'client.error', report);
+      if (report) {
+        log('error', 'client.error', report);
+        ctx.waitUntil(
+          recordError(env.DB, { source: 'client', kind: report.kind ?? 'error', message: report.message!, stack: report.stack, path: report.path, ua: report.ua }).catch(
+            () => undefined,
+          ),
+        );
+      }
     }
     return new Response(null, { status: 204, headers: corsHeaders(req, env) });
   }
+
+  if (url.pathname === '/api/feedback') {
+    if (req.method !== 'POST') return json(req, env, { error: 'Method not allowed' }, 405);
+    if (!env.DB) return json(req, env, { error: 'Feedback is not configured on this server.' }, 503);
+    if (await overLimit(env.FEEDBACK_LIMITER, `feedback:${clientKey(req)}`)) {
+      return json(req, env, { error: 'Thanks! That’s plenty of feedback for one minute.' }, 429);
+    }
+    const fb = parseFeedback(await readJson(req), req.headers.get('User-Agent'));
+    if (!fb) return json(req, env, { error: 'Write at least a few words.' }, 400);
+    await recordFeedback(env.DB, fb);
+    return json(req, env, { ok: true });
+  }
+
+  if (url.pathname.startsWith('/api/admin')) return handleAdmin(req, env, url);
 
   if (url.pathname === '/api/health') return json(req, env, { ok: true });
 
@@ -244,11 +335,13 @@ async function handle(req: Request, env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     try {
-      return await handle(req, env);
+      return await handle(req, env, ctx);
     } catch (err) {
-      log('error', 'worker.fetch_failed', { path: new URL(req.url).pathname, ...errorFields(err) });
+      const path = new URL(req.url).pathname;
+      log('error', 'worker.fetch_failed', { path, ...errorFields(err) });
+      ctx.waitUntil(recordError(env.DB, { source: 'server', kind: 'worker.fetch_failed', path, ...errorFields(err) }).catch(() => undefined));
       return new Response('Something went wrong. Wasn’t us.', { status: 500 });
     }
   },

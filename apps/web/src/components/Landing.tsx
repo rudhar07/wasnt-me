@@ -4,6 +4,7 @@ import { ROOM_CODE_ALPHABET, ROOM_CODE_RE } from '@wasnt-me/server/protocol';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { serverConfig } from '@/lib/config';
+import { FeedbackButton } from './Feedback';
 import { Alibi } from './Mascot';
 
 const HOW_TO_PLAY = [
@@ -112,6 +113,10 @@ export function Landing() {
           ))}
         </ul>
       </section>
+
+      <footer className="flex justify-center">
+        <FeedbackButton className="btn-ghost min-h-10 px-3 text-xs" label="💬 Send feedback" />
+      </footer>
     </main>
   );
 }

@@ -7,8 +7,8 @@
     "./protocol": "./src/protocol.ts"
   },
   "scripts": {
-    "dev": "wrangler dev --ip 0.0.0.0 --port 8787",
-    "deploy": "wrangler deploy",
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev --ip 0.0.0.0 --port 8787",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy --var ALLOWED_ORIGINS:https://wasnt-me-game.vercel.app,https://wasnt-me-three.vercel.app",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json"
   },

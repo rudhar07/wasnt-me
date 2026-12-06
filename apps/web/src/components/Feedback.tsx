@@ -1,0 +1,122 @@
+'use client';
+
+import { useState } from 'react';
+import { serverConfig } from '@/lib/config';
+import { Modal } from './ui';
+
+const CATEGORIES = [
+  ['bug', '🐞 Bug'],
+  ['idea', '💡 Idea'],
+  ['other', '💬 Other'],
+] as const;
+
+/** A "Send feedback" button plus its form. Feedback goes to the admin dashboard; nothing personal is sent. */
+export function FeedbackButton({ room, className = 'btn-ghost', label = '💬 Feedback' }: { room?: string; className?: string; label?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button className={className} onClick={() => setOpen(true)} aria-label="Send feedback">
+        {label}
+      </button>
+      {open && <FeedbackForm room={room} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function FeedbackForm({ room, onClose }: { room?: string | undefined; onClose: () => void }) {
+  const [category, setCategory] = useState<(typeof CATEGORIES)[number][0]>('bug');
+  const [rating, setRating] = useState<number | null>(null);
+  const [message, setMessage] = useState('');
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [error, setError] = useState('');
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setState('sending');
+    try {
+      const res = await fetch(`${serverConfig().httpOrigin}/api/feedback`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category, rating, message, room, path: window.location.pathname }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error ?? 'Could not send feedback.');
+      }
+      setState('sent');
+    } catch (err) {
+      setError(err instanceof Error && err.message !== 'Failed to fetch' ? err.message : 'Can’t reach the server right now.');
+      setState('error');
+    }
+  }
+
+  return (
+    <Modal open title="💬 Send feedback" labelledBy="feedback-title" onClose={onClose}>
+      {state === 'sent' ? (
+        <div className="flex flex-col gap-4 text-center" data-testid="feedback-sent">
+          <p className="text-lg font-semibold">Thanks! Alibi has filed it. 🗂️</p>
+          <button className="btn-primary" onClick={onClose} autoFocus>
+            Back to the game
+          </button>
+        </div>
+      ) : (
+        <form className="flex flex-col gap-4" onSubmit={submit} data-testid="feedback-form">
+          <div role="radiogroup" aria-label="Type" className="grid grid-cols-3 gap-2">
+            {CATEGORIES.map(([id, label]) => (
+              <button
+                type="button"
+                key={id}
+                role="radio"
+                aria-checked={category === id}
+                onClick={() => setCategory(id)}
+                className={`min-h-11 rounded-lg border text-sm ${category === id ? 'border-accent bg-accent/15' : 'border-line bg-panel-2'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div>
+            <div className="panel-title mb-1.5">How’s the game? (optional)</div>
+            <div role="radiogroup" aria-label="Rating" className="flex gap-1.5">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  type="button"
+                  key={n}
+                  role="radio"
+                  aria-checked={rating === n}
+                  aria-label={`${n} out of 5`}
+                  onClick={() => setRating(rating === n ? null : n)}
+                  className={`size-11 rounded-lg border text-lg ${rating !== null && n <= rating ? 'border-warn bg-warn/15' : 'border-line bg-panel-2 grayscale'}`}
+                >
+                  ⭐
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="flex flex-col gap-1.5">
+            <span className="panel-title">What happened? What would make it better?</span>
+            <textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              maxLength={2000}
+              rows={4}
+              required
+              autoFocus
+              className="rounded-lg border border-line bg-panel-2 p-3 text-base"
+              placeholder="e.g. The timer froze after someone left…"
+            />
+          </label>
+          <p className="text-xs text-muted">We don’t send your name. {room ? `Room ${room} is attached so we can find the game.` : ''}</p>
+          {state === 'error' && (
+            <p role="alert" className="text-sm text-bad">
+              ⚠️ {error}
+            </p>
+          )}
+          <button type="submit" className="btn-primary" disabled={message.trim().length < 3 || state === 'sending'}>
+            {state === 'sending' ? 'Sending…' : 'Send feedback'}
+          </button>
+        </form>
+      )}
+    </Modal>
+  );
+}

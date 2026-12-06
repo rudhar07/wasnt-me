@@ -288,3 +288,29 @@ Each entry gives the rule as built and, briefly, why.
     `RoomCore` is transport-agnostic, so a `ws` adapter would only need to forward connect, message,
     close and alarm events.
 59. No ESLint config. Strict `tsc` runs in every package via `pnpm typecheck`.
+
+## Admin dashboard
+
+60. **Storage is Cloudflare D1** (`wasnt-me-db`). The spec ruled out "a database" for the game
+    itself, and the game still doesn't use one. D1 only holds admin data: grouped errors, feedback
+    and usage events. Writes happen in the background (`waitUntil`), so they never slow a game down.
+
+61. **Nothing personal is stored.** No player names, no tokens, and page paths without query
+    strings. Feedback keeps the room code (so a report can be matched to a game) and the browser's
+    user agent.
+
+62. **Errors are grouped by a fingerprint** of source, kind, message and path. Numbers, long ids and
+    room codes are normalised away first, so the same bug in different rooms is one row with a
+    count. A resolved bug reopens automatically if it happens again.
+
+63. **Access is one admin password**, stored as a Cloudflare secret (`ADMIN_PASSWORD`) and compared
+    in constant time. Failed attempts are rate-limited (10 per minute per IP). The browser keeps it
+    for the tab session only (`sessionStorage`). If the secret isn't set, the admin API is off.
+
+64. **Feedback** is rate-limited to 5 per minute per IP and needs at least 3 characters. The rating
+    is optional. The button is on the landing page, the lobby, the in-game top bar (💬) and the
+    reveal screen.
+
+65. **Stats come from three events:** room created, game started and game over (reason, turns,
+    length, whether a bot won). "Games per day" uses rolling 24-hour buckets over the last 14 days.
+

@@ -231,3 +231,33 @@ test('a dropped connection (phone asleep, bad Wi-Fi) recovers on its own', async
   await expect(page.getByTestId('player-list')).toContainText('Arjun (you)');
   expect(sockets.length).toBe(2);
 });
+
+test('feedback reaches the admin dashboard', async ({ page }) => {
+  const password = process.env.E2E_ADMIN_PASSWORD ?? 'dev-admin';
+  const note = `Timer froze after a refresh ${Date.now()}`;
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Send feedback' }).click();
+  await page.getByTestId('feedback-form').getByRole('radio', { name: /Bug/ }).click();
+  await page.getByRole('radio', { name: '4 out of 5' }).click();
+  await page.getByTestId('feedback-form').locator('textarea').fill(note);
+  await page.getByTestId('feedback-form').getByRole('button', { name: 'Send feedback' }).click();
+  await expect(page.getByTestId('feedback-sent')).toBeVisible();
+
+  await page.goto('/admin');
+  await page.getByLabel('Admin password').fill('definitely-wrong');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Wrong password' })).toBeVisible();
+  await page.getByLabel('Admin password').fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByTestId('admin')).toBeVisible();
+  await expect(page.getByText('Games started per day')).toBeVisible();
+
+  await page.getByRole('button', { name: /Feedback/ }).click();
+  const item = page.getByTestId('admin-feedback-item').filter({ hasText: note });
+  await expect(item).toBeVisible();
+  await expect(item).toContainText('★★★★');
+  await item.getByRole('button', { name: 'Mark done' }).click();
+  await expect(page.getByTestId('admin-feedback-item').filter({ hasText: note })).toHaveCount(0);
+  await page.getByRole('button', { name: /Bugs/ }).click();
+  await expect(page.getByTestId('admin-bugs')).toBeVisible();
+});
