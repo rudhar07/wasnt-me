@@ -50,8 +50,11 @@ export function DisproveModal({
               <li key={id}>
                 <button
                   data-testid={`disprove-${id}`}
-                  disabled={!ok || !!sent}
+                  // The picked card stays focusable (aria-disabled) so focus doesn't drop to the page.
+                  disabled={!ok || (!!sent && sent !== id)}
+                  aria-disabled={sent === id || undefined}
                   onClick={() => {
+                    if (sent) return;
                     setSent(id);
                     onPick(id);
                   }}
@@ -69,8 +72,10 @@ export function DisproveModal({
         {p.canLie && (
           <button
             data-testid="disprove-lie"
-            disabled={!!sent}
+            disabled={!!sent && sent !== 'lie'}
+            aria-disabled={sent === 'lie' || undefined}
             onClick={() => {
+              if (sent) return;
               setSent('lie');
               onLie();
             }}
@@ -191,7 +196,8 @@ export function AccuseModal({
                 </div>
               </fieldset>
             ))}
-            <button className="btn-danger" disabled={!complete} onClick={() => setStep('confirm')}>
+            {/* autoFocus here and on Back: switching steps swaps the buttons, so focus would drop to the page. */}
+            <button className="btn-danger" disabled={!complete} onClick={() => setStep('confirm')} autoFocus>
               Next
             </button>
           </div>
@@ -209,7 +215,7 @@ export function AccuseModal({
               </li>
             </ul>
             <div className="flex gap-2">
-              <button className="btn-ghost flex-1" onClick={() => setStep('pick')}>
+              <button className="btn-ghost flex-1" onClick={() => setStep('pick')} autoFocus>
                 Back
               </button>
               <button className="btn-primary flex-1" data-testid="confirm-accuse" onClick={() => onConfirm(sel)}>
