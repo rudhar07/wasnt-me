@@ -152,7 +152,9 @@ export function Reveal({
               })}
             </ul>
           ) : (
-            <p className="animate-pulse font-mono text-xs text-muted">Replaying everyone’s notes…</p>
+            <p className="animate-pulse font-mono text-xs text-muted">
+              {game.vote?.open ? 'Hindsight appears once the Leaker vote closes…' : 'Replaying everyone’s notes…'}
+            </p>
           )}
         </section>
 

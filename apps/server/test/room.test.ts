@@ -370,6 +370,9 @@ describe('Leaker mode through the room', () => {
       send(conn, { type: 'accuse', accusation: a }, 1000 + guard);
     }
     expect(t.last('c1').game!.vote?.open).toBe(true);
+    // Hindsight would give the Leaker away, so it waits for the vote.
+    t.flush();
+    expect(t.last('c1').room.hindsight).toBeNull();
     send('c1', { type: 'rematch' }, 2000);
     expect(t.errors('c1')).toContain('WRONG_PHASE');
     for (const c of ['c1', 'c2', 'c3', 'c4']) {
@@ -378,6 +381,7 @@ describe('Leaker mode through the room', () => {
     }
     const g = t.last('c2').game!;
     expect(g.vote?.open).toBe(false);
+    expect(t.last('c2').room.hindsight).toHaveLength(4);
     expect(g.leaker).not.toBeNull();
     expect(t.last('c2').room.scoreboard.every((e) => typeof e.points === 'number')).toBe(true);
     send('c1', { type: 'rematch' }, 3000);

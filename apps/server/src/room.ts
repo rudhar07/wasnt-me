@@ -799,7 +799,9 @@ export class RoomCore {
       scoreboard: this.s.scoreboard.map((e) => ({ ...e, points: e.points ?? 0, bot: e.bot ?? null, avatar: { ...e.avatar } })),
       gamesPlayed: this.s.gamesPlayed,
       hindsight:
-        this.s.game && this.s.hindsight?.gameId === this.s.game.id && this.s.hindsight.pending.length === 0
+        // Held back until the Leaker vote closes: the Leaker's replay trusts every "can't",
+        // so their line would stand out and give them away.
+        this.s.game && !this.s.game.vote?.open && this.s.hindsight?.gameId === this.s.game.id && this.s.hindsight.pending.length === 0
           ? this.s.hindsight.results.map((r) => ({ ...r }))
           : null,
     };
