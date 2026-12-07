@@ -294,40 +294,48 @@ function GamesPerDay({ days }: { days: Summary['perDay'] }) {
           Games started per day · last 14 days
         </h2>
         <span className="font-mono text-xs text-muted" aria-live="polite">
-          {h ? `${h.date}: ${h.started} started · ${h.finished} finished` : 'hover a bar'}
+          {h ? `${h.date}: ${h.started} started · ${h.finished} finished` : 'tap or hover a bar'}
         </span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Games started per day, last 14 days">
-        {[...new Set([0, Math.round(max / 2), max])].map((v) => (
-          <g key={v}>
-            <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--color-line)" strokeWidth="1" />
-            <text x={pad.l - 6} y={y(v) + 4} textAnchor="end" fontSize="10" fill="var(--color-muted)">
-              {v}
-            </text>
-          </g>
-        ))}
-        {days.map((d, i) => {
-          const x = pad.l + i * bw + 1;
-          const top = y(d.started);
-          return (
-            <g key={d.date} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
-              <rect x={pad.l + i * bw} y={pad.t} width={bw} height={H - pad.t - pad.b} fill="transparent" />
-              {d.started > 0 && (
-                <path
-                  d={`M${x} ${H - pad.b} V${top + 4} Q${x} ${top} ${x + 4} ${top} H${x + bw - 6} Q${x + bw - 2} ${top} ${x + bw - 2} ${top + 4} V${H - pad.b} Z`}
-                  fill="var(--color-accent)"
-                  opacity={hover === null || hover === i ? 1 : 0.45}
-                />
-              )}
-              {i % 2 === 0 && (
-                <text x={x + bw / 2} y={H - 8} textAnchor="middle" fontSize="10" fill="var(--color-muted)">
-                  {d.date.slice(5)}
-                </text>
-              )}
+      {/* A minimum width keeps the labels readable on phones; the chart scrolls sideways instead. */}
+      <div className="overflow-x-auto">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[560px]" role="img" aria-label="Games started per day, last 14 days">
+          {[...new Set([0, Math.round(max / 2), max])].map((v) => (
+            <g key={v}>
+              <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--color-line)" strokeWidth="1" />
+              <text x={pad.l - 6} y={y(v) + 4} textAnchor="end" fontSize="10" fill="var(--color-muted)">
+                {v}
+              </text>
             </g>
-          );
-        })}
-      </svg>
+          ))}
+          {days.map((d, i) => {
+            const x = pad.l + i * bw + 1;
+            const top = y(d.started);
+            return (
+              <g
+                key={d.date}
+                onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(i)}
+                onPointerLeave={(e) => e.pointerType === 'mouse' && setHover(null)}
+                onClick={() => setHover(hover === i ? null : i)}
+              >
+                <rect x={pad.l + i * bw} y={pad.t} width={bw} height={H - pad.t - pad.b} fill="transparent" />
+                {d.started > 0 && (
+                  <path
+                    d={`M${x} ${H - pad.b} V${top + 4} Q${x} ${top} ${x + 4} ${top} H${x + bw - 6} Q${x + bw - 2} ${top} ${x + bw - 2} ${top + 4} V${H - pad.b} Z`}
+                    fill="var(--color-accent)"
+                    opacity={hover === null || hover === i ? 1 : 0.45}
+                  />
+                )}
+                {i % 2 === 0 && (
+                  <text x={x + bw / 2} y={H - 8} textAnchor="middle" fontSize="10" fill="var(--color-muted)">
+                    {d.date.slice(5)}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
       <table className="sr-only">
         <caption>Games per day</caption>
         <thead>
