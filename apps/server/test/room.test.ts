@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clueCards, getCase, seededRng, type PlayerView } from '@wasnt-me/engine';
+import { AUTO_SHOW_MIN_MS, clueCards, getCase, LEAKER_PASS_MAX_MS, seededRng, type GameState, type PlayerView } from '@wasnt-me/engine';
 import {
   AWAY_SKIP_MS,
   HOST_HANDOVER_MS,
@@ -324,6 +324,56 @@ describe('bots', () => {
     const room2 = t.last('c1').room;
     expect(room2.hindsight).toHaveLength(3);
     expect(room2.scoreboard.reduce((a, e) => a + e.points, 0)).toBe(3);
+  });
+
+  it("in Leaker mode a bot's lie goes public exactly when an honest pass would", () => {
+    let lies = 0;
+    let passes = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const t = new FakeTransport();
+      const room = RoomCore.create('KXRT', 0, t, seededRng(seed));
+      const send = (msg: object, at: number) => room.receive('c1', JSON.stringify(msg), at);
+      room.connect('c1', 0);
+      send({ type: 'join', token: tok('Arjun'), name: 'Arjun', avatar: AV }, 0);
+      for (let i = 0; i < 4; i++) send({ type: 'addBot', level: 'sharp' }, 0);
+      send({ type: 'updateSettings', settings: { turnSeconds: 0, leakerMode: true } }, 0);
+      send({ type: 'start' }, 0);
+      const me = t.last('c1').room.you!.id;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const state = () => (room as any).s.game as GameState;
+      let now = 0;
+      for (let i = 0; i < 3000 && state().phase !== 'GAME_OVER'; i++) {
+        const g = state();
+        const pending = g.pending ? { ...g.pending } : null;
+        const seen = g.log.length;
+        if (pending?.disprover === me && pending.validCards.length) send({ type: 'disprove', card: pending.validCards[0] }, now);
+        else if (g.turn.playerId === me && g.phase === 'TURN') {
+          const c = getCase(g.caseId);
+          const pick = (k: string) => {
+            const cards = c.categories.find((x) => x.id === k)!.cards;
+            return cards[i % cards.length]!.id;
+          };
+          send({ type: 'makeTheory', theory: Object.fromEntries(g.categories.map((k) => [k, pick(k)])) }, now);
+        } else if (g.turn.playerId === me && g.phase === 'POST_THEORY') send({ type: 'endTurn' }, now);
+        else {
+          now = room.nextWakeAt()!;
+          room.tick(now);
+        }
+        for (const e of state().log.slice(seen)) {
+          if (e.event.type !== 'couldNotDisprove' || !pending || e.event.player !== pending.disprover) continue;
+          const took = now - pending.startedAt;
+          expect(took).toBeGreaterThanOrEqual(AUTO_SHOW_MIN_MS);
+          expect(took).toBeLessThanOrEqual(LEAKER_PASS_MAX_MS);
+          if (e.event.lie) {
+            lies++;
+            expect(now).toBe(pending.passAt);
+          } else passes++;
+        }
+        now += 1;
+      }
+    }
+    expect(passes).toBeGreaterThan(0);
+    expect(lies).toBeGreaterThan(0);
   });
 
   it('bots act with a human-like delay, not instantly', () => {

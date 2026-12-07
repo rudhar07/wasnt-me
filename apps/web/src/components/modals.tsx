@@ -23,6 +23,8 @@ export function DisproveModal({
 }) {
   const p = game.pending;
   const secs = useCountdown(open && p ? p.deadline : null, clockOffset);
+  // Pretending is only possible for the first few seconds (as long as an honest pass can take).
+  const lieSecs = useCountdown(open && p?.canLie ? (p.lieUntil ?? null) : null, clockOffset);
   const [sent, setSent] = useState<string | null>(null);
   useEffect(() => setSent(null), [p?.theorist, game.turn.number]);
   if (!open || !p || !game.me) return null;
@@ -69,7 +71,7 @@ export function DisproveModal({
             );
           })}
         </ul>
-        {p.canLie && (
+        {p.canLie && (lieSecs === null || lieSecs > 0 || sent === 'lie') && (
           <button
             data-testid="disprove-lie"
             disabled={!!sent && sent !== 'lie'}
@@ -82,7 +84,9 @@ export function DisproveModal({
             className="flex min-h-12 w-full items-center justify-between gap-2 rounded-lg border border-dashed border-warn/70 bg-warn/10 px-3 text-left text-sm text-warn"
           >
             <span>🤥 Pretend you can’t disprove</span>
-            <span className="font-mono text-[10px]">{game.me.leaksLeft} lie{game.me.leaksLeft === 1 ? '' : 's'} left · only you see this</span>
+            <span className="font-mono text-[10px]">
+              {game.me.leaksLeft} lie{game.me.leaksLeft === 1 ? '' : 's'} left{lieSecs !== null ? ` · closes in ${lieSecs}s` : ''} · only you see this
+            </span>
           </button>
         )}
         <p className="text-center font-mono text-xs text-muted" aria-live="polite">

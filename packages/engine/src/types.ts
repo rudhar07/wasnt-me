@@ -175,6 +175,15 @@ export interface PendingDisprove {
   auto: boolean;
   /** Leaker mode: the disprover is the Leaker and may pretend they can't. Secret. */
   canLie: boolean;
+  /**
+   * Leaker mode: when a "couldn't disprove" from this player would go public, drawn the same
+   * way for an honest pass and for the Leaker, so a lie can't be told apart by its timing. Secret.
+   */
+  passAt?: number;
+  /** Leaker mode: the Leaker may pretend until this time (no honest pass ever ends later). Secret. */
+  lieUntil?: number;
+  /** The Leaker has pretended; the lie goes public at `deadline`. Secret. */
+  lied?: boolean;
 }
 
 export interface LastTheory {
@@ -348,6 +357,10 @@ export interface ViewPending {
   auto: boolean | null;
   /** Only for the disprover: they're the Leaker and may pretend they can't. */
   canLie: boolean | null;
+  /** Only for the disprover: when the pretend option closes. */
+  lieUntil: number | null;
+  /** Only for the disprover: they've pretended and it's about to go public. */
+  lied: boolean | null;
 }
 
 export interface ViewVote {

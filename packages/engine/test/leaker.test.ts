@@ -8,6 +8,7 @@ import {
   initialKnowledge,
   isConsistent,
   LEAKER_LIES,
+  LEAKER_PASS_MAX_MS,
   POINTS,
   seededRng,
   SYSTEM,
@@ -74,8 +75,18 @@ describe('lying', () => {
     for (const v of ['p1', 'p2', 'p4', null]) expect(viewFor(s, v).pending?.canLie).toBeNull();
     expectError(s, 'p1', { type: 'lie' }, 'NOT_ALLOWED');
 
-    s = act(s, 'p3', { type: 'lie' }, 2000);
+    // Pretending is only possible inside the window an honest pass could take.
+    const { startedAt, passAt, lieUntil } = s.pending!;
+    expect(lieUntil).toBe(startedAt + LEAKER_PASS_MAX_MS);
+    expectError(s, 'p3', { type: 'lie' }, 'NOT_ALLOWED', lieUntil! + 1);
+    // A quick lie stays private until the moment drawn for an honest pass.
+    s = act(s, 'p3', { type: 'lie' }, startedAt);
     expect(s.leaksLeft).toBe(1);
+    expect(s.pending).toMatchObject({ disprover: 'p3', lied: true, deadline: passAt });
+    expect(s.log.some((e) => e.event.type === 'couldNotDisprove' && e.event.player === 'p3')).toBe(false);
+    expect(availableActions(viewFor(s, 'p3')).disprove).toBe(false);
+    expect(viewFor(s, 'p1').pending).toEqual(viewFor(skipPasses(act(leakerFour(), 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'chai', where: 'server_room' } }, 1000)), 'p1').pending);
+    s = skipPasses(s);
     // p4 holds chai, so p4 now has to show it.
     expect(s.pending?.disprover).toBe('p4');
     const lieEntry = s.log.find((e) => e.event.type === 'couldNotDisprove' && e.event.player === 'p3')!;
@@ -184,7 +195,7 @@ describe('solver with possible lies', () => {
       for (let step = 0; step < 150 && s.phase !== 'GAME_OVER'; step++) {
         const actor = s.phase === 'AWAITING_DISPROVE' ? s.pending!.disprover : s.turn.playerId;
         let action;
-        if (s.phase === 'AWAITING_DISPROVE' && s.pending!.validCards.length === 0) {
+        if (s.phase === 'AWAITING_DISPROVE' && (s.pending!.validCards.length === 0 || s.pending!.lied)) {
           s = act(s, SYSTEM, { type: 'timeout' }, s.pending!.deadline);
           continue;
         }

@@ -33,7 +33,7 @@ function botGame(levels: BotLevel[], seed: number, opts: { leakerMode?: boolean;
   const lastTheory = new Map<PlayerId, string>();
   for (let step = 0; step < 3000; step++) {
     if (s.phase === 'GAME_OVER' && !s.vote?.open) break;
-    if (s.phase === 'AWAITING_DISPROVE' && s.pending!.validCards.length === 0) {
+    if (s.phase === 'AWAITING_DISPROVE' && (s.pending!.validCards.length === 0 || s.pending!.lied)) {
       // An honest Leaker-mode "can't": nothing for the bot to do, the server's timer moves on.
       s = skipPasses(s);
       continue;

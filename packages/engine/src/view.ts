@@ -29,6 +29,8 @@ export function viewFor(state: GameState, viewerId: PlayerId | null): PlayerView
       validCards: isDisprover ? [...p.validCards] : null,
       auto: isDisprover ? p.auto : null,
       canLie: isDisprover ? p.canLie : null,
+      lieUntil: isDisprover ? (p.lieUntil ?? null) : null,
+      lied: isDisprover ? !!p.lied : null,
     };
   }
 
@@ -136,7 +138,7 @@ export function availableActions(view: PlayerView): AvailableActions {
     accuse: myTurn && canAccuse && (view.phase === 'TURN' || view.phase === 'POST_THEORY'),
     endTurn: myTurn && view.phase === 'POST_THEORY',
     // (A Leaker-mode "pass" step has no valid cards: there's nothing to do but wait.)
-    disprove: !!me && view.phase === 'AWAITING_DISPROVE' && view.pending?.disprover === me.id && !!view.pending.validCards?.length,
+    disprove: !!me && view.phase === 'AWAITING_DISPROVE' && view.pending?.disprover === me.id && !!view.pending.validCards?.length && !view.pending.lied,
     lie: !!me && view.phase === 'AWAITING_DISPROVE' && view.pending?.disprover === me.id && !!view.pending.canLie,
     vote: !!me && !!p && !p.left && view.phase === 'GAME_OVER' && !!view.vote?.open,
     runLogs: myTurn && view.phase === 'TURN' && !!p && p.logsUsed < LOGS_PER_GAME,

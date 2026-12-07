@@ -31,6 +31,17 @@ export const DISPROVE_SECONDS = 30;
 /** With exactly one valid card the card is shown automatically after a random 1.5–4 s pause. */
 export const AUTO_SHOW_MIN_MS = 1500;
 export const AUTO_SHOW_JITTER_MS = 2500;
+/**
+ * Leaker mode: every "couldn't disprove" (honest or a lie) goes public 1.5–8 s after the
+ * player is asked, mostly early. The Leaker can only pretend inside that window.
+ */
+export const LEAKER_PASS_MAX_MS = 8000;
+
+/** A Leaker-mode pass delay: 1.5–8 s, skewed short so the game doesn't drag. */
+export function leakerPassDelay(rng: Rng): number {
+  const u = rng.int(1001) / 1000;
+  return AUTO_SHOW_MIN_MS + Math.floor((LEAKER_PASS_MAX_MS - AUTO_SHOW_MIN_MS) * u * u);
+}
 export const PIP_TURNS = 2;
 export const MAX_WRONG_ACCUSATIONS = 3;
 /** Each player may run the logs this many times per game. */
@@ -262,16 +273,19 @@ function askAround(s: GameState, out: LogEntry[], theorist: PlayerId, sel: Selec
     }
     if (valid.length === 0) {
       // Leaker mode: an honest "can't" goes through the same public "deciding" step as a
-      // lie, after a random short pause, so a lie can't be spotted by its shape.
+      // lie, and ends at a time drawn exactly like a lie's, so neither its shape nor its
+      // timing gives a lie away.
+      const passAt = ctx.now + leakerPassDelay(ctx.rng);
       s.pending = {
         theorist,
         theory: sel,
         disprover: p.id,
         validCards: [],
         startedAt: ctx.now,
-        deadline: ctx.now + AUTO_SHOW_MIN_MS + ctx.rng.int(AUTO_SHOW_JITTER_MS + 1),
+        deadline: passAt,
         auto: true,
         canLie: false,
+        passAt,
       };
       s.phase = 'AWAITING_DISPROVE';
       s.turn.deadline = null;
@@ -291,6 +305,7 @@ function askAround(s: GameState, out: LogEntry[], theorist: PlayerId, sel: Selec
         : ctx.now + DISPROVE_SECONDS * 1000,
       auto,
       canLie,
+      ...(canLie ? { passAt: ctx.now + leakerPassDelay(ctx.rng), lieUntil: ctx.now + LEAKER_PASS_MAX_MS } : {}),
     };
     s.phase = 'AWAITING_DISPROVE';
     s.turn.deadline = null; // the turn clock pauses while someone else is deciding
@@ -307,12 +322,21 @@ function lie(s: GameState, out: LogEntry[], actor: PlayerId, ctx: ActionContext)
   if (s.phase !== 'AWAITING_DISPROVE' || !s.pending) return err('WRONG_PHASE', 'Nobody needs to disprove right now.');
   if (actor !== s.pending.disprover) return err('NOT_ALLOWED', "It's not you who has to show a card.");
   if (!s.pending.canLie || actor !== s.leaker || s.leaksLeft <= 0) return err('NOT_ALLOWED', "You can't do that.");
-  const { theorist, theory } = s.pending;
+  if (s.pending.lieUntil !== undefined && ctx.now > s.pending.lieUntil) return err('NOT_ALLOWED', 'Too late to pretend now.');
   s.leaksLeft -= 1;
-  s.pending = null;
-  log(s, out, { type: 'couldNotDisprove', player: actor, lie: true }, { for: [actor], fields: ['lie'], revealAtEnd: true });
-  askAfter(s, out, theorist, theory, actor, ctx);
+  // The lie goes public when an honest pass drawn at the start would have, or now if that's passed.
+  s.pending.lied = true;
+  s.pending.canLie = false;
+  s.pending.deadline = Math.max(ctx.now, s.pending.passAt ?? ctx.now);
+  if (ctx.now >= s.pending.deadline) finishLie(s, out, ctx);
   return null;
+}
+
+function finishLie(s: GameState, out: LogEntry[], ctx: ActionContext): void {
+  const { theorist, theory, disprover } = s.pending!;
+  s.pending = null;
+  log(s, out, { type: 'couldNotDisprove', player: disprover, lie: true }, { for: [disprover], fields: ['lie'], revealAtEnd: true });
+  askAfter(s, out, theorist, theory, disprover, ctx);
 }
 
 /** Leaker mode: the pending player honestly has none of the cards. */
@@ -381,6 +405,7 @@ function baseScores(s: GameState): Record<PlayerId, number> {
 function disprove(s: GameState, out: LogEntry[], actor: PlayerId, card: unknown, ctx: ActionContext): EngineError | null {
   if (s.phase !== 'AWAITING_DISPROVE' || !s.pending) return err('WRONG_PHASE', 'Nobody needs to disprove right now.');
   if (actor !== s.pending.disprover) return err('NOT_ALLOWED', "It's not you who has to show a card.");
+  if (s.pending.lied) return err('NOT_ALLOWED', 'You already said you can’t.');
   if (typeof card !== 'string' || !s.pending.validCards.includes(card)) {
     return err('INVALID_CARD', 'You can only show a card that matches the theory.');
   }
@@ -465,6 +490,10 @@ function timeout(s: GameState, out: LogEntry[], actor: PlayerId, ctx: ActionCont
       return null;
     case 'AWAITING_DISPROVE': {
       const pending = s.pending!;
+      if (pending.lied) {
+        finishLie(s, out, ctx);
+        return null;
+      }
       if (pending.validCards.length === 0) {
         pass(s, out, ctx);
         return null;
@@ -526,6 +555,10 @@ function playerLeft(s: GameState, out: LogEntry[], actor: PlayerId, playerId: un
       advanceTurn(s, out, ctx.now);
     } else if (s.pending.disprover === p.id) {
       const valid = s.pending.validCards;
+      if (s.pending.lied) {
+        finishLie(s, out, ctx);
+        return null;
+      }
       if (valid.length === 0) {
         pass(s, out, ctx);
         return null;

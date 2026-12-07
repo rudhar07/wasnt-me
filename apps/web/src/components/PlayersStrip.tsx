@@ -32,7 +32,7 @@ export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView 
                   <span title="Cards in hand">🃏{p.handCount}</span>
                   {/* Others always see "showing…" so an honest pass still looks like a lie to them. */}
                   {disproving && (
-                    <span className="text-warn">{p.id === meId && game.pending?.validCards?.length === 0 ? 'passing…' : 'showing…'}</span>
+                    <span className="text-warn">{p.id === meId && (game.pending?.validCards?.length === 0 || game.pending?.lied) ? 'passing…' : 'showing…'}</span>
                   )}
                   {p.pipTurns > 0 && <span className="text-bad">📎PIP {p.pipTurns}</span>}
                   {p.lockedOut && <span className="text-bad">🔒out</span>}

@@ -37,7 +37,8 @@ export function TopBar({
       deadline = p.deadline;
       total = DISPROVE_SECONDS;
       // validCards is only set for me; empty means a Leaker-mode pass (I hold none of them).
-      if (p.disprover === meId && p.validCards?.length === 0) status = 'You have none of those cards. Passing…';
+      if (p.disprover === meId && p.lied) status = 'You pretended you can’t. Passing…';
+      else if (p.disprover === meId && p.validCards?.length === 0) status = 'You have none of those cards. Passing…';
       else if (p.disprover === meId) status = `Show ${nameOf(game, p.theorist)} a card`;
       else if (p.theorist === meId) status = `${nameOf(game, p.disprover)} is picking a card to show you`;
       else status = `${nameOf(game, p.disprover)} is picking a card for ${nameOf(game, p.theorist)}`;

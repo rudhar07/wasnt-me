@@ -48,10 +48,10 @@ export function act(state: GameState, actor: PlayerId, action: Action, now = 0, 
   return r.state;
 }
 
-/** Leaker mode: let any honest "can't disprove" steps run out, up to the next real decision. */
+/** Leaker mode: let honest "can't" steps and sent lies go public, up to the next real decision. */
 export function skipPasses(state: GameState): GameState {
   let s = state;
-  while (s.phase === 'AWAITING_DISPROVE' && s.pending && s.pending.validCards.length === 0) {
+  while (s.phase === 'AWAITING_DISPROVE' && s.pending && (s.pending.validCards.length === 0 || s.pending.lied)) {
     s = act(s, SYSTEM, { type: 'timeout' }, s.pending.deadline);
   }
   return s;

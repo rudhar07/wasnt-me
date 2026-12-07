@@ -118,7 +118,7 @@ export class RoomCore {
   private readonly conns = new Map<string, Conn>();
   private dirty = true;
   /** The next bot move (in memory only; recomputed after a restart). */
-  private botPlan: { key: string; bot: PlayerId; at: number } | null = null;
+  private botPlan: { key: string; bot: PlayerId; at: number; showAt?: number; action?: Action } | null = null;
   /** A decision point a bot had nothing to do at (so we don't keep asking). */
   private botSkipKey: string | null = null;
 
@@ -706,7 +706,15 @@ export class RoomCore {
     if (this.botPlan?.key === key) return;
     const scale = RoomCore.botDelayScale;
     const [min, max] = BOT_DELAY[next.kind].map((ms) => Math.round(ms * scale)) as [number, number];
-    this.botPlan = { key, bot: next.bot.id, at: now + min + this.rng.int(max - min + 1) };
+    const at = now + min + this.rng.int(max - min + 1);
+    const passAt = next.kind === 'disprove' && g.pending?.canLie ? g.pending.passAt : undefined;
+    if (passAt !== undefined) {
+      // A bot Leaker decides by the drawn pass time, so a lie goes public exactly when an
+      // honest pass would have. If it shows a card instead, it still waits until `at`.
+      this.botPlan = { key, bot: next.bot.id, at: Math.max(now, Math.min(at, passAt)), showAt: at };
+      return;
+    }
+    this.botPlan = { key, bot: next.bot.id, at };
   }
 
   private processBot(now: number): boolean {
@@ -716,7 +724,12 @@ export class RoomCore {
     if (!plan || !g || now < plan.at) return false;
     this.botPlan = null;
     const level = this.member(plan.bot)?.bot;
-    const action = level ? botAction(viewFor(g, plan.bot), level, this.rng) : null;
+    const action = plan.action ?? (level ? botAction(viewFor(g, plan.bot), level, this.rng) : null);
+    if (action && action.type !== 'lie' && plan.showAt !== undefined && now < plan.showAt) {
+      // Decided early (see planBot); show the card at the normal time.
+      this.botPlan = { key: plan.key, bot: plan.bot, at: plan.showAt, action };
+      return false;
+    }
     const r = action ? applyAction(g, plan.bot, action, { now, rng: this.rng }) : null;
     if (!r || 'error' in r) {
       this.botSkipKey = plan.key; // nothing sensible to do here; wait for the state to change
