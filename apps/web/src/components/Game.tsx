@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { myLogResults } from '@/lib/clues';
 import { useGameSounds, useSoundSetting } from '@/lib/sound';
 import { readStorage, writeStorage } from '@/lib/storage';
-import { ANSWER_COL, autoMarks, cellKey, displayMark, loadNotebook, saveNotebook, type NotebookData } from '@/lib/notebook';
+import { ANSWER_COL, autoMarks, cellKey, displayMark, loadNotebook, notebookKey, saveNotebook, type NotebookData } from '@/lib/notebook';
 import type { Snapshot } from '@/lib/useRoom';
 import { ActionBar } from './ActionBar';
 import { Alibi } from './Mascot';
@@ -92,10 +92,28 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     setRevealOpen(true);
   }, [code, game.gameId]);
 
+  // Two tabs of the same player share one notebook: apply only what this tab changed on
+  // top of the stored copy, and pick up the other tab's changes as they're saved.
   const updateNotebook = (next: NotebookData) => {
-    setNotebook(next);
-    saveNotebook(code, game.gameId, next);
+    const stored = loadNotebook(code, game.gameId);
+    const marks = { ...stored.marks };
+    for (const key of new Set([...Object.keys(notebook.marks), ...Object.keys(next.marks)])) {
+      if (next.marks[key] === notebook.marks[key]) continue;
+      if (key in next.marks) marks[key] = next.marks[key]!;
+      else delete marks[key];
+    }
+    const merged = { marks, hideRuledOut: next.hideRuledOut };
+    setNotebook(merged);
+    saveNotebook(code, game.gameId, merged);
   };
+  useEffect(() => {
+    const key = notebookKey(code, game.gameId);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === key) setNotebook(loadNotebook(code, game.gameId));
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [code, game.gameId]);
 
   const auto = useMemo(() => autoMarks(game, game.settings.notebookMode), [game]);
   const ruledOut = useMemo(() => {
