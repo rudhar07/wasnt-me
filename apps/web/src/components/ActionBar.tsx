@@ -35,7 +35,7 @@ export function ActionBar({
     return <Note>🏁 Case closed. Check the incident report.</Note>;
   }
   if (!me) {
-    return <Note>👀 Spectating · {nameOf(game, game.turn.playerId)}’s turn. You get a seat at the next rematch.</Note>;
+    return <Note>👀 Spectating · {nameOf(game, game.turn.playerId)}’s turn. You get a seat at the next rematch if one is free.</Note>;
   }
   if (meP?.left) return <Note>🚪 You left this game. Your cards are face-up.</Note>;
 

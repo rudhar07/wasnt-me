@@ -510,7 +510,7 @@ export class RoomCore {
     conn.memberId = m.id;
     if (!this.s.hostId || !this.member(this.s.hostId)) this.s.hostId = m.id;
     if (!seated && this.s.game) {
-      this.toastTo(connId, "A game is in progress. You're spectating and get a seat at the next rematch.", 'info');
+      this.toastTo(connId, "A game is in progress. You're spectating and get a seat at the next rematch if one is free.", 'info');
     }
     return true;
   }

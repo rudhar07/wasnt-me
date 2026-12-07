@@ -13,7 +13,7 @@ export function HandPanel({ game }: { game: PlayerView }) {
         {game.me ? (
           <CardList ids={game.me.hand} caseId={c.id} testId="my-hand" />
         ) : (
-          <p className="text-sm text-muted">Spectators never see anyone’s hand. You’ll get a seat at the next rematch.</p>
+          <p className="text-sm text-muted">Spectators never see anyone’s hand. You’ll get a seat at the next rematch if one is free.</p>
         )}
       </section>
 
