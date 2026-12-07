@@ -208,13 +208,13 @@ function Dashboard({ password, onLogout }: { password: string; onLogout: () => v
           ⚠️ {error}
         </p>
       )}
-      <nav className="flex gap-2 border-b border-line" aria-label="Admin sections">
+      <nav className="flex gap-1 overflow-x-auto border-b border-line sm:gap-2" aria-label="Admin sections">
         {tabs.map(([t, label, badge]) => (
           <button
             key={t}
             onClick={() => setTab(t)}
             aria-current={tab === t ? 'page' : undefined}
-            className={`-mb-px flex min-h-11 items-center gap-2 border-b-2 px-3 text-sm font-semibold ${
+            className={`-mb-px flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-2 text-sm font-semibold whitespace-nowrap sm:px-3 ${
               tab === t ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'
             }`}
           >
