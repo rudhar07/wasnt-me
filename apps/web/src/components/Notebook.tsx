@@ -65,7 +65,9 @@ export function Notebook({
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto">
+      {/* On phones the box gets its own height so it scrolls itself and the sticky
+          column headers stay in view (on desktop the grid row bounds it). */}
+      <div className="max-h-[calc(100dvh-14rem)] min-h-0 flex-1 overflow-auto lg:max-h-none">
         <table className="w-full border-separate border-spacing-0 text-sm">
           <thead className="sticky top-0 z-10 bg-panel">
             <tr>
