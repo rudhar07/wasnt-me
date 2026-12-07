@@ -218,10 +218,6 @@ export class RoomCore {
     const conn = this.conns.get(connId);
     if (!conn || this.s.expired) return;
 
-    if (raw !== null && raw.length > MAX_MESSAGE_BYTES) {
-      this.sendError(connId, 'MESSAGE_TOO_LARGE', 'Message too large.');
-      return;
-    }
     if (!this.takeToken(conn, now)) {
       conn.strikes += 1;
       if (conn.strikes >= RATE_STRIKES_BEFORE_CLOSE) {
@@ -235,6 +231,11 @@ export class RoomCore {
       return;
     }
 
+    // Checked after the rate limit so oversized frames count against it too.
+    if (raw !== null && raw.length > MAX_MESSAGE_BYTES) {
+      this.sendError(connId, 'MESSAGE_TOO_LARGE', 'Message too large.');
+      return;
+    }
     if (raw === null) {
       this.sendError(connId, 'BAD_MESSAGE', 'Text messages only.');
       return;

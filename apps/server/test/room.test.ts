@@ -437,6 +437,12 @@ describe('expiry, limits and validation', () => {
     expect(t.errors('c1').filter((e) => e === 'BAD_MESSAGE').length).toBeLessThan(40);
   });
 
+  it('oversized frames count against the rate limit too', () => {
+    const { t, room } = setup(['Arjun'], 0);
+    for (let i = 0; i < 100; i++) room.receive('c1', 'x'.repeat(5000), 1);
+    expect(t.closed.get('c1')).toBe(4008);
+  });
+
   it('rejects junk and unjoined messages', () => {
     const t = new FakeTransport();
     const room = RoomCore.create('KXRT', 0, t, seededRng(1));
