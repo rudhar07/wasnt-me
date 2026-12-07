@@ -62,6 +62,15 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     const key = `wm:inbox:${game.gameId}`;
     if (me && (me.clues.length || game.leakerMode) && game.phase !== 'GAME_OVER' && !readStorage(key)) setInboxOpen(true);
   }, [game.gameId, me, game.phase]);
+  // Another tab of the same player dismissed the tips or the shown card: follow it.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === `wm:inbox:${game.gameId}` && e.newValue) setInboxOpen(false);
+      if (e.key === 'wm:shown' && e.newValue) setShownDismissed(e.newValue);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [game.gameId]);
   const closeInbox = () => {
     writeStorage(`wm:inbox:${game.gameId}`, '1');
     setInboxOpen(false);
