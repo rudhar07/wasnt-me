@@ -30,6 +30,7 @@ import {
   parseClientMessage,
   sanitizeName,
   NAME_MAX,
+  trimGraphemes,
   type ClientMessage,
   type ErrorCode,
   type RoomMember,
@@ -890,15 +891,3 @@ export class RoomCore {
   }
 }
 
-/** Cut to at most `max` code points without splitting a flag or emoji in half. */
-function trimGraphemes(text: string, max: number): string {
-  let out = '';
-  let len = 0;
-  for (const { segment } of new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)) {
-    const l = Array.from(segment).length;
-    if (len + l > max) break;
-    out += segment;
-    len += l;
-  }
-  return out;
-}

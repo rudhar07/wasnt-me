@@ -1,7 +1,7 @@
 'use client';
 
 import type { Avatar } from '@wasnt-me/engine';
-import { AVATAR_COLORS, AVATAR_EMOJIS, NAME_MAX, sanitizeName } from '@wasnt-me/server/protocol';
+import { AVATAR_COLORS, AVATAR_EMOJIS, NAME_MAX, sanitizeName, trimGraphemes } from '@wasnt-me/server/protocol';
 import { useState } from 'react';
 import { randomAvatar, type Profile } from '@/lib/identity';
 import { AvatarBadge } from './ui';
@@ -44,9 +44,10 @@ export function ProfileForm({
               id="nick"
               autoFocus
               autoComplete="nickname"
-              maxLength={NAME_MAX + 4}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              // Limit by whole characters (like the server), never mid-emoji. A native
+              // maxLength counts UTF-16 units and can cut a flag in half.
+              onChange={(e) => setName(trimGraphemes(e.target.value, NAME_MAX + 4))}
               placeholder="e.g. Priya"
               className="min-h-11 rounded-lg border border-line bg-panel-2 px-3 text-base"
             />

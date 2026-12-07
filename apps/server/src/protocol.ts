@@ -219,3 +219,16 @@ export function sanitizeName(raw: string): string | null {
 export function normalizeRoomCode(input: string): string {
   return input.trim().toUpperCase();
 }
+
+/** Cut to at most `max` code points without splitting a flag or emoji in half. */
+export function trimGraphemes(text: string, max: number): string {
+  let out = '';
+  let len = 0;
+  for (const { segment } of new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)) {
+    const l = Array.from(segment).length;
+    if (len + l > max) break;
+    out += segment;
+    len += l;
+  }
+  return out;
+}
