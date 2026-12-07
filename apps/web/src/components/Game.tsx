@@ -180,7 +180,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         ))}
       </nav>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 pb-44 lg:grid-cols-[280px_minmax(0,1fr)_minmax(340px,420px)] lg:grid-rows-[minmax(0,1fr)_200px] lg:pb-3">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 pb-44 lg:grid-cols-[280px_minmax(0,1fr)_minmax(340px,460px)] lg:grid-rows-[minmax(0,1fr)_200px] lg:pb-3">
         <aside className={panel('hand', 'lg:row-span-1 lg:overflow-y-auto')}>
           <HandPanel game={game} />
         </aside>
