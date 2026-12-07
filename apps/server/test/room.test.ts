@@ -374,7 +374,7 @@ describe('bots', () => {
     }
     expect(passes).toBeGreaterThan(0);
     expect(lies).toBeGreaterThan(0);
-  });
+  }, 60_000); // 40 whole games; slow CI machines need more than the default 5 s
 
   it('bots act with a human-like delay, not instantly', () => {
     const { t, send, room } = setup(['Arjun'], 0);
