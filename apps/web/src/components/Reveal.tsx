@@ -82,7 +82,7 @@ export function Reveal({
           </div>
           {/* On narrow phones the buttons take their own row above the title instead of squashing it. */}
           <div className="order-first flex w-full shrink-0 justify-end gap-2 sm:order-none sm:w-auto">
-            <FeedbackButton room={code} className="btn-ghost shrink-0 px-3 text-xs" label="💬" />
+            <FeedbackButton room={code} className="btn-ghost min-w-11 shrink-0 px-3 text-xs" label="💬" />
             <button className="btn-ghost shrink-0 px-3 text-xs" onClick={onClose}>
               View board
             </button>
