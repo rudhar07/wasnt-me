@@ -37,10 +37,10 @@ export const AUTO_SHOW_JITTER_MS = 2500;
  */
 export const LEAKER_PASS_MAX_MS = 8000;
 
-/** A Leaker-mode pass delay: 1.5–8 s, skewed short so the game doesn't drag. */
-export function leakerPassDelay(rng: Rng): number {
-  const u = rng.int(1001) / 1000;
-  return AUTO_SHOW_MIN_MS + Math.floor((LEAKER_PASS_MAX_MS - AUTO_SHOW_MIN_MS) * u * u);
+/** A Leaker-mode pass delay: 1.5–8 s (times ctx.timeScale), skewed short so the game doesn't drag. */
+export function leakerPassDelay(ctx: ActionContext): number {
+  const u = ctx.rng.int(1001) / 1000;
+  return Math.round((AUTO_SHOW_MIN_MS + (LEAKER_PASS_MAX_MS - AUTO_SHOW_MIN_MS) * u * u) * (ctx.timeScale ?? 1));
 }
 export const PIP_TURNS = 2;
 export const MAX_WRONG_ACCUSATIONS = 3;
@@ -275,7 +275,7 @@ function askAround(s: GameState, out: LogEntry[], theorist: PlayerId, sel: Selec
       // Leaker mode: an honest "can't" goes through the same public "deciding" step as a
       // lie, and ends at a time drawn exactly like a lie's, so neither its shape nor its
       // timing gives a lie away.
-      const passAt = ctx.now + leakerPassDelay(ctx.rng);
+      const passAt = ctx.now + leakerPassDelay(ctx);
       s.pending = {
         theorist,
         theory: sel,
@@ -305,7 +305,9 @@ function askAround(s: GameState, out: LogEntry[], theorist: PlayerId, sel: Selec
         : ctx.now + DISPROVE_SECONDS * 1000,
       auto,
       canLie,
-      ...(canLie ? { passAt: ctx.now + leakerPassDelay(ctx.rng), lieUntil: ctx.now + LEAKER_PASS_MAX_MS } : {}),
+      ...(canLie
+        ? { passAt: ctx.now + leakerPassDelay(ctx), lieUntil: ctx.now + Math.round(LEAKER_PASS_MAX_MS * (ctx.timeScale ?? 1)) }
+        : {}),
     };
     s.phase = 'AWAITING_DISPROVE';
     s.turn.deadline = null; // the turn clock pauses while someone else is deciding

@@ -526,7 +526,7 @@ export class RoomCore {
       this.sendError(connId, 'NOT_A_PLAYER', "You're spectating this game.");
       return false;
     }
-    const r = applyAction(g, actor, action, { now, rng: this.rng });
+    const r = applyAction(g, actor, action, { now, rng: this.rng, timeScale: RoomCore.botDelayScale });
     if ('error' in r) {
       this.sendError(connId, r.error.code, r.error.message);
       return false;
@@ -539,7 +539,7 @@ export class RoomCore {
   private systemAction(action: Action, now: number): boolean {
     const g = this.s.game;
     if (!g) return false;
-    const r = applyAction(g, SYSTEM, action, { now, rng: this.rng });
+    const r = applyAction(g, SYSTEM, action, { now, rng: this.rng, timeScale: RoomCore.botDelayScale });
     if ('error' in r) return false;
     this.setGame(r.state, now);
     return true;
@@ -730,7 +730,7 @@ export class RoomCore {
       this.botPlan = { key: plan.key, bot: plan.bot, at: plan.showAt, action };
       return false;
     }
-    const r = action ? applyAction(g, plan.bot, action, { now, rng: this.rng }) : null;
+    const r = action ? applyAction(g, plan.bot, action, { now, rng: this.rng, timeScale: RoomCore.botDelayScale }) : null;
     if (!r || 'error' in r) {
       this.botSkipKey = plan.key; // nothing sensible to do here; wait for the state to change
       return false;

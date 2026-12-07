@@ -323,6 +323,11 @@ export interface Rng {
 export interface ActionContext {
   now: number;
   rng: Rng;
+  /**
+   * Speeds up Leaker-mode pass pauses (honest and lie alike, so they stay identical).
+   * 1 in real games; tests and CI set it lower so bot games finish quickly.
+   */
+  timeScale?: number;
 }
 
 // ---------------------------------------------------------------------------
