@@ -324,6 +324,36 @@ describe('bots', () => {
     const room2 = t.last('c1').room;
     expect(room2.hindsight).toHaveLength(3);
     expect(room2.scoreboard.reduce((a, e) => a + e.points, 0)).toBe(3);
+
+    // Rematch, even after a long reveal: the bots are still seated in the lobby.
+    room.tick(now + RECONNECT_GRACE_MS + 1);
+    send('c1', { type: 'rematch' }, now + RECONNECT_GRACE_MS + 2);
+    const lobby = t.last('c1');
+    expect(lobby.game).toBeNull();
+    expect(lobby.room.members.filter((m) => m.role === 'player').map((m) => m.bot)).toEqual([null, 'sharp', 'easy']);
+  });
+
+  it('bots stay in the room after a restart, so the rematch still has them', () => {
+    const { t, send, room } = setup(['Arjun'], 0);
+    send('c1', { type: 'addBot', level: 'easy' }, 0);
+    send('c1', { type: 'addBot', level: 'sharp' }, 0);
+    // An old snapshot may already have bots marked away; a restart must heal that too.
+    const snap = room.snapshot();
+    snap.members[2]!.disconnectedAt = 0;
+
+    // The object is evicted (e.g. a deploy) and comes back; the human reconnects.
+    const t2 = new FakeTransport();
+    const back = RoomCore.restore(snap, 10, t2, seededRng(7));
+    back.connect('c9', 10);
+    back.receive('c9', JSON.stringify({ type: 'join', token: tok('Arjun'), name: 'Arjun', avatar: AV }), 10);
+    const later = 10 + RECONNECT_GRACE_MS + 1;
+    back.tick(later);
+    back.connect('c10', later);
+    back.receive('c10', JSON.stringify({ type: 'join', token: tok('Arjun'), name: 'Arjun', avatar: AV }), later);
+    const members = t2.last('c10').room.members;
+    expect(members.map((m) => m.bot)).toEqual([null, 'easy', 'sharp']);
+    expect(members.every((m) => m.connected)).toBe(true);
+    expect(t.last('c1').room.members).toHaveLength(3);
   });
 
   it("in Leaker mode a bot's lie goes public exactly when an honest pass would", () => {

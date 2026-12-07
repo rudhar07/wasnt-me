@@ -154,10 +154,14 @@ export class RoomCore {
     );
   }
 
-  /** Rebuild after the process was evicted. All connections are gone, so everyone starts disconnected. */
+  /**
+   * Rebuild after the process was evicted. All connections are gone, so every human starts
+   * disconnected. Bots have no socket and are always here: marking them away would get them
+   * removed after the grace period (gone from the rematch, or "left" mid-game).
+   */
   static restore(snapshot: RoomSnapshot, now: number, transport: Transport, rng: Rng): RoomCore {
     const s = clone(snapshot);
-    for (const m of s.members) m.disconnectedAt ??= now;
+    for (const m of s.members) m.disconnectedAt = m.bot ? null : (m.disconnectedAt ?? now);
     s.hindsight ??= null;
     const room = new RoomCore(s, transport, rng);
     if (s.hindsight?.pending.length) room.scheduleHindsight();
