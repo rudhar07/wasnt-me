@@ -236,7 +236,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         }}
       />
       <LogResultModal result={freshLogResult} onClose={() => setSeenLogSeq(latestLog?.seq ?? 0)} />
-      <InboxModal open={inboxOpen} game={game} onClose={closeInbox} />
+      {/* The tips wait while a timed disprove or a shown card needs attention. */}
+      <InboxModal open={inboxOpen && !(actions.disprove && !disproveHidden) && !showShown} game={game} onClose={closeInbox} />
 
       {over && revealOpen && (
         <Reveal code={code} game={game} room={room} send={send} clockOffset={clockOffset} onClose={() => setRevealOpen(false)} />

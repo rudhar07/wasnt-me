@@ -75,14 +75,17 @@ export function Modal({
     // Respect a child's autoFocus; otherwise focus the dialog itself.
     if (!ref.current?.contains(document.activeElement)) ref.current?.focus();
     const onKey = (e: KeyboardEvent) => {
+      // With two dialogs open, only the one on top handles keys.
+      if (!ref.current || !isTopDialog(ref.current)) return;
       if (e.key === 'Escape') closeRef.current?.();
-      else if (e.key === 'Tab' && ref.current) trapTab(e, ref.current);
+      else if (e.key === 'Tab') trapTab(e, ref.current);
     };
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
-      // Put focus back where it was when the dialog opened.
-      if (opener?.isConnected) opener.focus();
+      // Put focus back where it was when the dialog opened, or into a dialog still open.
+      if (opener?.isConnected && opener !== document.body) opener.focus();
+      else topDialog()?.focus();
     };
   }, [open]);
   if (!open) return null;
@@ -112,6 +115,16 @@ export function Modal({
       </div>
     </div>
   );
+}
+
+function topDialog(): HTMLElement | null {
+  const all = document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]');
+  return all[all.length - 1] ?? null;
+}
+
+/** True if `el` is the last-rendered (so top-most) open modal dialog. */
+export function isTopDialog(el: HTMLElement): boolean {
+  return topDialog() === el;
 }
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';

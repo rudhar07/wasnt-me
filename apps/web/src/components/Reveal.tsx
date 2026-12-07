@@ -7,7 +7,7 @@ import { hindsightLine, nameOf } from '@/lib/events';
 import { FeedbackButton } from './Feedback';
 import { Alibi } from './Mascot';
 import { Scoreboard } from './Scoreboard';
-import { AvatarBadge, trapTab, useCountdown } from './ui';
+import { AvatarBadge, isTopDialog, trapTab, useCountdown } from './ui';
 
 const FLIP_MS = 700;
 
@@ -56,8 +56,7 @@ export function Reveal({
     if (!box.contains(document.activeElement)) box.focus();
     const onKey = (e: KeyboardEvent) => {
       // A dialog opened on top (e.g. feedback) handles its own Tab.
-      const inner = document.activeElement?.closest('[role="dialog"]');
-      if (e.key === 'Tab' && (!inner || inner === box)) trapTab(e, box);
+      if (e.key === 'Tab' && isTopDialog(box)) trapTab(e, box);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
