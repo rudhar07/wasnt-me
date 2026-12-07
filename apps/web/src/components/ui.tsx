@@ -2,6 +2,7 @@
 
 import type { Avatar as AvatarData, Card } from '@wasnt-me/engine';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Toast } from '@/lib/useRoom';
 import { Alibi } from './Mascot';
 
@@ -88,8 +89,10 @@ export function Modal({
       else topDialog()?.focus();
     };
   }, [open]);
-  if (!open) return null;
-  return (
+  if (!open || typeof document === 'undefined') return null;
+  // Portaled to <body> so a blurred or scrolling ancestor (like the reveal) can't trap the
+  // fixed overlay inside its own box.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4">
       <div
         ref={ref}
@@ -113,7 +116,8 @@ export function Modal({
         )}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
