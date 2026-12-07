@@ -145,18 +145,24 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
         <h2 className="panel-title mb-3">Settings {!isHost && <span className="normal-case">· host only</span>}</h2>
         <div className="flex flex-col gap-4">
           <Setting label="Case">
-            <select
-              className="min-h-11 rounded-lg border border-line bg-panel-2 px-3"
-              value={room.settings.caseId}
-              disabled={!isHost}
-              onChange={(e) => update({ caseId: e.target.value })}
-            >
-              {listCases().map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.title}
-                </option>
-              ))}
-            </select>
+            {/* appearance-none: iOS Safari ignores min-height on a natively drawn select. */}
+            <div className="relative">
+              <select
+                className="min-h-11 w-full appearance-none rounded-lg border border-line bg-panel-2 py-2 pr-9 pl-3"
+                value={room.settings.caseId}
+                disabled={!isHost}
+                onChange={(e) => update({ caseId: e.target.value })}
+              >
+                {listCases().map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {k.title}
+                  </option>
+                ))}
+              </select>
+              <span aria-hidden className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted">
+                ▾
+              </span>
+            </div>
           </Setting>
           {c?.categories.some((cat) => cat.optional) && (
             <Setting label={`Include ${c.categories.filter((cat) => cat.optional).map((cat) => cat.label).join(' & ')}`}>
