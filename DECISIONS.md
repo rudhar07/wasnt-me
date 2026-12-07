@@ -202,6 +202,11 @@ Each entry gives the rule as built and, briefly, why.
     - **No automatic show:** while lies remain, the Leaker always gets a real choice, so a single
       matching card is never shown automatically. Otherwise an instant reveal would give them away.
     - **Timeout:** running out of time shows a real card; it's never an automatic lie.
+    - **Same timing:** in Leaker mode a player with none of the cards also gets a public "picking a
+      card" step instead of being skipped. Every "couldn't disprove", honest or a lie, goes public at
+      a time drawn the same way: 1.5–8 s after they were asked, mostly early. A lie sent sooner waits
+      for that time, and the Leaker can only pretend within the first 8 s. Bot Leakers decide by
+      then too. Otherwise how long a "can't" took would show who lied.
 
 42. **The vote.**
     - **When:** it opens at game over, for a solved or cold case (not an abandoned one). It closes
@@ -221,7 +226,9 @@ Each entry gives the rule as built and, briefly, why.
 45. **The solver in Leaker mode.** Unless you are the Leaker, the solver ignores every "couldn't
     disprove" claim, because any of them might be a lie. That's sound (the true answer is never ruled
     out, which is tested with random lies) but a little weaker. Shown cards are always real. Hindsight
-    uses the same rule, since nobody knew which claims were lies during play.
+    uses the same rule, since nobody knew which claims were lies during play. Hindsight is only sent
+    once the vote has closed, because the Leaker's own line (which trusts every claim) would give
+    them away.
 
 46. **New cases** are pure data files: `cases/maggi.ts` and `cases/stolen-proof.ts`. Each category's
     attributes are split 3/3 where possible, so clues and log questions stay informative. The report
