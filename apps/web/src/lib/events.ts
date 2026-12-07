@@ -103,6 +103,10 @@ export function hindsightLine(game: PlayerView, h: HindsightResult): { icon: str
     }
     return { icon: '🐢', text: `${name} could have solved it on turn ${h.solvableTurn} and accused on turn ${h.accusedTurn}.` };
   }
+  if (h.solvableTurn !== null && h.firstChanceTurn === null && !h.left) {
+    // They had it, but the game ended before they got another turn to accuse.
+    return { icon: '⏱️', text: `${name} had it on turn ${h.solvableTurn} but never got another turn.` };
+  }
   if (h.solvableTurn !== null) {
     return { icon: '🤦', text: `${name} could have solved it on turn ${h.solvableTurn}${h.left ? ', then left' : ''}.` };
   }
