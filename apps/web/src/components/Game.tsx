@@ -270,7 +270,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         <Reveal code={code} game={game} room={room} send={send} clockOffset={clockOffset} onClose={() => setRevealOpen(false)} />
       )}
       {over && !revealOpen && (
-        <button className="btn-primary fixed right-3 bottom-24 z-40 shadow-xl lg:bottom-4" onClick={() => setRevealOpen(true)}>
+        <button className="btn-primary fixed right-3 bottom-24 z-40 shadow-xl lg:right-auto lg:bottom-4 lg:left-3" onClick={() => setRevealOpen(true)}>
           📄 Incident report
         </button>
       )}
