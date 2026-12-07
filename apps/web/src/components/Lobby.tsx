@@ -149,6 +149,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
             <div className="relative">
               <select
                 className="min-h-11 w-full appearance-none rounded-lg border border-line bg-panel-2 py-2 pr-9 pl-3"
+                aria-label="Case"
                 value={room.settings.caseId}
                 disabled={!isHost}
                 onChange={(e) => update({ caseId: e.target.value })}
@@ -166,11 +167,17 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
           </Setting>
           {c?.categories.some((cat) => cat.optional) && (
             <Setting label={`Include ${c.categories.filter((cat) => cat.optional).map((cat) => cat.label).join(' & ')}`}>
-              <Toggle checked={room.settings.includeOptional} disabled={!isHost} onChange={(v) => update({ includeOptional: v })} />
+              <Toggle
+                label={`Include ${c.categories.filter((cat) => cat.optional).map((cat) => cat.label).join(' & ')}`}
+                checked={room.settings.includeOptional}
+                disabled={!isHost}
+                onChange={(v) => update({ includeOptional: v })}
+              />
             </Setting>
           )}
           <Setting label="Notebook" hint={room.settings.notebookMode === 'rookie' ? 'Auto-marks your hand, face-up cards and cards shown to you.' : 'Auto-marks only your own hand.'}>
             <Segmented
+              label="Notebook"
               value={room.settings.notebookMode}
               disabled={!isHost}
               options={[
@@ -182,6 +189,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
           </Setting>
           <Setting label="Turn timer">
             <Segmented
+              label="Turn timer"
               value={room.settings.turnSeconds}
               disabled={!isHost}
               options={TURN_SECONDS_OPTIONS.map((s) => [s, s ? `${s}s` : 'Off'] as const)}
@@ -196,7 +204,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                 : 'One secret player may pretend they can’t disprove, twice. Vote them out at the end.'
             }
           >
-            <Toggle checked={room.settings.leakerMode} disabled={!isHost} onChange={(v) => update({ leakerMode: v })} />
+            <Toggle label="Leaker mode" checked={room.settings.leakerMode} disabled={!isHost} onChange={(v) => update({ leakerMode: v })} />
           </Setting>
         </div>
       </section>
@@ -240,33 +248,36 @@ function Setting({ label, hint, children }: { label: string; hint?: string; chil
   );
 }
 
-function Toggle({ checked, disabled, onChange }: { checked: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
+function Toggle({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
   return (
     <button
       role="switch"
+      aria-label={label}
       aria-checked={checked}
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`btn min-w-20 border font-mono text-xs ${checked ? 'border-accent bg-accent/15 text-accent' : 'border-line bg-panel-2 text-muted'}`}
     >
-      {checked ? '● ON' : '○ OFF'}
+      <span aria-hidden>{checked ? '● ON' : '○ OFF'}</span>
     </button>
   );
 }
 
 function Segmented<T extends string | number>({
+  label,
   value,
   options,
   disabled,
   onChange,
 }: {
+  label: string;
   value: T;
   options: ReadonlyArray<readonly [T, string]>;
   disabled?: boolean;
   onChange: (v: T) => void;
 }) {
   return (
-    <div role="radiogroup" className="flex overflow-hidden rounded-lg border border-line">
+    <div role="radiogroup" aria-label={label} className="flex overflow-hidden rounded-lg border border-line">
       {options.map(([v, label]) => (
         <button
           key={String(v)}
