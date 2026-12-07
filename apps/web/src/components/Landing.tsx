@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { serverConfig } from '@/lib/config';
 import { FeedbackButton } from './Feedback';
+import { HowToPlayButton } from './HowToPlay';
 import { Alibi } from './Mascot';
 
 const HOW_TO_PLAY = [
@@ -112,6 +113,7 @@ export function Landing() {
             </li>
           ))}
         </ul>
+        <HowToPlayButton className="btn-ghost self-start px-3 text-xs" label="📖 Full rules" />
       </section>
 
       <footer className="flex justify-center">

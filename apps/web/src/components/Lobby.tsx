@@ -4,6 +4,7 @@ import { findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { useEffect, useState } from 'react';
 import { FeedbackButton } from './Feedback';
+import { HowToPlayButton } from './HowToPlay';
 import { Scoreboard } from './Scoreboard';
 import { AvatarBadge } from './ui';
 
@@ -71,6 +72,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
           <p className="panel-title">Case file</p>
           <h2 className="mt-1 text-lg font-bold">{c.title}</h2>
           <p className="mt-1 text-sm leading-relaxed text-muted">{c.story}</p>
+          <HowToPlayButton className="btn-ghost mt-3 w-full text-sm" label="📖 New here? How to play" />
         </section>
       )}
 
