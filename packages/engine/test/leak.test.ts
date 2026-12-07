@@ -166,7 +166,8 @@ function randomGame(n: number, includeOptional: boolean, seed: number, choices: 
       action = { type: 'playerLeft', playerId: stillHere[next() % stillHere.length]!.id };
     } else if (s.phase === 'AWAITING_DISPROVE') {
       const p = s.pending!;
-      if (p.canLie && roll < 30) {
+      // (The Leaker can only pretend inside the pass window.)
+      if (p.canLie && roll < 30 && now <= (p.lieUntil ?? Infinity)) {
         actor = p.disprover;
         action = { type: 'lie' };
       } else if (roll < 70 && p.validCards.length > 0 && !p.lied) {
