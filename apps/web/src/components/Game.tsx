@@ -18,6 +18,7 @@ import { Notebook } from './Notebook';
 import { PlayersStrip } from './PlayersStrip';
 import { Reveal } from './Reveal';
 import { TopBar } from './TopBar';
+import { focusActionArea } from './ui';
 
 type Tab = 'board' | 'notebook' | 'log' | 'hand';
 const TABS: Array<[Tab, string, string]> = [
@@ -75,6 +76,17 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     writeStorage(`wm:inbox:${game.gameId}`, '1');
     setInboxOpen(false);
   };
+
+  // When an action swaps out the button that had focus (Make theory, End turn, View board),
+  // focus would fall to the page and a keyboard user has to Tab through everything again.
+  const focusKey = `${game.phase}:${game.turn.number}:${revealOpen}`;
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
+      const lost = !document.activeElement || document.activeElement === document.body;
+      if (lost && !document.querySelector('[role="dialog"][aria-modal="true"]')) focusActionArea();
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [focusKey]);
 
   // "Your turn" banner.
   const myTurnNow = !!me && game.turn.playerId === me.id && game.phase === 'TURN';
@@ -270,7 +282,11 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         <Reveal code={code} game={game} room={room} send={send} clockOffset={clockOffset} onClose={() => setRevealOpen(false)} />
       )}
       {over && !revealOpen && (
-        <button className="btn-primary fixed right-3 bottom-24 z-40 shadow-xl lg:right-auto lg:bottom-4 lg:left-3" onClick={() => setRevealOpen(true)}>
+        <button
+          data-focus-fallback
+          className="btn-primary fixed right-3 bottom-24 z-40 shadow-xl lg:right-auto lg:bottom-4 lg:left-3"
+          onClick={() => setRevealOpen(true)}
+        >
           📄 Incident report
         </button>
       )}

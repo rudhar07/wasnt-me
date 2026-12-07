@@ -119,7 +119,7 @@ function pick(sel: Selection, cats: string[]): Selection {
 
 function Note({ children }: { children: React.ReactNode }) {
   return (
-    <p className="py-2 text-center font-mono text-xs leading-relaxed text-muted" data-testid="action-note">
+    <p tabIndex={-1} className="py-2 text-center font-mono text-xs leading-relaxed text-muted outline-none" data-testid="action-note">
       {children}
     </p>
   );

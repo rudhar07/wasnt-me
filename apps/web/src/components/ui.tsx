@@ -86,7 +86,8 @@ export function Modal({
       window.removeEventListener('keydown', onKey);
       // Put focus back where it was when the dialog opened, or into a dialog still open.
       if (opener?.isConnected && opener !== document.body) opener.focus();
-      else topDialog()?.focus();
+      else if (topDialog()) topDialog()!.focus();
+      else focusActionArea();
     };
   }, [open]);
   if (!open || typeof document === 'undefined') return null;
@@ -119,6 +120,18 @@ export function Modal({
     </div>,
     document.body,
   );
+}
+
+/**
+ * Put focus somewhere sensible after the control that had it disappeared (e.g. the
+ * action bar swapped "Make theory" for a note): the first visible fallback target.
+ */
+export function focusActionArea(): void {
+  const targets = document.querySelectorAll<HTMLElement>(
+    '[data-focus-fallback], [data-testid="action-bar"] button:not([disabled]), [data-testid="action-note"]',
+  );
+  const visible = Array.from(targets).find((el) => el.getClientRects().length > 0);
+  visible?.focus({ preventScroll: true });
 }
 
 function topDialog(): HTMLElement | null {
