@@ -2,6 +2,7 @@
 
 import type { Category, Selection } from '@wasnt-me/engine';
 import { AnimatePresence, motion } from 'motion/react';
+import { DropTag } from './DropTag';
 import { RollingNumber } from './RollingNumber';
 
 /** How many cards in a category the notebook hasn't ruled out yet. */
@@ -105,7 +106,7 @@ export function SuspectMeter({
               exit={{ y: 10, opacity: 0 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
             >
-              <RollingNumber value={total} className="font-semibold text-ink" /> {total === 1 ? 'suspect' : 'suspects'} left
+              <RollingNumber value={total} className="font-semibold text-ink" /> {total === 1 ? 'suspect' : 'suspects'} left<DropTag value={total} />
             </motion.div>
           )}
         </AnimatePresence>
