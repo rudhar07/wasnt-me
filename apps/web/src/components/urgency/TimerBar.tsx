@@ -17,13 +17,20 @@ export function TimerBar({ pct, secs }: { pct: number; secs: number | null }) {
   const beating = secs !== null && secs > 0 && secs <= 5;
   const color = barColor(pct, secs);
   return (
-    <div className="relative h-1 bg-panel-2" aria-hidden>
+    <div className="relative h-1 overflow-x-clip bg-panel-2" aria-hidden>
       <motion.div
         className="h-full transition-[width,background-color] duration-500 ease-linear"
         style={{ width: `${pct}%`, backgroundColor: color, boxShadow: beating ? `0 0 8px ${color}` : undefined }}
         animate={beating ? HEARTBEAT : { scaleY: 1, opacity: 1 }}
         transition={beating ? { duration: 1, times: [0, 0.12, 0.24, 0.36, 0.55, 1], repeat: Infinity, ease: 'easeOut' } : { duration: 0.2 }}
       />
+      {/* A glowing ember at the burning end of a running clock. */}
+      {secs !== null && secs > 0 && (
+        <span
+          className="pointer-events-none absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white transition-[left,box-shadow] duration-500 ease-linear"
+          style={{ left: `${pct}%`, boxShadow: `0 0 6px 2px ${color}` }}
+        />
+      )}
     </div>
   );
 }
