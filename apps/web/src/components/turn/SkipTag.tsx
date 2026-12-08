@@ -1,0 +1,19 @@
+'use client';
+
+import { motion } from 'motion/react';
+
+/** A tiny "skip" sticker that pops onto a chip's corner when that player's turn is passed over. */
+export function SkipTag() {
+  return (
+    <motion.span
+      aria-hidden
+      className="pointer-events-none absolute -top-2 right-1 z-10 rounded-full border border-bad/60 bg-panel px-1.5 font-mono text-[9px] leading-[14px] font-bold tracking-wider text-bad uppercase"
+      initial={{ opacity: 0, scale: 0.4, rotate: -12 }}
+      animate={{ opacity: 1, scale: 1, rotate: -6 }}
+      exit={{ opacity: 0, scale: 0.6, y: -3 }}
+      transition={{ type: 'spring', stiffness: 600, damping: 18 }}
+    >
+      skip
+    </motion.span>
+  );
+}

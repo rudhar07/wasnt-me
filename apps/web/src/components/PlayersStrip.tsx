@@ -1,11 +1,13 @@
 import type { PlayerView } from '@wasnt-me/engine';
 import type { RoomView } from '@wasnt-me/server/protocol';
-import { LayoutGroup, motion } from 'motion/react';
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { useRef } from 'react';
 import { Baton } from './turn/Baton';
 import { CountdownRing } from './turn/CountdownRing';
 import { MyTurnPulse } from './turn/MyTurnPulse';
+import { SkipTag } from './turn/SkipTag';
 import { useKeepInView } from './turn/useKeepInView';
+import { useSkips } from './turn/useSkips';
 import { AvatarBadge } from './ui';
 
 export function PlayersStrip({
@@ -27,6 +29,7 @@ export function PlayersStrip({
   // Only celebrate turns that start while you're watching, not the one you reload into.
   const firstTurn = useRef(game.turn.number);
   const freshTurn = game.turn.number !== firstTurn.current;
+  const skips = useSkips(game.log);
   // On a phone only a few chips fit; follow the turn so whoever holds it is on screen.
   useKeepInView(list, '[data-turn-active]', over ? null : game.turn.playerId);
   return (
@@ -39,6 +42,7 @@ export function PlayersStrip({
             const active = p.id === game.turn.playerId && !over;
             const disproving = game.pending?.disprover === p.id;
             const online = connected.get(p.id) ?? false;
+            const skip = skips.findLast((s) => s.player === p.id);
             return (
               <motion.li
                 key={`${p.id}:${p.wrongAccusations}`}
@@ -57,6 +61,7 @@ export function PlayersStrip({
               >
                 {active && <Baton />}
                 {active && p.id === meId && freshTurn && <MyTurnPulse key={game.turn.number} />}
+                <AnimatePresence>{skip && <SkipTag key={skip.key} />}</AnimatePresence>
                 <span className="relative inline-flex shrink-0">
                   <AvatarBadge avatar={p.avatar} size="sm" dim={p.left || !online} />
                   {active && turnClock !== null && <CountdownRing deadline={turnClock} totalSeconds={game.settings.turnSeconds} clockOffset={clockOffset} />}
