@@ -29,6 +29,15 @@ function alreadyPlayed(gameId: string) {
   }
 }
 
+/** Phones set to reduce motion get the final state straight away. */
+function prefersStill() {
+  try {
+    return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
+
 function markPlayed(gameId: string) {
   try {
     window.sessionStorage.setItem(playedKey(gameId), '1');
@@ -40,9 +49,10 @@ function markPlayed(gameId: string) {
 /**
  * Steps through the reveal's beats on a timer. A tap, click or key press anywhere skips to the end.
  * It plays once per game: coming back from "View board", or reloading, shows the final state.
+ * With reduced motion on, it never plays at all.
  */
 export function useRevealSequence(gameId: string, cards: number) {
-  const [replay] = useState(() => alreadyPlayed(gameId));
+  const [replay] = useState(() => prefersStill() || alreadyPlayed(gameId));
   const [stage, setStage] = useState<RevealStage>(replay ? 'done' : 'sealed');
   // Skipped (or already seen): everything should snap to its final state rather than play out.
   const [instant, setInstant] = useState(replay);
