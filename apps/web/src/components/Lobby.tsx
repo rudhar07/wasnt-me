@@ -23,6 +23,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   const c = findCase(room.settings.caseId);
   const [link, setLink] = useState('');
   const [copied, setCopied] = useState(false);
+  const [copies, setCopies] = useState(0);
   const [canShare, setCanShare] = useState(false);
 
   useEffect(() => {
@@ -43,7 +44,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6 pb-28">
       <section className="panel p-4 text-center">
         <p className="panel-title">Room code</p>
-        <SplitFlapCode code={room.code} className="mt-2 font-mono text-6xl font-black text-accent" data-testid="room-code" />
+        <SplitFlapCode code={room.code} bump={copies} className="mt-2 font-mono text-6xl font-black text-accent" data-testid="room-code" />
         {/* Alone for a while? The invite buttons give one little wiggle to point the way. */}
         <div className="mt-4 grid grid-cols-3 gap-2">
           <Wiggle on={nudge} index={0}>
@@ -53,6 +54,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                 try {
                   await navigator.clipboard.writeText(link);
                   setCopied(true);
+                  setCopies((n) => n + 1);
                   window.setTimeout(() => setCopied(false), 1500);
                 } catch {
                   setCopied(false);

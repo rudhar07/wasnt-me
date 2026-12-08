@@ -15,7 +15,18 @@ const randomLetter = () => ALPHABET.charAt(Math.floor(Math.random() * ALPHABET.l
  * The real letters are always the DOM text (copyable, readable by tests and screen readers);
  * the scrambled letters are drawn by a ::before so they never leak into the text content.
  */
-export function SplitFlapCode({ code, className = '', ...rest }: { code: string; className?: string; 'data-testid'?: string }) {
+export function SplitFlapCode({
+  code,
+  bump = 0,
+  className = '',
+  ...rest
+}: {
+  code: string;
+  /** Bump this (e.g. on copy) to make the tiles do a quick hop, left to right. */
+  bump?: number;
+  className?: string;
+  'data-testid'?: string;
+}) {
   const reduce = useReducedMotion();
   const letters = code.split('');
   const [step, setStep] = useState<number | null>(null);
@@ -47,8 +58,11 @@ export function SplitFlapCode({ code, className = '', ...rest }: { code: string;
         const flapping = step !== null && step < settleAt(i);
         const shown = flapping ? (scramble[i] ?? ch) : ch;
         return (
-          <span
-            key={i}
+          <motion.span
+            key={`${i}-${bump}`}
+            initial={bump ? { y: 0 } : false}
+            animate={bump ? { y: [0, -8, 0] } : { y: 0 }}
+            transition={{ duration: 0.32, delay: i * 0.05, ease: 'easeOut' }}
             className="relative inline-flex w-[1.15em] justify-center overflow-hidden rounded-xl border border-line bg-panel-2 py-1 [perspective:400px]"
           >
             <motion.span
@@ -65,7 +79,7 @@ export function SplitFlapCode({ code, className = '', ...rest }: { code: string;
             </motion.span>
             {/* The hinge across the middle of each tile. */}
             <span aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-bg/70" />
-          </span>
+          </motion.span>
         );
       })}
     </p>
