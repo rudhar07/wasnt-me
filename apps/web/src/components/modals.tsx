@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { chatTime, clueMessage, logQuestions, senderIcon, type LogQuestion, type LogResult } from '@/lib/clues';
 import { nameOf } from '@/lib/events';
 import { FLIP_AT, FlipReveal } from './moments/FlipReveal';
+import { NobodyMoment } from './moments/NobodyMoment';
 import { CardFace, Modal, useCountdown } from './ui';
 
 export function DisproveModal({
@@ -131,19 +132,21 @@ export function ShownModal({ open, game, onClose }: { open: boolean; game: Playe
             </span>
           </FlipReveal>
         ) : (
-          <p className="text-sm text-muted">
-            {game.leakerMode && !game.me?.isLeaker ? (
-              <>
-                Nobody said they could disprove {selectionText(c, game.categories, lt.theory)}. The Leaker may be lying, so either it’s the answer,
-                the cards are in your own hand or face-up, or the Leaker is hiding one.
-              </>
-            ) : (
-              <>
-                Nobody else holds any of {selectionText(c, game.categories, lt.theory)}. Either it’s the answer, or the cards are in your own hand or
-                face-up.
-              </>
-            )}
-          </p>
+          <NobodyMoment cards={game.categories.flatMap((cat) => findCard(c, lt.theory[cat] ?? '') ?? [])}>
+            <p className="text-sm text-muted">
+              {game.leakerMode && !game.me?.isLeaker ? (
+                <>
+                  Nobody said they could disprove {selectionText(c, game.categories, lt.theory)}. The Leaker may be lying, so either it’s the
+                  answer, the cards are in your own hand or face-up, or the Leaker is hiding one.
+                </>
+              ) : (
+                <>
+                  Nobody else holds any of {selectionText(c, game.categories, lt.theory)}. Either it’s the answer, or the cards are in your own
+                  hand or face-up.
+                </>
+              )}
+            </p>
+          </NobodyMoment>
         )}
         {card && game.settings.notebookMode === 'rookie' && <p className="text-xs text-muted">Marked in your notebook.</p>}
         {card && game.settings.notebookMode === 'detective' && <p className="text-xs text-muted">Detective mode: write it down in your notebook!</p>}
