@@ -7,14 +7,34 @@ import { type RefObject, useEffect, useRef } from 'react';
  * Scrolls a horizontal strip sideways so the element matching `selector` is in view whenever
  * `key` changes. Only the strip's own scrollLeft moves (never the page, never focus), it does
  * nothing when the element is already fully visible, and it jumps instead of gliding for
- * people who prefer reduced motion or on the very first render.
+ * people who prefer reduced motion or on the very first render. If someone has just been
+ * swiping or scrolling the strip themselves, it leaves them be rather than yanking it away.
  */
 export function useKeepInView(list: RefObject<HTMLElement | null>, selector: string, key: unknown) {
   const reduced = useReducedMotion();
   const first = useRef(true);
+  const lastTouched = useRef(0);
+  useEffect(() => {
+    const strip = list.current;
+    if (!strip) return;
+    const touched = () => {
+      lastTouched.current = Date.now();
+    };
+    const opts = { passive: true } as const;
+    strip.addEventListener('pointerdown', touched, opts);
+    strip.addEventListener('wheel', touched, opts);
+    strip.addEventListener('touchmove', touched, opts);
+    return () => {
+      strip.removeEventListener('pointerdown', touched);
+      strip.removeEventListener('wheel', touched);
+      strip.removeEventListener('touchmove', touched);
+    };
+  }, [list]);
+
   useEffect(() => {
     const smooth = !first.current && !reduced;
     first.current = false;
+    if (Date.now() - lastTouched.current < 2500) return;
     // Wait a frame so the chips have settled into their new sizes.
     const raf = requestAnimationFrame(() => {
       const strip = list.current;
