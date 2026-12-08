@@ -1,5 +1,6 @@
 'use client';
 
+import { AnimatePresence, motion } from 'motion/react';
 import { useMotionPref } from '@/lib/motionPref';
 
 /**
@@ -19,8 +20,32 @@ export function FewerAnimationsButton({ className = 'btn-ghost px-3 text-xs' }: 
     >
       <span aria-hidden>🎞️</span>
       <span>Fewer animations</span>
-      <span aria-hidden className="font-mono text-[10px] text-muted uppercase">
-        {fewer ? 'On' : 'Auto'}
+      {/* A tiny track whose dot slides over. Ironically, about the only thing left moving. */}
+      <span
+        aria-hidden
+        className={`inline-flex h-3.5 w-6 items-center rounded-full border p-px transition-colors ${
+          fewer ? 'justify-end border-accent/60 bg-accent/20' : 'justify-start border-line bg-panel'
+        }`}
+      >
+        <motion.span
+          layout
+          transition={{ type: 'spring', stiffness: 600, damping: 32 }}
+          className={`size-2.5 rounded-full ${fewer ? 'bg-accent' : 'bg-muted'}`}
+        />
+      </span>
+      <span aria-hidden className="relative inline-grid w-7 font-mono text-[10px] text-muted uppercase">
+        <AnimatePresence initial={false}>
+          <motion.span
+            key={fewer ? 'on' : 'auto'}
+            className="col-start-1 row-start-1"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+          >
+            {fewer ? 'On' : 'Auto'}
+          </motion.span>
+        </AnimatePresence>
       </span>
     </button>
   );
