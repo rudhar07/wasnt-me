@@ -1,7 +1,10 @@
 'use client';
 
 import type { Card } from '@wasnt-me/engine';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
+
+/** Beat timings (seconds): the spotlight sweeps, then the cards shiver, then the text. */
+const SWEEP_AT = 0.2;
 
 /**
  * The "nobody could disprove it" beat: the named cards lined up under a spotlight, then the
@@ -9,9 +12,10 @@ import { motion } from 'motion/react';
  * the buttons below never move.
  */
 export function NobodyMoment({ cards, children }: { cards: Card[]; children: React.ReactNode }) {
+  const reduce = useReducedMotion();
   return (
     <div className="flex flex-col gap-3">
-      <ul aria-hidden className="relative flex flex-wrap justify-center gap-2 rounded-xl border border-line bg-panel-2 p-3">
+      <ul aria-hidden className="relative flex flex-wrap justify-center gap-2 overflow-hidden rounded-xl border border-line bg-panel-2 p-3">
         {cards.map((card, i) => (
           <motion.li
             key={card.id}
@@ -24,6 +28,16 @@ export function NobodyMoment({ cards, children }: { cards: Card[]; children: Rea
             {card.short}
           </motion.li>
         ))}
+        {/* A spotlight sweeps across the suspects, left to right. */}
+        {!reduce && (
+          <motion.span
+            className="pointer-events-none absolute inset-y-0 w-1/3"
+            style={{ background: 'radial-gradient(closest-side, rgb(255 236 200 / 0.35), transparent)' }}
+            initial={{ left: '-35%' }}
+            animate={{ left: '102%' }}
+            transition={{ duration: 0.5, ease: 'easeInOut', delay: SWEEP_AT }}
+          />
+        )}
       </ul>
       {children}
     </div>
