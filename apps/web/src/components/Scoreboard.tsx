@@ -1,7 +1,8 @@
 'use client';
 
 import type { RoomView } from '@wasnt-me/server/protocol';
-import { motion } from 'motion/react';
+import { animate, motion, useReducedMotion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
 import { AvatarBadge } from './ui';
 
 export function Scoreboard({ room }: { room: RoomView }) {
@@ -26,7 +27,7 @@ export function Scoreboard({ room }: { room: RoomView }) {
               {e.bot && <span className="ml-1 text-xs text-muted">🤖</span>}
             </span>
             <span className="font-mono text-sm font-bold">
-              {e.points} <span className="font-normal text-muted">pts</span>
+              <CountUp value={e.points} /> <span className="font-normal text-muted">pts</span>
               <span className="ml-2 font-normal text-muted">
                 {e.wins} win{e.wins === 1 ? '' : 's'}
               </span>
@@ -36,4 +37,28 @@ export function Scoreboard({ room }: { room: RoomView }) {
       </ol>
     </section>
   );
+}
+
+/** Counts up from 0 the first time it shows, then rolls to any new value. */
+function CountUp({ value }: { value: number }) {
+  const reduce = useReducedMotion();
+  const [shown, setShown] = useState(reduce ? value : 0);
+  const current = useRef(shown);
+  useEffect(() => {
+    if (reduce) {
+      current.current = value;
+      setShown(value);
+      return;
+    }
+    const controls = animate(current.current, value, {
+      duration: 0.35,
+      ease: 'easeOut',
+      onUpdate: (v) => {
+        current.current = v;
+        setShown(Math.round(v));
+      },
+    });
+    return () => controls.stop();
+  }, [value, reduce]);
+  return <span className="tabular-nums">{shown}</span>;
 }
