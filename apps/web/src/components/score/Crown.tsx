@@ -2,15 +2,19 @@
 
 import { motion } from 'motion/react';
 
-/** The 👑 perched on the leader's avatar. It pops on when someone takes the top spot. */
-export function Crown() {
+/**
+ * The 👑 perched on the leader's avatar. It pops on when someone takes the top spot, and when the
+ * lead changes hands it flies across from the old leader (`layoutId`, inside the board's LayoutGroup).
+ */
+export function Crown({ moved = false }: { moved?: boolean }) {
   return (
     <motion.span
+      layoutId="crown"
       aria-hidden
       className="pointer-events-none absolute -top-2.5 -left-1.5 text-sm leading-none drop-shadow select-none"
-      initial={{ scale: 0, rotate: -40, opacity: 0 }}
+      initial={moved ? false : { scale: 0, rotate: -40, opacity: 0 }}
       animate={{ scale: 1, rotate: -18, opacity: 1 }}
-      transition={{ type: 'spring', stiffness: 520, damping: 16 }}
+      transition={{ type: 'spring', stiffness: 520, damping: 16, layout: { type: 'spring', stiffness: 380, damping: 28 } }}
     >
       👑
     </motion.span>

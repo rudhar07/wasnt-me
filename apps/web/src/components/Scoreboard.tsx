@@ -1,7 +1,8 @@
 'use client';
 
 import type { RoomView } from '@wasnt-me/server/protocol';
-import { motion } from 'motion/react';
+import { LayoutGroup, motion } from 'motion/react';
+import { useEffect, useRef } from 'react';
 import { CountUp } from './score/CountUp';
 import { Crown, leaderOf } from './score/Crown';
 import { PointChips } from './score/PointChips';
@@ -23,49 +24,58 @@ export function Scoreboard({
   // Totals roll on from what this tab showed last time instead of from zero.
   const { rows, view, fresh, burst } = useTally(room, { start, gains });
   const leader = leaderOf(rows.map((e) => ({ ...view(e), id: e.id })));
+  // Whoever wore the crown before: if it changes hands, it flies over rather than popping on fresh.
+  const wasLeader = useRef(leader);
+  const crownMoved = !!wasLeader.current && wasLeader.current !== leader;
+  useEffect(() => {
+    if (leader) wasLeader.current = leader;
+  }, [leader]);
   return (
     <section className="panel p-4" data-testid="scoreboard">
       <h2 className="panel-title mb-3">
         Room scoreboard · {room.gamesPlayed} case{room.gamesPlayed === 1 ? '' : 's'}
       </h2>
-      <ol className="flex flex-col gap-2">
-        {rows.map((e, i) => {
-          const row = view(e);
-          const chips = burst?.chips[e.id];
-          return (
-            <motion.li
-              key={e.id}
-              className={`flex min-h-11 items-center gap-3 rounded-lg px-3 ${
-                e.id === meId ? 'bg-accent/10 shadow-[inset_0_0_0_1px_var(--color-accent)]' : 'bg-panel-2'
-              }`}
-              aria-current={e.id === meId ? 'true' : undefined}
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              // When the ranks change, rows slide past each other into their new places.
-              layout="position"
-              transition={{ duration: 0.2, delay: i * 0.04, ease: 'easeOut', layout: { type: 'spring', stiffness: 420, damping: 34 } }}
-            >
-              <span className="w-5 font-mono text-xs text-muted">{i + 1}.</span>
-              <span className="relative shrink-0">
-                <AvatarBadge avatar={e.avatar} size="sm" />
-                {e.id === leader && <Crown />}
-              </span>
-              <span className="min-w-0 flex-1 truncate">
-                {e.name}
-                {e.bot && <span className="ml-1 text-xs text-muted">🤖</span>}
-              </span>
-              <span className="relative font-mono text-sm font-bold">
-                <PointChips key={burst?.key} chips={chips} />
-                {/* The chip rises first, then the total catches up. */}
-                <CountUp value={row.points} from={fresh ? 0 : row.points} delay={chips ? 0.2 : 0} /> <span className="font-normal text-muted">pts</span>
-                <span className="ml-2 font-normal text-muted">
-                  {row.wins} win{row.wins === 1 ? '' : 's'}
+      <LayoutGroup id="scoreboard">
+        <ol className="flex flex-col gap-2">
+          {rows.map((e, i) => {
+            const row = view(e);
+            const chips = burst?.chips[e.id];
+            return (
+              <motion.li
+                key={e.id}
+                className={`flex min-h-11 items-center gap-3 rounded-lg px-3 ${
+                  e.id === meId ? 'bg-accent/10 shadow-[inset_0_0_0_1px_var(--color-accent)]' : 'bg-panel-2'
+                }`}
+                aria-current={e.id === meId ? 'true' : undefined}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                // When the ranks change, rows slide past each other into their new places.
+                layout="position"
+                transition={{ duration: 0.2, delay: i * 0.04, ease: 'easeOut', layout: { type: 'spring', stiffness: 420, damping: 34 } }}
+              >
+                <span className="w-5 font-mono text-xs text-muted">{i + 1}.</span>
+                <span className="relative shrink-0">
+                  <AvatarBadge avatar={e.avatar} size="sm" />
+                  {e.id === leader && <Crown moved={crownMoved} />}
                 </span>
-              </span>
-            </motion.li>
-          );
-        })}
-      </ol>
+                <span className="min-w-0 flex-1 truncate">
+                  {e.name}
+                  {e.bot && <span className="ml-1 text-xs text-muted">🤖</span>}
+                </span>
+                <span className="relative font-mono text-sm font-bold">
+                  <PointChips key={burst?.key} chips={chips} />
+                  {/* The chip rises first, then the total catches up. */}
+                  <CountUp value={row.points} from={fresh ? 0 : row.points} delay={chips ? 0.2 : 0} />{' '}
+                  <span className="font-normal text-muted">pts</span>
+                  <span className="ml-2 font-normal text-muted">
+                    {row.wins} win{row.wins === 1 ? '' : 's'}
+                  </span>
+                </span>
+              </motion.li>
+            );
+          })}
+        </ol>
+      </LayoutGroup>
     </section>
   );
 }
