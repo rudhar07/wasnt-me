@@ -121,13 +121,19 @@ export function Landing() {
           How to play
         </h2>
         <ul className="flex flex-col gap-3">
-          {HOW_TO_PLAY.map(([icon, text]) => (
-            <li key={icon} className="flex gap-3 text-sm leading-relaxed">
+          {HOW_TO_PLAY.map(([icon, text], i) => (
+            <motion.li
+              key={icon}
+              className="flex gap-3 text-sm leading-relaxed"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, delay: 0.1 + i * 0.07, ease: 'easeOut' }}
+            >
               <span aria-hidden className="text-lg">
                 {icon}
               </span>
               <span>{text}</span>
-            </li>
+            </motion.li>
           ))}
         </ul>
         <HowToPlayButton className="btn-ghost self-start px-3 text-xs" label="📖 Full rules" />
