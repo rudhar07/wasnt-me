@@ -10,6 +10,7 @@ import { HowToPlayButton } from './HowToPlay';
 import { CodeSlots } from './join/CodeSlots';
 import { LoadingDots } from './join/LoadingDots';
 import { Alibi } from './Mascot';
+import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 
 const HOW_TO_PLAY = [
   ['🃏', 'One Who, How, Where and When card is hidden. Everyone else gets the rest.'],
@@ -252,8 +253,9 @@ export function Landing() {
         <HowToPlayButton className="btn-ghost self-start px-3 text-xs" label="📖 Full rules" />
       </section>
 
-      <footer className="flex justify-center">
+      <footer className="flex flex-wrap justify-center gap-2">
         <FeedbackButton className="btn-ghost px-3 text-xs" label="💬 Send feedback" />
+        <FewerAnimationsButton />
       </footer>
     </motion.main>
   );
