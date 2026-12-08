@@ -52,14 +52,19 @@ export function CluesFeed({ game }: { game: PlayerView }) {
           <p className="mb-2 text-[10px] tracking-widest text-muted uppercase">Your log queries</p>
           <ul className="flex flex-col gap-2">
             {logs.map((r) => (
-              <li key={r.seq}>
+              <motion.li
+                key={r.seq}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+              >
                 <div className="text-muted">
                   $ query <span className="text-ink">“{r.question}”</span>
                 </div>
                 <div className={r.answer ? 'text-ok' : 'text-bad'}>
                   → {r.answer ? 'YES' : 'NO'} <span className="text-muted">· {r.detail}</span>
                 </div>
-              </li>
+              </motion.li>
             ))}
           </ul>
         </div>
