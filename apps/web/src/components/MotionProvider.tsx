@@ -3,7 +3,7 @@
 import { MotionConfig } from 'motion/react';
 import { useEffect } from 'react';
 import { buzz } from '@/lib/haptics';
-import { applyMotionPref, useMotionPref } from '@/lib/motionPref';
+import { applyMotionPref, syncMotionLibrary, useMotionPref } from '@/lib/motionPref';
 
 /** Buttons that do something that matters get a tiny buzz when pressed. */
 const BUZZ_TARGET = '.btn-primary, .btn-danger';
@@ -14,7 +14,10 @@ const BUZZ_TARGET = '.btn-primary, .btn-danger';
  */
 export function MotionProvider({ children }: { children: React.ReactNode }) {
   const [pref] = useMotionPref();
-  useEffect(() => applyMotionPref(pref), [pref]);
+  useEffect(() => {
+    applyMotionPref(pref);
+    syncMotionLibrary(pref);
+  }, [pref]);
   useEffect(() => {
     // One listener for the whole app, so every primary or danger button gets it for free.
     const onDown = (e: PointerEvent) => {

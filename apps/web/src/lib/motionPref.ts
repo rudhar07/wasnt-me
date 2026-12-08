@@ -1,6 +1,7 @@
 'use client';
 
 // "Fewer animations": an in-app override on top of the phone's own reduced-motion setting.
+import { hasReducedMotionListener, initPrefersReducedMotion, prefersReducedMotion } from 'motion/react';
 import { useSyncExternalStore } from 'react';
 import { readStorage, writeStorage } from './storage';
 
@@ -46,6 +47,27 @@ export function applyMotionPref(pref: MotionPref): void {
   if (pref === 'fewer') root.dataset.motion = 'reduced';
   else delete root.dataset.motion;
 }
+
+function osPrefersLess(): boolean {
+  try {
+    return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * motion's useReducedMotion() only reads the phone setting (and ignores MotionConfig), from a
+ * shared flag. Point that flag at our setting so components that mount from now on follow it.
+ */
+export function syncMotionLibrary(pref: MotionPref): void {
+  if (typeof window === 'undefined') return;
+  if (!hasReducedMotionListener.current) initPrefersReducedMotion();
+  prefersReducedMotion.current = pref === 'fewer' || osPrefersLess();
+}
+
+// Before anything renders, so the very first useReducedMotion() calls already see it.
+syncMotionLibrary(readMotionPref());
 
 /** The animations setting, remembered per browser. "system" until the player picks. */
 export function useMotionPref(): [MotionPref, (next: MotionPref) => void] {
