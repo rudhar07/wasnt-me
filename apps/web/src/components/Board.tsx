@@ -3,10 +3,12 @@
 import { activeCategories, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { motion } from 'motion/react';
 import { nameOf } from '@/lib/events';
+import { Hop } from './board/Hop';
 import { LastCardGlow } from './board/LastCardGlow';
 import { RollingNumber } from './board/RollingNumber';
 import { StrikeName } from './board/StrikeName';
 import { leftIn, SuspectMeter } from './board/SuspectMeter';
+import { useSolvedHop } from './board/useSolvedHop';
 
 export function Board({
   game,
@@ -24,6 +26,9 @@ export function Board({
   const meId = game.me?.id ?? null;
   const hand = new Set(game.me?.hand ?? []);
   const faceUp = new Set([...game.faceUp, ...game.players.flatMap((p) => p.revealedHand ?? [])]);
+  // Every category down to one card: the notes point at a single answer.
+  const solved = game.phase !== 'GAME_OVER' && cats.length > 0 && cats.every((cat) => leftIn(cat, ruledOut) === 1);
+  const hops = useSolvedHop(solved);
 
   // What's happening with the current theory (if any).
   const current = game.pending ?? game.lastTheory;
@@ -123,15 +128,17 @@ export function Board({
                       animate={{ opacity: dim ? 0.45 : 1, scale: dim ? 0.94 : 1 }}
                       transition={{ duration: 0.25, ease: 'easeOut' }}
                     >
-                      <motion.span
-                        className="text-2xl leading-none"
-                        aria-hidden
-                        initial={false}
-                        animate={selected ? { scale: [1, 1.3, 1], rotate: [0, -8, 0] } : { scale: 1, rotate: 0 }}
-                        transition={{ duration: 0.3, ease: 'easeOut' }}
-                      >
-                        {card.emoji}
-                      </motion.span>
+                      <Hop count={hops} active={!out}>
+                        <motion.span
+                          className="inline-block text-2xl leading-none"
+                          aria-hidden
+                          initial={false}
+                          animate={selected ? { scale: [1, 1.3, 1], rotate: [0, -8, 0] } : { scale: 1, rotate: 0 }}
+                          transition={{ duration: 0.3, ease: 'easeOut' }}
+                        >
+                          {card.emoji}
+                        </motion.span>
+                      </Hop>
                       <StrikeName name={card.name} struck={out} />
                       {tag && <span className="font-mono text-[9px] text-muted">{tag}</span>}
                     </motion.span>
