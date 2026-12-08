@@ -111,12 +111,18 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                     </span>
                   )}
                 </span>
-                {m.isHost && (
-                  <span className="chip border-warn/50 text-warn" title="Host">
-                    👑 host
-                  </span>
-                )}
-                {!m.connected && <span className="chip border-line text-muted">📵 away</span>}
+                <AnimatePresence initial={false}>
+                  {m.isHost && (
+                    <motion.span key="host" {...chipPop} className="chip border-warn/50 text-warn" title="Host">
+                      👑 host
+                    </motion.span>
+                  )}
+                  {!m.connected && (
+                    <motion.span key="away" {...chipPop} className="chip border-line text-muted">
+                      📵 away
+                    </motion.span>
+                  )}
+                </AnimatePresence>
                 {isHost && m.id !== room.you?.id && (
                   <button
                     className="btn-danger px-3 text-xs"
@@ -249,6 +255,14 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
     </main>
   );
 }
+
+/** A status chip that pops in when it appears and fades away when it goes. */
+const chipPop = {
+  initial: { opacity: 0, scale: 0.5 },
+  animate: { opacity: 1, scale: 1 },
+  exit: { opacity: 0, scale: 0.5 },
+  transition: { type: 'spring', stiffness: 600, damping: 22 },
+} as const;
 
 function Setting({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
