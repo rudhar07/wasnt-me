@@ -191,9 +191,15 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             </motion.span>
             {label}
             {t === 'log' && unread > 0 && tab !== 'log' && (
-              <span className="absolute top-1 right-[22%] rounded-full bg-accent px-1.5 font-mono text-[10px] text-accent-ink">
+              <motion.span
+                key={unread}
+                initial={{ scale: 0.4 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 600, damping: 15 }}
+                className="absolute top-1 right-[22%] rounded-full bg-accent px-1.5 font-mono text-[10px] text-accent-ink"
+              >
                 {unread > 9 ? '9+' : unread}
-              </span>
+              </motion.span>
             )}
             {tab === t && (
               <motion.span
