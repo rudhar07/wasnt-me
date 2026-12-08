@@ -13,6 +13,7 @@ import { Shimmer } from './urgency/Shimmer';
 import { SweatingAlibi } from './urgency/SweatingAlibi';
 import { TimerBar } from './urgency/TimerBar';
 import { TimeUpFlash } from './urgency/TimeUpFlash';
+import { WaitingDots } from './urgency/WaitingDots';
 
 export function TopBar({
   code,
@@ -73,6 +74,9 @@ export function TopBar({
   const myClockPanic = myClock && urgent;
   // The moment my turn begins (not after a theory), the status gets a pop and a shine.
   const turnStart = myTurn && game.phase === 'TURN';
+  // Someone else has the clock: hopping dots show the game is still alive.
+  const waiting =
+    game.phase === 'AWAITING_DISPROVE' ? game.pending?.disprover !== meId : (game.phase === 'TURN' || game.phase === 'POST_THEORY') && !myTurn;
   // Pulse the timer chip on every tick of the last ten seconds.
   const [chip, animateChip] = useAnimate<HTMLSpanElement>();
   useEffect(() => {
@@ -122,7 +126,10 @@ export function TopBar({
                 <span className="hidden sm:inline"> · {status}</span>
               </>
             ) : (
-              status
+              <>
+                {status}
+                {waiting && <WaitingDots spoken="" />}
+              </>
             )}
           </motion.span>
           <span
