@@ -27,7 +27,7 @@ function same(a: BoardSnap, b: BoardSnap) {
   return ids.every((id) => {
     const x = a.rows[id];
     const y = b.rows[id];
-    return !!x && !!y && x.points === y.points && x.wins === y.wins && x.rank === y.rank;
+    return !!x && !!y && x.points === y.points && x.wins === y.wins && x.rank === y.rank && x.streak === y.streak;
   });
 }
 
@@ -58,7 +58,8 @@ export function useTally(room: RoomView, { start = true, gains }: { start?: bool
   const { code, scoreboard, gamesPlayed } = room;
   const [remembered] = useState(() => loadSnap(code));
   const [shown, setShown] = useState<BoardSnap>(() => remembered ?? derive(scoreboard, gamesPlayed, gains));
-  const current = useMemo(() => snapOf(scoreboard, gamesPlayed), [scoreboard, gamesPlayed]);
+  // Streaks build on what was shown before, so this follows `shown`; once caught up it settles.
+  const current = useMemo(() => snapOf(scoreboard, gamesPlayed, shown), [scoreboard, gamesPlayed, shown]);
   // What changed in the last step, for the one-off flourishes (a new key each time).
   const [burst, setBurst] = useState<Burst | null>(null);
 
@@ -87,7 +88,7 @@ export function useTally(room: RoomView, { start = true, gains }: { start?: bool
   }, [scoreboard, placed]);
 
   /** A row's numbers as currently shown (a row that's new to this tab shows as it is). */
-  const view = (e: ScoreEntry) => shown.rows[e.id] ?? { points: e.points, wins: e.wins, rank: 0 };
+  const view = (e: ScoreEntry) => shown.rows[e.id] ?? { points: e.points, wins: e.wins, rank: 0, streak: 0 };
   // Nothing remembered: the totals count up from zero the first time, as they always have.
   return { rows, view, fresh: !remembered, burst };
 }

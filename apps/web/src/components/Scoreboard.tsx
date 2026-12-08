@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { CountUp } from './score/CountUp';
 import { Crown, leaderOf } from './score/Crown';
 import { PointChips } from './score/PointChips';
+import { Streak } from './score/Streak';
 import { useTally, type Gains } from './score/useTally';
 import { AvatarBadge } from './ui';
 
@@ -62,6 +63,7 @@ export function Scoreboard({
                   {e.name}
                   {e.bot && <span className="ml-1 text-xs text-muted">🤖</span>}
                 </span>
+                <Streak count={row.streak} />
                 <span className="relative font-mono text-sm font-bold">
                   <PointChips key={burst?.key} chips={chips} />
                   {/* The chip rises first, then the total catches up. */}
