@@ -5,7 +5,7 @@ import { motion } from 'motion/react';
 import { nameOf } from '@/lib/events';
 import { Hop } from './board/Hop';
 import { LastCardGlow } from './board/LastCardGlow';
-import { RollingNumber } from './board/RollingNumber';
+import { LeftCount } from './board/LeftCount';
 import { StrikeName } from './board/StrikeName';
 import { leftIn, SuspectMeter } from './board/SuspectMeter';
 import { useSolvedHop } from './board/useSolvedHop';
@@ -82,10 +82,7 @@ export function Board({
           <fieldset key={cat.id}>
             <legend className="panel-title mb-2">
               {cat.label}
-              <span className={`ml-2 tracking-normal normal-case transition-colors duration-300 ${left === 1 ? 'text-ok' : left === 0 ? 'text-bad' : ''}`} aria-hidden>
-                · <RollingNumber value={left} /> left
-              </span>
-              <span className="sr-only">, {left} left</span>
+              <LeftCount left={left} />
               {selection[cat.id] && <span className="ml-2 text-accent normal-case">· {findCard(c, selection[cat.id]!)?.short}</span>}
             </legend>
             <div className={`grid gap-2 ${cat.cards.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6'}`}>
