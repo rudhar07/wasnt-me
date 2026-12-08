@@ -10,6 +10,7 @@ import { Alibi } from './Mascot';
 import { Scoreboard } from './Scoreboard';
 import { Envelope } from './reveal/Envelope';
 import { SlideIn } from './reveal/SlideIn';
+import { Stamp } from './reveal/Stamp';
 import { DEAL_GAP, useRevealSequence } from './reveal/useRevealSequence';
 import { AvatarBadge, isTopDialog, trapTab, useCountdown } from './ui';
 
@@ -96,6 +97,7 @@ export function Reveal({
 
         <div className="relative">
           <Envelope show={!reached('dealing')} open={reached('opening')} />
+          <Stamp verdict={result?.reason === 'solved' ? 'solved' : result?.reason === 'cold' ? 'cold' : 'dropped'} show={reached('verdict')} />
           <div className={`grid gap-3 ${game.categories.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
             {game.categories.map((catId, i) => {
               const card = answer[catId] ? findCard(c, answer[catId]!) : undefined;
