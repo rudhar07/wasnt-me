@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { Burst, Sparkles } from './Burst';
 import { CardBack } from './CardBack';
 
@@ -14,6 +14,7 @@ export const LANDED_AT = FLIP_AT + 0.4;
  * the layout never changes size; the back is layered on top of it, turned away.
  */
 export function FlipReveal({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  const reduce = useReducedMotion();
   return (
     // A quick nervous wobble while face-down, then the flip.
     <motion.div
@@ -34,7 +35,19 @@ export function FlipReveal({ children, className = '' }: { children: React.React
           scale: { duration: 0.4, times: [0, 0.45, 1], ease: 'easeOut', delay: FLIP_AT },
         }}
       >
-        <div className={`[backface-visibility:hidden] ${className}`}>{children}</div>
+        <div className={`relative overflow-hidden [backface-visibility:hidden] ${className}`}>
+          {children}
+          {/* A glint of light slides across the face once it's up. */}
+          {!reduce && (
+            <motion.span
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+              initial={{ x: '-120%' }}
+              animate={{ x: '420%' }}
+              transition={{ duration: 0.5, ease: 'easeInOut', delay: LANDED_AT - 0.05 }}
+            />
+          )}
+        </div>
         <CardBack className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]" />
       </motion.div>
       {/* In front: a handful of sparks fly off the card as it lands. */}
