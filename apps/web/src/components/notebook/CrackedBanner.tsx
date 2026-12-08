@@ -52,13 +52,17 @@ export function CrackedBanner({ solved, gameId }: { solved: boolean; gameId: str
   }, [open, held]);
 
   return (
-    <div role="status" className="pointer-events-none absolute inset-x-2 top-2 z-30 flex justify-center">
+    // Visual only: the board's suspect meter already announces the solve to screen readers,
+    // so this isn't a live region too (that would say it twice).
+    <div className="pointer-events-none absolute inset-x-2 top-2 z-30 flex justify-center">
       <AnimatePresence>
         {open && (
           <motion.button
             ref={button}
             type="button"
             title="Dismiss"
+            // Pressing it only closes the banner, so the name leads with that.
+            aria-label="Dismiss: you’ve cracked it, accuse!"
             onClick={close}
             onFocus={(e) => {
               if (e.relatedTarget instanceof HTMLElement) before.current = e.relatedTarget;
