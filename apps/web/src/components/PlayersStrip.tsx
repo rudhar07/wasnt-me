@@ -6,6 +6,7 @@ import { Baton } from './turn/Baton';
 import { CountdownRing } from './turn/CountdownRing';
 import { MyTurnPulse } from './turn/MyTurnPulse';
 import { SkipTag } from './turn/SkipTag';
+import { ThinkingDots, useQuietFor } from './turn/ThinkingDots';
 import { WaveOut } from './turn/WaveOut';
 import { useBatonHolder } from './turn/useBatonHolder';
 import { useKeepInView } from './turn/useKeepInView';
@@ -32,6 +33,11 @@ export function PlayersStrip({
   const firstTurn = useRef(game.turn.number);
   const freshTurn = game.turn.number !== firstTurn.current;
   const skips = useSkips(game.log);
+  // Someone else's turn and nothing has happened for a few seconds: they're thinking.
+  const newestSeq = game.log.length ? game.log[game.log.length - 1]!.seq : 0;
+  const deciding = game.phase === 'TURN' || game.phase === 'POST_THEORY';
+  const quiet = useQuietFor(`${game.turn.playerId}:${game.phase}:${newestSeq}`, 4000);
+  const thinking = deciding && quiet && game.turn.playerId !== meId;
   // Wave goodbye only to people who leave while you're watching.
   const leftAtMount = useRef(new Set(game.players.filter((p) => p.left).map((p) => p.id)));
   // Usually the active chip; for a moment after skips, each skipped chip on the way there.
@@ -75,7 +81,7 @@ export function PlayersStrip({
                 {baton.holder === p.id && <Baton hop={baton.hopping} />}
                 {active && p.id === meId && freshTurn && <MyTurnPulse key={game.turn.number} />}
                 {p.left && !leftAtMount.current.has(p.id) && <WaveOut />}
-                <AnimatePresence>{skip && <SkipTag key={skip.key} />}</AnimatePresence>
+                <AnimatePresence>{skip ? <SkipTag key={skip.key} /> : active && thinking && <ThinkingDots key="thinking" />}</AnimatePresence>
                 <span className="relative inline-flex shrink-0">
                   <AvatarBadge avatar={p.avatar} size="sm" dim={p.left || !online} />
                   {active && turnClock !== null && <CountdownRing deadline={turnClock} totalSeconds={game.settings.turnSeconds} clockOffset={clockOffset} />}
