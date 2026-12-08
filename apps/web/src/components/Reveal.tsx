@@ -8,6 +8,7 @@ import { hindsightLine, nameOf } from '@/lib/events';
 import { FeedbackButton } from './Feedback';
 import { Alibi } from './Mascot';
 import { Scoreboard } from './Scoreboard';
+import { SlideIn } from './reveal/SlideIn';
 import { AvatarBadge, isTopDialog, trapTab, useCountdown } from './ui';
 
 const FLIP_MS = 700;
@@ -48,7 +49,8 @@ export function Reveal({
       : result?.reason === 'cold'
         ? '🧊 Everyone ran out of accusations. Nobody wins this one.'
         : '🏚️ The game ended early.';
-  const reportDelay = game.categories.length * FLIP_MS + 200;
+  // The rest of the report slides in just after the last answer card lands.
+  const reportDelay = game.categories.length * DEAL_GAP_S + 0.3;
   const wrong = game.log.flatMap((l) => (l.event.type === 'accused' && !l.event.correct ? [l.event] : []));
 
   // It's a full-screen dialog: take focus when it opens and keep Tab inside it.
@@ -115,59 +117,63 @@ export function Reveal({
           })}
         </div>
 
-        <section className="panel animate-fade-up p-4 font-mono text-sm" style={{ animationDelay: `${reportDelay}ms` }}>
-          <p className="text-[11px] tracking-widest text-muted uppercase">{c.reveal.reportTitle} · status: closed</p>
-          <p className="mt-2 leading-relaxed" data-testid="root-cause">
-            <span className="font-bold text-accent">{c.reveal.causeLabel}:</span> {revealSentence(c, answer)}
-          </p>
-          {wrong.length > 0 && (
-            <div className="mt-3 text-xs text-muted">
-              <p className="font-bold">Contributing factors (wrong accusations):</p>
-              <ul className="mt-1 list-inside list-disc">
-                {wrong.slice(-5).map((w, i) => (
-                  <li key={i}>
-                    {nameOf(game, w.player, meId)}: {game.categories.map((k) => findCard(c, w.accusation[k]!)?.short).join(' · ')}
-                  </li>
-                ))}
-              </ul>
-              {wrong.length > 5 && <p className="mt-1">…and {wrong.length - 5} more.</p>}
-            </div>
-          )}
-          <p className="mt-3 text-xs text-muted">{c.reveal.footnote}</p>
-        </section>
+        <SlideIn delay={reportDelay}>
+          <section className="panel p-4 font-mono text-sm">
+            <p className="text-[11px] tracking-widest text-muted uppercase">{c.reveal.reportTitle} · status: closed</p>
+            <p className="mt-2 leading-relaxed" data-testid="root-cause">
+              <span className="font-bold text-accent">{c.reveal.causeLabel}:</span> {revealSentence(c, answer)}
+            </p>
+            {wrong.length > 0 && (
+              <div className="mt-3 text-xs text-muted">
+                <p className="font-bold">Contributing factors (wrong accusations):</p>
+                <ul className="mt-1 list-inside list-disc">
+                  {wrong.slice(-5).map((w, i) => (
+                    <li key={i}>
+                      {nameOf(game, w.player, meId)}: {game.categories.map((k) => findCard(c, w.accusation[k]!)?.short).join(' · ')}
+                    </li>
+                  ))}
+                </ul>
+                {wrong.length > 5 && <p className="mt-1">…and {wrong.length - 5} more.</p>}
+              </div>
+            )}
+            <p className="mt-3 text-xs text-muted">{c.reveal.footnote}</p>
+          </section>
+        </SlideIn>
 
         {game.leakerMode && game.vote && (
-          <div className="animate-fade-up" style={{ animationDelay: `${reportDelay + 100}ms` }}>
+          <SlideIn delay={reportDelay + 0.06}>
             <LeakerVote game={game} send={send} clockOffset={clockOffset} />
-          </div>
+          </SlideIn>
         )}
 
-        <section className="panel animate-fade-up p-4" style={{ animationDelay: `${reportDelay + 150}ms` }} data-testid="hindsight">
-          <h2 className="panel-title mb-3">Hindsight · when could you have known?</h2>
-          {room.hindsight ? (
-            <ul className="flex flex-col gap-2 text-sm">
-              {room.hindsight.map((h) => {
-                const line = hindsightLine(game, h);
-                return (
-                  <li key={h.player} className="flex gap-2">
-                    <span aria-hidden>{line.icon}</span>
-                    <span>{line.text}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="animate-pulse font-mono text-xs text-muted">
-              {game.vote?.open ? 'Hindsight appears once the Leaker vote closes…' : 'Replaying everyone’s notes…'}
-            </p>
-          )}
-        </section>
+        <SlideIn delay={reportDelay + 0.12}>
+          <section className="panel p-4" data-testid="hindsight">
+            <h2 className="panel-title mb-3">Hindsight · when could you have known?</h2>
+            {room.hindsight ? (
+              <ul className="flex flex-col gap-2 text-sm">
+                {room.hindsight.map((h) => {
+                  const line = hindsightLine(game, h);
+                  return (
+                    <li key={h.player} className="flex gap-2">
+                      <span aria-hidden>{line.icon}</span>
+                      <span>{line.text}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="animate-pulse font-mono text-xs text-muted">
+                {game.vote?.open ? 'Hindsight appears once the Leaker vote closes…' : 'Replaying everyone’s notes…'}
+              </p>
+            )}
+          </section>
+        </SlideIn>
 
-        <div className="animate-fade-up" style={{ animationDelay: `${reportDelay + 200}ms` }}>
+        <SlideIn delay={reportDelay + 0.18}>
           <Scoreboard room={room} />
-        </div>
+        </SlideIn>
 
-        <div className="animate-fade-up pb-4" style={{ animationDelay: `${reportDelay + 300}ms` }}>
+        <SlideIn className="pb-4" delay={reportDelay + 0.24}>
           {room.you?.isHost ? (
             <button
               className="btn-primary w-full text-base"
@@ -180,7 +186,7 @@ export function Reveal({
           ) : (
             <p className="text-center font-mono text-sm text-muted">Waiting for {host?.name ?? 'the host'} to start a rematch…</p>
           )}
-        </div>
+        </SlideIn>
       </div>
     </div>
   );
