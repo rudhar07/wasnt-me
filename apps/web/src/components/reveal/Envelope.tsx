@@ -17,7 +17,7 @@ export function Envelope({ show, open }: { show: boolean; open: boolean }) {
             className="relative h-36 w-56"
             initial={{ scale: 0.5, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ opacity: 0, transition: { duration: 0.2 } }}
+            exit={{ opacity: 0, y: 48, scale: 0.9, rotate: -4, transition: { duration: 0.32, ease: 'easeIn' } }}
             transition={{ type: 'spring', stiffness: 380, damping: 18 }}
           >
             {/* Something's rattling around in there. */}

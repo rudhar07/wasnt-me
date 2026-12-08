@@ -8,8 +8,8 @@ export type RevealStage = 'sealed' | 'opening' | 'dealing' | 'verdict' | 'done';
 const ORDER: RevealStage[] = ['sealed', 'opening', 'dealing', 'verdict', 'done'];
 
 /** When each beat starts, in seconds from the reveal opening. */
-export const OPEN_AT = 0.6;
-export const DEAL_AT = 0.8;
+export const OPEN_AT = 0.55;
+export const DEAL_AT = 0.85;
 /** Gap between one answer card coming out and the next. */
 export const DEAL_GAP = 0.2;
 

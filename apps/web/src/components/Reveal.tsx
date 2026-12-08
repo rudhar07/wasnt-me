@@ -105,8 +105,8 @@ export function Reveal({
                   key={catId}
                   className="flex flex-col items-center gap-2 rounded-xl border-2 border-accent bg-panel p-4 text-center"
                   style={{ transformPerspective: 600 }}
-                  initial={{ rotateY: 180, scale: 0.85, opacity: 0 }}
-                  animate={reached('dealing') ? { rotateY: 0, scale: 1, opacity: 1 } : undefined}
+                  initial={{ rotateY: 180, scale: 0.6, y: 36, opacity: 0 }}
+                  animate={reached('dealing') ? { rotateY: 0, scale: 1, y: 0, opacity: 1 } : undefined}
                   transition={{ type: 'spring', stiffness: 260, damping: 15, delay: i * DEAL_GAP, opacity: { duration: 0.15, delay: i * DEAL_GAP } }}
                   data-testid={`reveal-${catId}`}
                 >
