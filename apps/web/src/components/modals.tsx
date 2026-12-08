@@ -1,7 +1,7 @@
 'use client';
 
 import { activeCategories, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion, type Variants } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { chatTime, clueMessage, logQuestions, senderIcon, type LogQuestion, type LogResult } from '@/lib/clues';
 import { nameOf } from '@/lib/events';
@@ -147,6 +147,12 @@ export function ShownModal({ open, game, onClose }: { open: boolean; game: Playe
   );
 }
 
+const stepSlide: Variants = {
+  enter: (dir: number) => ({ x: 28 * dir, opacity: 0 }),
+  center: { x: 0, opacity: 1, transition: { duration: 0.18, ease: 'easeOut' } },
+  exit: (dir: number) => ({ x: -28 * dir, opacity: 0, transition: { duration: 0.12, ease: 'easeIn' } }),
+};
+
 export function AccuseModal({
   open,
   game,
@@ -175,65 +181,72 @@ export function AccuseModal({
   const c = getCase(game.caseId);
   const cats = activeCategories(c, game.settings);
   const complete = cats.every((cat) => sel[cat.id]);
+  // Forward to confirm slides in from the right; back to pick slides in from the left.
+  const dir = step === 'confirm' ? 1 : -1;
 
   return (
     <Modal open title={step === 'pick' ? '☝️ Accuse' : '⚠️ This is final.'} labelledBy="accuse-title" onClose={onClose}>
-      <div data-testid="accuse-modal">
-        {step === 'pick' ? (
-          <div className="flex flex-col gap-4">
-            {cats.map((cat) => (
-              <fieldset key={cat.id}>
-                <legend className="panel-title mb-1.5">{cat.label}</legend>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {cat.cards.map((card) => {
-                    const on = sel[cat.id] === card.id;
-                    return (
-                      <button
-                        key={card.id}
-                        data-testid={`accuse-${card.id}`}
-                        aria-pressed={on}
-                        onClick={() => setSel({ ...sel, [cat.id]: card.id })}
-                        className={`press flex min-h-11 items-center gap-1 rounded-md border px-2 py-1 text-left text-[11px] leading-tight ${
-                          on ? 'border-accent bg-accent/15' : 'border-line bg-panel-2'
-                        }`}
-                      >
-                        <span aria-hidden>{card.emoji}</span>
-                        <span className="min-w-0">{card.short}</span>
-                        {on && <span aria-hidden className="ml-auto text-accent">✓</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
-            ))}
-            {/* autoFocus here and on Back: switching steps swaps the buttons, so focus would drop to the page. */}
-            <button className="btn-danger" disabled={!complete} onClick={() => setStep('confirm')} autoFocus>
-              Next
-            </button>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4">
-            <p className="rounded-lg border-2 border-bad/60 bg-bad/10 p-4 text-center text-lg font-bold">
-              {selectionText(c, game.categories, sel)}
-            </p>
-            <ul className="flex flex-col gap-1 text-sm text-muted">
-              <li>✅ Right: you win the case.</li>
-              <li>❌ Wrong: everyone sees your accusation and you’re put on a PIP. Skip 2 turns.</li>
-              <li>
-                🔒 You have <span className="font-bold text-ink">{accusationsLeft}</span> accusation{accusationsLeft === 1 ? '' : 's'} left
-                {accusationsLeft === 1 ? '. After this one you can only disprove.' : '.'}
-              </li>
-            </ul>
-            <div className="flex gap-2">
-              <button className="btn-ghost flex-1" onClick={() => setStep('pick')} autoFocus>
-                Back
+      {/* Clip sideways so the slide doesn't flash a horizontal scrollbar; padding keeps focus rings visible. */}
+      <div data-testid="accuse-modal" className="-mx-2 overflow-x-clip px-2">
+        {/* mode="wait": the old step leaves before the new one mounts, so its autoFocus button takes focus
+            and there are never two copies of a button on screen. */}
+        <AnimatePresence mode="wait" initial={false} custom={dir}>
+          {step === 'pick' ? (
+            <motion.div key="pick" custom={dir} variants={stepSlide} initial="enter" animate="center" exit="exit" className="flex flex-col gap-4">
+              {cats.map((cat) => (
+                <fieldset key={cat.id}>
+                  <legend className="panel-title mb-1.5">{cat.label}</legend>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {cat.cards.map((card) => {
+                      const on = sel[cat.id] === card.id;
+                      return (
+                        <button
+                          key={card.id}
+                          data-testid={`accuse-${card.id}`}
+                          aria-pressed={on}
+                          onClick={() => setSel({ ...sel, [cat.id]: card.id })}
+                          className={`press flex min-h-11 items-center gap-1 rounded-md border px-2 py-1 text-left text-[11px] leading-tight ${
+                            on ? 'border-accent bg-accent/15' : 'border-line bg-panel-2'
+                          }`}
+                        >
+                          <span aria-hidden>{card.emoji}</span>
+                          <span className="min-w-0">{card.short}</span>
+                          {on && <span aria-hidden className="ml-auto text-accent">✓</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              ))}
+              {/* autoFocus here and on Back: switching steps swaps the buttons, so focus would drop to the page. */}
+              <button className="btn-danger" disabled={!complete} onClick={() => setStep('confirm')} autoFocus>
+                Next
               </button>
-              <button className="btn-primary flex-1" data-testid="confirm-accuse" onClick={() => onConfirm(sel)}>
-                Accuse
-              </button>
-            </div>
-          </div>
-        )}
+            </motion.div>
+          ) : (
+            <motion.div key="confirm" custom={dir} variants={stepSlide} initial="enter" animate="center" exit="exit" className="flex flex-col gap-4">
+              <p className="rounded-lg border-2 border-bad/60 bg-bad/10 p-4 text-center text-lg font-bold">
+                {selectionText(c, game.categories, sel)}
+              </p>
+              <ul className="flex flex-col gap-1 text-sm text-muted">
+                <li>✅ Right: you win the case.</li>
+                <li>❌ Wrong: everyone sees your accusation and you’re put on a PIP. Skip 2 turns.</li>
+                <li>
+                  🔒 You have <span className="font-bold text-ink">{accusationsLeft}</span> accusation{accusationsLeft === 1 ? '' : 's'} left
+                  {accusationsLeft === 1 ? '. After this one you can only disprove.' : '.'}
+                </li>
+              </ul>
+              <div className="flex gap-2">
+                <button className="btn-ghost flex-1" onClick={() => setStep('pick')} autoFocus>
+                  Back
+                </button>
+                <button className="btn-primary flex-1" data-testid="confirm-accuse" onClick={() => onConfirm(sel)}>
+                  Accuse
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </Modal>
   );
