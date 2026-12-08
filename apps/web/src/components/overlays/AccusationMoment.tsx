@@ -6,6 +6,12 @@ import { MiniCard } from './MiniCard';
 
 export type Outcome = 'closed' | 'pip' | 'out';
 
+const STAMP: Record<Outcome, { text: string; tone: string }> = {
+  closed: { text: 'CASE CLOSED ✅', tone: 'border-ok text-ok' },
+  pip: { text: 'PIP 📎', tone: 'border-bad text-bad' },
+  out: { text: 'OUT 🔒', tone: 'border-bad text-bad' },
+};
+
 /** Beats of the accusation, in seconds. A shorter cut when the game has just ended, so the reveal isn't kept waiting. */
 export function accusationBeats(quick: boolean, cards: number) {
   const roll = quick ? 0.15 : 0.45;
@@ -18,7 +24,8 @@ export function accusationBeats(quick: boolean, cards: number) {
 /** An accusation: a drumroll, the accused cards slam down one by one, then the verdict stamp. */
 export function AccusationMoment({ game, cards, outcome }: { game: PlayerView; cards: CardId[]; outcome: Outcome }) {
   const quick = game.phase === 'GAME_OVER';
-  const { roll, gap } = accusationBeats(quick, cards.length);
+  const { roll, gap, stamp } = accusationBeats(quick, cards.length);
+  const verdict = STAMP[outcome];
   return (
     <div className="flex flex-col items-center gap-4">
       {/* Drumroll: an empty table that trembles in anticipation. */}
@@ -30,7 +37,7 @@ export function AccusationMoment({ game, cards, outcome }: { game: PlayerView; c
       >
         🥁 ACCUSATION
       </motion.div>
-      <div className="flex gap-2">
+      <div className="relative flex gap-2">
         {cards.map((id, i) => (
           <motion.div
             key={id}
@@ -41,6 +48,17 @@ export function AccusationMoment({ game, cards, outcome }: { game: PlayerView; c
             <MiniCard caseId={game.caseId} id={id} />
           </motion.div>
         ))}
+        {/* The verdict, stamped across the cards. */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <motion.div
+            className={`stamp whitespace-nowrap ${verdict.tone}`}
+            initial={{ opacity: 0, scale: 3, rotate: -4 }}
+            animate={{ opacity: 1, scale: 1, rotate: -12 }}
+            transition={{ delay: stamp, duration: 0.14, ease: [0.5, 0, 0.75, 0] }}
+          >
+            {verdict.text}
+          </motion.div>
+        </div>
       </div>
     </div>
   );
