@@ -6,6 +6,7 @@ import { motion } from 'motion/react';
 import { nameOf } from '@/lib/events';
 import { Alibi } from './Mascot';
 import { useCountdown } from './ui';
+import { ReadyNudge } from './urgency/ReadyNudge';
 import { WaitingDots, withoutEllipsis } from './urgency/WaitingDots';
 
 export function ActionBar({
@@ -76,13 +77,16 @@ export function ActionBar({
           )}
           <div className="flex gap-2">
             {actions.makeTheory && (
-              <button
-                className="btn-primary flex-1 px-3"
-                disabled={!complete}
-                onClick={() => send({ type: 'makeTheory', theory: pick(selection, game.categories) })}
-              >
-                🔎 Make theory
-              </button>
+              // One hop and glow the moment the last row is picked: "you can go now".
+              <ReadyNudge ready={complete} className="flex-1">
+                <button
+                  className="btn-primary flex-1 px-3"
+                  disabled={!complete}
+                  onClick={() => send({ type: 'makeTheory', theory: pick(selection, game.categories) })}
+                >
+                  🔎 Make theory
+                </button>
+              </ReadyNudge>
             )}
             {actions.makeTheory && (
               <button
