@@ -21,7 +21,6 @@
   --animate-shake: shake 0.5s ease-in-out both;
   --animate-wiggle: wiggle 2.8s ease-in-out infinite;
   --animate-fall: fall 2.6s ease-in both;
-  --animate-mark-pop: mark-pop 0.25s cubic-bezier(0.3, 1.6, 0.6, 1) both;
 
   @keyframes wiggle {
     0%,
@@ -60,16 +59,6 @@
     100% {
       transform: translateY(105vh) rotate(540deg);
       opacity: 0.2;
-    }
-  }
-  @keyframes mark-pop {
-    0% {
-      transform: scale(0.3);
-      opacity: 0;
-    }
-    100% {
-      transform: none;
-      opacity: 1;
     }
   }
   @keyframes nope {
