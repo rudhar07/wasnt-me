@@ -30,7 +30,8 @@ export function Landing() {
   const router = useRouter();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
-  // Set once the room is ready, so the page zooms away as the room loads in.
+  // Set once the room is ready, so the page sinks back as the room loads in. (It shrinks rather
+  // than grows: a full-width page scaled up would spill past the edge of a narrow phone.)
   const [leaving, setLeaving] = useState(false);
   const [codeFocused, setCodeFocused] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,13 +75,14 @@ export function Landing() {
     <motion.main
       className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-8 px-4 py-10"
       initial={false}
-      animate={leaving ? { opacity: 0.35, scale: 1.03 } : { opacity: 1, scale: 1 }}
+      animate={leaving ? { opacity: 0.35, scale: 0.97 } : { opacity: 1, scale: 1 }}
       transition={{ duration: 0.25, ease: 'easeIn' }}
     >
       <header className="text-center">
-        {/* Alibi drops in, squashes on landing, then springs back to shape. */}
+        {/* Alibi drops in, squashes on landing, then springs back to shape. Only Alibi-wide
+            (w-fit), so the squash never pushes a full-width row past a narrow screen's edge. */}
         <motion.div
-          className="mb-2 flex justify-center"
+          className="mx-auto mb-2 flex w-fit justify-center"
           style={{ transformOrigin: '50% 100%' }}
           initial={intro ? { y: -120, opacity: 0, scaleX: 0.9, scaleY: 1.12 } : false}
           animate={
