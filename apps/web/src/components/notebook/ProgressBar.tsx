@@ -5,11 +5,12 @@ import { motion } from 'motion/react';
 /**
  * A thin bar under the notebook header that fills as cards get ruled out, measured against
  * the most that can be (all but one per category). Always rendered at the same height, so it
- * never nudges the table; it springs forward with each ✗ and turns green when it's full.
+ * never nudges the table; it springs forward with each ✗ and turns green when it's full and
+ * the notes really are solved (so it never says "done" while they contradict themselves).
  */
-export function ProgressBar({ done, total }: { done: number; total: number }) {
+export function ProgressBar({ done, total, solved }: { done: number; total: number; solved: boolean }) {
   const frac = total > 0 ? Math.min(1, done / total) : 0;
-  const full = frac >= 1;
+  const full = frac >= 1 && solved;
   return (
     <div
       role="progressbar"

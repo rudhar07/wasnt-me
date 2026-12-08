@@ -64,6 +64,9 @@ export function Notebook({
   // Most cards that can be ruled out: everything but the one answer per category.
   const outMax = cats.reduce((n, cat) => n + Math.max(0, cat.cards.length - 1), 0);
   const solved = allNarrowed([...leftByCat.values()].map((l) => l.length));
+  // Progress counts each category only up to its own cap, so an extra ✗ in one (a category
+  // ruled out entirely, which is a contradiction) can't make up for a card missing in another.
+  const progressDone = cats.reduce((n, cat) => n + Math.min(cat.cards.filter((k) => isOut(k.id)).length, Math.max(0, cat.cards.length - 1)), 0);
 
   // Marks present when the notebook opens just sit there; only later ones stamp in.
   const [ready, setReady] = useState(false);
@@ -102,7 +105,7 @@ export function Notebook({
         </button>
       </div>
 
-      <ProgressBar done={outCount} total={outMax} />
+      <ProgressBar done={progressDone} total={outMax} solved={solved} />
 
       {/* On phones the box gets its own height so it scrolls itself and the sticky
           column headers stay in view (on desktop the grid row bounds it). */}
