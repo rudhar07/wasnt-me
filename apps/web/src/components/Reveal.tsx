@@ -95,7 +95,12 @@ export function Reveal({
           </div>
         </div>
 
-        <div className="relative">
+        {/* The whole table jolts when the stamp comes down. */}
+        <motion.div
+          className="relative"
+          animate={reached('verdict') ? { x: [0, -7, 6, -4, 2, 0], y: [0, 3, -1, 0, 0, 0] } : undefined}
+          transition={{ delay: 0.07, duration: 0.36, ease: 'easeOut' }}
+        >
           <Envelope show={!reached('dealing')} open={reached('opening')} />
           <Stamp verdict={result?.reason === 'solved' ? 'solved' : result?.reason === 'cold' ? 'cold' : 'dropped'} show={reached('verdict')} />
           <div className={`grid gap-3 ${game.categories.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
@@ -121,7 +126,7 @@ export function Reveal({
               );
             })}
           </div>
-        </div>
+        </motion.div>
 
         <SlideIn show={settled}>
           <section className="panel p-4 font-mono text-sm">
