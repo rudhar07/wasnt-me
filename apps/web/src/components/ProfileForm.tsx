@@ -128,8 +128,8 @@ export function ProfileForm({
                 hopPreview();
               }}
               placeholder="e.g. Priya"
-              // A soft coral glow while you type, instead of a hard outline.
-              className="min-h-11 rounded-lg border border-line bg-panel-2 px-3 text-base transition-[border-color,box-shadow] duration-200 focus:border-accent/70 focus:shadow-[0_0_0_4px_rgb(255_90_54/0.15),0_0_18px_rgb(255_90_54/0.18)] focus-visible:outline-none"
+              // A soft coral glow around the focus ring while you type.
+              className="min-h-11 rounded-lg border border-line bg-panel-2 px-3 text-base transition-[border-color,box-shadow] duration-200 focus:border-accent/70 focus:shadow-[0_0_0_4px_rgb(255_90_54/0.15),0_0_18px_rgb(255_90_54/0.18)]"
             />
             <motion.span
               className={`text-xs transition-colors duration-200 ${clean ? 'text-ok' : tooLong ? 'text-warn' : 'text-muted'}`}
