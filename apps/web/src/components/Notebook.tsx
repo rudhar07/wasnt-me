@@ -1,7 +1,7 @@
 'use client';
 
 import { activeCategories, getCase, type PlayerView } from '@wasnt-me/engine';
-import { Fragment } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { nameOf } from '@/lib/events';
 import {
   ANSWER_COL,
@@ -17,6 +17,7 @@ import {
   type NotebookData,
 } from '@/lib/notebook';
 import { LeftPill } from './notebook/LeftPill';
+import { MarkStamp } from './notebook/MarkStamp';
 import { OnceGlow } from './notebook/OnceGlow';
 import { StrikeLine } from './notebook/StrikeLine';
 
@@ -45,6 +46,10 @@ export function Notebook({
   const mark = (card: string, col: string) => displayMark(data.marks, auto, cellKey(card, col));
   const isOut = (card: string) => mark(card, ANSWER_COL) === 'x';
   const outCount = cats.reduce((n, cat) => n + cat.cards.filter((k) => isOut(k.id)).length, 0);
+
+  // Marks present when the notebook opens just sit there; only later ones stamp in.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
 
   const cycle = (card: string, col: string) => {
     const key = cellKey(card, col);
@@ -157,9 +162,9 @@ export function Notebook({
                                   aria-label={`${card.name}, ${col.id === ANSWER_COL ? 'answer' : col.me ? 'you' : col.label}: ${MARK_LABEL[m]}`}
                                 >
                                   {/* Keyed by the mark, so a new mark stamps in. */}
-                                  <span key={m} className={`inline-block ${m ? 'animate-mark-pop' : ''}`}>
+                                  <MarkStamp key={m} mark={m} stamp={ready}>
                                     {MARK_SYMBOL[m] || '·'}
-                                  </span>
+                                  </MarkStamp>
                                 </button>
                               </td>
                             );
