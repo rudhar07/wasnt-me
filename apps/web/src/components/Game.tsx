@@ -176,7 +176,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           </div>
         )}
       </AnimatePresence>
-      <PlayersStrip game={game} room={room} />
+      <PlayersStrip game={game} room={room} clockOffset={clockOffset} />
       <TableMoments game={game} soundOn={soundOn} />
 
       {/* Mobile tabs */}
