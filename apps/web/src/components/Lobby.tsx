@@ -3,7 +3,7 @@
 import { findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Settings } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
 import { Boot, BootFlicker, BootScan, BotLabel, JoinGlow, useArrivals } from './lobby/BotBoot';
@@ -40,11 +40,22 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   const alone = room.members.length === 1;
   const nudge = useLonelyNudge(alone);
   const isArrival = useArrivals(room.members.map((m) => m.id));
+  const codeLabel = useId();
+  const codePanel = useRef<HTMLElement>(null);
+
+  // Coming in from the profile form or a rematch, the button you pressed is gone and focus
+  // has fallen back to the page. Pick it up at the room code, without scrolling anywhere.
+  useEffect(() => {
+    const a = document.activeElement;
+    if (!a || a === document.body) codePanel.current?.focus({ preventScroll: true });
+  }, []);
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6 pb-28">
-      <section className="panel p-4 text-center">
-        <p className="panel-title">Room code</p>
+      <section ref={codePanel} tabIndex={-1} aria-labelledby={codeLabel} className="panel p-4 text-center">
+        <p id={codeLabel} className="panel-title">
+          Room code
+        </p>
         <SplitFlapCode code={room.code} bump={copies} className="mt-2 font-mono text-6xl font-black text-accent" data-testid="room-code" />
         {/* Alone for a while? The invite buttons give one little wiggle to point the way. */}
         <div className="mt-4 grid grid-cols-3 gap-2">
