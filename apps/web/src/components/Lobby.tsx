@@ -94,7 +94,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
             ✏️ Edit me
           </button>
         </div>
-        <SeatMeter seats={MAX_PLAYERS} players={players} />
+        <SeatMeter seats={MAX_PLAYERS} min={MIN_PLAYERS} players={players} />
         <ul className="flex flex-col gap-2" data-testid="player-list">
           {/* New players pop in, leavers shrink away, and the rest slide to close the gap. */}
           <AnimatePresence initial={false}>
