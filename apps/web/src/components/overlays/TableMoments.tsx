@@ -1,13 +1,14 @@
 'use client';
 
 import type { PlayerView } from '@wasnt-me/engine';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect } from 'react';
 import { play, type Sfx } from '@/lib/sound';
 import { AccusationMoment, accusationBeats } from './AccusationMoment';
 import { CASE_FILE_MS, CaseFileMoment } from './CaseFileMoment';
 import type { Moment } from './moments';
 import { SHOWN_MS, ShownCardMoment } from './ShownCardMoment';
+import { StaticMoment, staticLength } from './StaticMoment';
 import { useTableMoments } from './useTableMoments';
 
 /** How long a moment stays on screen before the next one may play. */
@@ -36,12 +37,13 @@ function cuesOf(m: Moment): Array<[Sfx, number]> {
  */
 export function TableMoments({ game, soundOn }: { game: PlayerView; soundOn: boolean }) {
   const { moment, done } = useTableMoments(game);
+  const reduced = useReducedMotion() ?? false;
 
   const seq = moment?.seq;
   useEffect(() => {
     if (!moment) return;
-    const timers = [window.setTimeout(() => done(moment.seq), lengthOf(moment))];
-    if (soundOn) for (const [sfx, ms] of cuesOf(moment)) timers.push(window.setTimeout(() => play(sfx), ms));
+    const timers = [window.setTimeout(() => done(moment.seq), reduced ? staticLength(moment) : lengthOf(moment))];
+    if (soundOn && !reduced) for (const [sfx, ms] of cuesOf(moment)) timers.push(window.setTimeout(() => play(sfx), ms));
     return () => timers.forEach((t) => window.clearTimeout(t));
     // Timed once per moment (keyed on its seq): later game updates mustn't restart the clock.
   }, [seq]);
@@ -53,11 +55,14 @@ export function TableMoments({ game, soundOn }: { game: PlayerView; soundOn: boo
           <motion.div
             key={moment.seq}
             className="absolute inset-0 flex items-center justify-center"
+            initial={reduced ? { opacity: 0 } : false}
+            animate={{ opacity: 1, transition: { duration: 0.15 } }}
             exit={{ opacity: 0, transition: { duration: 0.15 } }}
           >
-            {moment.kind === 'theory' && <CaseFileMoment game={game} cards={moment.cards} next={moment.next} />}
-            {moment.kind === 'shown' && <ShownCardMoment game={game} by={moment.by} to={moment.to} />}
-            {moment.kind === 'accused' && <AccusationMoment game={game} cards={moment.cards} outcome={moment.outcome} quick={moment.final} />}
+            {reduced && <StaticMoment game={game} moment={moment} />}
+            {!reduced && moment.kind === 'theory' && <CaseFileMoment game={game} cards={moment.cards} next={moment.next} />}
+            {!reduced && moment.kind === 'shown' && <ShownCardMoment game={game} by={moment.by} to={moment.to} />}
+            {!reduced && moment.kind === 'accused' && <AccusationMoment game={game} cards={moment.cards} outcome={moment.outcome} quick={moment.final} />}
           </motion.div>
         )}
       </AnimatePresence>
