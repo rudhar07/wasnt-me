@@ -3,6 +3,7 @@
 import type { RoomView } from '@wasnt-me/server/protocol';
 import { motion } from 'motion/react';
 import { CountUp } from './score/CountUp';
+import { Crown, leaderOf } from './score/Crown';
 import { PointChips } from './score/PointChips';
 import { useTally, type Gains } from './score/useTally';
 import { AvatarBadge } from './ui';
@@ -21,6 +22,7 @@ export function Scoreboard({
   const meId = room.you?.id ?? null;
   // Totals roll on from what this tab showed last time instead of from zero.
   const { rows, view, fresh, burst } = useTally(room, { start, gains });
+  const leader = leaderOf(rows.map((e) => ({ ...view(e), id: e.id })));
   return (
     <section className="panel p-4" data-testid="scoreboard">
       <h2 className="panel-title mb-3">
@@ -44,7 +46,10 @@ export function Scoreboard({
               transition={{ duration: 0.2, delay: i * 0.04, ease: 'easeOut', layout: { type: 'spring', stiffness: 420, damping: 34 } }}
             >
               <span className="w-5 font-mono text-xs text-muted">{i + 1}.</span>
-              <AvatarBadge avatar={e.avatar} size="sm" />
+              <span className="relative shrink-0">
+                <AvatarBadge avatar={e.avatar} size="sm" />
+                {e.id === leader && <Crown />}
+              </span>
               <span className="min-w-0 flex-1 truncate">
                 {e.name}
                 {e.bot && <span className="ml-1 text-xs text-muted">🤖</span>}
