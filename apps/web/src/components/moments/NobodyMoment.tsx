@@ -2,6 +2,8 @@
 
 import type { Card } from '@wasnt-me/engine';
 import { motion, useReducedMotion } from 'motion/react';
+import { useEffect, useState } from 'react';
+import { Alibi } from '../Mascot';
 
 /** Beat timings (seconds): the spotlight sweeps, then the cards shiver, then the text. */
 const SWEEP_AT = 0.2;
@@ -14,37 +16,53 @@ const SHIVER_AT = SWEEP_AT + 0.4;
  */
 export function NobodyMoment({ cards, children }: { cards: Card[]; children: React.ReactNode }) {
   const reduce = useReducedMotion();
+  // Alibi shrugs at first, then gasps as the cards start to shiver.
+  const [gasp, setGasp] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setGasp(true), reduce ? 0 : SHIVER_AT * 1000);
+    return () => window.clearTimeout(id);
+  }, [reduce]);
   return (
     <div className="flex flex-col gap-3">
-      <ul aria-hidden className="relative flex flex-wrap justify-center gap-2 overflow-hidden rounded-xl border border-line bg-panel-2 p-3">
-        {cards.map((card, i) => (
-          <motion.li
-            key={card.id}
-            className="flex items-center gap-1.5 rounded-lg border border-warn/60 bg-panel px-2.5 py-1.5 text-sm font-semibold"
-            initial={{ opacity: 0, y: 6, scale: 0.9, x: 0, rotate: 0 }}
-            // Pop in, then shiver nervously once the spotlight has passed over them.
-            animate={{ opacity: 1, y: 0, scale: 1, x: [0, -2.5, 2.5, -2, 1.5, 0], rotate: [0, -2, 2, -1.5, 1, 0] }}
-            transition={{
-              default: { type: 'spring', stiffness: 600, damping: 24, delay: 0.05 + i * 0.06 },
-              x: { duration: 0.36, ease: 'easeInOut', delay: SHIVER_AT + i * 0.05 },
-              rotate: { duration: 0.36, ease: 'easeInOut', delay: SHIVER_AT + i * 0.05 },
-            }}
-          >
-            <span className="text-lg">{card.emoji}</span>
-            {card.short}
-          </motion.li>
-        ))}
-        {/* A spotlight sweeps across the suspects, left to right. */}
-        {!reduce && (
-          <motion.span
-            className="pointer-events-none absolute inset-y-0 w-1/3"
-            style={{ background: 'radial-gradient(closest-side, rgb(255 236 200 / 0.35), transparent)' }}
-            initial={{ left: '-35%' }}
-            animate={{ left: '102%' }}
-            transition={{ duration: 0.5, ease: 'easeInOut', delay: SWEEP_AT }}
-          />
-        )}
-      </ul>
+      <div className="flex items-center gap-2">
+        <motion.span
+          className="shrink-0"
+          initial={{ scale: 1, y: 0 }}
+          animate={gasp ? { scale: [1, 1.14, 1], y: [0, -6, 0] } : { scale: 1, y: 0 }}
+          transition={{ duration: 0.32, ease: 'easeOut' }}
+        >
+          <Alibi size={60} mood={gasp ? 'panic' : 'shrug'} title={null} />
+        </motion.span>
+        <ul aria-hidden className="relative flex flex-1 flex-wrap justify-center gap-2 overflow-hidden rounded-xl border border-line bg-panel-2 p-3">
+          {cards.map((card, i) => (
+            <motion.li
+              key={card.id}
+              className="flex items-center gap-1.5 rounded-lg border border-warn/60 bg-panel px-2.5 py-1.5 text-sm font-semibold"
+              initial={{ opacity: 0, y: 6, scale: 0.9, x: 0, rotate: 0 }}
+              // Pop in, then shiver nervously once the spotlight has passed over them.
+              animate={{ opacity: 1, y: 0, scale: 1, x: [0, -2.5, 2.5, -2, 1.5, 0], rotate: [0, -2, 2, -1.5, 1, 0] }}
+              transition={{
+                default: { type: 'spring', stiffness: 600, damping: 24, delay: 0.05 + i * 0.06 },
+                x: { duration: 0.36, ease: 'easeInOut', delay: SHIVER_AT + i * 0.05 },
+                rotate: { duration: 0.36, ease: 'easeInOut', delay: SHIVER_AT + i * 0.05 },
+              }}
+            >
+              <span className="text-lg">{card.emoji}</span>
+              {card.short}
+            </motion.li>
+          ))}
+          {/* A spotlight sweeps across the suspects, left to right. */}
+          {!reduce && (
+            <motion.span
+              className="pointer-events-none absolute inset-y-0 w-1/3"
+              style={{ background: 'radial-gradient(closest-side, rgb(255 236 200 / 0.35), transparent)' }}
+              initial={{ left: '-35%' }}
+              animate={{ left: '102%' }}
+              transition={{ duration: 0.5, ease: 'easeInOut', delay: SWEEP_AT }}
+            />
+          )}
+        </ul>
+      </div>
       {children}
     </div>
   );
