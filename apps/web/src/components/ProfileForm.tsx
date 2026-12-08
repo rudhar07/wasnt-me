@@ -2,6 +2,7 @@
 
 import type { Avatar } from '@wasnt-me/engine';
 import { AVATAR_COLORS, AVATAR_EMOJIS, NAME_MAX, sanitizeName, trimGraphemes } from '@wasnt-me/server/protocol';
+import { motion } from 'motion/react';
 import { useState } from 'react';
 import { randomAvatar, type Profile } from '@/lib/identity';
 import { AvatarBadge } from './ui';
@@ -69,7 +70,14 @@ export function ProfileForm({
                   avatar.emoji === emoji ? 'border-accent bg-accent/15' : 'border-line bg-panel-2'
                 }`}
               >
-                {emoji}
+                <motion.span
+                  className="inline-block"
+                  initial={false}
+                  animate={avatar.emoji === emoji ? { scale: [1, 1.3, 1] } : { scale: 1 }}
+                  transition={{ duration: 0.25, ease: 'easeOut' }}
+                >
+                  {emoji}
+                </motion.span>
               </button>
             ))}
           </div>
@@ -88,9 +96,15 @@ export function ProfileForm({
                 className="flex aspect-square min-h-11 items-center justify-center rounded-lg border border-line"
                 style={{ background: `${color}33` }}
               >
-                <span className="size-5 rounded-full text-[10px] leading-5 font-bold text-black" style={{ background: color }}>
+                <motion.span
+                  className="size-5 rounded-full text-[10px] leading-5 font-bold text-black"
+                  style={{ background: color }}
+                  initial={false}
+                  animate={avatar.color === color ? { scale: [1, 1.35, 1] } : { scale: 1 }}
+                  transition={{ duration: 0.25, ease: 'easeOut' }}
+                >
                   {avatar.color === color ? '✓' : ''}
-                </span>
+                </motion.span>
               </button>
             ))}
           </div>
