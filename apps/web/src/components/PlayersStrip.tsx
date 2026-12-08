@@ -8,6 +8,7 @@ import { MyTurnPulse } from './turn/MyTurnPulse';
 import { Pop, useSettled } from './turn/Pop';
 import { SkipTag } from './turn/SkipTag';
 import { ThinkingDots, useQuietFor } from './turn/ThinkingDots';
+import { WaitingGlow } from './turn/WaitingGlow';
 import { WaveOut } from './turn/WaveOut';
 import { useBatonHolder } from './turn/useBatonHolder';
 import { useKeepInView } from './turn/useKeepInView';
@@ -83,6 +84,7 @@ export function PlayersStrip({
                 {baton.holder === p.id && <Baton hop={baton.hopping} />}
                 {active && p.id === meId && freshTurn && <MyTurnPulse key={game.turn.number} />}
                 {p.left && !leftAtMount.current.has(p.id) && <WaveOut />}
+                <AnimatePresence>{disproving && <WaitingGlow key="waiting" />}</AnimatePresence>
                 <AnimatePresence>{skip ? <SkipTag key={skip.key} /> : active && thinking && <ThinkingDots key="thinking" />}</AnimatePresence>
                 {/* The badge dims when someone drops off; ease it rather than snapping. */}
                 <span className="relative inline-flex shrink-0 *:transition-[opacity,filter] *:duration-500">
