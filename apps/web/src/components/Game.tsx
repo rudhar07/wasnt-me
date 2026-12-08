@@ -2,6 +2,7 @@
 
 import { availableActions, getCase, type Selection } from '@wasnt-me/engine';
 import type { ClientMessage } from '@wasnt-me/server/protocol';
+import { motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { myLogResults } from '@/lib/clues';
 import { useGameSounds, useSoundSetting } from '@/lib/sound';
@@ -187,7 +188,13 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
                 {unread > 9 ? '9+' : unread}
               </span>
             )}
-            {tab === t && <span className="absolute inset-x-4 bottom-0 h-0.5 bg-accent" />}
+            {tab === t && (
+              <motion.span
+                layoutId="tab-underline"
+                transition={{ type: 'spring', stiffness: 500, damping: 35 }}
+                className="absolute inset-x-4 bottom-0 h-0.5 bg-accent"
+              />
+            )}
           </button>
         ))}
       </nav>
