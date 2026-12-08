@@ -181,7 +181,14 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
               tab === t ? 'text-ink' : 'text-muted'
             }`}
           >
-            <span aria-hidden>{icon}</span>
+            <motion.span
+              aria-hidden
+              initial={false}
+              animate={tab === t ? { y: [0, -5, 0], scale: [1, 1.25, 1] } : { y: 0, scale: 1 }}
+              transition={{ duration: 0.35, ease: 'easeOut' }}
+            >
+              {icon}
+            </motion.span>
             {label}
             {t === 'log' && unread > 0 && tab !== 'log' && (
               <span className="absolute top-1 right-[22%] rounded-full bg-accent px-1.5 font-mono text-[10px] text-accent-ink">
