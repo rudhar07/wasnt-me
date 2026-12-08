@@ -1,15 +1,28 @@
 'use client';
 
+import { motion } from 'motion/react';
+
+/** Lub-dub: two quick swells, then a rest, once a second. */
+const HEARTBEAT = {
+  scaleY: [1, 2.6, 1.4, 2.2, 1, 1],
+  opacity: [0.85, 1, 0.9, 1, 0.85, 0.85],
+};
+
 /**
  * The thin countdown bar under the top bar. It drains left to right and shifts colour
- * as time runs out: calm green, then amber, then red for the last stretch.
+ * as time runs out: calm green, then amber, then red for the last stretch. In the last
+ * five seconds it beats like a nervous heart.
  */
 export function TimerBar({ pct, secs }: { pct: number; secs: number | null }) {
+  const beating = secs !== null && secs > 0 && secs <= 5;
+  const color = barColor(pct, secs);
   return (
     <div className="relative h-1 bg-panel-2" aria-hidden>
-      <div
+      <motion.div
         className="h-full transition-[width,background-color] duration-500 ease-linear"
-        style={{ width: `${pct}%`, backgroundColor: barColor(pct, secs) }}
+        style={{ width: `${pct}%`, backgroundColor: color, boxShadow: beating ? `0 0 8px ${color}` : undefined }}
+        animate={beating ? HEARTBEAT : { scaleY: 1, opacity: 1 }}
+        transition={beating ? { duration: 1, times: [0, 0.12, 0.24, 0.36, 0.55, 1], repeat: Infinity, ease: 'easeOut' } : { duration: 0.2 }}
       />
     </div>
   );
