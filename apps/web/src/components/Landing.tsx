@@ -139,16 +139,19 @@ export function Landing() {
       </header>
 
       <section className="panel flex flex-col gap-4 p-4">
-        <button className="btn-primary w-full text-base" onClick={createRoom} disabled={busy}>
-          {busy ? (
-            <>
-              Opening incident<span className="sr-only">…</span>
-              <LoadingDots className="-ml-1 mb-1" />
-            </>
-          ) : (
-            'Create room'
-          )}
-        </button>
+        {/* A soft squeeze on press, on top of the button's own push-down. */}
+        <motion.div className="flex" whileTap={busy ? undefined : { scale: 0.97 }} transition={{ duration: 0.1 }}>
+          <button className="btn-primary w-full text-base" onClick={createRoom} disabled={busy}>
+            {busy ? (
+              <>
+                Opening incident<span className="sr-only">…</span>
+                <LoadingDots className="-ml-1 mb-1" />
+              </>
+            ) : (
+              'Create room'
+            )}
+          </button>
+        </motion.div>
         <div className="flex items-center gap-3 text-xs text-muted">
           <motion.span
             className="h-px flex-1 origin-right bg-line"
