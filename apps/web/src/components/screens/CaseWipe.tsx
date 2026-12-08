@@ -21,9 +21,15 @@ export function CaseWipe({ label, reverse = false, onDone }: { label: string; re
       transition={{ duration: 0.34, times: [0, 0.38, 0.62, 1], ease: 'easeInOut' }}
       onAnimationComplete={onDone}
     >
-      <span className="-rotate-6 rounded border-4 border-[#8a1c1c] px-4 py-1 font-mono text-2xl font-black tracking-widest text-[#8a1c1c] uppercase">
+      {/* The stamp thumps down as the panel lands. */}
+      <motion.span
+        className="rounded border-4 border-[#8a1c1c] px-4 py-1 font-mono text-2xl font-black tracking-widest text-[#8a1c1c] uppercase"
+        initial={{ scale: 1.8, opacity: 0, rotate: -14 }}
+        animate={{ scale: 1, opacity: 1, rotate: -6 }}
+        transition={{ duration: 0.12, delay: 0.1, ease: 'easeIn' }}
+      >
         {label}
-      </span>
+      </motion.span>
     </motion.div>
   );
 }
