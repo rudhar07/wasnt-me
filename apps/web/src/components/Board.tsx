@@ -3,6 +3,7 @@
 import { activeCategories, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { motion } from 'motion/react';
 import { nameOf } from '@/lib/events';
+import { LastCardGlow } from './board/LastCardGlow';
 import { RollingNumber } from './board/RollingNumber';
 import { StrikeName } from './board/StrikeName';
 import { leftIn, SuspectMeter } from './board/SuspectMeter';
@@ -103,6 +104,7 @@ export function Board({
                           : 'border-line bg-panel-2 hover:border-muted'
                     }`}
                   >
+                    <LastCardGlow on={left === 1 && !out && !selected} />
                     {selected && (
                       <motion.span
                         initial={{ scale: 0, rotate: -45 }}
