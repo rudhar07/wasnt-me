@@ -192,17 +192,29 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
             ))}
           </AnimatePresence>
         </ul>
-        {isHost && players.length < MAX_PLAYERS && (
-          <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="add-bots">
-            <span className="text-xs text-muted">Short on detectives?</span>
-            <button className="btn-ghost px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'easy' })}>
-              + 🤖 Easy bot
-            </button>
-            <button className="btn-ghost px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'sharp' })}>
-              + 🤖 Sharp bot
-            </button>
-          </div>
-        )}
+        {/* The bot buttons fold away once the table is full, and unfold if a seat frees up. */}
+        <AnimatePresence initial={false}>
+          {isHost && players.length < MAX_PLAYERS && (
+            <motion.div
+              key="add-bots"
+              className="overflow-hidden"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0, pointerEvents: 'none' }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+            >
+              <div className="flex flex-wrap items-center gap-2 pt-3 pb-1" data-testid="add-bots">
+                <span className="text-xs text-muted">Short on detectives?</span>
+                <button className="btn-ghost px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'easy' })}>
+                  + 🤖 Easy bot
+                </button>
+                <button className="btn-ghost px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'sharp' })}>
+                  + 🤖 Sharp bot
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
         <AnimatePresence initial={false}>
           {spectators.length > 0 && (
             <motion.div
