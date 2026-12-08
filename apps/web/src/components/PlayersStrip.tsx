@@ -53,7 +53,7 @@ export function PlayersStrip({
       {/* layoutScroll: scrolling the strip sideways isn't mistaken for chips moving. */}
       {/* Namespaced so the baton's layoutId can't pair up with anything outside the strip. */}
       <LayoutGroup id="players-strip">
-        <motion.ul ref={list} layoutScroll className="flex gap-2 overflow-x-auto px-3 py-2" aria-label="Players">
+        <motion.ul ref={list} layoutScroll className="relative flex gap-2 overflow-x-auto px-3 py-2" aria-label="Players">
           {game.players.map((p) => {
             const active = p.id === game.turn.playerId && !over;
             const disproving = game.pending?.disprover === p.id;

@@ -9,6 +9,7 @@ import { type RefObject, useEffect, useRef } from 'react';
  * nothing when the element is already fully visible, and it jumps instead of gliding for
  * people who prefer reduced motion or on the very first render. If someone has just been
  * swiping or scrolling the strip themselves, it leaves them be rather than yanking it away.
+ * The strip must be positioned (e.g. `relative`) so it is its items' offset parent.
  */
 export function useKeepInView(list: RefObject<HTMLElement | null>, selector: string, key: unknown) {
   const reduced = useReducedMotion();
@@ -40,11 +41,14 @@ export function useKeepInView(list: RefObject<HTMLElement | null>, selector: str
       const strip = list.current;
       const el = strip?.querySelector<HTMLElement>(selector);
       if (!strip || !el || strip.scrollWidth <= strip.clientWidth) return;
-      const s = strip.getBoundingClientRect();
-      const r = el.getBoundingClientRect();
+      // Layout boxes, not getBoundingClientRect: mid-turn the chips are still sliding and scaling
+      // (motion transforms), which would aim the scroll at where they're animating from.
+      // offsetLeft is relative to the strip because the strip is the chips' offset parent.
+      const left = el.offsetLeft;
+      const width = el.offsetWidth;
       const pad = 12;
-      if (r.left >= s.left + pad && r.right <= s.right - pad) return;
-      const target = strip.scrollLeft + (r.left - s.left) - (s.width - r.width) / 2;
+      if (left >= strip.scrollLeft + pad && left + width <= strip.scrollLeft + strip.clientWidth - pad) return;
+      const target = left - (strip.clientWidth - width) / 2;
       const max = strip.scrollWidth - strip.clientWidth;
       strip.scrollTo({ left: Math.max(0, Math.min(max, target)), behavior: smooth ? 'smooth' : 'auto' });
     });
