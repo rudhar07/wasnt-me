@@ -3,6 +3,7 @@ import type { RoomView } from '@wasnt-me/server/protocol';
 import { LayoutGroup, motion } from 'motion/react';
 import { useRef } from 'react';
 import { Baton } from './turn/Baton';
+import { MyTurnPulse } from './turn/MyTurnPulse';
 import { useKeepInView } from './turn/useKeepInView';
 import { AvatarBadge } from './ui';
 
@@ -11,6 +12,9 @@ export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView 
   const connected = new Map(room.members.map((m) => [m.id, m.connected]));
   const over = game.phase === 'GAME_OVER';
   const list = useRef<HTMLUListElement>(null);
+  // Only celebrate turns that start while you're watching, not the one you reload into.
+  const firstTurn = useRef(game.turn.number);
+  const freshTurn = game.turn.number !== firstTurn.current;
   // On a phone only a few chips fit; follow the turn so whoever holds it is on screen.
   useKeepInView(list, '[data-turn-active]', over ? null : game.turn.playerId);
   return (
@@ -40,6 +44,7 @@ export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView 
                 } ${p.left ? 'opacity-50' : ''}`}
               >
                 {active && <Baton />}
+                {active && p.id === meId && freshTurn && <MyTurnPulse key={game.turn.number} />}
                 <AvatarBadge avatar={p.avatar} size="sm" dim={p.left || !online} />
                 <div className="flex flex-col leading-tight">
                   <span className="max-w-24 truncate text-xs font-semibold">
