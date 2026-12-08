@@ -98,11 +98,22 @@ export function Landing() {
             ),
           )}
         </h1>
-        <p className="mt-2 text-muted">Someone did it. Everyone says it wasn’t them.</p>
-        <p className="mt-1 text-xs text-muted/80">Meet Alibi. Swears it wasn’t them either.</p>
-        <p className="mt-4 inline-block rounded border border-accent/40 bg-accent/10 px-2 py-1 font-mono text-[11px] tracking-widest text-accent uppercase">
+        <motion.div
+          initial={intro ? { opacity: 0, y: 6 } : false}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.7, ease: 'easeOut' }}
+        >
+          <p className="mt-2 text-muted">Someone did it. Everyone says it wasn’t them.</p>
+          <p className="mt-1 text-xs text-muted/80">Meet Alibi. Swears it wasn’t them either.</p>
+        </motion.div>
+        <motion.p
+          className="mt-4 inline-block rounded border border-accent/40 bg-accent/10 px-2 py-1 font-mono text-[11px] tracking-widest text-accent uppercase"
+          initial={intro ? { opacity: 0, scale: 0.85 } : false}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 500, damping: 20, delay: 0.82 }}
+        >
           3 cases · 3–6 players · bots welcome
-        </p>
+        </motion.p>
       </header>
 
       <section className="panel flex flex-col gap-4 p-4">
