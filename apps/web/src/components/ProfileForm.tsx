@@ -21,6 +21,12 @@ export function ProfileForm({
   const [name, setName] = useState(initial?.name ?? '');
   const [avatar, setAvatar] = useState<Avatar>(() => initial?.avatar ?? randomAvatar());
   const clean = sanitizeName(name);
+  // No pop for the avatar you start with, only for ones you pick.
+  const [first, setFirst] = useState(true);
+  const pick = (next: Partial<Avatar>) => {
+    setFirst(false);
+    setAvatar((a) => ({ ...a, ...next }));
+  };
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-4 py-8">
@@ -36,7 +42,15 @@ export function ProfileForm({
         }}
       >
         <div className="flex items-center gap-3">
-          <AvatarBadge avatar={avatar} size="lg" />
+          {/* The preview pops each time you change the avatar or colour. */}
+          <motion.div
+            key={`${avatar.emoji}${avatar.color}`}
+            initial={first ? false : { scale: 0.8 }}
+            animate={{ scale: 1 }}
+            transition={{ type: 'spring', stiffness: 600, damping: 15 }}
+          >
+            <AvatarBadge avatar={avatar} size="lg" />
+          </motion.div>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <label htmlFor="nick" className="panel-title">
               Nickname
@@ -65,7 +79,7 @@ export function ProfileForm({
                 key={emoji}
                 aria-label={`Avatar ${emoji}`}
                 aria-pressed={avatar.emoji === emoji}
-                onClick={() => setAvatar((a) => ({ ...a, emoji }))}
+                onClick={() => pick({ emoji })}
                 className={`flex aspect-square min-h-11 items-center justify-center rounded-lg border text-xl ${
                   avatar.emoji === emoji ? 'border-accent bg-accent/15' : 'border-line bg-panel-2'
                 }`}
@@ -92,7 +106,7 @@ export function ProfileForm({
                 key={color}
                 aria-label={`Colour ${i + 1}`}
                 aria-pressed={avatar.color === color}
-                onClick={() => setAvatar((a) => ({ ...a, color }))}
+                onClick={() => pick({ color })}
                 className="flex aspect-square min-h-11 items-center justify-center rounded-lg border border-line"
                 style={{ background: `${color}33` }}
               >
