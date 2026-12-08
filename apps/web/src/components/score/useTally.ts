@@ -34,10 +34,13 @@ function derive(board: ScoreEntry[], games: number, gains: Gains | undefined, pl
       row.streak = snap.games > 0 && row.wins === snap.games ? snap.games : 0;
     }
   }
-  // Re-rank on those totals (ties keep the room's order), so rows that scored can climb past others.
-  Object.values(snap.rows)
-    .sort((a, b) => b.points - a.points || a.rank - b.rank)
-    .forEach((row, rank) => (row.rank = rank));
+  // Re-rank on those totals the way the room does (points, then wins), so rows that scored can climb
+  // past others. The room's order already has this game in it, so on a tie whoever scored this game
+  // goes below whoever didn't, rather than starting out where the points will take them.
+  const scored = (id: string) => (sum(gains?.[id]) > 0 || (!!played && id === played.winner) ? 1 : 0);
+  Object.entries(snap.rows)
+    .sort(([ia, a], [ib, b]) => b.points - a.points || b.wins - a.wins || scored(ia) - scored(ib) || a.rank - b.rank)
+    .forEach(([, row], rank) => (row.rank = rank));
   return snap;
 }
 
