@@ -1,6 +1,7 @@
 'use client';
 
 import { activeCategories, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
+import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { chatTime, clueMessage, logQuestions, senderIcon, type LogQuestion, type LogResult } from '@/lib/clues';
 import { nameOf } from '@/lib/events';
@@ -334,7 +335,14 @@ export function InboxModal({ open, game, onClose }: { open: boolean; game: Playe
         {n > 0 && <p className="text-sm text-muted">Private tips. They’re true, and only you can see them.</p>}
         <ul className={`flex flex-col gap-3 rounded-lg border border-line bg-panel-2/50 p-3 ${n === 0 ? 'hidden' : ''}`}>
           {game.me.clues.map((clue, i) => (
-            <li key={i} className="flex gap-2.5">
+            <motion.li
+              key={i}
+              className="flex origin-bottom-left gap-2.5"
+              // Tips arrive one after another, like chat messages.
+              initial={{ opacity: 0, y: 10, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ type: 'spring', stiffness: 500, damping: 28, delay: 0.15 + Math.min(i, 5) * 0.12 }}
+            >
               <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-panel text-base">
                 {senderIcon(clue.sender)}
               </span>
@@ -345,7 +353,7 @@ export function InboxModal({ open, game, onClose }: { open: boolean; game: Playe
                 </div>
                 <p className="text-sm leading-snug">{clueMessage(game.caseId, clue)}</p>
               </div>
-            </li>
+            </motion.li>
           ))}
         </ul>
         <button className="btn-primary" onClick={onClose} autoFocus>
