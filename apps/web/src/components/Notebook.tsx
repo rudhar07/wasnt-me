@@ -136,7 +136,10 @@ export function Notebook({
                                   onClick={() => cycle(card.id, col.id)}
                                   aria-label={`${card.name}, ${col.id === ANSWER_COL ? 'answer' : col.me ? 'you' : col.label}: ${MARK_LABEL[m]}`}
                                 >
-                                  {MARK_SYMBOL[m] || '·'}
+                                  {/* Keyed by the mark, so a new mark stamps in. */}
+                                  <span key={m} className={`inline-block ${m ? 'animate-mark-pop' : ''}`}>
+                                    {MARK_SYMBOL[m] || '·'}
+                                  </span>
                                 </button>
                               </td>
                             );
