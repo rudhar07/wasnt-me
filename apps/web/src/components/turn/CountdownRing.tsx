@@ -1,6 +1,7 @@
 'use client';
 
-import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react';
+import { animate, motion, useMotionValue } from 'motion/react';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { useEffect } from 'react';
 import { useCountdown } from '../ui';
 
@@ -20,7 +21,7 @@ export function CountdownRing({ deadline, totalSeconds, clockOffset }: { deadlin
   // The last ten seconds, same threshold as the top bar's timer: the ring turns red and breathes.
   const secs = useCountdown(deadline, clockOffset);
   const urgent = secs !== null && secs <= 10;
-  const reduced = useReducedMotion();
+  const reduced = useFewerAnimations();
   const breathe = urgent && !reduced;
 
   return (

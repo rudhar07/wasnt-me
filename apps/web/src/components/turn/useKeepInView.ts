@@ -1,6 +1,6 @@
 'use client';
 
-import { useReducedMotion } from 'motion/react';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { type RefObject, useEffect, useRef } from 'react';
 
 /**
@@ -12,7 +12,7 @@ import { type RefObject, useEffect, useRef } from 'react';
  * The strip must be positioned (e.g. `relative`) so it is its items' offset parent.
  */
 export function useKeepInView(list: RefObject<HTMLElement | null>, selector: string, key: unknown) {
-  const reduced = useReducedMotion();
+  const reduced = useFewerAnimations();
   const first = useRef(true);
   const lastTouched = useRef(0);
   useEffect(() => {

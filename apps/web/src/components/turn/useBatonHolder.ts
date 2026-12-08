@@ -1,7 +1,7 @@
 'use client';
 
 import type { LogEntry, PlayerId } from '@wasnt-me/engine';
-import { useReducedMotion } from 'motion/react';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { useEffect, useState } from 'react';
 
 /** How long the baton touches down on each skipped chip on its way past. */
@@ -21,7 +21,7 @@ interface Track {
  * Uses only public `turnSkipped` log entries. With reduced motion it goes straight there.
  */
 export function useBatonHolder(active: PlayerId | null, log: LogEntry[]): { holder: PlayerId | null; hopping: boolean } {
-  const reduced = useReducedMotion();
+  const reduced = useFewerAnimations();
   const newest = log.length ? log[log.length - 1]!.seq : 0;
   const [track, setTrack] = useState<Track>({ active, seq: newest, stops: [] });
 

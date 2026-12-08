@@ -1,13 +1,14 @@
 'use client';
 
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
+import { useFewerAnimations } from '@/lib/motionPref';
 
 /**
  * A soft amber breathing glow on the chip everyone is waiting on (the player picking a card to
  * show). Who that is is already public; this only draws the eye. Still for reduced motion.
  */
 export function WaitingGlow() {
-  const reduced = useReducedMotion();
+  const reduced = useFewerAnimations();
   return (
     <motion.span
       aria-hidden

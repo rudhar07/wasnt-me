@@ -1,7 +1,7 @@
 'use client';
 
 import type { RoomView, ScoreEntry } from '@wasnt-me/server/protocol';
-import { useReducedMotion } from 'motion/react';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { useEffect, useMemo, useState } from 'react';
 import { leaderOf } from './Crown';
 import { loadSnap, saveSnap, snapOf, type BoardSnap } from './memory';
@@ -140,7 +140,7 @@ export function useTally(
   }, [start, code, current, shown, gains]);
 
   // Rows keep their old places while the totals count up, then glide into the new order.
-  const reduce = useReducedMotion();
+  const reduce = useFewerAnimations();
   const [placed, setPlaced] = useState(shown);
   useEffect(() => {
     if (placed === shown) return;
