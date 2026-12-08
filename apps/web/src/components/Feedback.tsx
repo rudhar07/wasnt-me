@@ -1,5 +1,6 @@
 'use client';
 
+import { motion } from 'motion/react';
 import { useState } from 'react';
 import { serverConfig } from '@/lib/config';
 import { Modal } from './ui';
@@ -71,7 +72,7 @@ function FeedbackForm({ room, onClose }: { room?: string | undefined; onClose: (
                 onClick={() => setCategory(id)}
                 className={`press min-h-11 rounded-lg border text-sm ${category === id ? 'border-accent bg-accent/15' : 'border-line bg-panel-2'}`}
               >
-                {label}
+                <Pop on={category === id}>{label}</Pop>
               </button>
             ))}
           </div>
@@ -88,7 +89,9 @@ function FeedbackForm({ room, onClose }: { room?: string | undefined; onClose: (
                   onClick={() => setRating(rating === n ? null : n)}
                   className={`press size-11 rounded-lg border text-lg ${rating !== null && n <= rating ? 'border-warn bg-warn/15' : 'border-line bg-panel-2 grayscale'}`}
                 >
-                  ⭐
+                  <Pop on={rating !== null && n <= rating} delay={(n - 1) * 0.03}>
+                    ⭐
+                  </Pop>
                 </button>
               ))}
             </div>
@@ -118,5 +121,19 @@ function FeedbackForm({ room, onClose }: { room?: string | undefined; onClose: (
         </form>
       )}
     </Modal>
+  );
+}
+
+/** Gives its content a quick bounce when it becomes selected. Lives inside the button so the button's own squish still works. */
+function Pop({ on, delay = 0, children }: { on: boolean; delay?: number; children: React.ReactNode }) {
+  return (
+    <motion.span
+      className="inline-block"
+      initial={false}
+      animate={on ? { scale: [1, 1.2, 1] } : { scale: 1 }}
+      transition={{ duration: 0.25, delay: on ? delay : 0, ease: 'easeOut' }}
+    >
+      {children}
+    </motion.span>
   );
 }
