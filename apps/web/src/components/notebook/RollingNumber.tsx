@@ -20,9 +20,12 @@ export function RollingNumber({ value, className = '' }: { value: number; classN
     <span className={`relative inline-flex overflow-hidden tabular-nums ${className}`} style={{ height: '1.2em', lineHeight: '1.2em' }}>
       {/* Invisible copy holds the width while the rolling digits are absolutely placed. */}
       <span className="invisible">{value}</span>
+      {/* Screen readers (and accessible names) get the settled value, never two mid-roll. */}
+      <span className="sr-only">{value}</span>
       <AnimatePresence initial={false} custom={dir}>
         <motion.span
           key={value}
+          aria-hidden
           custom={dir}
           className="absolute inset-0 text-center"
           variants={{

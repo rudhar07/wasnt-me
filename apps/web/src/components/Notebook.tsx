@@ -22,6 +22,7 @@ import { LeftPill } from './notebook/LeftPill';
 import { MarkStamp } from './notebook/MarkStamp';
 import { OnceGlow } from './notebook/OnceGlow';
 import { ProgressBar } from './notebook/ProgressBar';
+import { RollingNumber } from './notebook/RollingNumber';
 import { StarBurst } from './notebook/StarBurst';
 import { StrikeLine } from './notebook/StrikeLine';
 
@@ -93,7 +94,11 @@ export function Notebook({
           aria-pressed={data.hideRuledOut}
           onClick={() => onChange({ ...data, hideRuledOut: !data.hideRuledOut })}
         >
-          {data.hideRuledOut ? `▸ Show ruled-out (${outCount})` : `▾ Hide ruled-out (${outCount})`}
+          {/* One flex child, so the button's gap doesn't split the label around the count. */}
+          <span className="inline-flex items-center">
+            {data.hideRuledOut ? '▸ Show ruled-out (' : '▾ Hide ruled-out ('}
+            <RollingNumber value={outCount} />)
+          </span>
         </button>
       </div>
 
@@ -136,7 +141,9 @@ export function Notebook({
                       <span className="sticky left-2 inline-block">
                         {cat.label}
                         <LeftPill left={left.length} />
-                        {hidden.length > 0 && <span className="ml-2 normal-case">· {hidden.length} ruled out (hidden)</span>}
+                        {hidden.length > 0 && <span className="ml-2 normal-case">
+                            · <RollingNumber value={hidden.length} /> ruled out (hidden)
+                          </span>}
                       </span>
                     </th>
                   </tr>
