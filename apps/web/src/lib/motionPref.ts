@@ -39,6 +39,14 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
+/** Mark <html> so CSS can cut its own animations too: data-motion="reduced" when fewer is on. */
+export function applyMotionPref(pref: MotionPref): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  if (pref === 'fewer') root.dataset.motion = 'reduced';
+  else delete root.dataset.motion;
+}
+
 /** The animations setting, remembered per browser. "system" until the player picks. */
 export function useMotionPref(): [MotionPref, (next: MotionPref) => void] {
   const pref = useSyncExternalStore(subscribe, readMotionPref, () => 'system' as const);
