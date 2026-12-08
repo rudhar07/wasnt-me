@@ -165,6 +165,15 @@ export function useGameSounds(game: PlayerView, enabled: boolean): void {
       if (e.type === 'accused' && !e.correct && e.player === me) sfx = 'wrong';
       if (e.type === 'gameOver') sfx = e.winner && e.winner === me ? 'win' : 'lose';
     }
-    if (sfx) play(sfx);
+    if (!sfx) return;
+    // Accusation results wait for the table's drumroll and stamp to finish, so they don't clash.
+    const accused = fresh.some((x) => x.event.type === 'accused');
+    if (!accused || (sfx !== 'wrong' && sfx !== 'win' && sfx !== 'lose')) {
+      play(sfx);
+      return;
+    }
+    const final = fresh.some((x) => x.event.type === 'gameOver');
+    const t = window.setTimeout(() => play(sfx), final ? 900 : 1500);
+    return () => window.clearTimeout(t);
   }, [game, enabled]);
 }
