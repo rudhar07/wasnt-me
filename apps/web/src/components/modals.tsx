@@ -114,17 +114,23 @@ export function DisproveModal({
             </span>
           </button>
         )}
-        {/* The last few seconds glow and pulse so a slow picker notices time running out. */}
+        {/* The last few seconds glow and pulse so a slow picker notices time running out.
+            Not a live region: it ticks every second, which would flood a screen reader. */}
         <p
           className={`text-center font-mono text-xs transition-colors ${
             !sent && secs !== null && secs <= 5 ? 'font-bold text-warn motion-safe:animate-pulse' : 'text-muted'
           }`}
-          aria-live="polite"
         >
           {p.auto
             ? `Showing in ${secs ?? 0}s…`
             : `⏰ ${secs ?? 0}s left. If time runs out, a random matching card is shown.`}
         </p>
+        {/* Spoken once: the text stays the same for the whole last-five-seconds window. */}
+        <span className="sr-only" aria-live="polite">
+          {!p.auto && !sent && secs !== null && secs <= 5 && secs > 0
+            ? 'About 5 seconds left. A random matching card will be shown if you don’t pick.'
+            : ''}
+        </span>
       </div>
     </Modal>
   );
