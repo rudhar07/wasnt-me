@@ -5,6 +5,7 @@ import { AVATAR_COLORS, AVATAR_EMOJIS, NAME_MAX, sanitizeName, trimGraphemes } f
 import { motion, useAnimate, useReducedMotion, type Variants } from 'motion/react';
 import { useRef, useState } from 'react';
 import { randomAvatar, type Profile } from '@/lib/identity';
+import { Alibi } from './Mascot';
 import { AvatarBadge } from './ui';
 
 // Each part of the form slides up in turn when the screen opens.
@@ -50,6 +51,16 @@ export function ProfileForm({
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-4 py-8">
       <div className="text-center">
+        {/* Alibi hops in to meet you, and tips the hat once your name checks out. */}
+        <motion.div
+          className="mb-2 flex justify-center"
+          style={{ transformOrigin: '50% 100%' }}
+          initial={{ y: -24, opacity: 0, scaleY: 1.1 }}
+          animate={{ y: [-24, 0, 0, 0], opacity: [0, 1, 1, 1], scaleY: [1.1, 0.85, 1.05, 1] }}
+          transition={{ duration: 0.45, times: [0, 0.45, 0.75, 1], ease: 'easeOut' }}
+        >
+          <Alibi size={64} mood={clean ? 'smug' : 'shrug'} tipHat={!!clean} animated title={null} />
+        </motion.div>
         <p className="panel-title">Room {code}</p>
         {initial && (
           <motion.p
@@ -70,7 +81,14 @@ export function ProfileForm({
             </motion.span>
           </motion.p>
         )}
-        <h1 className="mt-2 text-2xl font-bold">Who are you, detective?</h1>
+        <motion.h1
+          className="mt-2 text-2xl font-bold"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.12, ease: 'easeOut' }}
+        >
+          Who are you, detective?
+        </motion.h1>
       </div>
       <motion.form
         variants={FORM}
