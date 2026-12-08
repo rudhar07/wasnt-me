@@ -2,10 +2,12 @@
 
 import { useAnimate } from 'motion/react';
 import { useEffect, useRef } from 'react';
+import { prefersFewerAnimations } from '@/lib/motionPref';
 
 /**
  * A quick red flash over its (relative) parent the moment a countdown reaches zero.
- * Purely decorative: it never takes clicks and fades out in half a second.
+ * Purely decorative: it never takes clicks and fades out in half a second. Skipped with
+ * Fewer animations or reduced motion, since the flicker is opacity that MotionConfig won't still.
  */
 export function TimeUpFlash({ secs }: { secs: number | null }) {
   const [scope, animate] = useAnimate<HTMLDivElement>();
@@ -13,7 +15,7 @@ export function TimeUpFlash({ secs }: { secs: number | null }) {
   useEffect(() => {
     const was = prev.current;
     prev.current = secs;
-    if (secs === 0 && was !== null && was > 0 && scope.current) {
+    if (secs === 0 && was !== null && was > 0 && scope.current && !prefersFewerAnimations()) {
       animate(scope.current, { opacity: [0, 0.55, 0.15, 0.4, 0] }, { duration: 0.55, ease: 'easeOut' });
     }
   }, [secs, scope, animate]);

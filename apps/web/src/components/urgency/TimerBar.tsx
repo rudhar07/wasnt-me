@@ -1,6 +1,7 @@
 'use client';
 
 import { motion } from 'motion/react';
+import { useFewerAnimations } from '@/lib/motionPref';
 
 /** Lub-dub: two quick swells, then a rest, once a second. */
 const HEARTBEAT = {
@@ -11,10 +12,12 @@ const HEARTBEAT = {
 /**
  * The thin countdown bar under the top bar. It drains left to right and shifts colour
  * as time runs out: calm green, then amber, then red for the last stretch. In the last
- * five seconds it beats like a nervous heart.
+ * five seconds it beats like a nervous heart (unless the player wants fewer animations:
+ * MotionConfig only stills transforms, and this pulse is mostly opacity).
  */
 export function TimerBar({ pct, secs }: { pct: number; secs: number | null }) {
-  const beating = secs !== null && secs > 0 && secs <= 5;
+  const fewer = useFewerAnimations();
+  const beating = !fewer && secs !== null && secs > 0 && secs <= 5;
   const color = barColor(pct, secs);
   return (
     <div className="relative h-1 overflow-x-clip bg-panel-2" aria-hidden>
