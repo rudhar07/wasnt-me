@@ -222,7 +222,17 @@ export function AccuseModal({
                         >
                           <span aria-hidden>{card.emoji}</span>
                           <span className="min-w-0">{card.short}</span>
-                          {on && <span aria-hidden className="ml-auto text-accent">✓</span>}
+                          {on && (
+                            <motion.span
+                              aria-hidden
+                              className="ml-auto text-accent"
+                              initial={{ scale: 0, rotate: -30 }}
+                              animate={{ scale: 1, rotate: 0 }}
+                              transition={{ type: 'spring', stiffness: 700, damping: 15 }}
+                            >
+                              ✓
+                            </motion.span>
+                          )}
                         </button>
                       );
                     })}
