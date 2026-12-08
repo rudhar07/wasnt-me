@@ -1,6 +1,7 @@
 'use client';
 
 import { motion } from 'motion/react';
+import { Burst } from './Burst';
 import { CardBack } from './CardBack';
 
 /** When the flip starts, after the wobble (seconds). */
@@ -21,6 +22,8 @@ export function FlipReveal({ children, className = '' }: { children: React.React
       animate={{ rotate: [0, -5, 5, -3, 0] }}
       transition={{ duration: 0.28, ease: 'easeInOut', delay: 0.04 }}
     >
+      {/* Behind the card: a ring bursts out as it lands face-up. */}
+      <Burst delay={LANDED_AT - 0.12} />
       <motion.div
         className="relative [transform-style:preserve-3d]"
         initial={{ rotateY: 180, scale: 1 }}
