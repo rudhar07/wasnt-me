@@ -18,6 +18,7 @@ import {
 } from '@/lib/notebook';
 import { LeftPill } from './notebook/LeftPill';
 import { OnceGlow } from './notebook/OnceGlow';
+import { StrikeLine } from './notebook/StrikeLine';
 
 const MARK_STYLE: Record<Mark, string> = {
   '': 'text-line',
@@ -136,9 +137,13 @@ export function Notebook({
                             scope="row"
                             className={`sticky left-0 z-[5] border-b border-line/60 px-2 py-1 text-left font-normal transition-[background-color,box-shadow] duration-300 ${lone ? LONE_ROW : 'bg-panel'}`}
                           >
-                            <div className={`flex items-center gap-1.5 ${out ? 'text-muted line-through decoration-muted/60' : lone ? 'text-ok' : ''}`}>
-                              <span aria-hidden>{card.emoji}</span>
-                              <span className="truncate text-xs">{card.short}</span>
+                            <div className={`flex items-center transition-colors duration-300 ${out ? 'text-muted' : lone ? 'text-ok' : ''}`}>
+                              {/* Wraps just the name, so the strike is only as long as the words. */}
+                              <span className="relative inline-flex min-w-0 items-center gap-1.5">
+                                <span aria-hidden>{card.emoji}</span>
+                                <span className="truncate text-xs">{card.short}</span>
+                                <StrikeLine out={out} />
+                              </span>
                             </div>
                             {srcText && <div className="font-mono text-[9px] text-muted">{srcText}</div>}
                           </th>
