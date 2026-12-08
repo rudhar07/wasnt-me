@@ -7,6 +7,7 @@ import { useEffect, useId, useState } from 'react';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
 import { Boot, BootFlicker, BootScan, BotLabel, useArrivals } from './lobby/BotBoot';
+import { ChangeFlash, useChangeFlash } from './lobby/ChangeFlash';
 import { SeatMeter } from './lobby/SeatMeter';
 import { SplitFlapCode } from './lobby/SplitFlapCode';
 import { Scoreboard } from './Scoreboard';
@@ -185,7 +186,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
       <section className="panel p-4">
         <h2 className="panel-title mb-3">Settings {!isHost && <span className="normal-case">· host only</span>}</h2>
         <div className="flex flex-col gap-4">
-          <Setting label="Case">
+          <Setting flash={!isHost} watch={room.settings.caseId} label="Case">
             {/* appearance-none: iOS Safari ignores min-height on a natively drawn select. */}
             <div className="relative">
               <select
@@ -207,7 +208,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
             </div>
           </Setting>
           {c?.categories.some((cat) => cat.optional) && (
-            <Setting label={`Include ${c.categories.filter((cat) => cat.optional).map((cat) => cat.label).join(' & ')}`}>
+            <Setting flash={!isHost} watch={room.settings.includeOptional} label={`Include ${c.categories.filter((cat) => cat.optional).map((cat) => cat.label).join(' & ')}`}>
               <Toggle
                 label={`Include ${c.categories.filter((cat) => cat.optional).map((cat) => cat.label).join(' & ')}`}
                 checked={room.settings.includeOptional}
@@ -216,7 +217,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
               />
             </Setting>
           )}
-          <Setting label="Notebook" hint={room.settings.notebookMode === 'rookie' ? 'Auto-marks your hand, face-up cards and cards shown to you.' : 'Auto-marks only your own hand.'}>
+          <Setting flash={!isHost} watch={room.settings.notebookMode} label="Notebook" hint={room.settings.notebookMode === 'rookie' ? 'Auto-marks your hand, face-up cards and cards shown to you.' : 'Auto-marks only your own hand.'}>
             <Segmented
               label="Notebook"
               value={room.settings.notebookMode}
@@ -228,7 +229,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
               onChange={(v) => update({ notebookMode: v })}
             />
           </Setting>
-          <Setting label="Turn timer">
+          <Setting flash={!isHost} watch={room.settings.turnSeconds} label="Turn timer">
             <Segmented
               label="Turn timer"
               value={room.settings.turnSeconds}
@@ -237,7 +238,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
               onChange={(v) => update({ turnSeconds: v })}
             />
           </Setting>
-          <Setting
+          <Setting flash={!isHost} watch={room.settings.leakerMode}
             label="Leaker mode"
             hint={
               players.length < LEAKER_MIN_PLAYERS
@@ -285,9 +286,24 @@ const chipPop = {
   transition: { type: 'spring', stiffness: 600, damping: 22 },
 } as const;
 
-function Setting({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+function Setting({
+  label,
+  hint,
+  watch,
+  flash = false,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  /** The value this row controls; when it changes and `flash` is set, the row lights up. */
+  watch?: unknown;
+  flash?: boolean;
+  children: React.ReactNode;
+}) {
+  const changed = useChangeFlash(watch, flash);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="relative isolate flex flex-wrap items-center justify-between gap-2">
+      <ChangeFlash n={changed} />
       <div className="min-w-0">
         <div className="text-sm font-medium">{label}</div>
         {hint && <div className="text-xs text-muted">{hint}</div>}
