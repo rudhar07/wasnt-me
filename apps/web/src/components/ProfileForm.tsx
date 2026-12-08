@@ -80,7 +80,7 @@ export function ProfileForm({
                 aria-label={`Avatar ${emoji}`}
                 aria-pressed={avatar.emoji === emoji}
                 onClick={() => pick({ emoji })}
-                className={`flex aspect-square min-h-11 items-center justify-center rounded-lg border text-xl ${
+                className={`press flex aspect-square min-h-11 items-center justify-center rounded-lg border text-xl ${
                   avatar.emoji === emoji ? 'border-accent bg-accent/15' : 'border-line bg-panel-2'
                 }`}
               >
@@ -107,7 +107,7 @@ export function ProfileForm({
                 aria-label={`Colour ${i + 1}`}
                 aria-pressed={avatar.color === color}
                 onClick={() => pick({ color })}
-                className="flex aspect-square min-h-11 items-center justify-center rounded-lg border border-line"
+                className="press flex aspect-square min-h-11 items-center justify-center rounded-lg border border-line"
                 style={{ background: `${color}33` }}
               >
                 <motion.span
