@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { CountUp } from './score/CountUp';
 import { Crown, leaderOf } from './score/Crown';
 import { PointChips } from './score/PointChips';
+import { Pop } from './score/Pop';
 import { RankMove } from './score/RankMove';
 import { Sprinkle } from './score/Sprinkle';
 import { Streak, StreakEnded } from './score/Streak';
@@ -76,15 +77,9 @@ export function Scoreboard({
                   <PointChips key={burst?.key} chips={chips} />
                   {/* The chip rises first, then the total catches up. */}
                   {/* …and gives a little bounce, in the scoring green, when it lands. */}
-                  <motion.span
-                    key={chips ? burst?.key : 'steady'}
-                    className="inline-block"
-                    initial={false}
-                    animate={chips ? { scale: [1, 1.3, 1], color: ['var(--color-ok)', 'var(--color-ok)', 'var(--color-ink)'] } : undefined}
-                    transition={{ duration: 0.45, delay: 0.5, ease: 'easeOut', times: [0, 0.4, 1] }}
-                  >
+                  <Pop beat={burst?.key} on={!!chips} delay={0.5}>
                     <CountUp value={row.points} from={fresh ? 0 : row.points} delay={chips ? 0.2 : 0} />
-                  </motion.span>{' '}
+                  </Pop>{' '}
                   <span className="font-normal text-muted">pts</span>
                   <span className="ml-2 font-normal text-muted">
                     {row.wins} win{row.wins === 1 ? '' : 's'}
