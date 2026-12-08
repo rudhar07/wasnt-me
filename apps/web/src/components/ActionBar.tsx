@@ -2,6 +2,7 @@
 
 import type { AvailableActions, PlayerView, Selection } from '@wasnt-me/engine';
 import type { ClientMessage } from '@wasnt-me/server/protocol';
+import { motion } from 'motion/react';
 import { nameOf } from '@/lib/events';
 import { Alibi } from './Mascot';
 import { useCountdown } from './ui';
@@ -32,60 +33,78 @@ export function ActionBar({
   const secs = useCountdown(actions.disprove ? (game.pending?.deadline ?? null) : null, clockOffset);
 
   if (game.phase === 'GAME_OVER') {
-    return <Note>🏁 Case closed. Check the incident report.</Note>;
+    return (
+      <Swap id="over">
+        <Note>🏁 Case closed. Check the incident report.</Note>
+      </Swap>
+    );
   }
   if (!me) {
-    return <Note>👀 Spectating · {nameOf(game, game.turn.playerId)}’s turn. You get a seat at the next rematch if one is free.</Note>;
+    return (
+      <Swap id="spectate">
+        <Note>👀 Spectating · {nameOf(game, game.turn.playerId)}’s turn. You get a seat at the next rematch if one is free.</Note>
+      </Swap>
+    );
   }
-  if (meP?.left) return <Note>🚪 You left this game. Your cards are face-up.</Note>;
+  if (meP?.left) {
+    return (
+      <Swap id="left">
+        <Note>🚪 You left this game. Your cards are face-up.</Note>
+      </Swap>
+    );
+  }
 
   if (actions.disprove) {
     return (
-      <button className="btn-primary w-full animate-pulse-ring" onClick={onShowDisprove}>
-        🃏 Show {nameOf(game, game.pending!.theorist)} a card {secs !== null && `· ${secs}s`}
-      </button>
+      <Swap id="disprove">
+        <button className="btn-primary w-full animate-pulse-ring" onClick={onShowDisprove}>
+          🃏 Show {nameOf(game, game.pending!.theorist)} a card {secs !== null && `· ${secs}s`}
+        </button>
+      </Swap>
     );
   }
 
   if (actions.makeTheory || actions.endTurn || actions.accuse) {
     return (
-      <div className="flex flex-col gap-2" data-testid="action-bar">
-        {actions.makeTheory && !complete && (
-          <p className="text-center font-mono text-xs text-muted">
-            Pick one card per row on the board ({picked}/{game.categories.length})
-          </p>
-        )}
-        <div className="flex gap-2">
-          {actions.makeTheory && (
-            <button
-              className="btn-primary flex-1 px-3"
-              disabled={!complete}
-              onClick={() => send({ type: 'makeTheory', theory: pick(selection, game.categories) })}
-            >
-              🔎 Make theory
-            </button>
+      <Swap id={actions.makeTheory ? 'theory' : 'after-theory'}>
+        <div className="flex flex-col gap-2" data-testid="action-bar">
+          {actions.makeTheory && !complete && (
+            <p className="text-center font-mono text-xs text-muted">
+              Pick one card per row on the board ({picked}/{game.categories.length})
+            </p>
           )}
-          {actions.makeTheory && (
-            <button
-              className="btn-ghost px-3"
-              disabled={!actions.runLogs}
-              onClick={onRunLogs}
-              aria-label={`Run the logs (${actions.logsLeft} left)`}
-              title="Ask one yes/no question about the answer. Uses your turn."
-            >
-              🖥️ Logs <span className="font-mono text-xs text-muted">{actions.logsLeft}</span>
+          <div className="flex gap-2">
+            {actions.makeTheory && (
+              <button
+                className="btn-primary flex-1 px-3"
+                disabled={!complete}
+                onClick={() => send({ type: 'makeTheory', theory: pick(selection, game.categories) })}
+              >
+                🔎 Make theory
+              </button>
+            )}
+            {actions.makeTheory && (
+              <button
+                className="btn-ghost px-3"
+                disabled={!actions.runLogs}
+                onClick={onRunLogs}
+                aria-label={`Run the logs (${actions.logsLeft} left)`}
+                title="Ask one yes/no question about the answer. Uses your turn."
+              >
+                🖥️ Logs <span className="font-mono text-xs text-muted">{actions.logsLeft}</span>
+              </button>
+            )}
+            {actions.endTurn && (
+              <button className="btn-ghost flex-1" onClick={() => send({ type: 'endTurn' })}>
+                ⏭ End turn
+              </button>
+            )}
+            <button className="btn-danger px-3" disabled={!actions.accuse} onClick={onAccuse} title={`${actions.accusationsLeft} accusations left`}>
+              ☝️ Accuse
             </button>
-          )}
-          {actions.endTurn && (
-            <button className="btn-ghost flex-1" onClick={() => send({ type: 'endTurn' })}>
-              ⏭ End turn
-            </button>
-          )}
-          <button className="btn-danger px-3" disabled={!actions.accuse} onClick={onAccuse} title={`${actions.accusationsLeft} accusations left`}>
-            ☝️ Accuse
-          </button>
+          </div>
         </div>
-      </div>
+      </Swap>
     );
   }
 
@@ -102,21 +121,35 @@ export function ActionBar({
           : `${nameOf(game, game.pending.disprover)} is showing ${nameOf(game, game.pending.theorist)} a card…`;
   }
   return (
-    <Note>
-      {line}
-      {meP && meP.pipTurns > 0 && (
-        <span className="mt-1 flex items-center justify-center gap-2 text-bad">
-          <Alibi size={32} mood="caught" title={null} />
-          📎 You’re on a PIP: {meP.pipTurns} turn{meP.pipTurns > 1 ? 's' : ''} to sit out.
-        </span>
-      )}
-      {meP?.lockedOut && <span className="block text-bad">🔒 You’re out of accusations, but you still disprove.</span>}
-    </Note>
+    <Swap id={`wait:${line}`}>
+      <Note>
+        {line}
+        {meP && meP.pipTurns > 0 && (
+          <span className="mt-1 flex items-center justify-center gap-2 text-bad">
+            <Alibi size={32} mood="caught" title={null} />
+            📎 You’re on a PIP: {meP.pipTurns} turn{meP.pipTurns > 1 ? 's' : ''} to sit out.
+          </span>
+        )}
+        {meP?.lockedOut && <span className="block text-bad">🔒 You’re out of accusations, but you still disprove.</span>}
+      </Note>
+    </Swap>
   );
 }
 
 function pick(sel: Selection, cats: string[]): Selection {
   return Object.fromEntries(cats.map((c) => [c, sel[c]!]));
+}
+
+/**
+ * Slides new action-bar content in whenever it changes (Make theory → End turn, a new note).
+ * Enter-only on purpose: the old buttons unmount at once, so two copies are never on screen.
+ */
+function Swap({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <motion.div key={id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, ease: 'easeOut' }}>
+      {children}
+    </motion.div>
+  );
 }
 
 function Note({ children }: { children: React.ReactNode }) {
