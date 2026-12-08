@@ -113,7 +113,18 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
       <section className="panel p-4">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="panel-title">
-            Players {players.length}/{MAX_PLAYERS}
+            Players{' '}
+            {/* The count ticks up (or down) with a little pop as people come and go. */}
+            <motion.span
+              key={players.length}
+              className={`inline-block ${ready ? 'text-ok' : ''}`}
+              initial={{ scale: 1.6, y: -2 }}
+              animate={{ scale: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 600, damping: 16 }}
+            >
+              {players.length}
+            </motion.span>
+            /{MAX_PLAYERS}
           </h2>
           <button className="btn-ghost px-3 text-xs" onClick={onEditProfile}>
             ✏️ Edit me
