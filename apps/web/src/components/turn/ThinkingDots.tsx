@@ -21,7 +21,7 @@ export function ThinkingDots() {
   return (
     <motion.span
       aria-hidden
-      className="pointer-events-none absolute -top-1.5 right-1 z-10 flex h-3.5 items-center gap-[3px] rounded-full rounded-bl-none border border-line bg-panel px-1.5"
+      className="pointer-events-none absolute -top-1.5 right-1 z-10 flex h-4 items-center gap-[3px] rounded-full rounded-bl-none border border-line bg-panel px-1.5"
       initial={{ opacity: 0, scale: 0.5 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.5 }}
@@ -30,7 +30,7 @@ export function ThinkingDots() {
       {[0, 1, 2].map((i) => (
         <motion.span
           key={i}
-          className="block size-[3px] rounded-full bg-muted"
+          className="block size-1 rounded-full bg-ink"
           animate={{ y: [0, -2, 0], opacity: [0.4, 1, 0.4] }}
           transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut', delay: i * 0.15 }}
         />
