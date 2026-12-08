@@ -140,8 +140,9 @@ export function Landing() {
       </header>
 
       <section className="panel flex flex-col gap-4 p-4">
-        {/* A soft squeeze on press, on top of the button's own push-down. */}
-        <motion.div className="flex" whileTap={busy ? undefined : { scale: 0.97 }} transition={{ duration: 0.1 }}>
+        {/* A soft squeeze on press, on top of the button's own push-down. tabIndex -1 stops Motion
+            making this wrapper an unnamed tab stop of its own (it adds tabindex=0 for whileTap). */}
+        <motion.div className="flex" tabIndex={-1} whileTap={busy ? undefined : { scale: 0.97 }} transition={{ duration: 0.1 }}>
           <button className="btn-primary w-full text-base" onClick={createRoom} disabled={busy}>
             {busy ? (
               <>
