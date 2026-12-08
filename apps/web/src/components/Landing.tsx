@@ -3,7 +3,7 @@
 import { ROOM_CODE_ALPHABET, ROOM_CODE_RE } from '@wasnt-me/server/protocol';
 import { useRouter } from 'next/navigation';
 import { motion, useAnimate } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { serverConfig } from '@/lib/config';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
@@ -15,6 +15,9 @@ const HOW_TO_PLAY = [
   ['☝️', 'Tick off what you learn in your notebook. Accuse when you’re sure. Wrong guesses get you put on a PIP.'],
 ];
 
+// The hero plays its entrance once per page load, not on every client-side visit back.
+let heroPlayed = false;
+
 export function Landing() {
   const router = useRouter();
   const [code, setCode] = useState('');
@@ -23,6 +26,10 @@ export function Landing() {
   // Bumped on every failed attempt so the same message shakes again.
   const [tries, setTries] = useState(0);
   const [codeInput, animate] = useAnimate<HTMLInputElement>();
+  const [intro] = useState(() => !heroPlayed);
+  useEffect(() => {
+    heroPlayed = true;
+  }, []);
 
   async function createRoom() {
     setBusy(true);
@@ -52,9 +59,25 @@ export function Landing() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-8 px-4 py-10">
       <header className="text-center">
-        <div className="mb-2 flex justify-center">
+        {/* Alibi drops in, squashes on landing, then springs back to shape. */}
+        <motion.div
+          className="mb-2 flex justify-center"
+          style={{ transformOrigin: '50% 100%' }}
+          initial={intro ? { y: -120, opacity: 0, scaleX: 0.9, scaleY: 1.12 } : false}
+          animate={
+            intro
+              ? {
+                  y: [-120, 0, 0, 0, 0],
+                  opacity: [0, 1, 1, 1, 1],
+                  scaleX: [0.9, 0.9, 1.18, 0.96, 1],
+                  scaleY: [1.12, 1.12, 0.8, 1.05, 1],
+                }
+              : undefined
+          }
+          transition={{ duration: 0.5, times: [0, 0.4, 0.58, 0.8, 1], ease: 'easeOut' }}
+        >
           <Alibi size={140} animated tipHat={busy} className="animate-wiggle drop-shadow-[0_8px_24px_rgba(255,90,54,0.25)]" />
-        </div>
+        </motion.div>
         <h1 className="text-4xl font-black tracking-tight">
           Wasn<span className="text-accent">’</span>t Me
         </h1>
