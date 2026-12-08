@@ -414,10 +414,20 @@ export function InboxModal({ open, game, onClose }: { open: boolean; game: Playe
     <Modal open title={game.me.isLeaker ? '🤫 Psst. You’re the Leaker.' : `📨 ${n} new message${n === 1 ? '' : 's'}`} labelledBy="inbox-title" onClose={onClose}>
       <div className="flex flex-col gap-3" data-testid="inbox">
         {game.me.isLeaker ? (
-          <div className="rounded-lg border border-warn/60 bg-warn/10 p-3 text-sm" data-testid="leaker-briefing">
+          // The secret role is slipped to you like a note: it pops up and gives a sly little tilt.
+          <motion.div
+            className="rounded-lg border border-warn/60 bg-warn/10 p-3 text-sm"
+            data-testid="leaker-briefing"
+            initial={{ opacity: 0, scale: 0.92, rotate: 0 }}
+            animate={{ opacity: 1, scale: 1, rotate: [0, -1.5, 1, 0] }}
+            transition={{
+              default: { type: 'spring', stiffness: 520, damping: 22, delay: 0.1 },
+              rotate: { duration: 0.45, ease: 'easeInOut', delay: 0.2 },
+            }}
+          >
             Twice this game, when you have to show a card, you can <b>pretend you can’t</b>. You can’t show a fake card. After the
             reveal everyone votes on who the Leaker was: fool most of them for <b>+2</b>.
-          </div>
+          </motion.div>
         ) : (
           game.leakerMode && (
             <div className="rounded-lg border border-line bg-panel-2 p-3 text-sm">
