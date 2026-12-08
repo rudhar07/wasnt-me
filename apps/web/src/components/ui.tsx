@@ -1,7 +1,7 @@
 'use client';
 
 import type { Avatar as AvatarData, Card } from '@wasnt-me/engine';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Toast } from '@/lib/useRoom';
@@ -204,16 +204,23 @@ export function Toasts({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id:
   const icon = { info: 'ℹ️', good: '✅', warn: '⚠️', error: '⛔' } as const;
   return (
     <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-[60] flex flex-col items-center gap-2 px-4">
-      {toasts.map((t) => (
-        <button
-          key={t.id}
-          onClick={() => onDismiss(t.id)}
-          className={`pointer-events-auto flex min-h-11 w-full max-w-sm animate-fade-up items-center gap-2 rounded-lg border bg-panel-2 px-3 py-2 text-left text-sm shadow-xl ${tone[t.tone]}`}
-        >
-          <span aria-hidden>{icon[t.tone]}</span>
-          <span>{t.message}</span>
-        </button>
-      ))}
+      <AnimatePresence initial={false}>
+        {toasts.map((t) => (
+          <motion.button
+            key={t.id}
+            layout
+            initial={{ opacity: 0, y: -24, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.15 } }}
+            transition={{ type: 'spring', bounce: 0.35, duration: 0.4 }}
+            onClick={() => onDismiss(t.id)}
+            className={`pointer-events-auto flex min-h-11 w-full max-w-sm items-center gap-2 rounded-lg border bg-panel-2 px-3 py-2 text-left text-sm shadow-xl ${tone[t.tone]}`}
+          >
+            <span aria-hidden>{icon[t.tone]}</span>
+            <span>{t.message}</span>
+          </motion.button>
+        ))}
+      </AnimatePresence>
     </div>
   );
 }
