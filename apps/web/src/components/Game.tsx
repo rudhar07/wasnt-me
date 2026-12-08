@@ -17,6 +17,7 @@ import { HandPanel } from './HandPanel';
 import { AccuseModal, DisproveModal, InboxModal, LogResultModal, RunLogsModal, ShownModal } from './modals';
 import { Notebook } from './Notebook';
 import { PlayersStrip } from './PlayersStrip';
+import { TableMoments } from './overlays/TableMoments';
 import { Reveal } from './Reveal';
 import { TopBar } from './TopBar';
 import { focusActionArea } from './ui';
@@ -176,6 +177,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         )}
       </AnimatePresence>
       <PlayersStrip game={game} room={room} />
+      <TableMoments game={game} />
 
       {/* Mobile tabs */}
       <nav className="sticky top-0 z-20 grid grid-cols-4 border-b border-line bg-bg/95 backdrop-blur lg:hidden" aria-label="Game sections">

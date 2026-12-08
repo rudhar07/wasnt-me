@@ -29,8 +29,7 @@ export function TableMoments({ game }: { game: PlayerView }) {
     if (!moment) return;
     const t = window.setTimeout(() => done(moment.seq), lengthOf(moment, game));
     return () => window.clearTimeout(t);
-    // Timed once per moment; later game updates mustn't restart the clock.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Timed once per moment (keyed on its seq): later game updates mustn't restart the clock.
   }, [seq]);
 
   return (
