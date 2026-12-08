@@ -1,6 +1,7 @@
 'use client';
 
 import { motion, useReducedMotion } from 'motion/react';
+import { useState } from 'react';
 
 /**
  * "🔥 3 in a row" for a player who has won the last few games running. Shows from two wins on.
@@ -33,12 +34,16 @@ export function Streak({ count, grew = false }: { count: number; grew?: boolean 
 /** A quiet "streak ended" that drifts in where the flame was and fades away again. */
 export function StreakEnded() {
   const reduce = useReducedMotion();
+  // Once it has faded, give the row its room back.
+  const [gone, setGone] = useState(false);
+  if (gone) return null;
   return (
     <motion.span
       className="shrink-0 font-mono text-[11px] whitespace-nowrap text-muted line-through decoration-warn/60"
       initial={reduce ? false : { opacity: 0, y: -4 }}
       animate={reduce ? { opacity: 1 } : { opacity: [0, 1, 1, 0], y: [-4, 0, 0, 2] }}
       transition={{ duration: 2.4, times: [0, 0.15, 0.8, 1], delay: 0.35, ease: 'easeOut' }}
+      onAnimationComplete={() => !reduce && setGone(true)}
     >
       🔥 streak ended
     </motion.span>
