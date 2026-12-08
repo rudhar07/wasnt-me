@@ -118,6 +118,8 @@ export function Notebook({
                     .map((card) => {
                       const src = rowSource(game, card.id);
                       const out = isOut(card.id);
+                      // The last card standing in its category gets a quiet green tint.
+                      const lone = left.length === 1 && left[0] === card.id;
                       const srcText =
                         src?.kind === 'hand'
                           ? 'yours'
@@ -130,8 +132,11 @@ export function Notebook({
                                 : null;
                       return (
                         <tr key={card.id} data-testid={`nb-row-${card.id}`}>
-                          <th scope="row" className="sticky left-0 z-[5] border-b border-line/60 bg-panel px-2 py-1 text-left font-normal">
-                            <div className={`flex items-center gap-1.5 ${out ? 'text-muted line-through decoration-muted/60' : ''}`}>
+                          <th
+                            scope="row"
+                            className={`sticky left-0 z-[5] border-b border-line/60 px-2 py-1 text-left font-normal transition-[background-color,box-shadow] duration-300 ${lone ? LONE_ROW : 'bg-panel'}`}
+                          >
+                            <div className={`flex items-center gap-1.5 ${out ? 'text-muted line-through decoration-muted/60' : lone ? 'text-ok' : ''}`}>
                               <span aria-hidden>{card.emoji}</span>
                               <span className="truncate text-xs">{card.short}</span>
                             </div>
@@ -170,4 +175,6 @@ export function Notebook({
 // The Answer? column stays pinned to the right edge so it's reachable when 5–6 players
 // make the table wider than a phone (or the desktop notebook column).
 const STICKY_ANSWER_HEAD = 'sticky right-0 z-20 border-l border-line bg-panel';
+// Opaque (the column is sticky, so rows scroll under it) green-tinted panel with an edge bar.
+const LONE_ROW = 'bg-[color-mix(in_srgb,var(--color-ok)_12%,var(--color-panel))] shadow-[inset_3px_0_0_var(--color-ok)]';
 const STICKY_ANSWER_CELL = 'sticky right-0 z-[5] border-l border-line/60 bg-panel';
