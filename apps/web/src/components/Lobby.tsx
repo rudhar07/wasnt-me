@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useId, useState } from 'react';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
+import { SeatMeter } from './lobby/SeatMeter';
 import { SplitFlapCode } from './lobby/SplitFlapCode';
 import { Scoreboard } from './Scoreboard';
 import { AvatarBadge } from './ui';
@@ -93,6 +94,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
             ✏️ Edit me
           </button>
         </div>
+        <SeatMeter seats={MAX_PLAYERS} players={players} />
         <ul className="flex flex-col gap-2" data-testid="player-list">
           {/* New players pop in, leavers shrink away, and the rest slide to close the gap. */}
           <AnimatePresence initial={false}>
