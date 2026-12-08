@@ -252,6 +252,7 @@ function ToastItem({ toast: t, onDismiss }: { toast: Toast; onDismiss: (id: numb
         style={{ x }}
         drag="x"
         dragMomentum={false}
+        whileTap={{ scale: 0.97 }}
         onPointerDown={() => (dragged.current = false)}
         onDragStart={() => (dragged.current = true)}
         onDragEnd={(_, info) => {
