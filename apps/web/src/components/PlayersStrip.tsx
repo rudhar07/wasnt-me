@@ -6,6 +6,7 @@ import { Baton } from './turn/Baton';
 import { CountdownRing } from './turn/CountdownRing';
 import { MyTurnPulse } from './turn/MyTurnPulse';
 import { SkipTag } from './turn/SkipTag';
+import { useBatonHolder } from './turn/useBatonHolder';
 import { useKeepInView } from './turn/useKeepInView';
 import { useSkips } from './turn/useSkips';
 import { AvatarBadge } from './ui';
@@ -30,6 +31,8 @@ export function PlayersStrip({
   const firstTurn = useRef(game.turn.number);
   const freshTurn = game.turn.number !== firstTurn.current;
   const skips = useSkips(game.log);
+  // Usually the active chip; for a moment after skips, each skipped chip on the way there.
+  const baton = useBatonHolder(over ? null : game.turn.playerId, game.log);
   // On a phone only a few chips fit; follow the turn so whoever holds it is on screen.
   useKeepInView(list, '[data-turn-active]', over ? null : game.turn.playerId);
   return (
@@ -59,7 +62,7 @@ export function PlayersStrip({
                   active ? 'border-accent bg-accent/10' : disproving ? 'border-warn bg-warn/10' : 'border-line bg-panel-2'
                 } ${p.left ? 'opacity-50' : ''}`}
               >
-                {active && <Baton />}
+                {baton.holder === p.id && <Baton hop={baton.hopping} />}
                 {active && p.id === meId && freshTurn && <MyTurnPulse key={game.turn.number} />}
                 <AnimatePresence>{skip && <SkipTag key={skip.key} />}</AnimatePresence>
                 <span className="relative inline-flex shrink-0">
