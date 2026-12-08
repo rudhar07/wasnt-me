@@ -1,7 +1,7 @@
 'use client';
 
 import type { Avatar as AvatarData, Card } from '@wasnt-me/engine';
-import { AnimatePresence, animate, motion, useMotionValue } from 'motion/react';
+import { AnimatePresence, animate, motion, useMotionValue, type TargetAndTransition, type Transition } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Toast } from '@/lib/useRoom';
@@ -214,6 +214,23 @@ export function Toasts({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id:
   );
 }
 
+/**
+ * A little extra on arrival so the tone reads before the words do: errors give a short
+ * "nope" shake, good news a small bounce, everything else just settles in.
+ */
+const TOAST_FLOURISH: Record<Toast['tone'], { animate: TargetAndTransition; transition: Transition }> = {
+  info: { animate: { scale: 1 }, transition: {} },
+  warn: { animate: { scale: 1 }, transition: {} },
+  good: {
+    animate: { scale: [0.96, 1.05, 1] },
+    transition: { scale: { duration: 0.35, times: [0, 0.6, 1], ease: 'easeOut' } },
+  },
+  error: {
+    animate: { scale: 1, x: [0, -6, 6, -4, 4, 0] },
+    transition: { x: { duration: 0.4, delay: 0.12, ease: 'easeInOut' } },
+  },
+};
+
 /** How far (px) or how fast (px/s) a sideways swipe has to go to throw a toast away. */
 const SWIPE_DISTANCE = 80;
 const SWIPE_SPEED = 500;
@@ -226,9 +243,9 @@ function ToastItem({ toast: t, onDismiss }: { toast: Toast; onDismiss: (id: numb
     <motion.div
       layout
       initial={{ opacity: 0, y: -24, scale: 0.96 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
+      animate={{ opacity: 1, y: 0, ...TOAST_FLOURISH[t.tone].animate }}
       exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.15 } }}
-      transition={{ type: 'spring', bounce: 0.35, duration: 0.4 }}
+      transition={{ type: 'spring', bounce: 0.35, duration: 0.4, ...TOAST_FLOURISH[t.tone].transition }}
       className="flex w-full max-w-sm"
     >
       <motion.button
