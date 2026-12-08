@@ -8,6 +8,7 @@ import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
 import { Boot, BootFlicker, BootScan, BotLabel, useArrivals } from './lobby/BotBoot';
 import { ChangeFlash, useChangeFlash } from './lobby/ChangeFlash';
+import { LonelyHint, useLonelyNudge, Wiggle } from './lobby/InviteNudge';
 import { SeatMeter } from './lobby/SeatMeter';
 import { TypingDots } from './lobby/TypingDots';
 import { SplitFlapCode } from './lobby/SplitFlapCode';
@@ -33,6 +34,8 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   const update = (s: Partial<Settings>) => send({ type: 'updateSettings', settings: s });
   const need = Math.max(0, MIN_PLAYERS - players.length);
   const ready = players.length >= MIN_PLAYERS && players.length <= MAX_PLAYERS;
+  const alone = room.members.length === 1;
+  const nudge = useLonelyNudge(alone);
   const isArrival = useArrivals(room.members.map((m) => m.id));
 
   return (
@@ -40,44 +43,52 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
       <section className="panel p-4 text-center">
         <p className="panel-title">Room code</p>
         <SplitFlapCode code={room.code} className="mt-2 font-mono text-6xl font-black text-accent" data-testid="room-code" />
+        {/* Alone for a while? The invite buttons give one little wiggle to point the way. */}
         <div className="mt-4 grid grid-cols-3 gap-2">
-          <button
-            className="btn-ghost px-2 text-xs whitespace-nowrap sm:text-sm"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(link);
-                setCopied(true);
-                window.setTimeout(() => setCopied(false), 1500);
-              } catch {
-                setCopied(false);
-              }
-            }}
-          >
-            <motion.span
-              key={copied ? 'copied' : 'copy'}
-              initial={copied ? { scale: 0.6, opacity: 0 } : false}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 600, damping: 18 }}
+          <Wiggle on={nudge} index={0}>
+            <button
+              className="btn-ghost px-2 text-xs whitespace-nowrap sm:text-sm"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(link);
+                  setCopied(true);
+                  window.setTimeout(() => setCopied(false), 1500);
+                } catch {
+                  setCopied(false);
+                }
+              }}
             >
-              {copied ? '✅ Copied' : '🔗 Copy'}
-            </motion.span>
-          </button>
-          <button
-            className="btn-ghost px-2 text-xs whitespace-nowrap sm:text-sm"
-            disabled={!canShare}
-            onClick={() => navigator.share?.({ title: "Wasn't Me", text: inviteText, url: link }).catch(() => undefined)}
-          >
-            📤 Share
-          </button>
-          <a
-            className="btn-ghost px-2 text-xs whitespace-nowrap sm:text-sm"
-            href={`https://wa.me/?text=${encodeURIComponent(inviteText)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            💬 WhatsApp
-          </a>
+              <motion.span
+                key={copied ? 'copied' : 'copy'}
+                initial={copied ? { scale: 0.6, opacity: 0 } : false}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ type: 'spring', stiffness: 600, damping: 18 }}
+              >
+                {copied ? '✅ Copied' : '🔗 Copy'}
+              </motion.span>
+            </button>
+          </Wiggle>
+          <Wiggle on={nudge} index={1}>
+            <button
+              className="btn-ghost px-2 text-xs whitespace-nowrap sm:text-sm"
+              disabled={!canShare}
+              onClick={() => navigator.share?.({ title: "Wasn't Me", text: inviteText, url: link }).catch(() => undefined)}
+            >
+              📤 Share
+            </button>
+          </Wiggle>
+          <Wiggle on={nudge} index={2}>
+            <a
+              className="btn-ghost px-2 text-xs whitespace-nowrap sm:text-sm"
+              href={`https://wa.me/?text=${encodeURIComponent(inviteText)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              💬 WhatsApp
+            </a>
+          </Wiggle>
         </div>
+        <LonelyHint show={nudge && alone} />
       </section>
 
       {/* Picking a different case flips the file over to the new one. */}
