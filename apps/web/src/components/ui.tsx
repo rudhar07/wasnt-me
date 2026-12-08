@@ -1,6 +1,7 @@
 'use client';
 
 import type { Avatar as AvatarData, Card } from '@wasnt-me/engine';
+import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Toast } from '@/lib/useRoom';
@@ -94,7 +95,12 @@ export function Modal({
   // Portaled to <body> so a blurred or scrolling ancestor (like the reveal) can't trap the
   // fixed overlay inside its own box.
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+    <motion.div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.15, ease: 'easeOut' }}
+    >
       <div
         ref={ref}
         role="dialog"
@@ -117,7 +123,7 @@ export function Modal({
         )}
         {children}
       </div>
-    </div>,
+    </motion.div>,
     document.body,
   );
 }
