@@ -53,7 +53,10 @@ export function SplitFlapCode({
   }, [step, letters.length]);
 
   return (
-    <p className={`flex justify-center gap-2 ${className}`} {...rest}>
+    // Inline-block tiles, not flex items, and the hinge as an ::after rather than a span: flex
+    // items and positioned elements each count as their own line, so selecting or copying the
+    // code would come out one letter per line.
+    <p className={`text-center ${className}`} {...rest}>
       {letters.map((ch, i) => {
         const flapping = step !== null && step < settleAt(i);
         const shown = flapping ? (scramble[i] ?? ch) : ch;
@@ -63,7 +66,8 @@ export function SplitFlapCode({
             initial={bump ? { y: 0 } : false}
             animate={bump ? { y: [0, -8, 0] } : { y: 0 }}
             transition={{ duration: 0.32, delay: i * 0.05, ease: 'easeOut' }}
-            className="relative inline-flex w-[1.15em] justify-center overflow-hidden rounded-xl border border-line bg-panel-2 py-1 [perspective:400px]"
+            // The ::after is the hinge across the middle of each tile.
+            className="relative mx-1 inline-block w-[1.15em] overflow-hidden rounded-xl border border-line bg-panel-2 py-1 text-center align-middle [perspective:400px] after:pointer-events-none after:absolute after:inset-x-0 after:top-1/2 after:h-px after:bg-bg/70"
           >
             <motion.span
               key={flapping ? `${shown}-${step}` : 'landed'}
@@ -77,8 +81,6 @@ export function SplitFlapCode({
             >
               {ch}
             </motion.span>
-            {/* The hinge across the middle of each tile. */}
-            <span aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-bg/70" />
           </motion.span>
         );
       })}
