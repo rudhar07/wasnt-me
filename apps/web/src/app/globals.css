@@ -22,7 +22,6 @@
   --animate-pulse-ring: pulse-ring 1.6s ease-out infinite;
   --animate-shake: shake 0.5s ease-in-out both;
   --animate-wiggle: wiggle 2.8s ease-in-out infinite;
-  --animate-banner: banner 1.9s ease-out both;
   --animate-fall: fall 2.6s ease-in both;
   --animate-mark-pop: mark-pop 0.25s cubic-bezier(0.3, 1.6, 0.6, 1) both;
 
@@ -73,21 +72,6 @@
     40%,
     80% {
       transform: translateX(5px);
-    }
-  }
-  @keyframes banner {
-    0% {
-      transform: translateY(-120%);
-      opacity: 0;
-    }
-    12%,
-    80% {
-      transform: none;
-      opacity: 1;
-    }
-    100% {
-      transform: translateY(-120%);
-      opacity: 0;
     }
   }
   @keyframes fall {
