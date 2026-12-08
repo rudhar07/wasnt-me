@@ -23,7 +23,9 @@ export function MyTurnPulse() {
       <motion.span
         className="absolute inset-0 rounded-lg"
         initial={{ boxShadow: '0 0 0 0px rgb(255 90 54 / 0.85)' }}
-        animate={{ boxShadow: ['0 0 0 0px rgb(255 90 54 / 0.85)', '0 0 0 7px rgb(255 90 54 / 0)', '0 0 0 0px rgb(255 90 54 / 0.6)', '0 0 0 6px rgb(255 90 54 / 0)'] }}
+        animate={{
+          boxShadow: ['0 0 0 0px rgb(255 90 54 / 0.85)', '0 0 0 7px rgb(255 90 54 / 0)', '0 0 0 0px rgb(255 90 54 / 0.6)', '0 0 0 6px rgb(255 90 54 / 0)'],
+        }}
         transition={{ duration: 1.1, ease: 'easeOut', times: [0, 0.45, 0.5, 1] }}
       />
       {/* Centred on the avatar: chip padding (8px) + half the avatar (14px). */}

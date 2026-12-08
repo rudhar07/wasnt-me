@@ -3,15 +3,27 @@ import type { RoomView } from '@wasnt-me/server/protocol';
 import { LayoutGroup, motion } from 'motion/react';
 import { useRef } from 'react';
 import { Baton } from './turn/Baton';
+import { CountdownRing } from './turn/CountdownRing';
 import { MyTurnPulse } from './turn/MyTurnPulse';
 import { useKeepInView } from './turn/useKeepInView';
 import { AvatarBadge } from './ui';
 
-export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView }) {
+export function PlayersStrip({
+  game,
+  room,
+  clockOffset = 0,
+}: {
+  game: PlayerView;
+  room: RoomView;
+  /** Server minus local clock (from useRoom), so the turn ring lines up with the top bar's timer. */
+  clockOffset?: number;
+}) {
   const meId = game.me?.id;
   const connected = new Map(room.members.map((m) => [m.id, m.connected]));
   const over = game.phase === 'GAME_OVER';
   const list = useRef<HTMLUListElement>(null);
+  // The turn clock pauses (deadline null) while someone else is picking a card to show.
+  const turnClock = !over && game.settings.turnSeconds > 0 && game.turn.deadline !== null ? game.turn.deadline : null;
   // Only celebrate turns that start while you're watching, not the one you reload into.
   const firstTurn = useRef(game.turn.number);
   const freshTurn = game.turn.number !== firstTurn.current;
@@ -45,7 +57,10 @@ export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView 
               >
                 {active && <Baton />}
                 {active && p.id === meId && freshTurn && <MyTurnPulse key={game.turn.number} />}
-                <AvatarBadge avatar={p.avatar} size="sm" dim={p.left || !online} />
+                <span className="relative inline-flex shrink-0">
+                  <AvatarBadge avatar={p.avatar} size="sm" dim={p.left || !online} />
+                  {active && turnClock !== null && <CountdownRing deadline={turnClock} totalSeconds={game.settings.turnSeconds} clockOffset={clockOffset} />}
+                </span>
                 <div className="flex flex-col leading-tight">
                   <span className="max-w-24 truncate text-xs font-semibold">
                     {active && <span aria-label="Current turn">▶ </span>}
