@@ -193,6 +193,10 @@ body {
 @utility btn-ghost {
   @apply btn border border-line bg-panel-2 text-ink hover:border-muted;
   box-shadow: 0 3px 0 var(--color-line);
+  &:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 var(--color-line);
+  }
 }
 @utility btn-danger {
   @apply btn border border-bad/60 bg-bad/10 text-bad hover:bg-bad/20;
