@@ -19,7 +19,7 @@ export function useLonelyNudge(alone: boolean, afterMs = 8000): boolean {
 export function Wiggle({ on, index, children }: { on: boolean; index: number; children: React.ReactNode }) {
   return (
     <motion.div
-      className="grid"
+      className="grid min-w-0"
       initial={false}
       animate={on ? { rotate: [0, -6, 5, -3, 0], y: [0, -3, 0, 0, 0] } : { rotate: 0, y: 0 }}
       transition={{ duration: 0.5, delay: index * 0.09, ease: 'easeInOut' }}

@@ -57,11 +57,12 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
           Room code
         </p>
         <SplitFlapCode code={room.code} bump={copies} className="mt-2 font-mono text-6xl font-black text-accent" data-testid="room-code" />
-        {/* Alone for a while? The invite buttons give one little wiggle to point the way. */}
+        {/* Alone for a while? The invite buttons give one little wiggle to point the way.
+            min-w-0 all the way down keeps each button inside its third of the row. */}
         <div className="mt-4 grid grid-cols-3 gap-2">
           <Wiggle on={nudge} index={0}>
             <button
-              className="btn-ghost px-2 text-xs whitespace-nowrap sm:text-sm"
+              className="btn-ghost min-w-0 px-1 text-xs whitespace-nowrap sm:px-2 sm:text-sm"
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(link);
@@ -85,7 +86,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
           </Wiggle>
           <Wiggle on={nudge} index={1}>
             <button
-              className="btn-ghost px-2 text-xs whitespace-nowrap sm:text-sm"
+              className="btn-ghost min-w-0 px-1 text-xs whitespace-nowrap sm:px-2 sm:text-sm"
               disabled={!canShare}
               onClick={() => navigator.share?.({ title: "Wasn't Me", text: inviteText, url: link }).catch(() => undefined)}
             >
@@ -94,12 +95,15 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
           </Wiggle>
           <Wiggle on={nudge} index={2}>
             <a
-              className="btn-ghost px-2 text-xs whitespace-nowrap sm:text-sm"
+              className="btn-ghost min-w-0 px-1 text-xs whitespace-nowrap sm:px-2 sm:text-sm"
               href={`https://wa.me/?text=${encodeURIComponent(inviteText)}`}
               target="_blank"
               rel="noopener noreferrer"
             >
-              💬 WhatsApp
+              {/* On narrow phones the emoji is for screen readers only, so the label fits its third. */}
+              <span>
+                <span className="sr-only sm:not-sr-only">💬 </span>WhatsApp
+              </span>
             </a>
           </Wiggle>
         </div>
