@@ -74,7 +74,8 @@ export function ProfileForm({
               // maxLength counts UTF-16 units and can cut a flag in half.
               onChange={(e) => setName(trimGraphemes(e.target.value, NAME_MAX + 4))}
               placeholder="e.g. Priya"
-              className="min-h-11 rounded-lg border border-line bg-panel-2 px-3 text-base"
+              // A soft coral glow while you type, instead of a hard outline.
+              className="min-h-11 rounded-lg border border-line bg-panel-2 px-3 text-base transition-[border-color,box-shadow] duration-200 focus:border-accent/70 focus:shadow-[0_0_0_4px_rgb(255_90_54/0.15),0_0_18px_rgb(255_90_54/0.18)] focus-visible:outline-none"
             />
             <span className="text-xs text-muted">2–16 characters.</span>
           </div>
