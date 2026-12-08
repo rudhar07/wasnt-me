@@ -54,13 +54,20 @@ export function PlayersStrip({
                 // Slide neighbours along when a chip grows or shrinks (e.g. "showing…" appears).
                 // "position" so the text inside isn't stretched while it moves.
                 layout="position"
-                animate={{ scale: active ? 1.06 : 1 }}
-                transition={{ type: 'spring', stiffness: 500, damping: 26 }}
+                // Someone who left drains to grey rather than just blinking out.
+                animate={{ scale: active ? 1.06 : 1, opacity: p.left ? 0.5 : 1, filter: p.left ? 'grayscale(1)' : 'grayscale(0)' }}
+                transition={{
+                  type: 'spring',
+                  stiffness: 500,
+                  damping: 26,
+                  opacity: { duration: 0.8, ease: 'easeOut' },
+                  filter: { duration: 0.8, ease: 'easeOut' },
+                }}
                 data-testid={`player-${p.name}`}
                 data-turn-active={active || undefined}
                 className={`relative flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-2 py-1 ${p.wrongAccusations ? 'animate-shake' : ''} ${
                   active ? 'border-accent bg-accent/10' : disproving ? 'border-warn bg-warn/10' : 'border-line bg-panel-2'
-                } ${p.left ? 'opacity-50' : ''}`}
+                }`}
               >
                 {baton.holder === p.id && <Baton hop={baton.hopping} />}
                 {active && p.id === meId && freshTurn && <MyTurnPulse key={game.turn.number} />}
