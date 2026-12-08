@@ -318,9 +318,15 @@ export function LogResultModal({ result, onClose }: { result: LogResult | null; 
     <Modal open title="🖥️ Logs say…" labelledBy="logres-title" onClose={onClose}>
       <div className="flex flex-col gap-4 font-mono" data-testid="logs-result">
         <p className="text-sm text-muted">$ query “{result.question}”</p>
-        <p className={`animate-flip-in rounded-xl border-2 p-5 text-center text-3xl font-black ${result.answer ? 'border-ok text-ok' : 'border-bad text-bad'}`}>
+        {/* Stamped down like a verdict. */}
+        <motion.p
+          initial={{ scale: 0.6, rotate: -4, opacity: 0 }}
+          animate={{ scale: 1, rotate: 0, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 520, damping: 17, delay: 0.08 }}
+          className={`rounded-xl border-2 p-5 text-center text-3xl font-black ${result.answer ? 'border-ok text-ok' : 'border-bad text-bad'}`}
+        >
           {result.answer ? 'YES ✓' : 'NO ✗'}
-        </p>
+        </motion.p>
         <p className="text-sm">{result.detail}</p>
         <p className="text-xs text-muted">Saved under “Your log queries” in the Hand tab. Nobody else saw the question or the answer.</p>
         <button className="btn-primary font-sans" onClick={onClose} autoFocus>
