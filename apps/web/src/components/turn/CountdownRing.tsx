@@ -1,6 +1,6 @@
 'use client';
 
-import { animate, motion, useMotionValue } from 'motion/react';
+import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react';
 import { useEffect } from 'react';
 import { useCountdown } from '../ui';
 
@@ -20,6 +20,8 @@ export function CountdownRing({ deadline, totalSeconds, clockOffset }: { deadlin
   // The last ten seconds, same threshold as the top bar's timer: the ring turns red and breathes.
   const secs = useCountdown(deadline, clockOffset);
   const urgent = secs !== null && secs <= 10;
+  const reduced = useReducedMotion();
+  const breathe = urgent && !reduced;
 
   return (
     <svg aria-hidden viewBox="0 0 36 36" className="pointer-events-none absolute -inset-1 size-9 -rotate-90 overflow-visible">
@@ -33,8 +35,8 @@ export function CountdownRing({ deadline, totalSeconds, clockOffset }: { deadlin
         strokeLinecap="round"
         className={`transition-[stroke] duration-300 ${urgent ? 'stroke-bad' : 'stroke-accent'}`}
         style={{ pathLength: left }}
-        animate={{ opacity: urgent ? [1, 0.45, 1] : 1 }}
-        transition={urgent ? { duration: 1, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
+        animate={{ opacity: breathe ? [1, 0.45, 1] : 1 }}
+        transition={breathe ? { duration: 1, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
       />
     </svg>
   );
