@@ -260,3 +260,21 @@ body {
     inset 0 0 0 4px var(--color-panel-2),
     0 10px 24px rgb(0 0 0 / 0.5);
 }
+/* A manila case file for theories in table overlays. */
+@utility case-folder {
+  @apply rounded-md;
+  background: linear-gradient(180deg, #d9b26a, #c89a4e);
+  box-shadow: 0 14px 30px rgb(0 0 0 / 0.55);
+}
+@utility case-folder-tab {
+  @apply rounded-t-md;
+  background: #d9b26a;
+}
+/* A rubber stamp: thick inked border, slightly rough edges. */
+@utility stamp {
+  @apply rounded-lg border-[6px] px-5 py-2 font-mono text-3xl font-black tracking-widest uppercase sm:text-5xl;
+  background: rgb(10 14 19 / 0.6);
+  mix-blend-mode: normal;
+  text-shadow: 0 0 1px currentColor;
+  box-shadow: 0 0 0 2px rgb(10 14 19 / 0.6), inset 0 0 12px rgb(0 0 0 / 0.35);
+}
