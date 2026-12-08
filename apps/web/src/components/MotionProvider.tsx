@@ -3,12 +3,17 @@
 import { MotionConfig } from 'motion/react';
 import { useEffect } from 'react';
 import { buzz } from '@/lib/haptics';
+import { useMotionPref } from '@/lib/motionPref';
 
 /** Buttons that do something that matters get a tiny buzz when pressed. */
 const BUZZ_TARGET = '.btn-primary, .btn-danger';
 
-/** App-wide motion settings. "user" turns movement off when the phone asks for reduced motion. */
+/**
+ * App-wide motion settings. "user" turns movement off when the phone asks for reduced motion;
+ * the in-app "Fewer animations" setting turns it off regardless.
+ */
 export function MotionProvider({ children }: { children: React.ReactNode }) {
+  const [pref] = useMotionPref();
   useEffect(() => {
     // One listener for the whole app, so every primary or danger button gets it for free.
     const onDown = (e: PointerEvent) => {
@@ -19,5 +24,5 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
     document.addEventListener('pointerdown', onDown, { passive: true });
     return () => document.removeEventListener('pointerdown', onDown);
   }, []);
-  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
+  return <MotionConfig reducedMotion={pref === 'fewer' ? 'always' : 'user'}>{children}</MotionConfig>;
 }
