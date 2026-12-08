@@ -2,12 +2,19 @@
 
 import { motion, useReducedMotion } from 'motion/react';
 
-/** "🔥 3 in a row" for a player who has won the last few games running. Shows from two wins on. */
-export function Streak({ count }: { count: number }) {
+/**
+ * "🔥 3 in a row" for a player who has won the last few games running. Shows from two wins on.
+ * When it has just grown it bounces in, a beat after the points land.
+ */
+export function Streak({ count, grew = false }: { count: number; grew?: boolean }) {
   const reduce = useReducedMotion();
   if (count < 2) return null;
   return (
-    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-warn/15 px-1.5 py-px font-mono text-[11px] font-bold whitespace-nowrap text-warn">
+    <motion.span
+      initial={grew && !reduce ? { scale: 0.3, opacity: 0, y: 4 } : false}
+      animate={{ scale: 1, opacity: 1, y: 0 }}
+      transition={{ type: 'spring', stiffness: 520, damping: 15, delay: 0.35 }}
+      className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-warn/15 px-1.5 py-px font-mono text-[11px] font-bold whitespace-nowrap text-warn">
       {/* The flame flickers: a quick lean and swell, then a rest. */}
       <motion.span
         aria-hidden
@@ -18,6 +25,6 @@ export function Streak({ count }: { count: number }) {
         🔥
       </motion.span>
       {count} in a row
-    </span>
+    </motion.span>
   );
 }

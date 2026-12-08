@@ -41,6 +41,7 @@ export function Scoreboard({
           {rows.map((e, i) => {
             const row = view(e);
             const chips = burst?.chips[e.id];
+          const streak = burst?.streaks[e.id];
             return (
               <motion.li
                 key={e.id}
@@ -63,7 +64,8 @@ export function Scoreboard({
                   {e.name}
                   {e.bot && <span className="ml-1 text-xs text-muted">🤖</span>}
                 </span>
-                <Streak count={row.streak} />
+                {/* A fresh key when it grows, so it bounces in again. */}
+                <Streak key={streak === 'grew' ? burst?.key : 'steady'} count={row.streak} grew={streak === 'grew'} />
                 <span className="relative font-mono text-sm font-bold">
                   <PointChips key={burst?.key} chips={chips} />
                   {/* The chip rises first, then the total catches up. */}
