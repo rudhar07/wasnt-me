@@ -16,9 +16,33 @@ export function ConnectionBanner({ lost }: { lost: boolean }) {
           exit={{ y: '-100%' }}
           transition={{ type: 'spring', bounce: 0.3, duration: 0.4 }}
         >
-          ⚡ Connection lost. Reconnecting…
+          <span className="inline-flex items-center justify-center gap-1.5">
+            <SignalIcon />
+            <span>Connection lost. Reconnecting…</span>
+          </span>
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+/** Signal bars that fade in turn, like a phone hunting for coverage. */
+function SignalIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 16 12" width="16" height="12" className="shrink-0">
+      {[0, 1, 2, 3].map((i) => (
+        <motion.rect
+          key={i}
+          x={i * 4}
+          y={9 - i * 3}
+          width="3"
+          height={3 + i * 3}
+          rx="0.8"
+          fill="currentColor"
+          animate={{ opacity: [0.25, 1, 0.25] }}
+          transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut', delay: i * 0.18 }}
+        />
+      ))}
+    </svg>
   );
 }
