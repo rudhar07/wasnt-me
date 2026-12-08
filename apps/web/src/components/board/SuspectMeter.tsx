@@ -124,9 +124,6 @@ export function SuspectMeter({
           )}
         </AnimatePresence>
       </div>
-      <span className="sr-only" aria-live="polite">
-        {solved ? 'Your notes are down to one card in every category. Looks solved, accuse?' : ''}
-      </span>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { availableActions, getCase, type Selection } from '@wasnt-me/engine';
+import { activeCategories, availableActions, getCase, type Selection } from '@wasnt-me/engine';
 import type { ClientMessage } from '@wasnt-me/server/protocol';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
@@ -12,6 +12,7 @@ import type { Snapshot } from '@/lib/useRoom';
 import { ActionBar } from './ActionBar';
 import { Alibi } from './Mascot';
 import { Board } from './Board';
+import { leftIn } from './board/SuspectMeter';
 import { EventLog } from './EventLog';
 import { HandPanel } from './HandPanel';
 import { AccuseModal, DisproveModal, InboxModal, LogResultModal, RunLogsModal, ShownModal } from './modals';
@@ -139,6 +140,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     }
     return set;
   }, [c, notebook.marks, auto]);
+  // Every category down to one card. Announced from here, not from the board, so phone users on
+  // another tab (where the board is hidden) still hear it.
+  const notesSolved = game.phase !== 'GAME_OVER' && activeCategories(c, game.settings).every((cat) => leftIn(cat, ruledOut) === 1);
 
   // Re-open the disprove sheet for every new request.
   const pendingKey = game.pending ? `${game.turn.number}:${game.pending.theorist}` : null;
@@ -177,6 +181,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         )}
       </AnimatePresence>
       <PlayersStrip game={game} room={room} clockOffset={clockOffset} />
+      <span className="sr-only" aria-live="polite">
+        {notesSolved ? 'Your notes are down to one card in every category. Looks solved, accuse?' : ''}
+      </span>
       <TableMoments game={game} soundOn={soundOn} />
 
       {/* Mobile tabs */}
