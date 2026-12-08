@@ -27,6 +27,25 @@ function same(a: BoardSnap, b: BoardSnap) {
   });
 }
 
+/** The one-off flourishes for a step from one scoreboard to the next. */
+export interface Burst {
+  key: number;
+  /** "+3", "+1"… chips to float up from each row that scored. */
+  chips: Gains;
+}
+
+/** Who scored between two scoreboards, split by reason when that adds up, else as one lump. */
+function chipsFor(from: BoardSnap, to: BoardSnap, gains: Gains | undefined): Gains {
+  const out: Gains = {};
+  for (const [id, row] of Object.entries(to.rows)) {
+    const gained = row.points - (from.rows[id]?.points ?? row.points);
+    if (gained <= 0) continue;
+    const split = gains?.[id]?.filter((n) => n > 0);
+    out[id] = split && sum(split) === gained ? split : [gained];
+  }
+  return out;
+}
+
 /**
  * Keeps the scoreboard on what this tab last showed until `start`, then moves it to the room's
  * current totals in one step (so everything that changed can animate together), and remembers that.
@@ -36,15 +55,19 @@ export function useTally(room: RoomView, { start = true, gains }: { start?: bool
   const [remembered] = useState(() => loadSnap(code));
   const [shown, setShown] = useState<BoardSnap>(() => remembered ?? derive(scoreboard, gamesPlayed, gains));
   const current = useMemo(() => snapOf(scoreboard, gamesPlayed), [scoreboard, gamesPlayed]);
+  // What changed in the last step, for the one-off flourishes (a new key each time).
+  const [burst, setBurst] = useState<Burst | null>(null);
 
   useEffect(() => {
     if (!start) return;
     saveSnap(code, current);
-    if (!same(shown, current)) setShown(current);
-  }, [start, code, current, shown]);
+    if (same(shown, current)) return;
+    setBurst((b) => ({ key: (b?.key ?? 0) + 1, chips: chipsFor(shown, current, gains) }));
+    setShown(current);
+  }, [start, code, current, shown, gains]);
 
   /** A row's numbers as currently shown (a row that's new to this tab shows as it is). */
   const view = (e: ScoreEntry) => shown.rows[e.id] ?? { points: e.points, wins: e.wins, rank: 0 };
   // Nothing remembered: the totals count up from zero the first time, as they always have.
-  return { view, fresh: !remembered };
+  return { view, fresh: !remembered, burst };
 }

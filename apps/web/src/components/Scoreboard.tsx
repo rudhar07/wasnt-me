@@ -3,6 +3,7 @@
 import type { RoomView } from '@wasnt-me/server/protocol';
 import { motion } from 'motion/react';
 import { CountUp } from './score/CountUp';
+import { PointChips } from './score/PointChips';
 import { useTally, type Gains } from './score/useTally';
 import { AvatarBadge } from './ui';
 
@@ -19,7 +20,7 @@ export function Scoreboard({
 }) {
   const meId = room.you?.id ?? null;
   // Totals roll on from what this tab showed last time instead of from zero.
-  const { view, fresh } = useTally(room, { start, gains });
+  const { view, fresh, burst } = useTally(room, { start, gains });
   return (
     <section className="panel p-4" data-testid="scoreboard">
       <h2 className="panel-title mb-3">
@@ -28,6 +29,7 @@ export function Scoreboard({
       <ol className="flex flex-col gap-2">
         {room.scoreboard.map((e, i) => {
           const row = view(e);
+          const chips = burst?.chips[e.id];
           return (
             <motion.li
               key={e.id}
@@ -45,8 +47,10 @@ export function Scoreboard({
                 {e.name}
                 {e.bot && <span className="ml-1 text-xs text-muted">🤖</span>}
               </span>
-              <span className="font-mono text-sm font-bold">
-                <CountUp value={row.points} from={fresh ? 0 : row.points} /> <span className="font-normal text-muted">pts</span>
+              <span className="relative font-mono text-sm font-bold">
+                <PointChips key={burst?.key} chips={chips} />
+                {/* The chip rises first, then the total catches up. */}
+                <CountUp value={row.points} from={fresh ? 0 : row.points} delay={chips ? 0.2 : 0} /> <span className="font-normal text-muted">pts</span>
                 <span className="ml-2 font-normal text-muted">
                   {row.wins} win{row.wins === 1 ? '' : 's'}
                 </span>
