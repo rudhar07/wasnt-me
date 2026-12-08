@@ -10,12 +10,14 @@ import {
   MARK_LABEL,
   MARK_SYMBOL,
   nextMark,
+  allNarrowed,
   rowSource,
   stillInPlay,
   type Mark,
   type Marks,
   type NotebookData,
 } from '@/lib/notebook';
+import { CrackedBanner } from './notebook/CrackedBanner';
 import { LeftPill } from './notebook/LeftPill';
 import { MarkStamp } from './notebook/MarkStamp';
 import { OnceGlow } from './notebook/OnceGlow';
@@ -47,6 +49,17 @@ export function Notebook({
   const mark = (card: string, col: string) => displayMark(data.marks, auto, cellKey(card, col));
   const isOut = (card: string) => mark(card, ANSWER_COL) === 'x';
   const outCount = cats.reduce((n, cat) => n + cat.cards.filter((k) => isOut(k.id)).length, 0);
+  const leftByCat = new Map(
+    cats.map((cat) => [
+      cat.id,
+      stillInPlay(
+        cat.cards.map((k) => k.id),
+        data.marks,
+        auto,
+      ),
+    ]),
+  );
+  const solved = allNarrowed([...leftByCat.values()].map((l) => l.length));
 
   // Marks present when the notebook opens just sit there; only later ones stamp in.
   const [ready, setReady] = useState(false);
@@ -63,7 +76,8 @@ export function Notebook({
   };
 
   return (
-    <div className="panel flex min-h-0 flex-1 flex-col" data-testid="notebook">
+    <div className="panel relative flex min-h-0 flex-1 flex-col" data-testid="notebook">
+      <CrackedBanner solved={solved} gameId={game.gameId} />
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-3">
         <div>
           <h2 className="panel-title">Detective notebook</h2>
@@ -107,11 +121,7 @@ export function Notebook({
           <tbody>
             {cats.map((cat) => {
               const hidden = cat.cards.filter((k) => data.hideRuledOut && isOut(k.id));
-              const left = stillInPlay(
-                cat.cards.map((k) => k.id),
-                data.marks,
-                auto,
-              );
+              const left = leftByCat.get(cat.id) ?? [];
               return (
                 <Fragment key={cat.id}>
                   <tr>
