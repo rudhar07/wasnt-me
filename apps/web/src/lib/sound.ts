@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PlayerView } from '@wasnt-me/engine';
 import { readStorage, writeStorage } from './storage';
 
-export type Sfx = 'yourTurn' | 'mustShow' | 'shown' | 'wrong' | 'win' | 'lose' | 'tick' | 'whoosh' | 'slide' | 'drumroll' | 'stamp';
+export type Sfx = 'yourTurn' | 'mustShow' | 'shown' | 'wrong' | 'win' | 'lose' | 'tick' | 'whoosh' | 'slide' | 'drumroll' | 'stamp' | 'slam';
 
 const KEY = 'wm:sound';
 let ctx: AudioContext | null = null;
@@ -123,6 +123,11 @@ export function play(sfx: Sfx): void {
       // Rubber stamp on paper: a thud plus a papery slap.
       thud(150, 0, 0.3);
       noise(0, 0.09, 2500, 900, 0.1, 0.7);
+      break;
+    case 'slam':
+      // One accused card slapped onto the table.
+      thud(220, 0, 0.14, 0.14);
+      noise(0, 0.05, 3000, 1500, 0.06, 0.8);
       break;
   }
 }
