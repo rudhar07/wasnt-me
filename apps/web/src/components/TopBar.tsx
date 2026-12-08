@@ -8,6 +8,7 @@ import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
 import { Alibi } from './Mascot';
 import { useCountdown } from './ui';
+import { TimerBar } from './urgency/TimerBar';
 
 export function TopBar({
   code,
@@ -133,9 +134,7 @@ export function TopBar({
           </button>
         </div>
       </div>
-      <div className="h-1 bg-panel-2" aria-hidden>
-        <div className={`h-full transition-[width] duration-300 ${urgent ? 'bg-bad' : 'bg-accent'}`} style={{ width: `${pct}%` }} />
-      </div>
+      <TimerBar pct={pct} secs={secs} />
     </header>
   );
 }
