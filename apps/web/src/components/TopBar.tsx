@@ -78,13 +78,17 @@ export function TopBar({
         <span className="hidden font-mono text-xs text-muted sm:inline">· turn {game.turn.number}</span>
         <div className="flex min-w-0 flex-1 items-center justify-end gap-2" data-testid="turn-status">
           {active && game.phase !== 'GAME_OVER' && (
-            <span
+            <motion.span
+              key={active.id}
+              initial={{ scale: 0.5 }}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 600, damping: 16 }}
               className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full text-sm ${myTurn ? 'animate-pulse-ring' : ''}`}
               style={{ background: `${active.avatar.color}33`, boxShadow: `inset 0 0 0 2px ${active.avatar.color}` }}
               aria-hidden
             >
               {active.avatar.emoji}
-            </span>
+            </motion.span>
           )}
           {/* Keyed on the text so each new status slides up into place. */}
           <motion.span
