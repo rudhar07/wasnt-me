@@ -1,4 +1,5 @@
 import { getCase, type PlayerView } from '@wasnt-me/engine';
+import { motion } from 'motion/react';
 import { chatTime, clueMessage, myLogResults, senderIcon } from '@/lib/clues';
 
 /** Private tips (in-world chat) and this player's own "Run the logs" results. */
@@ -23,7 +24,15 @@ export function CluesFeed({ game }: { game: PlayerView }) {
       </header>
       <ul className="flex flex-col gap-3 p-3">
         {me.clues.map((clue, i) => (
-          <li key={i} className="flex animate-fade-up gap-2.5" data-testid="clue">
+          <motion.li
+            key={i}
+            className="flex origin-bottom-left gap-2.5"
+            data-testid="clue"
+            // Tips land one after another, like chat messages.
+            initial={{ opacity: 0, y: 10, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 500, damping: 30, delay: Math.min(i, 5) * 0.08 }}
+          >
             <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-panel-2 text-base">
               {senderIcon(clue.sender)}
             </span>
@@ -34,7 +43,7 @@ export function CluesFeed({ game }: { game: PlayerView }) {
               </div>
               <p className="text-sm leading-snug">{clueMessage(game.caseId, clue)}</p>
             </div>
-          </li>
+          </motion.li>
         ))}
         {me.clues.length === 0 && <li className="text-sm text-muted">No tips this time. You’re on your own.</li>}
       </ul>
