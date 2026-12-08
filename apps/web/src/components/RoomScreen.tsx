@@ -7,6 +7,7 @@ import { useRoom } from '@/lib/useRoom';
 import { Game } from './Game';
 import { Lobby } from './Lobby';
 import { ProfileForm } from './ProfileForm';
+import { ConnectionBanner } from './screens/ConnectionBanner';
 import { Splash, Toasts } from './ui';
 
 export function RoomScreen({ code }: { code: string }) {
@@ -69,11 +70,7 @@ export function RoomScreen({ code }: { code: string }) {
   const you = snapshot?.room.you;
   return (
     <>
-      {status === 'reconnecting' && (
-        <div role="status" className="fixed inset-x-0 top-0 z-[55] bg-warn pt-[env(safe-area-inset-top)] px-4 py-1 text-center font-mono text-xs font-semibold text-black">
-          ⚡ Connection lost. Reconnecting…
-        </div>
-      )}
+      <ConnectionBanner lost={status === 'reconnecting'} />
       {!snapshot || !you ? (
         <Splash text={status === 'open' ? 'Joining room…' : 'Connecting…'} />
       ) : snapshot.room.stage === 'lobby' || !snapshot.game ? (
