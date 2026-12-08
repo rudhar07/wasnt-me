@@ -27,6 +27,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   const inviteText = `Someone took down prod. Help me find out who: join my "Wasn't Me" room ${room.code} → ${link}`;
   const update = (s: Partial<Settings>) => send({ type: 'updateSettings', settings: s });
   const need = Math.max(0, MIN_PLAYERS - players.length);
+  const ready = players.length >= MIN_PLAYERS && players.length <= MAX_PLAYERS;
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6 pb-28">
@@ -245,13 +246,13 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
         <div className="mx-auto max-w-2xl">
           {isHost ? (
-            <button
-              className="btn-primary w-full text-base"
-              disabled={players.length < MIN_PLAYERS || players.length > MAX_PLAYERS}
-              onClick={() => send({ type: 'start' })}
-            >
-              {need > 0 ? `Need ${need} more player${need > 1 ? 's' : ''}` : room.gamesPlayed > 0 ? '🔁 Start rematch' : '🚨 Start the investigation'}
-            </button>
+            // One gentle pulse the moment enough players are in. The wrapper moves, so the
+            // button keeps its own press-down transform.
+            <motion.div initial={false} animate={ready ? { scale: [1, 1.04, 1] } : { scale: 1 }} transition={{ duration: 0.35, ease: 'easeOut' }}>
+              <button className="btn-primary w-full text-base" disabled={!ready} onClick={() => send({ type: 'start' })}>
+                {need > 0 ? `Need ${need} more player${need > 1 ? 's' : ''}` : room.gamesPlayed > 0 ? '🔁 Start rematch' : '🚨 Start the investigation'}
+              </button>
+            </motion.div>
           ) : (
             <p className="py-3 text-center font-mono text-sm text-muted">
               {room.you?.role === 'spectator' ? '👀 Spectating. ' : ''}Waiting for {host?.name ?? 'the host'} to start…
