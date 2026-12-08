@@ -24,18 +24,19 @@ function CategoryBar({ cat, ruledOut, picked }: { cat: Category; ruledOut: Set<s
         animate={narrowed ? { scaleY: [1, 1.9, 1], x: 0 } : empty ? { scaleY: 1, x: [0, -3, 3, -2, 0] } : { scaleY: 1, x: 0 }}
         transition={{ duration: 0.3, ease: 'easeOut' }}
       >
-        {cat.cards.map((card) => (
+        {cat.cards.map((card, i) => (
           <span
             key={card.id}
             className={`h-1.5 flex-1 overflow-hidden rounded-full transition-colors duration-300 ${empty ? 'bg-bad/40' : 'bg-line'}`}
             aria-hidden
           >
-            {/* The fill drains out of its slot when the card is ruled out, and springs back if it isn't. */}
+            {/* The fill drains out of its slot when the card is ruled out, and springs back if it isn't.
+                A tiny per-segment delay makes several cards going at once ripple left to right. */}
             <motion.span
               className={`block h-full origin-left rounded-full transition-colors duration-300 ${card.id === picked ? 'bg-accent' : narrowed ? 'bg-ok' : 'bg-muted'}`}
               initial={false}
               animate={{ scaleX: ruledOut.has(card.id) ? 0 : 1 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 30, delay: i * 0.025 }}
             />
           </span>
         ))}
