@@ -17,17 +17,22 @@ export function CodeSlots({
   focused?: boolean;
   placeholder?: string;
 }) {
+  const full = value.length === placeholder.length;
   return (
     <div aria-hidden className="grid h-full grid-cols-4 gap-1.5">
       {Array.from(placeholder).map((hint, i) => {
         const ch = value[i];
         const next = focused && i === value.length;
         return (
-          <div
+          <motion.div
             key={i}
-            className={`relative flex min-h-11 items-center justify-center rounded-lg border bg-panel-2 font-mono text-xl uppercase transition-colors duration-150 ${
-              next ? 'border-accent' : 'border-line'
+            className={`relative flex min-h-11 items-center justify-center rounded-lg border font-mono text-xl uppercase transition-colors duration-150 ${
+              full ? 'border-accent/70 bg-accent/10' : next ? 'border-accent bg-panel-2' : 'border-line bg-panel-2'
             }`}
+            // Once the code is complete the tiles do a quick wave, left to right.
+            initial={false}
+            animate={full ? { y: [0, -5, 0] } : { y: 0 }}
+            transition={full ? { duration: 0.3, delay: i * 0.05, ease: 'easeOut' } : { duration: 0.15 }}
           >
             {ch ? (
               // Keyed by the letter, so each new letter pops in fresh.
@@ -50,7 +55,7 @@ export function CodeSlots({
             ) : (
               <span className="text-muted/50">{hint}</span>
             )}
-          </div>
+          </motion.div>
         );
       })}
     </div>
