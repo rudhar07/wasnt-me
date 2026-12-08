@@ -28,7 +28,15 @@ export function writeMotionPref(pref: MotionPref): void {
 
 function subscribe(onChange: () => void): () => void {
   listeners.add(onChange);
-  return () => listeners.delete(onChange);
+  // Another tab flipped it: follow along here too.
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === MOTION_PREF_KEY || e.key === null) onChange();
+  };
+  window.addEventListener('storage', onStorage);
+  return () => {
+    listeners.delete(onChange);
+    window.removeEventListener('storage', onStorage);
+  };
 }
 
 /** The animations setting, remembered per browser. "system" until the player picks. */
