@@ -6,10 +6,10 @@ import { useEffect } from 'react';
 import { nameOf } from '@/lib/events';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
-import { Alibi } from './Mascot';
 import { useCountdown } from './ui';
 import { AlarmClock } from './urgency/AlarmClock';
 import { RollingNumber } from './urgency/RollingNumber';
+import { SweatingAlibi } from './urgency/SweatingAlibi';
 import { TimerBar } from './urgency/TimerBar';
 import { TimeUpFlash } from './urgency/TimeUpFlash';
 
@@ -67,6 +67,9 @@ export function TopBar({
   const secs = useCountdown(deadline, clockOffset);
   const pct = deadline !== null && secs !== null && total > 0 ? Math.min(100, (secs / total) * 100) : 100;
   const urgent = secs !== null && secs <= 10;
+  // Alibi only sweats over my own clock: my turn, or a card I have to show.
+  const myClock = game.phase === 'AWAITING_DISPROVE' ? game.pending?.disprover === meId : myTurn && game.phase !== 'GAME_OVER';
+  const myClockPanic = myClock && urgent;
   // Pulse the timer chip on every tick of the last ten seconds.
   const [chip, animateChip] = useAnimate<HTMLSpanElement>();
   useEffect(() => {
@@ -79,7 +82,7 @@ export function TopBar({
       <div className="flex items-center gap-2 px-3 py-2 sm:gap-3">
         <span className="flex items-center gap-1.5 font-mono text-xs text-muted" title="Room code">
           <span className="hidden sm:inline-flex">
-            <Alibi size={24} mood={myTurn && urgent && game.phase !== 'AWAITING_DISPROVE' ? 'panic' : 'shrug'} title={null} />
+            <SweatingAlibi size={24} mood={myClockPanic ? 'panic' : 'shrug'} sweating={myClockPanic && secs !== null && secs > 0 && secs <= 5} />
           </span>{' '}
           <span className="font-bold tracking-wider text-ink sm:tracking-widest">{code}</span>
         </span>
