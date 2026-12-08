@@ -6,8 +6,8 @@ const MANILA = '#D9B77E';
 const MANILA_LO = '#B48F55';
 const INK = '#1b0f0b';
 
-/** The sealed case file that sits over the answer cards before they come out. Purely decorative. */
-export function Envelope({ show }: { show: boolean }) {
+/** The sealed case file that sits over the answer cards, wobbles, then breaks open. Purely decorative. */
+export function Envelope({ show, open }: { show: boolean; open: boolean }) {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
       <AnimatePresence>
@@ -38,10 +38,22 @@ export function Envelope({ show }: { show: boolean }) {
                   CONFIDENTIAL
                 </span>
               </div>
-              <svg viewBox="0 0 224 80" className="absolute inset-x-0 top-0 h-20 w-full" preserveAspectRatio="none">
-                <path d="M2 2 L112 74 L222 2 Z" fill={MANILA_LO} stroke={MANILA_LO} strokeWidth="2" strokeLinejoin="round" />
-              </svg>
-              <span className="absolute top-[3.6rem] left-1/2 size-7 -translate-x-1/2 rounded-full border-2 border-[#7a1410] bg-[#b4231b] shadow" />
+              {/* The flap swings up and back once the seal breaks. */}
+              <motion.div
+                className="absolute inset-x-0 top-0 h-20"
+                style={{ transformOrigin: 'top', transformPerspective: 500 }}
+                animate={open ? { rotateX: 180 } : { rotateX: 0 }}
+                transition={{ type: 'spring', stiffness: 260, damping: 16, delay: open ? 0.06 : 0 }}
+              >
+                <svg viewBox="0 0 224 80" className="h-full w-full" preserveAspectRatio="none">
+                  <path d="M2 2 L112 74 L222 2 Z" fill={MANILA_LO} stroke={MANILA_LO} strokeWidth="2" strokeLinejoin="round" />
+                </svg>
+              </motion.div>
+              <motion.span
+                className="absolute top-[3.6rem] left-1/2 -ml-3.5 size-7 rounded-full border-2 border-[#7a1410] bg-[#b4231b] shadow"
+                animate={open ? { scale: [1, 1.35, 0], rotate: 40, y: -10, opacity: [1, 1, 0] } : { scale: 1 }}
+                transition={{ duration: 0.22, ease: 'easeOut' }}
+              />
             </motion.div>
           </motion.div>
         )}

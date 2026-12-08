@@ -95,7 +95,7 @@ export function Reveal({
         </div>
 
         <div className="relative">
-          <Envelope show={!reached('dealing')} />
+          <Envelope show={!reached('dealing')} open={reached('opening')} />
           <div className={`grid gap-3 ${game.categories.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
             {game.categories.map((catId, i) => {
               const card = answer[catId] ? findCard(c, answer[catId]!) : undefined;
