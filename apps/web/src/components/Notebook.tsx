@@ -187,7 +187,7 @@ export function Notebook({
                             return (
                               <td key={col.id} className={`border-b border-line/60 p-0 text-center ${col.id === ANSWER_COL ? STICKY_ANSWER_CELL : ''}`}>
                                 <button
-                                  className={`press relative size-11 text-lg ${MARK_STYLE[m]} hover:bg-panel-2 ${col.id === ANSWER_COL ? 'bg-accent/5' : ''}`}
+                                  className={`press relative size-11 text-lg ${MARK_STYLE[m]} hover:bg-panel-2 ${col.id === ANSWER_COL ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-accent/5') : ''}`}
                                   onClick={() => cycle(card.id, col.id)}
                                   aria-label={`${card.name}, ${col.id === ANSWER_COL ? 'answer' : col.me ? 'you' : col.label}: ${MARK_LABEL[m]}`}
                                 >
@@ -218,4 +218,6 @@ export function Notebook({
 const STICKY_ANSWER_HEAD = 'sticky right-0 z-20 border-l border-line bg-panel';
 // Opaque (the column is sticky, so rows scroll under it) green-tinted panel with an edge bar.
 const LONE_ROW = 'bg-[color-mix(in_srgb,var(--color-ok)_12%,var(--color-panel))] shadow-[inset_3px_0_0_var(--color-ok)]';
+// The lone card's Answer? cell hints "this one?" with a soft green ring until it's ticked.
+const LONE_ANSWER = 'bg-ok/10 shadow-[inset_0_0_0_1px_var(--color-ok)]';
 const STICKY_ANSWER_CELL = 'sticky right-0 z-[5] border-l border-line/60 bg-panel';
