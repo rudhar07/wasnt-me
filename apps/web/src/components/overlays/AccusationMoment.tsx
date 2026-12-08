@@ -6,7 +6,7 @@ import { MiniCard } from './MiniCard';
 
 export type Outcome = 'closed' | 'pip' | 'out';
 
-const STAMP: Record<Outcome, { text: string; tone: string }> = {
+export const STAMP: Record<Outcome, { text: string; tone: string }> = {
   closed: { text: 'CASE CLOSED ✅', tone: 'border-ok text-ok' },
   pip: { text: 'PIP 📎', tone: 'border-bad text-bad' },
   out: { text: 'OUT 🔒', tone: 'border-bad text-bad' },
