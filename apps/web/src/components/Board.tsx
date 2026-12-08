@@ -4,6 +4,7 @@ import { activeCategories, findCard, getCase, selectionText, type PlayerView, ty
 import { motion } from 'motion/react';
 import { nameOf } from '@/lib/events';
 import { RollingNumber } from './board/RollingNumber';
+import { StrikeName } from './board/StrikeName';
 import { leftIn, SuspectMeter } from './board/SuspectMeter';
 
 export function Board({
@@ -129,7 +130,7 @@ export function Board({
                       >
                         {card.emoji}
                       </motion.span>
-                      <span className={`text-[11px] leading-tight font-medium ${out ? 'line-through decoration-muted' : ''}`}>{card.name}</span>
+                      <StrikeName name={card.name} struck={out} />
                       {tag && <span className="font-mono text-[9px] text-muted">{tag}</span>}
                     </motion.span>
                   </button>
