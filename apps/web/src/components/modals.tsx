@@ -268,7 +268,7 @@ export function RunLogsModal({
                   data-testid={`logs-q-${q.category}-${q.attr}`}
                   aria-pressed={on}
                   onClick={() => setPick(q)}
-                  className={`flex min-h-11 w-full items-center gap-3 rounded-lg border px-3 py-2 text-left font-mono text-xs ${
+                  className={`press flex min-h-11 w-full items-center gap-3 rounded-lg border px-3 py-2 text-left font-mono text-xs ${
                     on ? 'border-accent bg-accent/15' : 'border-line bg-panel-2 hover:border-muted'
                   }`}
                 >
