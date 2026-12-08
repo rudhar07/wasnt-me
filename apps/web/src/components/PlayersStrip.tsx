@@ -84,7 +84,8 @@ export function PlayersStrip({
                 {active && p.id === meId && freshTurn && <MyTurnPulse key={game.turn.number} />}
                 {p.left && !leftAtMount.current.has(p.id) && <WaveOut />}
                 <AnimatePresence>{skip ? <SkipTag key={skip.key} /> : active && thinking && <ThinkingDots key="thinking" />}</AnimatePresence>
-                <span className="relative inline-flex shrink-0">
+                {/* The badge dims when someone drops off; ease it rather than snapping. */}
+                <span className="relative inline-flex shrink-0 *:transition-[opacity,filter] *:duration-500">
                   <AvatarBadge avatar={p.avatar} size="sm" dim={p.left || !online} />
                   {active && turnClock !== null && <CountdownRing deadline={turnClock} totalSeconds={game.settings.turnSeconds} clockOffset={clockOffset} />}
                 </span>
@@ -128,7 +129,16 @@ export function PlayersStrip({
                         🖥️{p.logsUsed}
                       </Pop>
                     )}
-                    {p.left ? <span>🚪left</span> : !online && !p.bot && <span>📵away</span>}
+                    {p.left ? (
+                      <Pop settled={settled}>🚪left</Pop>
+                    ) : (
+                      !online &&
+                      !p.bot && (
+                        <Pop key="away" settled={settled}>
+                          📵away
+                        </Pop>
+                      )
+                    )}
                   </span>
                 </div>
               </motion.li>
