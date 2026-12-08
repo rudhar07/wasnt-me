@@ -108,7 +108,13 @@ export function DisproveModal({
             </span>
           </button>
         )}
-        <p className="text-center font-mono text-xs text-muted" aria-live="polite">
+        {/* The last few seconds glow and pulse so a slow picker notices time running out. */}
+        <p
+          className={`text-center font-mono text-xs transition-colors ${
+            !sent && secs !== null && secs <= 5 ? 'font-bold text-warn motion-safe:animate-pulse' : 'text-muted'
+          }`}
+          aria-live="polite"
+        >
           {p.auto
             ? `Showing in ${secs ?? 0}s…`
             : `⏰ ${secs ?? 0}s left. If time runs out, a random matching card is shown.`}
