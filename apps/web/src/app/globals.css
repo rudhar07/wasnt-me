@@ -99,6 +99,18 @@
       opacity: 0.2;
     }
   }
+  @keyframes nope {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    25% {
+      transform: translateX(-4px);
+    }
+    75% {
+      transform: translateX(4px);
+    }
+  }
   @keyframes pulse-ring {
     0% {
       box-shadow: 0 0 0 0 rgb(255 90 54 / 0.55);
@@ -185,9 +197,17 @@ body {
   transition-timing-function: cubic-bezier(0.3, 1.6, 0.6, 1);
   /* With a mouse, a button lifts a little as you point at it. */
   @media (hover: hover) {
-    &:hover:not(:disabled) {
+    &:hover:not(:disabled, [aria-disabled='true']) {
       transform: translateY(-1px);
     }
+  }
+  /* Already pressed (aria-disabled): a small "nope" shake instead of nothing. */
+  &[aria-disabled='true'] {
+    box-shadow: none;
+    transform: none;
+  }
+  &[aria-disabled='true']:active {
+    animation: nope 0.3s ease-in-out;
   }
   /* A button you can't press sits flat, without the raised edge. */
   &:disabled {
@@ -198,7 +218,7 @@ body {
   @apply btn bg-accent text-accent-ink hover:brightness-110 active:brightness-95;
   /* A raised bottom edge, so the button looks like something you can press. */
   box-shadow: 0 4px 0 #b8381b;
-  &:active:not(:disabled) {
+  &:active:not(:disabled, [aria-disabled='true']) {
     transform: translateY(4px);
     box-shadow: 0 0 0 #b8381b;
   }
@@ -206,7 +226,7 @@ body {
 @utility btn-ghost {
   @apply btn border border-line bg-panel-2 text-ink hover:border-muted;
   box-shadow: 0 3px 0 var(--color-line);
-  &:active:not(:disabled) {
+  &:active:not(:disabled, [aria-disabled='true']) {
     transform: translateY(3px);
     box-shadow: 0 0 0 var(--color-line);
   }
@@ -214,7 +234,7 @@ body {
 @utility btn-danger {
   @apply btn border border-bad/60 bg-bad/10 text-bad hover:bg-bad/20;
   box-shadow: 0 3px 0 rgb(255 122 122 / 0.35);
-  &:active:not(:disabled) {
+  &:active:not(:disabled, [aria-disabled='true']) {
     transform: translateY(3px);
     box-shadow: 0 0 0 rgb(255 122 122 / 0.35);
   }
