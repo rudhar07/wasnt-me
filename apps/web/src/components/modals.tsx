@@ -5,6 +5,7 @@ import { AnimatePresence, motion, type Variants } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { chatTime, clueMessage, logQuestions, senderIcon, type LogQuestion, type LogResult } from '@/lib/clues';
 import { nameOf } from '@/lib/events';
+import { Burst } from './moments/Burst';
 import { FLIP_AT, FlipReveal } from './moments/FlipReveal';
 import { FlyAway } from './moments/FlyAway';
 import { NobodyMoment } from './moments/NobodyMoment';
@@ -371,11 +372,13 @@ export function LogResultModal({ result, onClose }: { result: LogResult | null; 
         <p className="text-sm text-muted">$ query “{result.question}”</p>
         {/* The page jolts when the stamp lands. Clipped sideways so the big stamp never flashes a scrollbar. */}
         <motion.div
-          className="overflow-x-clip py-1"
+          className="relative overflow-x-clip py-1"
           initial={{ x: 0, y: 0 }}
           animate={{ x: [0, -4, 4, -2, 1, 0], y: [0, 2, -1, 1, 0, 0] }}
           transition={{ duration: 0.28, ease: 'easeOut', delay: STAMP_AT + 0.2 }}
         >
+          {/* A puff of ink rings out from under the stamp. */}
+          <Burst delay={STAMP_AT + 0.17} color={result.answer ? 'var(--color-ok)' : 'var(--color-bad)'} />
           {/* Stamped down like a verdict: drops in big from above the page and slams flat, a little crooked. */}
           <motion.p
             initial={{ scale: 2.4, rotate: -14, opacity: 0 }}
