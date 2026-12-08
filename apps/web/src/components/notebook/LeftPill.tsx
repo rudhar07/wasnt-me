@@ -4,6 +4,14 @@ import { useAnimate, useReducedMotion } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { RollingNumber } from './RollingNumber';
 
+const TONE = {
+  open: 'border-line bg-panel text-muted',
+  // One card standing: probably the answer for this category.
+  one: 'border-ok/60 bg-ok/15 text-ok font-bold',
+  // Every card crossed off means a mark somewhere is wrong.
+  none: 'border-bad/60 bg-bad/10 text-bad',
+};
+
 /** "N left" pill on a category heading: how many of its cards could still be the answer. */
 export function LeftPill({ left }: { left: number }) {
   const [scope, animate] = useAnimate<HTMLSpanElement>();
@@ -16,13 +24,20 @@ export function LeftPill({ left }: { left: number }) {
     // A quick squeeze as the count drops: the pill visibly tightens, then settles.
     animate(scope.current, { scale: [1, 0.8, 1.06, 1] }, { duration: 0.32, ease: 'easeOut' });
   }, [left, animate, scope, reduce]);
+  const tone = left === 1 ? TONE.one : left === 0 ? TONE.none : TONE.open;
   return (
     <span
       ref={scope}
-      className="ml-2 inline-flex origin-left items-center rounded-full border border-line bg-panel px-1.5 py-px align-middle font-mono text-[9px] tracking-normal normal-case tabular-nums text-muted"
+      title={left === 1 ? 'Only one card left in this category' : left === 0 ? 'Everything is crossed off: a mark must be wrong' : undefined}
+      className={`ml-2 inline-flex origin-left items-center rounded-full border px-1.5 py-px align-middle font-mono text-[9px] tracking-normal normal-case tabular-nums transition-colors duration-300 ${tone}`}
     >
+      {left === 1 && (
+        <span aria-hidden className="mr-0.5">
+          🎯
+        </span>
+      )}
       <RollingNumber value={left} />
-      &nbsp;left
+      &nbsp;left{left === 0 && ' · check your marks'}
     </span>
   );
 }
