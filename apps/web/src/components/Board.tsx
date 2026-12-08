@@ -123,7 +123,8 @@ export function Board({
                       className="flex flex-col items-center gap-1"
                       initial={false}
                       animate={{ opacity: dim ? 0.45 : 1, scale: dim ? 0.94 : 1 }}
-                      transition={{ duration: 0.25, ease: 'easeOut' }}
+                      // Going dim eases off; coming back springs, with a touch of overshoot, like it's glad to be back.
+                      transition={dim ? { duration: 0.25, ease: 'easeOut' } : { type: 'spring', stiffness: 500, damping: 18 }}
                     >
                       <Hop count={hops} active={!out}>
                         <motion.span
