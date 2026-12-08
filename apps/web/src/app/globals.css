@@ -1,5 +1,22 @@
 @import 'tailwindcss';
 
+/* motion-safe: / motion-reduce: also listen to the in-app "Fewer animations" setting. */
+@custom-variant motion-safe {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion='reduced']) & {
+      @slot;
+    }
+  }
+}
+@custom-variant motion-reduce {
+  @media (prefers-reduced-motion: reduce) {
+    @slot;
+  }
+  html[data-motion='reduced'] & {
+    @slot;
+  }
+}
+
 /* Incident-dashboard palette: near-black panels, one strong accent (alert coral). */
 @theme {
   --color-bg: #0a0e13;
