@@ -1,20 +1,26 @@
 import type { PlayerView } from '@wasnt-me/engine';
 import type { RoomView } from '@wasnt-me/server/protocol';
 import { LayoutGroup, motion } from 'motion/react';
+import { useRef } from 'react';
 import { Baton } from './turn/Baton';
+import { useKeepInView } from './turn/useKeepInView';
 import { AvatarBadge } from './ui';
 
 export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView }) {
   const meId = game.me?.id;
   const connected = new Map(room.members.map((m) => [m.id, m.connected]));
+  const over = game.phase === 'GAME_OVER';
+  const list = useRef<HTMLUListElement>(null);
+  // On a phone only a few chips fit; follow the turn so whoever holds it is on screen.
+  useKeepInView(list, '[data-turn-active]', over ? null : game.turn.playerId);
   return (
     <div className="border-b border-line bg-panel/60">
       {/* layoutScroll: scrolling the strip sideways isn't mistaken for chips moving. */}
       {/* Namespaced so the baton's layoutId can't pair up with anything outside the strip. */}
       <LayoutGroup id="players-strip">
-        <motion.ul layoutScroll className="flex gap-2 overflow-x-auto px-3 py-2" aria-label="Players">
+        <motion.ul ref={list} layoutScroll className="flex gap-2 overflow-x-auto px-3 py-2" aria-label="Players">
           {game.players.map((p) => {
-            const active = p.id === game.turn.playerId && game.phase !== 'GAME_OVER';
+            const active = p.id === game.turn.playerId && !over;
             const disproving = game.pending?.disprover === p.id;
             const online = connected.get(p.id) ?? false;
             return (
@@ -28,6 +34,7 @@ export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView 
                 animate={{ scale: active ? 1.06 : 1 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 26 }}
                 data-testid={`player-${p.name}`}
+                data-turn-active={active || undefined}
                 className={`relative flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-2 py-1 ${p.wrongAccusations ? 'animate-shake' : ''} ${
                   active ? 'border-accent bg-accent/10' : disproving ? 'border-warn bg-warn/10' : 'border-line bg-panel-2'
                 } ${p.left ? 'opacity-50' : ''}`}
