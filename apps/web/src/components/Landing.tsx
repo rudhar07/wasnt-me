@@ -190,7 +190,7 @@ export function Landing() {
           >
             <button
               type="submit"
-              className={`btn-ghost ${code.length === 4 ? 'border-accent text-accent' : ''}`}
+              className={`btn-ghost ${code.length === 4 ? 'border-accent! text-accent!' : ''}`}
               disabled={code.length !== 4}
             >
               Join
