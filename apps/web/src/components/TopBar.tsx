@@ -1,7 +1,7 @@
 'use client';
 
 import { DISPROVE_SECONDS, VOTE_SECONDS, type PlayerView } from '@wasnt-me/engine';
-import { useAnimate } from 'motion/react';
+import { motion, useAnimate } from 'motion/react';
 import { useEffect } from 'react';
 import { nameOf } from '@/lib/events';
 import { FeedbackButton } from './Feedback';
@@ -86,7 +86,14 @@ export function TopBar({
               {active.avatar.emoji}
             </span>
           )}
-          <span className={`truncate text-sm font-semibold ${myTurn ? 'text-accent' : ''}`}>
+          {/* Keyed on the text so each new status slides up into place. */}
+          <motion.span
+            key={`${myTurn}:${status}`}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+            className={`truncate text-sm font-semibold ${myTurn ? 'text-accent' : ''}`}
+          >
             {myTurn && game.phase !== 'AWAITING_DISPROVE' ? (
               <>
                 ▶ YOUR TURN<span className="hidden sm:inline"> · {status}</span>
@@ -94,7 +101,7 @@ export function TopBar({
             ) : (
               status
             )}
-          </span>
+          </motion.span>
           <span
             ref={chip}
             className={`shrink-0 rounded px-2 py-0.5 font-mono text-sm font-bold tabular-nums ${urgent ? 'bg-bad/20 text-bad' : 'bg-panel-2 text-ink'}`}
