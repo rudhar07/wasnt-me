@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { serverConfig } from '@/lib/config';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
+import { CodeSlots } from './join/CodeSlots';
 import { LoadingDots } from './join/LoadingDots';
 import { Alibi } from './Mascot';
 
@@ -31,7 +32,7 @@ export function Landing() {
   const [error, setError] = useState<string | null>(null);
   // Bumped on every failed attempt so the same message shakes again.
   const [tries, setTries] = useState(0);
-  const [codeInput, animate] = useAnimate<HTMLInputElement>();
+  const [codeBox, animate] = useAnimate<HTMLDivElement>();
   const [intro] = useState(() => !heroPlayed);
   useEffect(() => {
     heroPlayed = true;
@@ -58,11 +59,10 @@ export function Landing() {
     if (ROOM_CODE_RE.test(code)) {
       setLeaving(true);
       router.push(`/${code}`);
-    }
-    else {
+    } else {
       setError('Room codes are 4 letters, like KXRT.');
       setTries((n) => n + 1);
-      animate(codeInput.current, { x: [0, -8, 8, -6, 6, 0] }, { duration: 0.35, ease: 'easeInOut' });
+      animate(codeBox.current, { x: [0, -8, 8, -6, 6, 0] }, { duration: 0.35, ease: 'easeInOut' });
     }
   }
 
@@ -153,28 +153,31 @@ export function Landing() {
           <label htmlFor="code" className="sr-only">
             Room code
           </label>
-          <input
-            ref={codeInput}
-            id="code"
-            inputMode="text"
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            placeholder="CODE"
-            maxLength={4}
-            value={code}
-            onChange={(e) => {
-              setError(null);
-              setCode(
-                e.target.value
-                  .toUpperCase()
-                  .split('')
-                  .filter((ch) => ROOM_CODE_ALPHABET.includes(ch))
-                  .join(''),
-              );
-            }}
-            className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel-2 px-3 text-center font-mono text-xl tracking-[0.4em] uppercase placeholder:text-muted/50"
-          />
+          <div ref={codeBox} className="relative min-w-0 flex-1">
+            <CodeSlots value={code} />
+            {/* The real input lies over the tiles; its own text is see-through. */}
+            <input
+              id="code"
+              inputMode="text"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              placeholder="CODE"
+              maxLength={4}
+              value={code}
+              onChange={(e) => {
+                setError(null);
+                setCode(
+                  e.target.value
+                    .toUpperCase()
+                    .split('')
+                    .filter((ch) => ROOM_CODE_ALPHABET.includes(ch))
+                    .join(''),
+                );
+              }}
+              className="absolute inset-0 size-full rounded-lg bg-transparent text-center font-mono text-xl text-transparent caret-transparent uppercase selection:bg-transparent placeholder:text-transparent"
+            />
+          </div>
           <button type="submit" className="btn-ghost" disabled={code.length !== 4}>
             Join
           </button>
