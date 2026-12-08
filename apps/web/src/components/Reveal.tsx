@@ -87,12 +87,25 @@ export function Reveal({
             <p className="font-mono text-[11px] tracking-[0.2em] break-words text-accent uppercase">
               {c.reveal.reportTitle} · {code}-{room.gamesPlayed}
             </p>
-            <h1 id="reveal-title" className="mt-1 text-2xl leading-tight font-black sm:text-3xl">
+            {/* The headline gives the answer away, so it waits for the verdict. */}
+            <motion.h1
+              id="reveal-title"
+              className="mt-1 text-2xl leading-tight font-black sm:text-3xl"
+              initial={{ opacity: 0, y: 10 }}
+              animate={reached('verdict') ? { opacity: 1, y: 0 } : undefined}
+              transition={{ type: 'spring', stiffness: 400, damping: 24, delay: 0.1 }}
+            >
               {headline}
-            </h1>
-            <p className="mt-2 text-muted" data-testid="winner-line">
+            </motion.h1>
+            <motion.p
+              className="mt-2 text-muted"
+              data-testid="winner-line"
+              initial={{ opacity: 0, y: 10 }}
+              animate={reached('verdict') ? { opacity: 1, y: 0 } : undefined}
+              transition={{ type: 'spring', stiffness: 400, damping: 24, delay: 0.2 }}
+            >
               {winnerLine}
-            </p>
+            </motion.p>
           </div>
           {/* On narrow phones the buttons take their own row above the title instead of squashing it. */}
           <div className="order-first flex w-full shrink-0 justify-end gap-2 sm:order-none sm:w-auto">
