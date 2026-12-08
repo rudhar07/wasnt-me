@@ -53,9 +53,21 @@ export function StatusScreen({
       </div>
       <h1 className="text-2xl font-bold">{title}</h1>
       <p className="text-muted">{body}</p>
-      <Link href={href} className="btn-primary mt-2">
-        {action}
-      </Link>
+      {/* The way out gives a little hop every couple of seconds, so it's the obvious next tap. */}
+      <motion.div
+        className="mt-2"
+        initial={{ opacity: 0, scale: 0.8 }}
+        animate={{ opacity: 1, scale: 1, y: [0, 0, -7, 0, -3, 0] }}
+        transition={{
+          opacity: { duration: 0.25, delay: 0.35 },
+          scale: { type: 'spring', bounce: 0.5, duration: 0.45, delay: 0.35 },
+          y: { duration: 0.9, delay: 1.2, repeat: Infinity, repeatDelay: 1.8, times: [0, 0.1, 0.35, 0.6, 0.8, 1] },
+        }}
+      >
+        <Link href={href} className="btn-primary">
+          {action}
+        </Link>
+      </motion.div>
     </main>
   );
 }
