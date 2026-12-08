@@ -8,6 +8,7 @@ import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
 import { Alibi } from './Mascot';
 import { useCountdown } from './ui';
+import { AlarmClock } from './urgency/AlarmClock';
 import { RollingNumber } from './urgency/RollingNumber';
 import { TimerBar } from './urgency/TimerBar';
 import { TimeUpFlash } from './urgency/TimeUpFlash';
@@ -126,7 +127,11 @@ export function TopBar({
               game.phase === 'GAME_OVER' ? '■' : '∞'
             ) : (
               <>
-                {urgent && '⏰ '}
+                {urgent && (
+                  <>
+                    <AlarmClock secs={secs} />{' '}
+                  </>
+                )}
                 {/* The last ten seconds tick over like a flip counter. */}
                 <RollingNumber value={secs} roll={urgent} />s
               </>
