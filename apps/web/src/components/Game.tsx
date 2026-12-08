@@ -177,7 +177,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         )}
       </AnimatePresence>
       <PlayersStrip game={game} room={room} />
-      <TableMoments game={game} />
+      <TableMoments game={game} soundOn={soundOn} />
 
       {/* Mobile tabs */}
       <nav className="sticky top-0 z-20 grid grid-cols-4 border-b border-line bg-bg/95 backdrop-blur lg:hidden" aria-label="Game sections">

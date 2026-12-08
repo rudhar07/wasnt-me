@@ -3,6 +3,7 @@
 import type { PlayerView } from '@wasnt-me/engine';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect } from 'react';
+import { play, type Sfx } from '@/lib/sound';
 import { AccusationMoment, accusationBeats } from './AccusationMoment';
 import { CASE_FILE_MS, CaseFileMoment } from './CaseFileMoment';
 import type { Moment } from './moments';
@@ -16,19 +17,32 @@ function lengthOf(m: Moment, game: PlayerView): number {
   return accusationBeats(game.phase === 'GAME_OVER', m.cards.length).total * 1000;
 }
 
+/** Sound cues for a moment, as [effect, ms from its start]. Timed to the animation beats. */
+function cuesOf(m: Moment, game: PlayerView): Array<[Sfx, number]> {
+  if (m.kind === 'theory') return [['whoosh', CASE_FILE_MS * 0.6]];
+  if (m.kind === 'shown') return [['slide', SHOWN_MS * 0.15]];
+  const b = accusationBeats(game.phase === 'GAME_OVER', m.cards.length);
+  return [
+    ['drumroll', 0],
+    ...m.cards.map((_, i): [Sfx, number] => ['slam', (b.roll + i * b.gap + 0.14) * 1000]),
+    ['stamp', (b.stamp + 0.12) * 1000],
+  ];
+}
+
 /**
  * Big table moments everyone sees: theories, shown cards and accusations.
  * Purely decorative: pointer-events-none, under dialogs (z-40), hidden from screen readers
  * (the event log already says what happened).
  */
-export function TableMoments({ game }: { game: PlayerView }) {
+export function TableMoments({ game, soundOn }: { game: PlayerView; soundOn: boolean }) {
   const { moment, done } = useTableMoments(game);
 
   const seq = moment?.seq;
   useEffect(() => {
     if (!moment) return;
-    const t = window.setTimeout(() => done(moment.seq), lengthOf(moment, game));
-    return () => window.clearTimeout(t);
+    const timers = [window.setTimeout(() => done(moment.seq), lengthOf(moment, game))];
+    if (soundOn) for (const [sfx, ms] of cuesOf(moment, game)) timers.push(window.setTimeout(() => play(sfx), ms));
+    return () => timers.forEach((t) => window.clearTimeout(t));
     // Timed once per moment (keyed on its seq): later game updates mustn't restart the clock.
   }, [seq]);
 
