@@ -1,5 +1,6 @@
 'use client';
 
+import { prefersFewerAnimations } from '@/lib/motionPref';
 import { useEffect, useState } from 'react';
 
 /** The beats of the end-of-game reveal, in order. */
@@ -29,13 +30,9 @@ function alreadyPlayed(gameId: string) {
   }
 }
 
-/** Phones set to reduce motion get the final state straight away. */
+/** Fewer animations (in-app or on the phone) gets the final state straight away. */
 function prefersStill() {
-  try {
-    return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
+  return prefersFewerAnimations();
 }
 
 function markPlayed(gameId: string) {
