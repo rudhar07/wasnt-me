@@ -47,6 +47,8 @@ export interface Burst {
   moved: Record<string, number>;
   /** Whoever just took the crown from someone else (or from nobody). */
   tookLead: string | null;
+  /** Players who won a case since the last scoreboard, so every win gets its own celebration. */
+  won: string[];
 }
 
 function leaderOfSnap(snap: BoardSnap) {
@@ -110,6 +112,7 @@ export function useTally(room: RoomView, { start = true, gains }: { start?: bool
       streaks: streakChanges(shown, current),
       moved: rankMoves(shown, current),
       tookLead: leaderOfSnap(current) !== leaderOfSnap(shown) ? leaderOfSnap(current) : null,
+      won: Object.keys(current.rows).filter((id) => current.rows[id]!.wins > (shown.rows[id]?.wins ?? 0)),
     }));
     setShown(current);
   }, [start, code, current, shown, gains]);

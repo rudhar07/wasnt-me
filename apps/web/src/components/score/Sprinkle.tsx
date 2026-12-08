@@ -6,8 +6,8 @@ import { REORDER_AFTER } from './useTally';
 const BITS = ['✨', '🎉', '⭐', '🎊', '👑', '✨', '🎉', '⭐', '🎊', '✨'];
 
 /**
- * A small pop of confetti over the scoreboard when you take the lead, timed for the moment your
- * row reaches the top. Decorative and short; reduced motion skips it.
+ * A small pop of confetti over the scoreboard when you win a case or take the lead, timed for the
+ * moment your row settles. Decorative and short; reduced motion skips it.
  */
 export function Sprinkle() {
   const reduce = useReducedMotion();

@@ -36,8 +36,8 @@ export function Scoreboard({
   }, [leader]);
   return (
     <section className="panel relative p-4" data-testid="scoreboard">
-      {/* You just went top: a little burst of confetti as your row arrives. */}
-      {burst && meId && burst.tookLead === meId && <Sprinkle key={burst.key} />}
+      {/* You won this case (or just went top): a burst of confetti as your row arrives, every time. */}
+      {burst && meId && (burst.tookLead === meId || burst.won.includes(meId)) && <Sprinkle key={burst.key} />}
       <h2 className="panel-title mb-3">
         Room scoreboard · {room.gamesPlayed} case{room.gamesPlayed === 1 ? '' : 's'}
       </h2>
