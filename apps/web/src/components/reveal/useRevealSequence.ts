@@ -44,6 +44,33 @@ function markPlayed(gameId: string) {
 }
 
 /**
+ * A tap that skips the reveal must not also press a button that was still hidden under it: skipping
+ * shows that block straight away, so the click that follows the tap would land on it. Hidden blocks
+ * take no pointer events, so look for them by position, and eat the click if it lands inside one.
+ */
+function swallowHiddenClick(e: PointerEvent) {
+  const hidden = [...document.querySelectorAll('[data-reveal-pending]')].filter((el) => {
+    const r = el.getBoundingClientRect();
+    return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  });
+  if (hidden.length === 0) return;
+  const eat = (c: Event) => {
+    if (!hidden.some((el) => el.contains(c.target as Node))) return;
+    c.preventDefault();
+    c.stopPropagation();
+  };
+  const stop = () => {
+    window.removeEventListener('click', eat, true);
+    window.removeEventListener('pointerdown', next, true);
+  };
+  // Only the click from this tap: the next tap, or a long press, ends it.
+  const next = (n: Event) => n !== e && stop();
+  window.addEventListener('click', eat, true);
+  window.addEventListener('pointerdown', next, true);
+  window.setTimeout(stop, 1500);
+}
+
+/**
  * Steps through the reveal's beats on a timer. A tap, click or key press anywhere skips to the end.
  * It plays once per game: coming back from "View board", or reloading, shows the final state.
  * With reduced motion on, it never plays at all.
@@ -60,11 +87,12 @@ export function useRevealSequence(gameId: string, cards: number) {
     markPlayed(gameId);
     const t = revealTimeline(cards);
     const timers = (['opening', 'dealing', 'verdict', 'done'] as const).map((s) => window.setTimeout(() => setStage(s), t[s] * 1000));
-    const skip = () => {
+    const skip = (e: Event) => {
+      if (e instanceof PointerEvent) swallowHiddenClick(e);
       setInstant(true);
       setStage('done');
     };
-    // Capture, so a tap that lands on a button still skips (and still presses the button).
+    // Capture, so a tap that lands on a visible button still skips (and still presses the button).
     window.addEventListener('pointerdown', skip, true);
     window.addEventListener('keydown', skip, true);
     return () => {
