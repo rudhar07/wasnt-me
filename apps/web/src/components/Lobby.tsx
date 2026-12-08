@@ -79,14 +79,24 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
         </div>
       </section>
 
-      {c && (
-        <section className="panel p-4">
-          <p className="panel-title">Case file</p>
-          <h2 className="mt-1 text-lg font-bold">{c.title}</h2>
-          <p className="mt-1 text-sm leading-relaxed text-muted">{c.story}</p>
-          <HowToPlayButton className="btn-ghost mt-3 w-full text-sm" label="📖 New here? How to play" />
-        </section>
-      )}
+      {/* Picking a different case flips the file over to the new one. */}
+      <AnimatePresence mode="wait" initial={false}>
+        {c && (
+          <motion.section
+            key={c.id}
+            className="panel p-4"
+            style={{ transformPerspective: 900 }}
+            initial={{ rotateY: -90, opacity: 0.4 }}
+            animate={{ rotateY: 0, opacity: 1, transition: { duration: 0.22, ease: 'easeOut' } }}
+            exit={{ rotateY: 90, opacity: 0.4, transition: { duration: 0.16, ease: 'easeIn' } }}
+          >
+            <p className="panel-title">Case file</p>
+            <h2 className="mt-1 text-lg font-bold">{c.title}</h2>
+            <p className="mt-1 text-sm leading-relaxed text-muted">{c.story}</p>
+            <HowToPlayButton className="btn-ghost mt-3 w-full text-sm" label="📖 New here? How to play" />
+          </motion.section>
+        )}
+      </AnimatePresence>
 
       <section className="panel p-4">
         <div className="mb-3 flex items-center justify-between">
