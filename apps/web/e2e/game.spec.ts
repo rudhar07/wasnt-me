@@ -189,12 +189,13 @@ test('one human plus three bots: a different case, Leaker mode, the vote and a r
       const card = disprove.locator('button[data-testid^="disprove-"]:enabled:not([data-testid="disprove-lie"])').first();
       if (await card.count()) await card.click().catch(() => undefined);
     } else if (await me.getByTestId('shown-modal').isVisible()) {
-      await me.getByRole('button', { name: 'Got it' }).click();
+      await me.getByRole('button', { name: 'Got it' }).click({ timeout: 3000 }).catch(() => undefined);
     } else if (await me.getByRole('button', { name: /End turn/ }).isVisible()) {
-      await me.getByRole('button', { name: /End turn/ }).click();
+      // A popup can open between the checks above and this tap; then just go round again.
+      await me.getByRole('button', { name: /End turn/ }).click({ timeout: 3000 }).catch(() => undefined);
     } else if (await me.getByRole('button', { name: /Make theory/ }).isVisible()) {
-      for (const id of ['roommate', 'kettle', 'room_204']) await me.getByTestId(`board-${id}`).click();
-      await me.getByRole('button', { name: /Make theory/ }).click();
+      for (const id of ['roommate', 'kettle', 'room_204']) await me.getByTestId(`board-${id}`).click({ timeout: 3000 }).catch(() => undefined);
+      await me.getByRole('button', { name: /Make theory/ }).click({ timeout: 3000 }).catch(() => undefined);
     }
     await me.waitForTimeout(250);
   }
