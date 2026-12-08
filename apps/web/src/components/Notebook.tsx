@@ -132,7 +132,7 @@ export function Notebook({
                             return (
                               <td key={col.id} className={`border-b border-line/60 p-0 text-center ${col.id === ANSWER_COL ? STICKY_ANSWER_CELL : ''}`}>
                                 <button
-                                  className={`size-11 text-lg ${MARK_STYLE[m]} hover:bg-panel-2 ${col.id === ANSWER_COL ? 'bg-accent/5' : ''}`}
+                                  className={`press size-11 text-lg ${MARK_STYLE[m]} hover:bg-panel-2 ${col.id === ANSWER_COL ? 'bg-accent/5' : ''}`}
                                   onClick={() => cycle(card.id, col.id)}
                                   aria-label={`${card.name}, ${col.id === ANSWER_COL ? 'answer' : col.me ? 'you' : col.label}: ${MARK_LABEL[m]}`}
                                 >
