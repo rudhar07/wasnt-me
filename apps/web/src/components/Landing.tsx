@@ -26,6 +26,8 @@ export function Landing() {
   const router = useRouter();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  // Set once the room is ready, so the page zooms away as the room loads in.
+  const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Bumped on every failed attempt so the same message shakes again.
   const [tries, setTries] = useState(0);
@@ -42,6 +44,7 @@ export function Landing() {
       const res = await fetch(`${serverConfig().httpOrigin}/api/rooms`, { method: 'POST' });
       const data = (await res.json()) as { code?: string; error?: string };
       if (!res.ok || !data.code) throw new Error(data.error ?? 'Could not create a room.');
+      setLeaving(true);
       router.push(`/${data.code}`);
     } catch (e) {
       setError(e instanceof Error && e.message !== 'Failed to fetch' ? e.message : "Can't reach the game server. Is it running?");
@@ -52,7 +55,10 @@ export function Landing() {
 
   function join(e: React.FormEvent) {
     e.preventDefault();
-    if (ROOM_CODE_RE.test(code)) router.push(`/${code}`);
+    if (ROOM_CODE_RE.test(code)) {
+      setLeaving(true);
+      router.push(`/${code}`);
+    }
     else {
       setError('Room codes are 4 letters, like KXRT.');
       setTries((n) => n + 1);
@@ -61,7 +67,12 @@ export function Landing() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-8 px-4 py-10">
+    <motion.main
+      className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-8 px-4 py-10"
+      initial={false}
+      animate={leaving ? { opacity: 0.35, scale: 1.03 } : { opacity: 1, scale: 1 }}
+      transition={{ duration: 0.25, ease: 'easeIn' }}
+    >
       <header className="text-center">
         {/* Alibi drops in, squashes on landing, then springs back to shape. */}
         <motion.div
@@ -201,6 +212,6 @@ export function Landing() {
       <footer className="flex justify-center">
         <FeedbackButton className="btn-ghost px-3 text-xs" label="💬 Send feedback" />
       </footer>
-    </main>
+    </motion.main>
   );
 }
