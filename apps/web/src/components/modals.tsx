@@ -55,8 +55,9 @@ export function DisproveModal({
               <motion.li
                 key={id}
                 initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2, ease: 'easeOut', delay: Math.min(i, 6) * 0.04 }}
+                // Once a card is picked, the rest of the hand fades back.
+                animate={{ opacity: sent && sent !== id ? 0.35 : 1, y: 0 }}
+                transition={{ duration: 0.2, ease: 'easeOut', delay: sent ? 0 : Math.min(i, 6) * 0.04 }}
               >
                 <button
                   data-testid={`disprove-${id}`}
@@ -89,7 +90,9 @@ export function DisproveModal({
               setSent('lie');
               onLie();
             }}
-            className="press flex min-h-12 w-full items-center justify-between gap-2 rounded-lg border border-dashed border-warn/70 bg-warn/10 px-3 text-left text-sm text-warn"
+            className={`press flex min-h-12 w-full items-center justify-between gap-2 rounded-lg border border-dashed border-warn/70 bg-warn/10 px-3 text-left text-sm text-warn transition-opacity duration-200 ${
+              sent && sent !== 'lie' ? 'opacity-35' : ''
+            }`}
           >
             <span>🤥 Pretend you can’t disprove</span>
             <span className="font-mono text-[10px]">
