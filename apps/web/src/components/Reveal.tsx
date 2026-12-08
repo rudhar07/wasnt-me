@@ -1,5 +1,6 @@
 'use client';
 
+import { motion } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { findCard, getCase, revealSentence, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
@@ -10,6 +11,8 @@ import { Scoreboard } from './Scoreboard';
 import { AvatarBadge, isTopDialog, trapTab, useCountdown } from './ui';
 
 const FLIP_MS = 700;
+/** Gap between one answer card flipping over and the next. */
+const DEAL_GAP_S = 0.22;
 
 export function Reveal({
   code,
@@ -93,10 +96,13 @@ export function Reveal({
             const card = answer[catId] ? findCard(c, answer[catId]!) : undefined;
             const label = c.categories.find((k) => k.id === catId)?.label;
             return (
-              <div
+              <motion.div
                 key={catId}
-                className="flex animate-flip-in flex-col items-center gap-2 rounded-xl border-2 border-accent bg-panel p-4 text-center"
-                style={{ animationDelay: `${i * FLIP_MS}ms` }}
+                className="flex flex-col items-center gap-2 rounded-xl border-2 border-accent bg-panel p-4 text-center"
+                style={{ transformPerspective: 600 }}
+                initial={{ rotateY: 180, scale: 0.85, opacity: 0 }}
+                animate={{ rotateY: 0, scale: 1, opacity: 1 }}
+                transition={{ type: 'spring', stiffness: 260, damping: 15, delay: i * DEAL_GAP_S, opacity: { duration: 0.15, delay: i * DEAL_GAP_S } }}
                 data-testid={`reveal-${catId}`}
               >
                 <span className="font-mono text-[10px] tracking-widest text-muted uppercase">{label}</span>
@@ -104,7 +110,7 @@ export function Reveal({
                   {card?.emoji}
                 </span>
                 <span className="text-sm font-bold">{card?.name}</span>
-              </div>
+              </motion.div>
             );
           })}
         </div>
