@@ -69,8 +69,9 @@ export function TopBar({
   const secs = useCountdown(deadline, clockOffset);
   const pct = deadline !== null && secs !== null && total > 0 ? Math.min(100, (secs / total) * 100) : 100;
   const urgent = secs !== null && secs <= 10;
-  // The chip turns amber with the bar, before it goes red.
-  const hurry = secs !== null && pct < 35;
+  // The chip turns amber with the bar, before it goes red. On short clocks (30 s) pct < 35
+  // only starts at 10 s, the same moment it goes red, so always give amber the 5 s before that.
+  const hurry = secs !== null && (pct < 35 || secs <= 15);
   // Alibi only sweats over my own clock: my turn, or a card I have to show.
   const myClock = game.phase === 'AWAITING_DISPROVE' ? game.pending?.disprover === meId : myTurn && game.phase !== 'GAME_OVER';
   const myClockPanic = myClock && urgent;
