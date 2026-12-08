@@ -8,6 +8,7 @@ import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
 import { Alibi } from './Mascot';
 import { useCountdown } from './ui';
+import { RollingNumber } from './urgency/RollingNumber';
 import { TimerBar } from './urgency/TimerBar';
 import { TimeUpFlash } from './urgency/TimeUpFlash';
 
@@ -121,7 +122,15 @@ export function TopBar({
             className={`shrink-0 rounded px-2 py-0.5 font-mono text-sm font-bold tabular-nums ${urgent ? 'bg-bad/20 text-bad' : 'bg-panel-2 text-ink'}`}
             aria-label={secs === null ? 'No timer' : `${secs} seconds left`}
           >
-            {secs === null ? (game.phase === 'GAME_OVER' ? '■' : '∞') : `${urgent ? '⏰ ' : ''}${secs}s`}
+            {secs === null ? (
+              game.phase === 'GAME_OVER' ? '■' : '∞'
+            ) : (
+              <>
+                {urgent && '⏰ '}
+                {/* The last ten seconds tick over like a flip counter. */}
+                <RollingNumber value={secs} roll={urgent} />s
+              </>
+            )}
           </span>
           <HowToPlayButton className="-my-1 flex size-11 shrink-0 items-center justify-center rounded-lg text-lg hover:bg-panel-2" label="❓" />
           <FeedbackButton room={code} className="-my-1 flex size-11 shrink-0 items-center justify-center rounded-lg text-lg hover:bg-panel-2" label="💬" />
