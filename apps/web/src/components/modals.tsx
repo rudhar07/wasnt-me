@@ -360,18 +360,23 @@ export function RunLogsModal({
   );
 }
 
+/** When the yes/no stamp hits the page (seconds after the dialog opens). */
+const STAMP_AT = 0.12;
+
 export function LogResultModal({ result, onClose }: { result: LogResult | null; onClose: () => void }) {
   if (!result) return null;
   return (
     <Modal open title="🖥️ Logs say…" labelledBy="logres-title" onClose={onClose}>
       <div className="flex flex-col gap-4 font-mono" data-testid="logs-result">
         <p className="text-sm text-muted">$ query “{result.question}”</p>
-        {/* Stamped down like a verdict. */}
+        {/* Stamped down like a verdict: drops in big from above the page and slams flat, a little crooked. */}
         <motion.p
-          initial={{ scale: 0.6, rotate: -4, opacity: 0 }}
-          animate={{ scale: 1, rotate: 0, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 520, damping: 17, delay: 0.08 }}
-          className={`rounded-xl border-2 p-5 text-center text-3xl font-black ${result.answer ? 'border-ok text-ok' : 'border-bad text-bad'}`}
+          initial={{ scale: 2.4, rotate: -14, opacity: 0 }}
+          animate={{ scale: 1, rotate: -3, opacity: 1 }}
+          transition={{ duration: 0.2, ease: [0.5, 0, 0.9, 0.6], delay: STAMP_AT }}
+          className={`rounded-xl border-4 border-double p-5 text-center text-3xl font-black tracking-widest uppercase ${
+            result.answer ? 'border-ok text-ok' : 'border-bad text-bad'
+          }`}
         >
           {result.answer ? 'YES ✓' : 'NO ✗'}
         </motion.p>
