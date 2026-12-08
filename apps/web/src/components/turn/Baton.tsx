@@ -12,8 +12,17 @@ export function Baton() {
     <motion.span
       layoutId="turn-baton"
       aria-hidden
-      className="pointer-events-none absolute -bottom-[5px] left-1/2 z-10 -ml-2.5 h-1.5 w-5 rounded-full bg-accent shadow-[0_0_8px_2px_rgb(255_90_54/0.6)]"
+      className="pointer-events-none absolute -bottom-[5px] left-1/2 z-10 -ml-2.5 h-1.5 w-5"
       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-    />
+    >
+      {/* The landing: a squash and a little bounce once the slide arrives. Kept on an inner
+          span so it never fights the layout animation for the transform. */}
+      <motion.span
+        className="block size-full rounded-full bg-accent shadow-[0_0_8px_2px_rgb(255_90_54/0.6)]"
+        initial={{ scaleX: 1, scaleY: 1, y: 0 }}
+        animate={{ scaleX: [1, 1.45, 0.85, 1.08, 1], scaleY: [1, 0.6, 1.25, 0.95, 1], y: [0, 0, -3, 0, 0] }}
+        transition={{ duration: 0.45, delay: 0.22, ease: 'easeOut', times: [0, 0.25, 0.55, 0.8, 1] }}
+      />
+    </motion.span>
   );
 }
