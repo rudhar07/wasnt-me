@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { Alibi } from '../Mascot';
 
 /** True once you've been alone in the room for a while; it never fires a second time. */
 export function useLonelyNudge(alone: boolean, afterMs = 8000): boolean {
@@ -41,7 +42,10 @@ export function LonelyHint({ show }: { show: boolean }) {
           exit={{ opacity: 0, height: 0 }}
           transition={{ duration: 0.25 }}
         >
-          <span className="block pt-3">👆 It’s quiet in here. Send the link to your crew.</span>
+          <span className="flex items-center justify-center gap-2 pt-3">
+            <Alibi size={32} mood="shrug" animated title={null} />
+            It’s quiet in here. Send the link to your crew.
+          </span>
         </motion.p>
       )}
     </AnimatePresence>
