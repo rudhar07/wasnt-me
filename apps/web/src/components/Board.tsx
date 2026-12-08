@@ -63,7 +63,7 @@ export function Board({
         )}
       </div>
 
-      <SuspectMeter cats={cats} ruledOut={ruledOut} />
+      <SuspectMeter cats={cats} ruledOut={ruledOut} solved={solved} />
 
       {current && theoryStatus && game.phase !== 'GAME_OVER' && (
         <div className="rounded-lg border border-line bg-panel-2 p-3 text-sm" data-testid="current-theory">

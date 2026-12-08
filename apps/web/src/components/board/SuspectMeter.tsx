@@ -56,7 +56,7 @@ function CategoryBar({ cat, ruledOut }: { cat: Category; ruledOut: Set<string> }
  * A compact "suspects left" meter: one segmented bar per category, one segment per card.
  * Fixed height, so the card grid below never jumps when it changes.
  */
-export function SuspectMeter({ cats, ruledOut }: { cats: Category[]; ruledOut: Set<string> }) {
+export function SuspectMeter({ cats, ruledOut, solved }: { cats: Category[]; ruledOut: Set<string>; solved: boolean }) {
   const total = cats.reduce((n, cat) => n + leftIn(cat, ruledOut), 0);
   return (
     <div className="flex h-10 flex-col justify-center gap-1.5" data-testid="suspect-meter">
@@ -65,9 +65,37 @@ export function SuspectMeter({ cats, ruledOut }: { cats: Category[]; ruledOut: S
           <CategoryBar key={cat.id} cat={cat} ruledOut={ruledOut} />
         ))}
       </div>
-      <div className="font-mono text-[11px] text-muted" aria-hidden>
-        <RollingNumber value={total} className="font-semibold text-ink" /> {total === 1 ? 'suspect' : 'suspects'} left
+      {/* One fixed-height line: the running total, swapped for a nudge once the notes point at one answer. */}
+      <div className="relative h-4 overflow-hidden font-mono text-[11px] leading-4" aria-hidden>
+        <AnimatePresence initial={false} mode="wait">
+          {solved ? (
+            <motion.div
+              key="solved"
+              className="font-semibold text-ok"
+              initial={{ y: 10, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -10, opacity: 0 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+            >
+              Looks solved, accuse?
+            </motion.div>
+          ) : (
+            <motion.div
+              key="total"
+              className="text-muted"
+              initial={{ y: -10, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 10, opacity: 0 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+            >
+              <RollingNumber value={total} className="font-semibold text-ink" /> {total === 1 ? 'suspect' : 'suspects'} left
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
+      <span className="sr-only" aria-live="polite">
+        {solved ? 'Your notes are down to one card in every category. Looks solved, accuse?' : ''}
+      </span>
     </div>
   );
 }
