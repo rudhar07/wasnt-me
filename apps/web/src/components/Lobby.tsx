@@ -362,7 +362,18 @@ function Setting({
       <ChangeFlash n={changed} />
       <div className="min-w-0">
         <div className="text-sm font-medium">{label}</div>
-        {hint && <div className="text-xs text-muted">{hint}</div>}
+        {/* When the hint's wording changes (Rookie to Detective, Leaker unlocking), the new one fades in. */}
+        {hint && (
+          <motion.div
+            key={hint}
+            className="text-xs text-muted"
+            initial={{ opacity: 0, x: -6 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+          >
+            {hint}
+          </motion.div>
+        )}
       </div>
       {children}
     </div>
