@@ -1,6 +1,7 @@
 'use client';
 
 import type { Category } from '@wasnt-me/engine';
+import { motion } from 'motion/react';
 
 /** How many cards in a category the notebook hasn't ruled out yet. */
 export function leftIn(cat: Category, ruledOut: Set<string>): number {
@@ -19,11 +20,15 @@ export function SuspectMeter({ cats, ruledOut }: { cats: Category[]; ruledOut: S
         {cats.map((cat) => (
           <div key={cat.id} className="flex flex-1 gap-0.5" title={`${cat.label}: ${leftIn(cat, ruledOut)} left`}>
             {cat.cards.map((card) => (
-              <span
-                key={card.id}
-                className={`h-1.5 flex-1 rounded-full ${ruledOut.has(card.id) ? 'bg-line' : 'bg-muted'}`}
-                aria-hidden
-              />
+              <span key={card.id} className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" aria-hidden>
+                {/* The fill drains out of its slot when the card is ruled out, and springs back if it isn't. */}
+                <motion.span
+                  className="block h-full origin-left rounded-full bg-muted"
+                  initial={false}
+                  animate={{ scaleX: ruledOut.has(card.id) ? 0 : 1 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                />
+              </span>
             ))}
           </div>
         ))}
