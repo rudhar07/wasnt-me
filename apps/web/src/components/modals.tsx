@@ -187,7 +187,7 @@ export function AccuseModal({
                         data-testid={`accuse-${card.id}`}
                         aria-pressed={on}
                         onClick={() => setSel({ ...sel, [cat.id]: card.id })}
-                        className={`flex min-h-11 items-center gap-1 rounded-md border px-2 py-1 text-left text-[11px] leading-tight ${
+                        className={`press flex min-h-11 items-center gap-1 rounded-md border px-2 py-1 text-left text-[11px] leading-tight ${
                           on ? 'border-accent bg-accent/15' : 'border-line bg-panel-2'
                         }`}
                       >
