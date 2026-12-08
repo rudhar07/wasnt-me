@@ -8,12 +8,12 @@ import { hindsightLine, nameOf } from '@/lib/events';
 import { FeedbackButton } from './Feedback';
 import { Alibi } from './Mascot';
 import { Scoreboard } from './Scoreboard';
+import { Envelope } from './reveal/Envelope';
 import { SlideIn } from './reveal/SlideIn';
+import { DEAL_GAP, useRevealSequence } from './reveal/useRevealSequence';
 import { AvatarBadge, isTopDialog, trapTab, useCountdown } from './ui';
 
 const FLIP_MS = 700;
-/** Gap between one answer card flipping over and the next. */
-const DEAL_GAP_S = 0.22;
 
 export function Reveal({
   code,
@@ -49,8 +49,9 @@ export function Reveal({
       : result?.reason === 'cold'
         ? '🧊 Everyone ran out of accusations. Nobody wins this one.'
         : '🏚️ The game ended early.';
-  // The rest of the report slides in just after the last answer card lands.
-  const reportDelay = game.categories.length * DEAL_GAP_S + 0.3;
+  // The sealed case file opens, the answer cards come out, then the rest of the report slides in.
+  const { reached } = useRevealSequence(game.categories.length);
+  const settled = reached('done');
   const wrong = game.log.flatMap((l) => (l.event.type === 'accused' && !l.event.correct ? [l.event] : []));
 
   // It's a full-screen dialog: take focus when it opens and keep Tab inside it.
@@ -93,31 +94,34 @@ export function Reveal({
           </div>
         </div>
 
-        <div className={`grid gap-3 ${game.categories.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
-          {game.categories.map((catId, i) => {
-            const card = answer[catId] ? findCard(c, answer[catId]!) : undefined;
-            const label = c.categories.find((k) => k.id === catId)?.label;
-            return (
-              <motion.div
-                key={catId}
-                className="flex flex-col items-center gap-2 rounded-xl border-2 border-accent bg-panel p-4 text-center"
-                style={{ transformPerspective: 600 }}
-                initial={{ rotateY: 180, scale: 0.85, opacity: 0 }}
-                animate={{ rotateY: 0, scale: 1, opacity: 1 }}
-                transition={{ type: 'spring', stiffness: 260, damping: 15, delay: i * DEAL_GAP_S, opacity: { duration: 0.15, delay: i * DEAL_GAP_S } }}
-                data-testid={`reveal-${catId}`}
-              >
-                <span className="font-mono text-[10px] tracking-widest text-muted uppercase">{label}</span>
-                <span className="text-4xl" aria-hidden>
-                  {card?.emoji}
-                </span>
-                <span className="text-sm font-bold">{card?.name}</span>
-              </motion.div>
-            );
-          })}
+        <div className="relative">
+          <Envelope show={!reached('dealing')} />
+          <div className={`grid gap-3 ${game.categories.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
+            {game.categories.map((catId, i) => {
+              const card = answer[catId] ? findCard(c, answer[catId]!) : undefined;
+              const label = c.categories.find((k) => k.id === catId)?.label;
+              return (
+                <motion.div
+                  key={catId}
+                  className="flex flex-col items-center gap-2 rounded-xl border-2 border-accent bg-panel p-4 text-center"
+                  style={{ transformPerspective: 600 }}
+                  initial={{ rotateY: 180, scale: 0.85, opacity: 0 }}
+                  animate={reached('dealing') ? { rotateY: 0, scale: 1, opacity: 1 } : undefined}
+                  transition={{ type: 'spring', stiffness: 260, damping: 15, delay: i * DEAL_GAP, opacity: { duration: 0.15, delay: i * DEAL_GAP } }}
+                  data-testid={`reveal-${catId}`}
+                >
+                  <span className="font-mono text-[10px] tracking-widest text-muted uppercase">{label}</span>
+                  <span className="text-4xl" aria-hidden>
+                    {card?.emoji}
+                  </span>
+                  <span className="text-sm font-bold">{card?.name}</span>
+                </motion.div>
+              );
+            })}
+          </div>
         </div>
 
-        <SlideIn delay={reportDelay}>
+        <SlideIn show={settled}>
           <section className="panel p-4 font-mono text-sm">
             <p className="text-[11px] tracking-widest text-muted uppercase">{c.reveal.reportTitle} · status: closed</p>
             <p className="mt-2 leading-relaxed" data-testid="root-cause">
@@ -141,12 +145,12 @@ export function Reveal({
         </SlideIn>
 
         {game.leakerMode && game.vote && (
-          <SlideIn delay={reportDelay + 0.06}>
+          <SlideIn show={settled} delay={0.04}>
             <LeakerVote game={game} send={send} clockOffset={clockOffset} />
           </SlideIn>
         )}
 
-        <SlideIn delay={reportDelay + 0.12}>
+        <SlideIn show={settled} delay={0.08}>
           <section className="panel p-4" data-testid="hindsight">
             <h2 className="panel-title mb-3">Hindsight · when could you have known?</h2>
             {room.hindsight ? (
@@ -169,11 +173,11 @@ export function Reveal({
           </section>
         </SlideIn>
 
-        <SlideIn delay={reportDelay + 0.18}>
+        <SlideIn show={settled} delay={0.12}>
           <Scoreboard room={room} />
         </SlideIn>
 
-        <SlideIn className="pb-4" delay={reportDelay + 0.24}>
+        <SlideIn show={settled} className="pb-4" delay={0.16}>
           {room.you?.isHost ? (
             <button
               className="btn-primary w-full text-base"
