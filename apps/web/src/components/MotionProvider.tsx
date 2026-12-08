@@ -17,6 +17,11 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     applyMotionPref(pref);
     syncMotionLibrary(pref);
+    // motion resets its flag when the phone setting changes; put our override back on top.
+    const query = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const resync = () => syncMotionLibrary(pref);
+    query?.addEventListener('change', resync);
+    return () => query?.removeEventListener('change', resync);
   }, [pref]);
   useEffect(() => {
     // One listener for the whole app, so every primary or danger button gets it for free.
