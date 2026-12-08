@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { chatTime, clueMessage, logQuestions, senderIcon, type LogQuestion, type LogResult } from '@/lib/clues';
 import { nameOf } from '@/lib/events';
 import { FLIP_AT, FlipReveal } from './moments/FlipReveal';
+import { FlyAway } from './moments/FlyAway';
 import { NobodyMoment } from './moments/NobodyMoment';
 import { CardFace, Modal, useCountdown } from './ui';
 
@@ -58,7 +59,14 @@ export function DisproveModal({
                 // Once a card is picked, the rest of the hand fades back.
                 animate={{ opacity: sent && sent !== id ? 0.35 : 1, y: 0 }}
                 transition={{ duration: 0.2, ease: 'easeOut', delay: sent ? 0 : Math.min(i, 6) * 0.04 }}
+                className="relative"
               >
+                {/* A copy of the picked card flies off toward the theorist; the real button stays put. */}
+                {sent === id && (
+                  <FlyAway>
+                    <CardFace card={card} compact />
+                  </FlyAway>
+                )}
                 <button
                   data-testid={`disprove-${id}`}
                   // The picked card stays focusable (aria-disabled) so focus doesn't drop to the page.
