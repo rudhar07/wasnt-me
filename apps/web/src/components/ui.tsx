@@ -278,8 +278,22 @@ function ToastItem({ toast: t, onDismiss }: { toast: Toast; onDismiss: (id: numb
 export function Splash({ text }: { text: string }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-3 px-4 text-center">
-      <Alibi size={84} animated className="animate-wiggle" title={null} />
-      <p className="font-mono text-sm text-muted">{text}</p>
+      {/* The wrapper scales so it doesn't fight the mascot's own CSS wiggle. */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.8 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ type: 'spring', bounce: 0.4, duration: 0.5 }}
+      >
+        <Alibi size={84} animated className="animate-wiggle" title={null} />
+      </motion.div>
+      <motion.p
+        className="font-mono text-sm text-muted"
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, delay: 0.15, ease: 'easeOut' }}
+      >
+        {text}
+      </motion.p>
     </main>
   );
 }
