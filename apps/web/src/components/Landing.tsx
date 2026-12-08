@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { serverConfig } from '@/lib/config';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
+import { LoadingDots } from './join/LoadingDots';
 import { Alibi } from './Mascot';
 
 const HOW_TO_PLAY = [
@@ -118,7 +119,14 @@ export function Landing() {
 
       <section className="panel flex flex-col gap-4 p-4">
         <button className="btn-primary w-full text-base" onClick={createRoom} disabled={busy}>
-          {busy ? 'Opening incident…' : 'Create room'}
+          {busy ? (
+            <>
+              Opening incident<span className="sr-only">…</span>
+              <LoadingDots className="-ml-1 mb-1" />
+            </>
+          ) : (
+            'Create room'
+          )}
         </button>
         <div className="flex items-center gap-3 text-xs text-muted">
           <span className="h-px flex-1 bg-line" /> or join one <span className="h-px flex-1 bg-line" />
