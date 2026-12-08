@@ -83,7 +83,8 @@ export function TopBar({
               initial={{ scale: 0.5 }}
               animate={{ scale: 1 }}
               transition={{ type: 'spring', stiffness: 600, damping: 16 }}
-              className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full text-sm ${myTurn ? 'animate-pulse-ring' : ''}`}
+              // Phones already show whose turn it is in the players strip, so the bar keeps room for the status.
+              className={`hidden size-7 shrink-0 items-center justify-center rounded-full text-sm sm:inline-flex ${myTurn ? 'animate-pulse-ring' : ''}`}
               style={{ background: `${active.avatar.color}33`, boxShadow: `inset 0 0 0 2px ${active.avatar.color}` }}
               aria-hidden
             >
