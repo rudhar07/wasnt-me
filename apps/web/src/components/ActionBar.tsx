@@ -7,6 +7,7 @@ import { nameOf } from '@/lib/events';
 import { Alibi } from './Mascot';
 import { useCountdown } from './ui';
 import { CaseFiledStamp } from './urgency/CaseFiledStamp';
+import { DoneSparkle } from './urgency/DoneSparkle';
 import { IdleHint } from './urgency/IdleHint';
 import { ReadyNudge } from './urgency/ReadyNudge';
 import { WaitingDots, withoutEllipsis } from './urgency/WaitingDots';
@@ -122,9 +123,12 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
               </button>
             )}
             {actions.endTurn && (
-              <button className="btn-ghost flex-1" onClick={() => send({ type: 'endTurn' })}>
-                ⏭ End turn
-              </button>
+              // Theory done: a small sparkle says you can wrap up.
+              <DoneSparkle className="flex-1">
+                <button className="btn-ghost flex-1" onClick={() => send({ type: 'endTurn' })}>
+                  ⏭ End turn
+                </button>
+              </DoneSparkle>
             )}
             <button className="btn-danger px-3" disabled={!actions.accuse} onClick={onAccuse} title={`${actions.accusationsLeft} accusations left`}>
               ☝️ Accuse
