@@ -33,7 +33,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${mono.variable}`}>
+    <html lang="en" className={`${inter.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Apply "Fewer animations" before the first paint, so nothing flickers in on load. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(localStorage.getItem("wm:motion")==="fewer")document.documentElement.setAttribute("data-motion","reduced")}catch(e){}})()`,
+          }}
+        />
+      </head>
       <body className="min-h-dvh font-sans antialiased">
         <ErrorReporter />
         <MotionProvider>{children}</MotionProvider>
