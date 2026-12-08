@@ -100,6 +100,14 @@ export function SuspectMeter({
               exit={{ y: -10, opacity: 0 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
             >
+              <motion.span
+                className="mr-1 inline-block"
+                initial={{ rotate: 0 }}
+                animate={{ rotate: [0, -16, 12, 0] }}
+                transition={{ duration: 0.38, delay: 0.15, ease: 'easeInOut' }}
+              >
+                🕵️
+              </motion.span>
               Looks solved, accuse?
             </motion.div>
           ) : (
