@@ -3,7 +3,8 @@
 import { activeCategories, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { motion } from 'motion/react';
 import { nameOf } from '@/lib/events';
-import { SuspectMeter } from './board/SuspectMeter';
+import { RollingNumber } from './board/RollingNumber';
+import { leftIn, SuspectMeter } from './board/SuspectMeter';
 
 export function Board({
   game,
@@ -68,56 +69,63 @@ export function Board({
         </div>
       )}
 
-      {cats.map((cat) => (
-        <fieldset key={cat.id}>
-          <legend className="panel-title mb-2">
-            {cat.label}
-            {selection[cat.id] && <span className="ml-2 text-accent normal-case">· {findCard(c, selection[cat.id]!)?.short}</span>}
-          </legend>
-          <div className={`grid gap-2 ${cat.cards.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6'}`}>
-            {cat.cards.map((card) => {
-              const selected = selection[cat.id] === card.id;
-              const out = ruledOut.has(card.id);
-              const tag = hand.has(card.id) ? '🖐 yours' : faceUp.has(card.id) ? '👁 face-up' : null;
-              return (
-                <button
-                  key={card.id}
-                  data-testid={`board-${card.id}`}
-                  aria-pressed={selected}
-                  aria-label={`${cat.label}: ${card.name}${tag ? ` (${tag.slice(3)})` : ''}${out ? ', ruled out in your notebook' : ''}`}
-                  onClick={() => onSelect({ ...selection, [cat.id]: card.id })}
-                  className={`press relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg border px-1 py-2 text-center ${
-                    selected ? 'border-accent bg-accent/15 ring-1 ring-accent' : 'border-line bg-panel-2 hover:border-muted'
-                  } ${out && !selected ? 'opacity-45' : ''}`}
-                >
-                  {selected && (
-                    <motion.span
-                      initial={{ scale: 0, rotate: -45 }}
-                      animate={{ scale: 1, rotate: 0 }}
-                      transition={{ type: 'spring', stiffness: 700, damping: 18 }}
-                      className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-ink"
-                      aria-hidden
-                    >
-                      ✓
-                    </motion.span>
-                  )}
-                  <motion.span
-                    className="text-2xl leading-none"
-                    aria-hidden
-                    initial={false}
-                    animate={selected ? { scale: [1, 1.3, 1], rotate: [0, -8, 0] } : { scale: 1, rotate: 0 }}
-                    transition={{ duration: 0.3, ease: 'easeOut' }}
+      {cats.map((cat) => {
+        const left = leftIn(cat, ruledOut);
+        return (
+          <fieldset key={cat.id}>
+            <legend className="panel-title mb-2">
+              {cat.label}
+              <span className={`ml-2 tracking-normal normal-case transition-colors duration-300 ${left === 1 ? 'text-ok' : ''}`} aria-hidden>
+                · <RollingNumber value={left} /> left
+              </span>
+              <span className="sr-only">, {left} left</span>
+              {selection[cat.id] && <span className="ml-2 text-accent normal-case">· {findCard(c, selection[cat.id]!)?.short}</span>}
+            </legend>
+            <div className={`grid gap-2 ${cat.cards.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6'}`}>
+              {cat.cards.map((card) => {
+                const selected = selection[cat.id] === card.id;
+                const out = ruledOut.has(card.id);
+                const tag = hand.has(card.id) ? '🖐 yours' : faceUp.has(card.id) ? '👁 face-up' : null;
+                return (
+                  <button
+                    key={card.id}
+                    data-testid={`board-${card.id}`}
+                    aria-pressed={selected}
+                    aria-label={`${cat.label}: ${card.name}${tag ? ` (${tag.slice(3)})` : ''}${out ? ', ruled out in your notebook' : ''}`}
+                    onClick={() => onSelect({ ...selection, [cat.id]: card.id })}
+                    className={`press relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg border px-1 py-2 text-center ${
+                      selected ? 'border-accent bg-accent/15 ring-1 ring-accent' : 'border-line bg-panel-2 hover:border-muted'
+                    } ${out && !selected ? 'opacity-45' : ''}`}
                   >
-                    {card.emoji}
-                  </motion.span>
-                  <span className={`text-[11px] leading-tight font-medium ${out ? 'line-through decoration-muted' : ''}`}>{card.name}</span>
-                  {tag && <span className="font-mono text-[9px] text-muted">{tag}</span>}
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-      ))}
+                    {selected && (
+                      <motion.span
+                        initial={{ scale: 0, rotate: -45 }}
+                        animate={{ scale: 1, rotate: 0 }}
+                        transition={{ type: 'spring', stiffness: 700, damping: 18 }}
+                        className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-ink"
+                        aria-hidden
+                      >
+                        ✓
+                      </motion.span>
+                    )}
+                    <motion.span
+                      className="text-2xl leading-none"
+                      aria-hidden
+                      initial={false}
+                      animate={selected ? { scale: [1, 1.3, 1], rotate: [0, -8, 0] } : { scale: 1, rotate: 0 }}
+                      transition={{ duration: 0.3, ease: 'easeOut' }}
+                    >
+                      {card.emoji}
+                    </motion.span>
+                    <span className={`text-[11px] leading-tight font-medium ${out ? 'line-through decoration-muted' : ''}`}>{card.name}</span>
+                    {tag && <span className="font-mono text-[9px] text-muted">{tag}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        );
+      })}
     </div>
   );
 }
