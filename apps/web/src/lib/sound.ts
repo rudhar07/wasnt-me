@@ -172,8 +172,9 @@ export function useGameSounds(game: PlayerView, enabled: boolean): void {
       play(sfx);
       return;
     }
+    // Not cancelled by the next update: bots move fast and would swallow it.
+    const later = sfx;
     const final = fresh.some((x) => x.event.type === 'gameOver');
-    const t = window.setTimeout(() => play(sfx), final ? 900 : 1500);
-    return () => window.clearTimeout(t);
+    window.setTimeout(() => play(later), final ? 900 : 1500);
   }, [game, enabled]);
 }
