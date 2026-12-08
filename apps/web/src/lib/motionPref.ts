@@ -75,6 +75,12 @@ function subscribeOs(onChange: () => void): () => void {
   return () => query?.removeEventListener('change', onChange);
 }
 
+/** Outside React: true when "Fewer animations" is on or the phone asks for reduced motion. */
+export function prefersFewerAnimations(): boolean {
+  if (typeof window === 'undefined') return false;
+  return readMotionPref() === 'fewer' || osPrefersLess();
+}
+
 /**
  * Should this component hold back on movement? True when the player picked "Fewer animations"
  * or the phone asks for reduced motion. Unlike motion's useReducedMotion, it updates live.
