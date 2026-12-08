@@ -21,6 +21,7 @@ import { CrackedBanner } from './notebook/CrackedBanner';
 import { LeftPill } from './notebook/LeftPill';
 import { MarkStamp } from './notebook/MarkStamp';
 import { OnceGlow } from './notebook/OnceGlow';
+import { ProgressBar } from './notebook/ProgressBar';
 import { StarBurst } from './notebook/StarBurst';
 import { StrikeLine } from './notebook/StrikeLine';
 
@@ -59,6 +60,8 @@ export function Notebook({
       ),
     ]),
   );
+  // Most cards that can be ruled out: everything but the one answer per category.
+  const outMax = cats.reduce((n, cat) => n + Math.max(0, cat.cards.length - 1), 0);
   const solved = allNarrowed([...leftByCat.values()].map((l) => l.length));
 
   // Marks present when the notebook opens just sit there; only later ones stamp in.
@@ -93,6 +96,8 @@ export function Notebook({
           {data.hideRuledOut ? `▸ Show ruled-out (${outCount})` : `▾ Hide ruled-out (${outCount})`}
         </button>
       </div>
+
+      <ProgressBar done={outCount} total={outMax} />
 
       {/* On phones the box gets its own height so it scrolls itself and the sticky
           column headers stay in view (on desktop the grid row bounds it). */}
