@@ -54,12 +54,27 @@ function FeedbackForm({ room, onClose }: { room?: string | undefined; onClose: (
   return (
     <Modal open title="💬 Send feedback" labelledBy="feedback-title" onClose={onClose}>
       {state === 'sent' ? (
-        <div className="flex flex-col gap-4 text-center" data-testid="feedback-sent">
+        <motion.div
+          className="flex flex-col items-center gap-4 text-center"
+          data-testid="feedback-sent"
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 500, damping: 26 }}
+        >
+          <motion.span
+            aria-hidden
+            className="flex size-14 items-center justify-center rounded-full bg-ok/15 text-3xl"
+            initial={{ scale: 0, rotate: -30 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ type: 'spring', stiffness: 600, damping: 15, delay: 0.05 }}
+          >
+            ✅
+          </motion.span>
           <p className="text-lg font-semibold">Thanks! Alibi has filed it. 🗂️</p>
-          <button className="btn-primary" onClick={onClose} autoFocus>
+          <button className="btn-primary self-stretch" onClick={onClose} autoFocus>
             Back to the game
           </button>
-        </div>
+        </motion.div>
       ) : (
         <form className="flex flex-col gap-4" onSubmit={submit} data-testid="feedback-form">
           <div role="radiogroup" aria-label="Type" className="grid grid-cols-3 gap-2">
