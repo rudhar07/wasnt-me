@@ -11,14 +11,14 @@ import { SHOWN_MS, ShownCardMoment } from './ShownCardMoment';
 import { useTableMoments } from './useTableMoments';
 
 /** How long a moment stays on screen before the next one may play. */
-function lengthOf(m: Moment, game: PlayerView): number {
+function lengthOf(m: Moment): number {
   if (m.kind === 'theory') return CASE_FILE_MS;
   if (m.kind === 'shown') return SHOWN_MS;
   return accusationBeats(m.final, m.cards.length).total * 1000;
 }
 
 /** Sound cues for a moment, as [effect, ms from its start]. Timed to the animation beats. */
-function cuesOf(m: Moment, game: PlayerView): Array<[Sfx, number]> {
+function cuesOf(m: Moment): Array<[Sfx, number]> {
   if (m.kind === 'theory') return [['whoosh', CASE_FILE_MS * 0.6]];
   if (m.kind === 'shown') return [['slide', SHOWN_MS * 0.15]];
   const b = accusationBeats(m.final, m.cards.length);
@@ -40,8 +40,8 @@ export function TableMoments({ game, soundOn }: { game: PlayerView; soundOn: boo
   const seq = moment?.seq;
   useEffect(() => {
     if (!moment) return;
-    const timers = [window.setTimeout(() => done(moment.seq), lengthOf(moment, game))];
-    if (soundOn) for (const [sfx, ms] of cuesOf(moment, game)) timers.push(window.setTimeout(() => play(sfx), ms));
+    const timers = [window.setTimeout(() => done(moment.seq), lengthOf(moment))];
+    if (soundOn) for (const [sfx, ms] of cuesOf(moment)) timers.push(window.setTimeout(() => play(sfx), ms));
     return () => timers.forEach((t) => window.clearTimeout(t));
     // Timed once per moment (keyed on its seq): later game updates mustn't restart the clock.
   }, [seq]);
