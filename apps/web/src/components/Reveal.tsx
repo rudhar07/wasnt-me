@@ -1,13 +1,14 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { findCard, getCase, revealSentence, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { hindsightLine, nameOf } from '@/lib/events';
 import { FeedbackButton } from './Feedback';
 import { Alibi } from './Mascot';
 import { Scoreboard } from './Scoreboard';
+import { gainsOf } from './score/gains';
 import { Envelope } from './reveal/Envelope';
 import { SkipHint } from './reveal/SkipHint';
 import { SlideIn } from './reveal/SlideIn';
@@ -55,6 +56,8 @@ export function Reveal({
   const snap = instant ? { duration: 0 } : undefined;
   const settled = reached('done');
   const verdictMood = result?.winner && result.winner === meId ? 'triumph' : result?.reason === 'cold' ? 'shrug' : 'caught';
+  // This game's points by reason, so the scoreboard can float a chip for each one.
+  const gains = useMemo(() => gainsOf(game), [game]);
   const wrong = game.log.flatMap((l) => (l.event.type === 'accused' && !l.event.correct ? [l.event] : []));
 
   // It's a full-screen dialog: take focus when it opens and keep Tab inside it.
@@ -204,7 +207,7 @@ export function Reveal({
         </SlideIn>
 
         <SlideIn show={settled} instant={replay} delay={0.12}>
-          <Scoreboard room={room} start={settled} />
+          <Scoreboard room={room} start={settled} gains={gains} />
         </SlideIn>
 
         <SlideIn show={settled} instant={replay} className="pb-4" delay={0.16}>
