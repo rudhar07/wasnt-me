@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PlayerView } from '@wasnt-me/engine';
 import { readStorage, writeStorage } from './storage';
 
-export type Sfx = 'yourTurn' | 'mustShow' | 'shown' | 'wrong' | 'win' | 'lose' | 'tick' | 'whoosh' | 'slide' | 'drumroll';
+export type Sfx = 'yourTurn' | 'mustShow' | 'shown' | 'wrong' | 'win' | 'lose' | 'tick' | 'whoosh' | 'slide' | 'drumroll' | 'stamp';
 
 const KEY = 'wm:sound';
 let ctx: AudioContext | null = null;
@@ -62,6 +62,24 @@ function noise(start: number, dur: number, from: number, to: number, gain = 0.1,
   src.stop(t0 + dur + 0.05);
 }
 
+/** A low hit whose pitch drops fast, like something heavy landing on a desk. */
+function thud(freq: number, start: number, dur: number, gain = 0.25): void {
+  const a = audio();
+  if (!a) return;
+  const t0 = a.currentTime + start;
+  const osc = a.createOscillator();
+  const g = a.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, t0);
+  osc.frequency.exponentialRampToValueAtTime(freq * 0.35, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g).connect(a.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.05);
+}
+
 export function play(sfx: Sfx): void {
   switch (sfx) {
     case 'yourTurn':
@@ -100,6 +118,11 @@ export function play(sfx: Sfx): void {
     case 'drumroll':
       // A quick snare roll that swells for half a second.
       for (let i = 0; i < 12; i++) noise(i * 0.045, 0.06, 1800, 1400, 0.03 + i * 0.006, 0.9);
+      break;
+    case 'stamp':
+      // Rubber stamp on paper: a thud plus a papery slap.
+      thud(150, 0, 0.3);
+      noise(0, 0.09, 2500, 900, 0.1, 0.7);
       break;
   }
 }
