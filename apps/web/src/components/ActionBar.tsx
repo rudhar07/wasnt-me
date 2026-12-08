@@ -6,20 +6,12 @@ import { motion } from 'motion/react';
 import { nameOf } from '@/lib/events';
 import { Alibi } from './Mascot';
 import { useCountdown } from './ui';
+import { CaseFiledStamp } from './urgency/CaseFiledStamp';
 import { IdleHint } from './urgency/IdleHint';
 import { ReadyNudge } from './urgency/ReadyNudge';
 import { WaitingDots, withoutEllipsis } from './urgency/WaitingDots';
 
-export function ActionBar({
-  game,
-  actions,
-  selection,
-  send,
-  onAccuse,
-  onRunLogs,
-  onShowDisprove,
-  clockOffset,
-}: {
+type Props = {
   game: PlayerView;
   actions: AvailableActions;
   selection: Selection;
@@ -28,7 +20,22 @@ export function ActionBar({
   onRunLogs: () => void;
   onShowDisprove: () => void;
   clockOffset: number;
-}) {
+};
+
+export function ActionBar(props: Props) {
+  const { game } = props;
+  // My theory is in once my own turn moves past the TURN phase (to a disprove, or straight on).
+  const filed = !!game.me && game.turn.playerId === game.me.id && (game.phase === 'AWAITING_DISPROVE' || game.phase === 'POST_THEORY');
+  return (
+    <>
+      <ActionBarBody {...props} />
+      {/* Positioned against the bar's (fixed or sticky) container, over whatever the bar shows. */}
+      <CaseFiledStamp filed={filed} />
+    </>
+  );
+}
+
+function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, onShowDisprove, clockOffset }: Props) {
   const me = game.me;
   const meP = me ? game.players.find((p) => p.id === me.id) : undefined;
   const complete = game.categories.every((cat) => selection[cat]);
