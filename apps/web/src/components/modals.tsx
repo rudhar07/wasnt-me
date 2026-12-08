@@ -60,7 +60,7 @@ export function DisproveModal({
                     setSent(id);
                     onPick(id);
                   }}
-                  className={`flex min-h-14 w-full items-center justify-between gap-2 rounded-lg border px-3 text-left ${
+                  className={`press flex min-h-14 w-full items-center justify-between gap-2 rounded-lg border px-3 text-left ${
                     ok ? 'border-accent bg-accent/10 hover:bg-accent/20' : 'border-line bg-panel-2 opacity-40'
                   } ${sent === id ? 'ring-2 ring-accent' : ''}`}
                 >
