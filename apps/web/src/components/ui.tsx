@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Toast } from '@/lib/useRoom';
 import { Alibi } from './Mascot';
+import { LoadingDots, splitEllipsis } from './screens/LoadingDots';
 
 export function AvatarBadge({ avatar, size = 'md', dim = false }: { avatar: AvatarData; size?: 'sm' | 'md' | 'lg'; dim?: boolean }) {
   const px = size === 'sm' ? 'size-7 text-base' : size === 'lg' ? 'size-14 text-3xl' : 'size-10 text-xl';
@@ -277,6 +278,7 @@ function ToastItem({ toast: t, onDismiss }: { toast: Toast; onDismiss: (id: numb
 }
 
 export function Splash({ text }: { text: string }) {
+  const { base, dots } = splitEllipsis(text);
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-3 px-4 text-center">
       {/* The wrapper scales so it doesn't fight the mascot's own CSS wiggle. */}
@@ -293,7 +295,8 @@ export function Splash({ text }: { text: string }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, delay: 0.15, ease: 'easeOut' }}
       >
-        {text}
+        {base}
+        {dots && <LoadingDots />}
       </motion.p>
     </main>
   );
