@@ -131,7 +131,7 @@ export function Reveal({
           transition={snap ?? { delay: 0.07, duration: 0.36, ease: 'easeOut' }}
         >
           <Envelope show={!reached('dealing')} open={reached('opening')} instant={instant} />
-          <Stamp verdict={result?.reason === 'solved' ? 'solved' : result?.reason === 'cold' ? 'cold' : 'dropped'} show={reached('verdict')} instant={instant} />
+          <Stamp verdict={result?.reason === 'solved' ? 'solved' : result?.reason === 'cold' ? 'cold' : 'dropped'} show={reached('verdict')} settled={settled} instant={instant} />
           <div className={`grid gap-3 ${game.categories.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
             {game.categories.map((catId, i) => {
               const card = answer[catId] ? findCard(c, answer[catId]!) : undefined;
