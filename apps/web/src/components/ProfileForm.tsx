@@ -2,10 +2,17 @@
 
 import type { Avatar } from '@wasnt-me/engine';
 import { AVATAR_COLORS, AVATAR_EMOJIS, NAME_MAX, sanitizeName, trimGraphemes } from '@wasnt-me/server/protocol';
-import { motion } from 'motion/react';
+import { motion, type Variants } from 'motion/react';
 import { useState } from 'react';
 import { randomAvatar, type Profile } from '@/lib/identity';
 import { AvatarBadge } from './ui';
+
+// Each part of the form slides up in turn when the screen opens.
+const FORM: Variants = { show: { transition: { staggerChildren: 0.06, delayChildren: 0.05 } } };
+const FIELD: Variants = {
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 420, damping: 30 } },
+};
 
 export function ProfileForm({
   code,
@@ -34,14 +41,17 @@ export function ProfileForm({
         <p className="panel-title">Room {code}</p>
         <h1 className="mt-2 text-2xl font-bold">Who are you, detective?</h1>
       </div>
-      <form
+      <motion.form
+        variants={FORM}
+        initial="hidden"
+        animate="show"
         className="panel flex flex-col gap-5 p-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (clean) onSubmit({ name: clean, avatar });
         }}
       >
-        <div className="flex items-center gap-3">
+        <motion.div variants={FIELD} className="flex items-center gap-3">
           {/* The preview pops each time you change the avatar or colour. */}
           <motion.div
             key={`${avatar.emoji}${avatar.color}`}
@@ -68,9 +78,9 @@ export function ProfileForm({
             />
             <span className="text-xs text-muted">2–16 characters.</span>
           </div>
-        </div>
+        </motion.div>
 
-        <fieldset>
+        <motion.fieldset variants={FIELD}>
           <legend className="panel-title mb-2">Avatar</legend>
           <div className="grid grid-cols-8 gap-1">
             {AVATAR_EMOJIS.map((emoji) => (
@@ -95,9 +105,9 @@ export function ProfileForm({
               </button>
             ))}
           </div>
-        </fieldset>
+        </motion.fieldset>
 
-        <fieldset>
+        <motion.fieldset variants={FIELD}>
           <legend className="panel-title mb-2">Colour</legend>
           <div className="grid grid-cols-8 gap-1">
             {AVATAR_COLORS.map((color, i) => (
@@ -122,9 +132,9 @@ export function ProfileForm({
               </button>
             ))}
           </div>
-        </fieldset>
+        </motion.fieldset>
 
-        <div className="flex gap-2">
+        <motion.div variants={FIELD} className="flex gap-2">
           {onCancel && (
             <button type="button" className="btn-ghost flex-1" onClick={onCancel}>
               Cancel
@@ -133,8 +143,8 @@ export function ProfileForm({
           <button type="submit" className="btn-primary flex-1" disabled={!clean}>
             {onCancel ? 'Save' : 'Join room'}
           </button>
-        </div>
-      </form>
+        </motion.div>
+      </motion.form>
     </main>
   );
 }
