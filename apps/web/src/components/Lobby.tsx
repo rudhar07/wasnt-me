@@ -13,6 +13,7 @@ import { SeatMeter } from './lobby/SeatMeter';
 import { TypingDots } from './lobby/TypingDots';
 import { SplitFlapCode } from './lobby/SplitFlapCode';
 import { Scoreboard } from './Scoreboard';
+import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { AvatarBadge } from './ui';
 
 export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m: ClientMessage) => void; onEditProfile: () => void }) {
@@ -314,8 +315,9 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
 
       {room.gamesPlayed > 0 && <Scoreboard room={room} />}
 
-      <div className="flex justify-center">
+      <div className="flex flex-wrap justify-center gap-2">
         <FeedbackButton room={room.code} className="btn-ghost px-3 text-xs" label="💬 Send feedback" />
+        <FewerAnimationsButton />
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
