@@ -112,7 +112,20 @@ export function ProfileForm({
               // A soft coral glow while you type, instead of a hard outline.
               className="min-h-11 rounded-lg border border-line bg-panel-2 px-3 text-base transition-[border-color,box-shadow] duration-200 focus:border-accent/70 focus:shadow-[0_0_0_4px_rgb(255_90_54/0.15),0_0_18px_rgb(255_90_54/0.18)] focus-visible:outline-none"
             />
-            <span className="text-xs text-muted">2–16 characters.</span>
+            <span className={`text-xs transition-colors duration-200 ${clean ? 'text-ok' : 'text-muted'}`}>
+              2–16 characters.
+              {clean && (
+                <motion.span
+                  aria-hidden
+                  className="ml-1 inline-block font-bold"
+                  initial={{ scale: 0, rotate: -30 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{ type: 'spring', stiffness: 600, damping: 14 }}
+                >
+                  ✓
+                </motion.span>
+              )}
+            </span>
           </div>
         </motion.div>
 
