@@ -14,10 +14,26 @@ export const REORDER_AFTER = 0.55;
 
 const sum = (xs: number[] | undefined) => (xs ?? []).reduce((a, b) => a + b, 0);
 
-/** A first look with nothing remembered: take this game's points back off, so they can be added on again. */
-function derive(board: ScoreEntry[], games: number, gains: Gains | undefined): BoardSnap {
+/** The game that just ended and is already counted in the room's totals. */
+export interface JustPlayed {
+  winner: string | null;
+}
+
+/**
+ * A first look with nothing remembered: take this game's points (and its win, when we know which
+ * game it was) back off, so the board starts where it stood before and they can be added on again.
+ */
+function derive(board: ScoreEntry[], games: number, gains: Gains | undefined, played?: JustPlayed): BoardSnap {
   const snap = snapOf(board, games);
   for (const [id, row] of Object.entries(snap.rows)) row.points = Math.max(0, row.points - sum(gains?.[id]));
+  if (played && games > 0) {
+    // As it stood a game ago: the winner one win down, and streaks worked out the same way snapOf does.
+    snap.games = games - 1;
+    for (const [id, row] of Object.entries(snap.rows)) {
+      if (id === played.winner) row.wins = Math.max(0, row.wins - 1);
+      row.streak = snap.games > 0 && row.wins === snap.games ? snap.games : 0;
+    }
+  }
   // Re-rank on those totals (ties keep the room's order), so rows that scored can climb past others.
   Object.values(snap.rows)
     .sort((a, b) => b.points - a.points || a.rank - b.rank)
@@ -93,10 +109,13 @@ function streakChanges(from: BoardSnap, to: BoardSnap): Burst['streaks'] {
  * Keeps the scoreboard on what this tab last showed until `start`, then moves it to the room's
  * current totals in one step (so everything that changed can animate together), and remembers that.
  */
-export function useTally(room: RoomView, { start = true, gains }: { start?: boolean; gains?: Gains } = {}) {
+export function useTally(
+  room: RoomView,
+  { start = true, gains, played }: { start?: boolean; gains?: Gains; played?: JustPlayed } = {},
+) {
   const { code, scoreboard, gamesPlayed } = room;
   const [remembered] = useState(() => loadSnap(code));
-  const [shown, setShown] = useState<BoardSnap>(() => remembered ?? derive(scoreboard, gamesPlayed, gains));
+  const [shown, setShown] = useState<BoardSnap>(() => remembered ?? derive(scoreboard, gamesPlayed, gains, played));
   // Streaks build on what was shown before, so this follows `shown`; once caught up it settles.
   const current = useMemo(() => snapOf(scoreboard, gamesPlayed, shown), [scoreboard, gamesPlayed, shown]);
   // What changed in the last step, for the one-off flourishes (a new key each time).

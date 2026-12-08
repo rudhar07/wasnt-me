@@ -59,6 +59,7 @@ export function Reveal({
   const verdictMood = result?.winner && result.winner === meId ? 'triumph' : result?.reason === 'cold' ? 'shrug' : 'caught';
   // This game's points by reason, so the scoreboard can float a chip for each one.
   const gains = useMemo(() => gainsOf(game), [game]);
+  const played = useMemo(() => ({ winner: result?.winner ?? null }), [result?.winner]);
   // …and starts once its panel has slid into view (straight away if the opening was skipped).
   const scoresGo = useAfter(settled, instant ? 0 : 450);
   const wrong = game.log.flatMap((l) => (l.event.type === 'accused' && !l.event.correct ? [l.event] : []));
@@ -211,7 +212,7 @@ export function Reveal({
         </SlideIn>
 
         <SlideIn show={settled} instant={replay} delay={0.12}>
-          <Scoreboard room={room} start={scoresGo} gains={gains} />
+          <Scoreboard room={room} start={scoresGo} gains={gains} played={played} />
         </SlideIn>
 
         <SlideIn show={settled} instant={replay} className="pb-4" delay={0.16}>

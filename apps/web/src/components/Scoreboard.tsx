@@ -10,23 +10,26 @@ import { Pop } from './score/Pop';
 import { RankMove } from './score/RankMove';
 import { Sprinkle } from './score/Sprinkle';
 import { Streak, StreakEnded } from './score/Streak';
-import { useTally, type Gains } from './score/useTally';
+import { useTally, type Gains, type JustPlayed } from './score/useTally';
 import { AvatarBadge } from './ui';
 
 export function Scoreboard({
   room,
   start = true,
   gains,
+  played,
 }: {
   room: RoomView;
   /** Hold the totals where this tab last saw them until this turns true (e.g. after the reveal's opening). */
   start?: boolean;
   /** Points each player won in the game just finished, by reason. */
   gains?: Gains;
+  /** The game just finished (already in the room's totals), so a first look can start from before it. */
+  played?: JustPlayed;
 }) {
   const meId = room.you?.id ?? null;
   // Totals roll on from what this tab showed last time instead of from zero.
-  const { rows, view, fresh, burst } = useTally(room, { start, gains });
+  const { rows, view, fresh, burst } = useTally(room, { start, gains, played });
   const leader = leaderOf(rows.map((e) => ({ ...view(e), id: e.id })));
   // Whoever wore the crown before: if it changes hands, it flies over rather than popping on fresh.
   const wasLeader = useRef(leader);
