@@ -34,6 +34,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   const update = (s: Partial<Settings>) => send({ type: 'updateSettings', settings: s });
   const need = Math.max(0, MIN_PLAYERS - players.length);
   const ready = players.length >= MIN_PLAYERS && players.length <= MAX_PLAYERS;
+  const startLabel = need > 0 ? `Need ${need} more player${need > 1 ? 's' : ''}` : room.gamesPlayed > 0 ? '🔁 Start rematch' : '🚨 Start the investigation';
   const alone = room.members.length === 1;
   const nudge = useLonelyNudge(alone);
   const isArrival = useArrivals(room.members.map((m) => m.id));
@@ -309,7 +310,16 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
             // button keeps its own press-down transform.
             <motion.div initial={false} animate={ready ? { scale: [1, 1.04, 1] } : { scale: 1 }} transition={{ duration: 0.35, ease: 'easeOut' }}>
               <button className="btn-primary w-full text-base" disabled={!ready} onClick={() => send({ type: 'start' })}>
-                {need > 0 ? `Need ${need} more player${need > 1 ? 's' : ''}` : room.gamesPlayed > 0 ? '🔁 Start rematch' : '🚨 Start the investigation'}
+                {/* The label slides up to its new wording as the count changes. */}
+                <motion.span
+                  key={startLabel}
+                  className="inline-block"
+                  initial={{ y: 10, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 26 }}
+                >
+                  {startLabel}
+                </motion.span>
               </button>
             </motion.div>
           ) : (
