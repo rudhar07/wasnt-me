@@ -1,6 +1,7 @@
 'use client';
 
 import { AnimatePresence, motion } from 'motion/react';
+import { LoadingDots } from './LoadingDots';
 
 /** The strip across the top while the room socket is down. It slides in and out. */
 export function ConnectionBanner({ lost }: { lost: boolean }) {
@@ -18,7 +19,8 @@ export function ConnectionBanner({ lost }: { lost: boolean }) {
         >
           <span className="inline-flex items-center justify-center gap-1.5">
             <SignalIcon />
-            <span>Connection lost. Reconnecting…</span>
+            <span>Connection lost. Reconnecting</span>
+            <LoadingDots className="-ml-1.5" />
           </span>
         </motion.div>
       )}
