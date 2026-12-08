@@ -9,6 +9,7 @@ import { HowToPlayButton } from './HowToPlay';
 import { Boot, BootFlicker, BootScan, BotLabel, useArrivals } from './lobby/BotBoot';
 import { ChangeFlash, useChangeFlash } from './lobby/ChangeFlash';
 import { SeatMeter } from './lobby/SeatMeter';
+import { TypingDots } from './lobby/TypingDots';
 import { SplitFlapCode } from './lobby/SplitFlapCode';
 import { Scoreboard } from './Scoreboard';
 import { AvatarBadge } from './ui';
@@ -279,7 +280,8 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
             </motion.div>
           ) : (
             <p className="py-3 text-center font-mono text-sm text-muted">
-              {room.you?.role === 'spectator' ? '👀 Spectating. ' : ''}Waiting for {host?.name ?? 'the host'} to start…
+              {room.you?.role === 'spectator' ? '👀 Spectating. ' : ''}Waiting for {host?.name ?? 'the host'} to start
+              <TypingDots />
             </p>
           )}
         </div>
