@@ -18,15 +18,39 @@ export function revealTimeline(cards: number) {
   return { opening: OPEN_AT, dealing: DEAL_AT, verdict, done: verdict + 0.25 };
 }
 
-/** Steps through the reveal's beats on a timer. A tap, click or key press anywhere skips to the end. */
-export function useRevealSequence(cards: number) {
-  const [stage, setStage] = useState<RevealStage>('sealed');
-  // Skipped: everything should snap to its final state rather than play out.
-  const [instant, setInstant] = useState(false);
+const playedKey = (gameId: string) => `wasnt-me:reveal-played:${gameId}`;
+
+/** Has this tab already watched the reveal for this game? (Storage can throw in private mode.) */
+function alreadyPlayed(gameId: string) {
+  try {
+    return window.sessionStorage.getItem(playedKey(gameId)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markPlayed(gameId: string) {
+  try {
+    window.sessionStorage.setItem(playedKey(gameId), '1');
+  } catch {
+    // Not remembered; it'll just play again next time.
+  }
+}
+
+/**
+ * Steps through the reveal's beats on a timer. A tap, click or key press anywhere skips to the end.
+ * It plays once per game: coming back from "View board", or reloading, shows the final state.
+ */
+export function useRevealSequence(gameId: string, cards: number) {
+  const [replay] = useState(() => alreadyPlayed(gameId));
+  const [stage, setStage] = useState<RevealStage>(replay ? 'done' : 'sealed');
+  // Skipped (or already seen): everything should snap to its final state rather than play out.
+  const [instant, setInstant] = useState(replay);
   const playing = stage !== 'done';
 
   useEffect(() => {
     if (!playing) return;
+    markPlayed(gameId);
     const t = revealTimeline(cards);
     const timers = (['opening', 'dealing', 'verdict', 'done'] as const).map((s) => window.setTimeout(() => setStage(s), t[s] * 1000));
     const skip = () => {
@@ -41,7 +65,7 @@ export function useRevealSequence(cards: number) {
       window.removeEventListener('pointerdown', skip, true);
       window.removeEventListener('keydown', skip, true);
     };
-  }, [cards, playing]);
+  }, [gameId, cards, playing]);
 
   /** True once the reveal has reached (or passed) the given beat. */
   const reached = (s: RevealStage) => ORDER.indexOf(stage) >= ORDER.indexOf(s);

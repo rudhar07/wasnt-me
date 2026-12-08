@@ -50,7 +50,7 @@ export function Reveal({
         ? '🧊 Everyone ran out of accusations. Nobody wins this one.'
         : '🏚️ The game ended early.';
   // The sealed case file opens, the answer cards come out, then the rest of the report slides in.
-  const { reached, instant } = useRevealSequence(game.categories.length);
+  const { reached, instant } = useRevealSequence(game.gameId, game.categories.length);
   // Once skipped, everything jumps straight to where it ends up.
   const snap = instant ? { duration: 0 } : undefined;
   const settled = reached('done');
@@ -93,7 +93,7 @@ export function Reveal({
             <motion.h1
               id="reveal-title"
               className="mt-1 text-2xl leading-tight font-black sm:text-3xl"
-              initial={{ opacity: 0, y: 10 }}
+              initial={instant ? false : { opacity: 0, y: 10 }}
               animate={reached('verdict') ? { opacity: 1, y: 0 } : undefined}
               transition={snap ?? { type: 'spring', stiffness: 400, damping: 24, delay: 0.1 }}
             >
@@ -102,7 +102,7 @@ export function Reveal({
             <motion.p
               className="mt-2 text-muted"
               data-testid="winner-line"
-              initial={{ opacity: 0, y: 10 }}
+              initial={instant ? false : { opacity: 0, y: 10 }}
               animate={reached('verdict') ? { opacity: 1, y: 0 } : undefined}
               transition={snap ?? { type: 'spring', stiffness: 400, damping: 24, delay: 0.2 }}
             >
@@ -135,7 +135,7 @@ export function Reveal({
                   key={catId}
                   className="flex flex-col items-center gap-2 rounded-xl border-2 border-accent bg-panel p-4 text-center"
                   style={{ transformPerspective: 600 }}
-                  initial={{ rotateY: 180, scale: 0.6, y: 36, opacity: 0 }}
+                  initial={instant ? false : { rotateY: 180, scale: 0.6, y: 36, opacity: 0 }}
                   animate={reached('dealing') ? { rotateY: 0, scale: 1, y: 0, opacity: 1 } : undefined}
                   transition={snap ?? { type: 'spring', stiffness: 260, damping: 15, delay: i * DEAL_GAP, opacity: { duration: 0.15, delay: i * DEAL_GAP } }}
                   data-testid={`reveal-${catId}`}
@@ -151,7 +151,7 @@ export function Reveal({
           </div>
         </motion.div>
 
-        <SlideIn show={settled}>
+        <SlideIn show={settled} instant={instant}>
           <section className="panel p-4 font-mono text-sm">
             <p className="text-[11px] tracking-widest text-muted uppercase">{c.reveal.reportTitle} · status: closed</p>
             <p className="mt-2 leading-relaxed" data-testid="root-cause">
@@ -175,12 +175,12 @@ export function Reveal({
         </SlideIn>
 
         {game.leakerMode && game.vote && (
-          <SlideIn show={settled} delay={0.04}>
+          <SlideIn show={settled} instant={instant} delay={0.04}>
             <LeakerVote game={game} send={send} clockOffset={clockOffset} />
           </SlideIn>
         )}
 
-        <SlideIn show={settled} delay={0.08}>
+        <SlideIn show={settled} instant={instant} delay={0.08}>
           <section className="panel p-4" data-testid="hindsight">
             <h2 className="panel-title mb-3">Hindsight · when could you have known?</h2>
             {room.hindsight ? (
@@ -203,11 +203,11 @@ export function Reveal({
           </section>
         </SlideIn>
 
-        <SlideIn show={settled} delay={0.12}>
+        <SlideIn show={settled} instant={instant} delay={0.12}>
           <Scoreboard room={room} />
         </SlideIn>
 
-        <SlideIn show={settled} className="pb-4" delay={0.16}>
+        <SlideIn show={settled} instant={instant} className="pb-4" delay={0.16}>
           {room.you?.isHost ? (
             <button
               className="btn-primary w-full text-base"
