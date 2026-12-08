@@ -1,7 +1,7 @@
 'use client';
 
 import type { Avatar as AvatarData, Card } from '@wasnt-me/engine';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, animate, motion, useMotionValue } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Toast } from '@/lib/useRoom';
@@ -194,34 +194,67 @@ export function trapTab(e: KeyboardEvent, box: HTMLElement): void {
   }
 }
 
+const TOAST_TONE = {
+  info: 'border-line',
+  good: 'border-ok/60',
+  warn: 'border-warn/60',
+  error: 'border-bad/70',
+} as const;
+const TOAST_ICON = { info: 'ℹ️', good: '✅', warn: '⚠️', error: '⛔' } as const;
+
 export function Toasts({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: number) => void }) {
-  const tone = {
-    info: 'border-line',
-    good: 'border-ok/60',
-    warn: 'border-warn/60',
-    error: 'border-bad/70',
-  } as const;
-  const icon = { info: 'ℹ️', good: '✅', warn: '⚠️', error: '⛔' } as const;
   return (
     <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-[60] flex flex-col items-center gap-2 px-4">
       <AnimatePresence initial={false}>
         {toasts.map((t) => (
-          <motion.button
-            key={t.id}
-            layout
-            initial={{ opacity: 0, y: -24, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.15 } }}
-            transition={{ type: 'spring', bounce: 0.35, duration: 0.4 }}
-            onClick={() => onDismiss(t.id)}
-            className={`pointer-events-auto flex min-h-11 w-full max-w-sm items-center gap-2 rounded-lg border bg-panel-2 px-3 py-2 text-left text-sm shadow-xl ${tone[t.tone]}`}
-          >
-            <span aria-hidden>{icon[t.tone]}</span>
-            <span>{t.message}</span>
-          </motion.button>
+          <ToastItem key={t.id} toast={t} onDismiss={onDismiss} />
         ))}
       </AnimatePresence>
     </div>
+  );
+}
+
+/** How far (px) or how fast (px/s) a sideways swipe has to go to throw a toast away. */
+const SWIPE_DISTANCE = 80;
+const SWIPE_SPEED = 500;
+
+function ToastItem({ toast: t, onDismiss }: { toast: Toast; onDismiss: (id: number) => void }) {
+  const x = useMotionValue(0);
+  // A swipe ends with a pointerup on the button, which would also count as a tap.
+  const dragged = useRef(false);
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: -24, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.15 } }}
+      transition={{ type: 'spring', bounce: 0.35, duration: 0.4 }}
+      className="flex w-full max-w-sm"
+    >
+      <motion.button
+        style={{ x }}
+        drag="x"
+        dragMomentum={false}
+        onPointerDown={() => (dragged.current = false)}
+        onDragStart={() => (dragged.current = true)}
+        onDragEnd={(_, info) => {
+          const far = Math.abs(info.offset.x) > SWIPE_DISTANCE || Math.abs(info.velocity.x) > SWIPE_SPEED;
+          if (!far) {
+            void animate(x, 0, { type: 'spring', bounce: 0.4, duration: 0.35 });
+            return;
+          }
+          const dir = Math.sign(info.offset.x || info.velocity.x) || 1;
+          void animate(x, dir * 420, { duration: 0.15, ease: 'easeIn' }).then(() => onDismiss(t.id));
+        }}
+        onClick={() => {
+          if (!dragged.current) onDismiss(t.id);
+        }}
+        className={`pointer-events-auto flex min-h-11 w-full touch-pan-y items-center gap-2 rounded-lg border bg-panel-2 px-3 py-2 text-left text-sm shadow-xl ${TOAST_TONE[t.tone]}`}
+      >
+        <span aria-hidden>{TOAST_ICON[t.tone]}</span>
+        <span>{t.message}</span>
+      </motion.button>
+    </motion.div>
   );
 }
 
