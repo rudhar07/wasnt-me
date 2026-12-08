@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { CountUp } from './score/CountUp';
 import { Crown, leaderOf } from './score/Crown';
 import { PointChips } from './score/PointChips';
+import { RankMove } from './score/RankMove';
 import { Streak, StreakEnded } from './score/Streak';
 import { useTally, type Gains } from './score/useTally';
 import { AvatarBadge } from './ui';
@@ -56,6 +57,7 @@ export function Scoreboard({
                 transition={{ duration: 0.2, delay: i * 0.04, ease: 'easeOut', layout: { type: 'spring', stiffness: 420, damping: 34 } }}
               >
                 <span className="w-5 font-mono text-xs text-muted">{i + 1}.</span>
+                {e.id === meId && <RankMove key={burst?.key} by={burst?.moved[e.id] ?? 0} />}
                 <span className="relative shrink-0">
                   <AvatarBadge avatar={e.avatar} size="sm" />
                   {e.id === leader && <Crown moved={crownMoved} />}

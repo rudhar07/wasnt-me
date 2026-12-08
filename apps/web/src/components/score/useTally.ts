@@ -38,6 +38,8 @@ export interface Burst {
   chips: Gains;
   /** Players whose win streak just went up, or just ended after at least two. */
   streaks: Record<string, 'grew' | 'ended'>;
+  /** Places each player moved up (positive) or down (negative). */
+  moved: Record<string, number>;
 }
 
 /** Who scored between two scoreboards, split by reason when that adds up, else as one lump. */
@@ -48,6 +50,15 @@ function chipsFor(from: BoardSnap, to: BoardSnap, gains: Gains | undefined): Gai
     if (gained <= 0) continue;
     const split = gains?.[id]?.filter((n) => n > 0);
     out[id] = split && sum(split) === gained ? split : [gained];
+  }
+  return out;
+}
+
+function rankMoves(from: BoardSnap, to: BoardSnap): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [id, row] of Object.entries(to.rows)) {
+    const was = from.rows[id];
+    if (was && was.rank !== row.rank) out[id] = was.rank - row.rank;
   }
   return out;
 }
@@ -79,7 +90,12 @@ export function useTally(room: RoomView, { start = true, gains }: { start?: bool
     if (!start) return;
     saveSnap(code, current);
     if (same(shown, current)) return;
-    setBurst((b) => ({ key: (b?.key ?? 0) + 1, chips: chipsFor(shown, current, gains), streaks: streakChanges(shown, current) }));
+    setBurst((b) => ({
+      key: (b?.key ?? 0) + 1,
+      chips: chipsFor(shown, current, gains),
+      streaks: streakChanges(shown, current),
+      moved: rankMoves(shown, current),
+    }));
     setShown(current);
   }, [start, code, current, shown, gains]);
 
