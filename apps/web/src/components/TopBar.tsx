@@ -1,6 +1,8 @@
 'use client';
 
 import { DISPROVE_SECONDS, VOTE_SECONDS, type PlayerView } from '@wasnt-me/engine';
+import { useAnimate } from 'motion/react';
+import { useEffect } from 'react';
 import { nameOf } from '@/lib/events';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
@@ -61,6 +63,11 @@ export function TopBar({
   const secs = useCountdown(deadline, clockOffset);
   const pct = deadline !== null && secs !== null && total > 0 ? Math.min(100, (secs / total) * 100) : 100;
   const urgent = secs !== null && secs <= 10;
+  // Pulse the timer chip on every tick of the last ten seconds.
+  const [chip, animateChip] = useAnimate<HTMLSpanElement>();
+  useEffect(() => {
+    if (urgent && chip.current) animateChip(chip.current, { scale: [1, 1.18, 1] }, { duration: 0.3, ease: 'easeOut' });
+  }, [secs, urgent, chip, animateChip]);
 
   return (
     <header className="border-b border-line bg-panel pt-[env(safe-area-inset-top)]">
@@ -89,6 +96,7 @@ export function TopBar({
             )}
           </span>
           <span
+            ref={chip}
             className={`shrink-0 rounded px-2 py-0.5 font-mono text-sm font-bold tabular-nums ${urgent ? 'bg-bad/20 text-bad' : 'bg-panel-2 text-ink'}`}
             aria-label={secs === null ? 'No timer' : `${secs} seconds left`}
           >
