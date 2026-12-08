@@ -20,14 +20,14 @@ export function Scoreboard({
 }) {
   const meId = room.you?.id ?? null;
   // Totals roll on from what this tab showed last time instead of from zero.
-  const { view, fresh, burst } = useTally(room, { start, gains });
+  const { rows, view, fresh, burst } = useTally(room, { start, gains });
   return (
     <section className="panel p-4" data-testid="scoreboard">
       <h2 className="panel-title mb-3">
         Room scoreboard · {room.gamesPlayed} case{room.gamesPlayed === 1 ? '' : 's'}
       </h2>
       <ol className="flex flex-col gap-2">
-        {room.scoreboard.map((e, i) => {
+        {rows.map((e, i) => {
           const row = view(e);
           const chips = burst?.chips[e.id];
           return (
@@ -39,7 +39,9 @@ export function Scoreboard({
               aria-current={e.id === meId ? 'true' : undefined}
               initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.2, delay: i * 0.04, ease: 'easeOut' }}
+              // When the ranks change, rows slide past each other into their new places.
+              layout="position"
+              transition={{ duration: 0.2, delay: i * 0.04, ease: 'easeOut', layout: { type: 'spring', stiffness: 420, damping: 34 } }}
             >
               <span className="w-5 font-mono text-xs text-muted">{i + 1}.</span>
               <AvatarBadge avatar={e.avatar} size="sm" />

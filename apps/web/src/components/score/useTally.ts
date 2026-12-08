@@ -1,11 +1,15 @@
 'use client';
 
 import type { RoomView, ScoreEntry } from '@wasnt-me/server/protocol';
+import { useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { loadSnap, saveSnap, snapOf, type BoardSnap } from './memory';
 
 /** Points each player picked up in the game just finished, one number per reason (e.g. [3, 1]). */
 export type Gains = Record<string, number[]>;
+
+/** Seconds after the totals start moving that the rows re-sort: once the count-up has landed. */
+export const REORDER_AFTER = 0.55;
 
 const sum = (xs: number[] | undefined) => (xs ?? []).reduce((a, b) => a + b, 0);
 
@@ -66,8 +70,24 @@ export function useTally(room: RoomView, { start = true, gains }: { start?: bool
     setShown(current);
   }, [start, code, current, shown, gains]);
 
+  // Rows keep their old places while the totals count up, then glide into the new order.
+  const reduce = useReducedMotion();
+  const [placed, setPlaced] = useState(shown);
+  useEffect(() => {
+    if (placed === shown) return;
+    const id = window.setTimeout(() => setPlaced(shown), reduce ? 0 : REORDER_AFTER * 1000);
+    return () => window.clearTimeout(id);
+  }, [shown, placed, reduce]);
+  const rows = useMemo(() => {
+    const at = (e: ScoreEntry, i: number) => placed.rows[e.id]?.rank ?? scoreboard.length + i;
+    return scoreboard
+      .map((e, i) => ({ e, r: at(e, i) }))
+      .sort((a, b) => a.r - b.r)
+      .map(({ e }) => e);
+  }, [scoreboard, placed]);
+
   /** A row's numbers as currently shown (a row that's new to this tab shows as it is). */
   const view = (e: ScoreEntry) => shown.rows[e.id] ?? { points: e.points, wins: e.wins, rank: 0 };
   // Nothing remembered: the totals count up from zero the first time, as they always have.
-  return { view, fresh: !remembered, burst };
+  return { rows, view, fresh: !remembered, burst };
 }
