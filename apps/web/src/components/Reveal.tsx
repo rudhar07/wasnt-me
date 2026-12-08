@@ -204,7 +204,7 @@ export function Reveal({
         </SlideIn>
 
         <SlideIn show={settled} instant={replay} delay={0.12}>
-          <Scoreboard room={room} />
+          <Scoreboard room={room} start={settled} />
         </SlideIn>
 
         <SlideIn show={settled} instant={replay} className="pb-4" delay={0.16}>
