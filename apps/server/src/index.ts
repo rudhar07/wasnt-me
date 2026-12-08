@@ -47,17 +47,24 @@ export class RoomServer extends Server<Env> {
 
   private core: RoomCore | null = null;
 
+  /**
+   * The live socket for each connection id. partysocket reuses its id on every reconnect attempt,
+   * so a slow, abandoned attempt can close after the newer socket has registered. partyserver's own
+   * map would then forget the live socket; this one only lets the current socket go.
+   */
+  private readonly live = new Map<string, Connection>();
+
   private readonly transport: Transport = {
     send: (id, msg) => {
       try {
-        this.getConnection(id)?.send(JSON.stringify(msg));
+        this.live.get(id)?.send(JSON.stringify(msg));
       } catch {
         // Socket already closing; the close handler will clean up.
       }
     },
     close: (id, code, reason) => {
       try {
-        this.getConnection(id)?.close(code, reason);
+        this.live.get(id)?.close(code, reason);
       } catch {
         // Already closed.
       }
@@ -144,17 +151,30 @@ export class RoomServer extends Server<Env> {
       conn.close(4004, 'Room not found');
       return;
     }
+    const prev = this.live.get(conn.id);
+    this.live.set(conn.id, conn);
+    if (prev && prev !== conn) {
+      try {
+        // An abandoned earlier attempt from the same tab; its close event is ignored below.
+        prev.close(1000, 'Replaced');
+      } catch {
+        // Already closed.
+      }
+    }
     this.core.connect(conn.id, Date.now());
     await this.save();
   }
 
   private async handleMessage(conn: Connection, message: WSMessage): Promise<void> {
-    if (!this.core) return;
+    if (!this.core || this.live.get(conn.id) !== conn) return;
     this.core.receive(conn.id, typeof message === 'string' ? message : null, Date.now());
     await this.save();
   }
 
   private async handleClose(conn: Connection): Promise<void> {
+    // A stale socket closing late must not disconnect the newer one that shares its id.
+    if (this.live.get(conn.id) !== conn) return;
+    this.live.delete(conn.id);
     if (!this.core) return;
     this.core.disconnect(conn.id, Date.now());
     await this.save();
