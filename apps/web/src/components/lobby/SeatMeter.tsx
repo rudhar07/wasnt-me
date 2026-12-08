@@ -8,7 +8,18 @@ import { Fragment, useEffect, useRef, useState } from 'react';
  * Six seats round the table. Each one fills with a player's colour as they join,
  * with a marker at the minimum so you can see at a glance how close the room is to a game.
  */
-export function SeatMeter({ seats, min, players }: { seats: number; min: number; players: ReadonlyArray<{ id: string; avatar: Avatar }> }) {
+export function SeatMeter({
+  seats,
+  min,
+  leakerMin,
+  players,
+}: {
+  seats: number;
+  min: number;
+  /** Shown when Leaker mode is on: the seat count it needs. */
+  leakerMin?: number;
+  players: ReadonlyArray<{ id: string; avatar: Avatar }>;
+}) {
   const reached = players.length >= min;
   const [cheer, setCheer] = useState(0);
   const wasReached = useRef(reached);
@@ -30,6 +41,20 @@ export function SeatMeter({ seats, min, players }: { seats: number; min: number;
         return (
           <Fragment key={i}>
             {i === min && <Marker label={`${min} min`} lit={reached} />}
+            <AnimatePresence initial={false}>
+              {leakerMin !== undefined && i === leakerMin && (
+                <motion.span
+                  key="leaker"
+                  className="flex"
+                  initial={{ opacity: 0, scaleY: 0 }}
+                  animate={{ opacity: 1, scaleY: 1 }}
+                  exit={{ opacity: 0, scaleY: 0 }}
+                  transition={{ type: 'spring', stiffness: 600, damping: 20 }}
+                >
+                  <Marker label={`🕵️ ${leakerMin}+`} lit={players.length >= leakerMin} />
+                </motion.span>
+              )}
+            </AnimatePresence>
             <motion.span
               className="relative h-3 flex-1 rounded-full bg-panel-2 shadow-[inset_0_0_0_1px_var(--color-line)]"
               initial={false}
