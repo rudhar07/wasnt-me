@@ -304,7 +304,17 @@ export function RunLogsModal({
                 >
                   <span className="w-12 shrink-0 text-[10px] tracking-widest text-muted uppercase">{q.categoryLabel}</span>
                   <span className="flex-1">{q.question}</span>
-                  {on && <span aria-hidden className="text-accent">✓</span>}
+                  {on && (
+                    <motion.span
+                      aria-hidden
+                      className="text-accent"
+                      initial={{ scale: 0, rotate: -30 }}
+                      animate={{ scale: 1, rotate: 0 }}
+                      transition={{ type: 'spring', stiffness: 700, damping: 15 }}
+                    >
+                      ✓
+                    </motion.span>
+                  )}
                 </button>
               </li>
             );
