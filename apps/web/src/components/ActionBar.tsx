@@ -6,6 +6,7 @@ import { motion } from 'motion/react';
 import { nameOf } from '@/lib/events';
 import { Alibi } from './Mascot';
 import { useCountdown } from './ui';
+import { IdleHint } from './urgency/IdleHint';
 import { ReadyNudge } from './urgency/ReadyNudge';
 import { WaitingDots, withoutEllipsis } from './urgency/WaitingDots';
 
@@ -32,6 +33,7 @@ export function ActionBar({
   const meP = me ? game.players.find((p) => p.id === me.id) : undefined;
   const complete = game.categories.every((cat) => selection[cat]);
   const picked = game.categories.filter((cat) => selection[cat]).length;
+  const picks = game.categories.map((cat) => selection[cat] ?? '').join('|');
   const secs = useCountdown(actions.disprove ? (game.pending?.deadline ?? null) : null, clockOffset);
 
   if (game.phase === 'GAME_OVER') {
@@ -69,7 +71,9 @@ export function ActionBar({
   if (actions.makeTheory || actions.endTurn || actions.accuse) {
     return (
       <Swap id={actions.makeTheory ? 'theory' : 'after-theory'}>
-        <div className="flex flex-col gap-2" data-testid="action-bar">
+        <div className="relative flex flex-col gap-2" data-testid="action-bar">
+          {/* Stuck? After a quiet spell on my turn, a one-off reminder of what to do. Any pick restarts the wait. */}
+          {actions.makeTheory && <IdleHint key={`${game.turn.number}:${picks}`} text="Pick one card per row, then Make theory" />}
           {actions.makeTheory && !complete && (
             <p className="text-center font-mono text-xs text-muted">
               Pick one card per row on the board (
