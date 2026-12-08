@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import { ErrorReporter } from '@/components/ErrorReporter';
+import { MotionProvider } from '@/components/MotionProvider';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
@@ -35,7 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${inter.variable} ${mono.variable}`}>
       <body className="min-h-dvh font-sans antialiased">
         <ErrorReporter />
-        {children}
+        <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
   );

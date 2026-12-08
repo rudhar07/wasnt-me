@@ -13,6 +13,7 @@
   "dependencies": {
     "@wasnt-me/engine": "workspace:*",
     "@wasnt-me/server": "workspace:*",
+    "motion": "14.14.0",
     "next": "^16.4.6",
     "partysocket": "^1.3.0",
     "react": "^19.3.1",
