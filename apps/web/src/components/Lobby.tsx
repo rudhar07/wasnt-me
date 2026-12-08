@@ -2,7 +2,8 @@
 
 import { findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Settings } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
-import { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
+import { useEffect, useId, useState } from 'react';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
 import { Scoreboard } from './Scoreboard';
@@ -278,8 +279,9 @@ function Segmented<T extends string | number>({
   disabled?: boolean;
   onChange: (v: T) => void;
 }) {
+  const group = useId();
   return (
-    <div role="radiogroup" aria-label={label} className="flex overflow-hidden rounded-lg border border-line">
+    <div role="radiogroup" aria-label={label} className="flex overflow-hidden rounded-lg border border-line bg-panel-2">
       {options.map(([v, label]) => (
         <button
           key={String(v)}
@@ -287,11 +289,20 @@ function Segmented<T extends string | number>({
           aria-checked={v === value}
           disabled={disabled}
           onClick={() => onChange(v)}
-          className={`min-h-11 min-w-12 px-3 font-mono text-xs font-semibold disabled:cursor-not-allowed ${
-            v === value ? 'bg-accent text-accent-ink' : 'bg-panel-2 text-muted'
+          className={`relative min-h-11 min-w-12 px-3 font-mono text-xs font-semibold transition-colors disabled:cursor-not-allowed ${
+            v === value ? 'text-accent-ink' : 'text-muted'
           } ${disabled && v !== value ? 'opacity-50' : ''}`}
         >
-          {label}
+          {/* The highlight slides from the old choice to the new one. */}
+          {v === value && (
+            <motion.span
+              layoutId={`seg-${group}`}
+              transition={{ type: 'spring', stiffness: 500, damping: 35 }}
+              className="absolute inset-0 bg-accent"
+              aria-hidden
+            />
+          )}
+          <span className="relative">{label}</span>
         </button>
       ))}
     </div>
