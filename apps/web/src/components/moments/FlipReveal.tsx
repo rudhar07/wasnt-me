@@ -16,42 +16,45 @@ export const LANDED_AT = FLIP_AT + 0.4;
 export function FlipReveal({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   const reduce = useReducedMotion();
   return (
-    // A quick nervous wobble while face-down, then the flip.
-    <motion.div
-      className="relative [perspective:900px]"
-      initial={{ rotate: 0 }}
-      animate={{ rotate: [0, -5, 5, -3, 0] }}
-      transition={{ duration: 0.28, ease: 'easeInOut', delay: 0.04 }}
-    >
-      {/* Behind the card: a ring bursts out as it lands face-up. */}
-      <Burst delay={LANDED_AT - 0.12} />
+    // Clipped sideways (with room into the dialog's padding) so the swell never flashes a scrollbar.
+    <div className="-mx-4 overflow-x-clip px-4">
+      {/* A quick nervous wobble while face-down, then the flip. */}
       <motion.div
-        className="relative [transform-style:preserve-3d]"
-        initial={{ rotateY: 180, scale: 1 }}
-        // Swells toward you mid-turn (the whoosh), then settles flat.
-        animate={{ rotateY: 0, scale: [1, 1.16, 1] }}
-        transition={{
-          rotateY: { duration: 0.4, ease: [0.3, 0.7, 0.2, 1], delay: FLIP_AT },
-          scale: { duration: 0.4, times: [0, 0.45, 1], ease: 'easeOut', delay: FLIP_AT },
-        }}
+        className="relative [perspective:900px]"
+        initial={{ rotate: 0 }}
+        animate={{ rotate: [0, -5, 5, -3, 0] }}
+        transition={{ duration: 0.28, ease: 'easeInOut', delay: 0.04 }}
       >
-        <div className={`relative overflow-hidden [backface-visibility:hidden] ${className}`}>
-          {children}
-          {/* A glint of light slides across the face once it's up. */}
-          {!reduce && (
-            <motion.span
-              aria-hidden
-              className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent"
-              initial={{ x: '-120%' }}
-              animate={{ x: '420%' }}
-              transition={{ duration: 0.5, ease: 'easeInOut', delay: LANDED_AT - 0.05 }}
-            />
-          )}
-        </div>
-        <CardBack className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]" />
+        {/* Behind the card: a ring bursts out as it lands face-up. */}
+        <Burst delay={LANDED_AT - 0.12} />
+        <motion.div
+          className="relative [transform-style:preserve-3d]"
+          initial={{ rotateY: 180, scale: 1 }}
+          // Swells toward you mid-turn (the whoosh), then settles flat.
+          animate={{ rotateY: 0, scale: [1, 1.1, 1] }}
+          transition={{
+            rotateY: { duration: 0.4, ease: [0.3, 0.7, 0.2, 1], delay: FLIP_AT },
+            scale: { duration: 0.4, times: [0, 0.45, 1], ease: 'easeOut', delay: FLIP_AT },
+          }}
+        >
+          <div className={`relative overflow-hidden [backface-visibility:hidden] ${className}`}>
+            {children}
+            {/* A glint of light slides across the face once it's up. */}
+            {!reduce && (
+              <motion.span
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+                initial={{ x: '-120%' }}
+                animate={{ x: '420%' }}
+                transition={{ duration: 0.5, ease: 'easeInOut', delay: LANDED_AT - 0.05 }}
+              />
+            )}
+          </div>
+          <CardBack className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]" />
+        </motion.div>
+        {/* In front: a handful of sparks fly off the card as it lands. */}
+        <Sparkles delay={LANDED_AT - 0.1} reach={150} />
       </motion.div>
-      {/* In front: a handful of sparks fly off the card as it lands. */}
-      <Sparkles delay={LANDED_AT - 0.1} reach={150} />
-    </motion.div>
+    </div>
   );
 }
