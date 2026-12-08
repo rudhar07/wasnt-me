@@ -183,6 +183,12 @@ body {
   /* Quick, with a tiny overshoot when it pops back up. */
   transition-duration: 110ms;
   transition-timing-function: cubic-bezier(0.3, 1.6, 0.6, 1);
+  /* With a mouse, a button lifts a little as you point at it. */
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+  }
   /* A button you can't press sits flat, without the raised edge. */
   &:disabled {
     box-shadow: none;
