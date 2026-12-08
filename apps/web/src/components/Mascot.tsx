@@ -5,6 +5,7 @@
 // Five moods (shrug, smug, panic, caught, triumph) and optional life: blinking,
 // eyes that follow your pointer, a hat tip and an idle bounce.
 
+import { prefersFewerAnimations } from '@/lib/motionPref';
 import { useEffect, useId, useRef, useState } from 'react';
 
 export type AlibiMood = 'shrug' | 'smug' | 'panic' | 'caught' | 'triumph';
@@ -54,7 +55,7 @@ export function Alibi({
   const [look, setLook] = useState<{ x: number; y: number } | undefined>(undefined);
   useEffect(() => {
     if (!animated) return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (prefersFewerAnimations()) return;
     const onMove = (e: PointerEvent) => {
       const r = ref.current?.getBoundingClientRect();
       if (!r) return;
