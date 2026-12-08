@@ -1,5 +1,6 @@
 import type { PlayerView } from '@wasnt-me/engine';
 import type { RoomView } from '@wasnt-me/server/protocol';
+import { motion } from 'motion/react';
 import { AvatarBadge } from './ui';
 
 export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView }) {
@@ -13,8 +14,12 @@ export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView 
           const disproving = game.pending?.disprover === p.id;
           const online = connected.get(p.id) ?? false;
           return (
-            <li
+            <motion.li
               key={`${p.id}:${p.wrongAccusations}`}
+              // The player whose turn it is stands a little taller.
+              initial={false}
+              animate={{ scale: active ? 1.06 : 1 }}
+              transition={{ type: 'spring', stiffness: 500, damping: 26 }}
               data-testid={`player-${p.name}`}
               className={`flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-2 py-1 ${p.wrongAccusations ? 'animate-shake' : ''} ${
                 active ? 'border-accent bg-accent/10' : disproving ? 'border-warn bg-warn/10' : 'border-line bg-panel-2'
@@ -41,7 +46,7 @@ export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView 
                   {p.left ? <span>🚪left</span> : !online && !p.bot && <span>📵away</span>}
                 </span>
               </div>
-            </li>
+            </motion.li>
           );
         })}
       </ul>
