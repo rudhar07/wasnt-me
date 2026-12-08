@@ -18,7 +18,8 @@ export function Board({
 }: {
   game: PlayerView;
   selection: Selection;
-  onSelect: (s: Selection) => void;
+  /** Takes an updater so quick taps in a row each build on the latest pick. */
+  onSelect: (update: (prev: Selection) => Selection) => void;
   ruledOut: Set<string>;
 }) {
   const c = getCase(game.caseId);
@@ -57,7 +58,7 @@ export function Board({
       <div className="flex items-center justify-between">
         <h2 className="panel-title">Case board</h2>
         {Object.keys(selection).length > 0 && (
-          <button className="press -my-3 -mr-2 min-h-11 min-w-11 px-2 font-mono text-xs text-muted underline-offset-2 hover:underline" onClick={() => onSelect({})}>
+          <button className="press -my-3 -mr-2 min-h-11 min-w-11 px-2 font-mono text-xs text-muted underline-offset-2 hover:underline" onClick={() => onSelect(() => ({}))}>
             clear
           </button>
         )}
@@ -97,7 +98,7 @@ export function Board({
                     data-testid={`board-${card.id}`}
                     aria-pressed={selected}
                     aria-label={`${cat.label}: ${card.name}${tag ? ` (${tag.slice(3)})` : ''}${out ? ', ruled out in your notebook' : ''}`}
-                    onClick={() => onSelect({ ...selection, [cat.id]: card.id })}
+                    onClick={() => onSelect((prev) => ({ ...prev, [cat.id]: card.id }))}
                     className={`press relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg border px-1 py-2 text-center ${
                       selected
                         ? 'border-accent bg-accent/15 ring-1 ring-accent'
