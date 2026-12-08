@@ -2,7 +2,7 @@
 
 import { ROOM_CODE_ALPHABET, ROOM_CODE_RE } from '@wasnt-me/server/protocol';
 import { useRouter } from 'next/navigation';
-import { motion } from 'motion/react';
+import { motion, useAnimate } from 'motion/react';
 import { useState } from 'react';
 import { serverConfig } from '@/lib/config';
 import { FeedbackButton } from './Feedback';
@@ -22,6 +22,7 @@ export function Landing() {
   const [error, setError] = useState<string | null>(null);
   // Bumped on every failed attempt so the same message shakes again.
   const [tries, setTries] = useState(0);
+  const [codeInput, animate] = useAnimate<HTMLInputElement>();
 
   async function createRoom() {
     setBusy(true);
@@ -44,6 +45,7 @@ export function Landing() {
     else {
       setError('Room codes are 4 letters, like KXRT.');
       setTries((n) => n + 1);
+      animate(codeInput.current, { x: [0, -8, 8, -6, 6, 0] }, { duration: 0.35, ease: 'easeInOut' });
     }
   }
 
@@ -75,6 +77,7 @@ export function Landing() {
             Room code
           </label>
           <input
+            ref={codeInput}
             id="code"
             inputMode="text"
             autoComplete="off"
