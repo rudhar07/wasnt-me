@@ -21,7 +21,7 @@ export function ThinkingDots() {
   return (
     <motion.span
       aria-hidden
-      className="pointer-events-none absolute -top-2 right-1 z-10 flex h-3.5 items-center gap-[3px] rounded-full rounded-bl-none border border-line bg-panel px-1.5"
+      className="pointer-events-none absolute -top-1.5 right-1 z-10 flex h-3.5 items-center gap-[3px] rounded-full rounded-bl-none border border-line bg-panel px-1.5"
       initial={{ opacity: 0, scale: 0.5 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.5 }}
