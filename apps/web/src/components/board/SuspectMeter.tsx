@@ -2,6 +2,7 @@
 
 import type { Category } from '@wasnt-me/engine';
 import { motion } from 'motion/react';
+import { RollingNumber } from './RollingNumber';
 
 /** How many cards in a category the notebook hasn't ruled out yet. */
 export function leftIn(cat: Category, ruledOut: Set<string>): number {
@@ -34,7 +35,7 @@ export function SuspectMeter({ cats, ruledOut }: { cats: Category[]; ruledOut: S
         ))}
       </div>
       <div className="font-mono text-[11px] text-muted" aria-hidden>
-        {total} {total === 1 ? 'suspect' : 'suspects'} left
+        <RollingNumber value={total} className="font-semibold text-ink" /> {total === 1 ? 'suspect' : 'suspects'} left
       </div>
     </div>
   );
