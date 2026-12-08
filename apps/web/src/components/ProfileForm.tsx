@@ -28,6 +28,7 @@ export function ProfileForm({
   const [name, setName] = useState(initial?.name ?? '');
   const [avatar, setAvatar] = useState<Avatar>(() => initial?.avatar ?? randomAvatar());
   const clean = sanitizeName(name);
+  const tooLong = Array.from(name.trim()).length > NAME_MAX;
   // No pop for the avatar you start with, only for ones you pick.
   const [first, setFirst] = useState(true);
   // The preview gives a small hop as you type, at most a few times a second.
@@ -112,7 +113,13 @@ export function ProfileForm({
               // A soft coral glow while you type, instead of a hard outline.
               className="min-h-11 rounded-lg border border-line bg-panel-2 px-3 text-base transition-[border-color,box-shadow] duration-200 focus:border-accent/70 focus:shadow-[0_0_0_4px_rgb(255_90_54/0.15),0_0_18px_rgb(255_90_54/0.18)] focus-visible:outline-none"
             />
-            <span className={`text-xs transition-colors duration-200 ${clean ? 'text-ok' : 'text-muted'}`}>
+            <motion.span
+              className={`text-xs transition-colors duration-200 ${clean ? 'text-ok' : tooLong ? 'text-warn' : 'text-muted'}`}
+              // A small shake when the name runs past the limit.
+              initial={false}
+              animate={tooLong ? { x: [0, -4, 4, -2, 0] } : { x: 0 }}
+              transition={{ duration: 0.3 }}
+            >
               2–16 characters.
               {clean && (
                 <motion.span
@@ -125,7 +132,7 @@ export function ProfileForm({
                   ✓
                 </motion.span>
               )}
-            </span>
+            </motion.span>
           </div>
         </motion.div>
 
