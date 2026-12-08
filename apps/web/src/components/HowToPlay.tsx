@@ -1,6 +1,7 @@
 'use client';
 
 import { DISPROVE_SECONDS, LEAKER_MIN_PLAYERS, LOGS_PER_GAME, MAX_WRONG_ACCUSATIONS, PIP_TURNS, POINTS } from '@wasnt-me/engine';
+import { motion, type Variants } from 'motion/react';
 import { useState } from 'react';
 import { Modal } from './ui';
 
@@ -100,11 +101,18 @@ const SECTIONS: Array<[string, string, React.ReactNode]> = [
   ],
 ];
 
+// The sections slide up one after another as the dialog opens.
+const list: Variants = { show: { transition: { staggerChildren: 0.025 } } };
+const item: Variants = {
+  hidden: { opacity: 0, y: 8 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.2, ease: 'easeOut' } },
+};
+
 export function HowToPlay() {
   return (
-    <ol className="flex flex-col gap-4">
+    <motion.ol className="flex flex-col gap-4" variants={list} initial="hidden" animate="show">
       {SECTIONS.map(([icon, title, body]) => (
-        <li key={title} className="flex gap-3">
+        <motion.li key={title} variants={item} className="flex gap-3">
           <span aria-hidden className="mt-0.5 text-lg">
             {icon}
           </span>
@@ -112,8 +120,8 @@ export function HowToPlay() {
             <h3 className="font-semibold">{title}</h3>
             <div className="text-muted">{body}</div>
           </div>
-        </li>
+        </motion.li>
       ))}
-    </ol>
+    </motion.ol>
   );
 }
