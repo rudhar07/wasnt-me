@@ -69,6 +69,22 @@ export function syncMotionLibrary(pref: MotionPref): void {
 // Before anything renders, so the very first useReducedMotion() calls already see it.
 syncMotionLibrary(readMotionPref());
 
+function subscribeOs(onChange: () => void): () => void {
+  const query = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  query?.addEventListener('change', onChange);
+  return () => query?.removeEventListener('change', onChange);
+}
+
+/**
+ * Should this component hold back on movement? True when the player picked "Fewer animations"
+ * or the phone asks for reduced motion. Unlike motion's useReducedMotion, it updates live.
+ */
+export function useFewerAnimations(): boolean {
+  const [pref] = useMotionPref();
+  const os = useSyncExternalStore(subscribeOs, osPrefersLess, () => false);
+  return pref === 'fewer' || os;
+}
+
 /** The animations setting, remembered per browser. "system" until the player picks. */
 export function useMotionPref(): [MotionPref, (next: MotionPref) => void] {
   const pref = useSyncExternalStore(subscribe, readMotionPref, () => 'system' as const);
