@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { Burst } from './Burst';
+import { Burst, Sparkles } from './Burst';
 import { CardBack } from './CardBack';
 
 /** When the flip starts, after the wobble (seconds). */
@@ -37,6 +37,8 @@ export function FlipReveal({ children, className = '' }: { children: React.React
         <div className={`[backface-visibility:hidden] ${className}`}>{children}</div>
         <CardBack className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]" />
       </motion.div>
+      {/* In front: a handful of sparks fly off the card as it lands. */}
+      <Sparkles delay={LANDED_AT - 0.1} reach={150} />
     </motion.div>
   );
 }
