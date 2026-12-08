@@ -19,6 +19,7 @@ import {
 import { LeftPill } from './notebook/LeftPill';
 import { MarkStamp } from './notebook/MarkStamp';
 import { OnceGlow } from './notebook/OnceGlow';
+import { StarBurst } from './notebook/StarBurst';
 import { StrikeLine } from './notebook/StrikeLine';
 
 const MARK_STYLE: Record<Mark, string> = {
@@ -51,9 +52,14 @@ export function Notebook({
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
 
+  // The last ✓ the player put in the Answer? column, for its star burst (n re-keys repeats).
+  const [burst, setBurst] = useState<{ key: string; n: number } | null>(null);
+
   const cycle = (card: string, col: string) => {
     const key = cellKey(card, col);
-    onChange({ ...data, marks: { ...data.marks, [key]: nextMark(mark(card, col)) } });
+    const next = nextMark(mark(card, col));
+    if (col === ANSWER_COL && next === 'check') setBurst((b) => ({ key, n: (b?.n ?? 0) + 1 }));
+    onChange({ ...data, marks: { ...data.marks, [key]: next } });
   };
 
   return (
@@ -157,7 +163,7 @@ export function Notebook({
                             return (
                               <td key={col.id} className={`border-b border-line/60 p-0 text-center ${col.id === ANSWER_COL ? STICKY_ANSWER_CELL : ''}`}>
                                 <button
-                                  className={`press size-11 text-lg ${MARK_STYLE[m]} hover:bg-panel-2 ${col.id === ANSWER_COL ? 'bg-accent/5' : ''}`}
+                                  className={`press relative size-11 text-lg ${MARK_STYLE[m]} hover:bg-panel-2 ${col.id === ANSWER_COL ? 'bg-accent/5' : ''}`}
                                   onClick={() => cycle(card.id, col.id)}
                                   aria-label={`${card.name}, ${col.id === ANSWER_COL ? 'answer' : col.me ? 'you' : col.label}: ${MARK_LABEL[m]}`}
                                 >
@@ -165,6 +171,7 @@ export function Notebook({
                                   <MarkStamp key={m} mark={m} stamp={ready}>
                                     {MARK_SYMBOL[m] || '·'}
                                   </MarkStamp>
+                                  {m === 'check' && burst?.key === cellKey(card.id, col.id) && <StarBurst key={burst.n} onDone={() => setBurst(null)} />}
                                 </button>
                               </td>
                             );
