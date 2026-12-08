@@ -26,8 +26,14 @@ export function AccusationMoment({ game, cards, outcome }: { game: PlayerView; c
   const quick = game.phase === 'GAME_OVER';
   const { roll, gap, stamp } = accusationBeats(quick, cards.length);
   const verdict = STAMP[outcome];
+  const wrong = outcome !== 'closed';
   return (
-    <div className="flex flex-col items-center gap-4">
+    // A wrong verdict rattles the table when the stamp lands. Only this overlay moves, never the page.
+    <motion.div
+      className="flex flex-col items-center gap-4"
+      animate={wrong ? { x: [0, -14, 12, -9, 6, -3, 0], y: [0, 4, -3, 2, -1, 0, 0] } : undefined}
+      transition={wrong ? { delay: stamp + 0.12, duration: 0.4, ease: 'easeOut' } : undefined}
+    >
       {/* Drumroll: an empty table that trembles in anticipation. */}
       <motion.div
         className="font-mono text-xs font-black tracking-[0.3em] text-muted"
@@ -60,6 +66,6 @@ export function AccusationMoment({ game, cards, outcome }: { game: PlayerView; c
           </motion.div>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
