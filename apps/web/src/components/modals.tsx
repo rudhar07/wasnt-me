@@ -81,7 +81,7 @@ export function DisproveModal({
               setSent('lie');
               onLie();
             }}
-            className="flex min-h-12 w-full items-center justify-between gap-2 rounded-lg border border-dashed border-warn/70 bg-warn/10 px-3 text-left text-sm text-warn"
+            className="press flex min-h-12 w-full items-center justify-between gap-2 rounded-lg border border-dashed border-warn/70 bg-warn/10 px-3 text-left text-sm text-warn"
           >
             <span>🤥 Pretend you can’t disprove</span>
             <span className="font-mono text-[10px]">
