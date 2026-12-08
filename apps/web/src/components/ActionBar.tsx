@@ -109,12 +109,17 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
             {actions.makeTheory && (
               // One hop and glow the moment the last row is picked: "you can go now".
               <ReadyNudge ready={complete} className="flex-1">
+                {/* Narrow phones drop "Make" so the label stays on one line; the name stays whole. */}
                 <button
-                  className="btn-primary flex-1 px-3"
+                  className="btn-primary flex-1 whitespace-nowrap px-3"
                   disabled={!complete}
+                  aria-label="Make theory"
                   onClick={() => send({ type: 'makeTheory', theory: pick(selection, game.categories) })}
                 >
-                  🔎 Make theory
+                  {/* One flex item, so the button's gap doesn't split the words apart. */}
+                  <span>
+                    🔎 <span className="hidden min-[400px]:inline">Make </span>theory
+                  </span>
                 </button>
               </ReadyNudge>
             )}
