@@ -356,6 +356,44 @@ describe('bots', () => {
     expect(t.last('c1').room.members).toHaveLength(3);
   });
 
+  it('removing and re-adding bots never leaves two scoreboard rows with the same name', () => {
+    const { t, send, room } = setup(['Arjun'], 0);
+    send('c1', { type: 'addBot', level: 'sharp' }, 0);
+    send('c1', { type: 'addBot', level: 'easy' }, 0);
+    // After a game, Beep has scored and Boop finished with nothing.
+    const snap = room.snapshot();
+    const [human, beep, boop] = snap.members;
+    expect([beep!.name, boop!.name]).toEqual(['Beep', 'Boop']);
+    snap.scoreboard = [beep!, human!, boop!].map((m, i) => ({
+      id: m.id,
+      name: m.name,
+      avatar: { ...m.avatar },
+      wins: i === 0 ? 1 : 0,
+      points: i === 0 ? 3 : 0,
+      bot: m.bot ?? null,
+    }));
+    const t2 = new FakeTransport();
+    const back = RoomCore.restore(snap, 10, t2, seededRng(7));
+    const send2 = (msg: object) => back.receive('c9', JSON.stringify(msg), 10);
+    back.connect('c9', 10);
+    send2({ type: 'join', token: tok('Arjun'), name: 'Arjun', avatar: AV });
+
+    send2({ type: 'kick', playerId: beep!.id });
+    send2({ type: 'kick', playerId: boop!.id });
+    send2({ type: 'addBot', level: 'sharp' });
+    send2({ type: 'addBot', level: 'easy' });
+
+    const view = t2.last('c9').room;
+    // Beep keeps its points; the scoreless Boop row is gone, so its name is free again.
+    expect(view.scoreboard.map((e) => [e.name, e.points])).toEqual([
+      ['Beep', 3],
+      ['Arjun', 0],
+    ]);
+    const bots = view.members.filter((m) => m.bot).map((m) => m.name);
+    expect(bots).toEqual(['Boop', 'Sprocket']);
+    expect(t.last('c1').room.members).toHaveLength(3);
+  });
+
   it("in Leaker mode a bot's lie goes public exactly when an honest pass would", () => {
     let lies = 0;
     let passes = 0;

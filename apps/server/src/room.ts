@@ -362,6 +362,9 @@ export class RoomCore {
         }
         if (!target.bot) this.s.kicked.push(target.token);
         this.removeMember(target.id);
+        // A removed bot that never scored leaves no trace on the scoreboard. One with points or
+        // wins keeps its row, and addBot won't reuse its name, so two rows never look the same.
+        if (target.bot) this.s.scoreboard = this.s.scoreboard.filter((e) => e.id !== target.id || e.points > 0 || e.wins > 0);
         for (const [id, c] of this.conns) {
           if (c.memberId === target.id) {
             this.sendError(id, 'KICKED', 'The host removed you from this room.');
@@ -431,11 +434,15 @@ export class RoomCore {
           return false;
         }
         const id = this.newMemberId();
-        const base = BOT_NAMES.find((n) => !this.s.members.some((m) => m.name.toLowerCase() === n.toLowerCase())) ?? 'Bot';
+        // Names of removed bots still on the scoreboard are taken too, or the board would show
+        // two identical "Beep 🤖" rows.
+        const onBoard = this.s.scoreboard.filter((e) => !this.member(e.id)).map((e) => e.name);
+        const taken = new Set([...this.s.members.map((m) => m.name), ...onBoard].map((n) => n.toLowerCase()));
+        const base = BOT_NAMES.find((n) => !taken.has(n.toLowerCase())) ?? 'Bot';
         this.s.members.push({
           id,
           token: `bot:${id}`,
-          name: this.uniqueName(base, null),
+          name: this.uniqueName(base, null, onBoard),
           avatar: { emoji: '🤖', color: AVATAR_COLORS[this.rng.int(AVATAR_COLORS.length)]! },
           role: 'player',
           joinedAt: now,
@@ -866,8 +873,8 @@ export class RoomCore {
     }
   }
 
-  private uniqueName(base: string, selfId: PlayerId | null): string {
-    const taken = new Set(this.s.members.filter((m) => m.id !== selfId).map((m) => m.name.toLowerCase()));
+  private uniqueName(base: string, selfId: PlayerId | null, alsoTaken: readonly string[] = []): string {
+    const taken = new Set([...this.s.members.filter((m) => m.id !== selfId).map((m) => m.name), ...alsoTaken].map((n) => n.toLowerCase()));
     if (!taken.has(base.toLowerCase())) return base;
     for (let n = 2; ; n++) {
       const suffix = ` ${n}`;
