@@ -75,7 +75,16 @@ export function Scoreboard({
                 <span className="relative font-mono text-sm font-bold">
                   <PointChips key={burst?.key} chips={chips} />
                   {/* The chip rises first, then the total catches up. */}
-                  <CountUp value={row.points} from={fresh ? 0 : row.points} delay={chips ? 0.2 : 0} />{' '}
+                  {/* …and gives a little bounce, in the scoring green, when it lands. */}
+                  <motion.span
+                    key={chips ? burst?.key : 'steady'}
+                    className="inline-block"
+                    initial={false}
+                    animate={chips ? { scale: [1, 1.3, 1], color: ['var(--color-ok)', 'var(--color-ok)', 'var(--color-ink)'] } : undefined}
+                    transition={{ duration: 0.45, delay: 0.5, ease: 'easeOut', times: [0, 0.4, 1] }}
+                  >
+                    <CountUp value={row.points} from={fresh ? 0 : row.points} delay={chips ? 0.2 : 0} />
+                  </motion.span>{' '}
                   <span className="font-normal text-muted">pts</span>
                   <span className="ml-2 font-normal text-muted">
                     {row.wins} win{row.wins === 1 ? '' : 's'}
