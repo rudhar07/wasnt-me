@@ -2,7 +2,7 @@
 
 import { findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Settings } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useId, useState } from 'react';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
@@ -87,37 +87,48 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
           </button>
         </div>
         <ul className="flex flex-col gap-2" data-testid="player-list">
-          {players.map((m) => (
-            <li key={m.id} className="flex min-h-12 items-center gap-3 rounded-lg bg-panel-2 px-3 py-2">
-              <AvatarBadge avatar={m.avatar} dim={!m.connected} />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-medium">
-                  {m.name}
-                  {m.id === room.you?.id && <span className="text-muted"> (you)</span>}
+          {/* New players pop in, leavers shrink away, and the rest slide to close the gap. */}
+          <AnimatePresence initial={false}>
+            {players.map((m) => (
+              <motion.li
+                key={m.id}
+                layout="position"
+                initial={{ opacity: 0, scale: 0.85 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.85 }}
+                transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                className="flex min-h-12 items-center gap-3 rounded-lg bg-panel-2 px-3 py-2"
+              >
+                <AvatarBadge avatar={m.avatar} dim={!m.connected} />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate font-medium">
+                    {m.name}
+                    {m.id === room.you?.id && <span className="text-muted"> (you)</span>}
+                  </span>
+                  {m.bot && (
+                    <span className="font-mono text-[10px] text-muted" title={m.bot === 'sharp' ? 'Uses full deduction' : 'Only uses cards it has seen'}>
+                      🤖 {m.bot} bot
+                    </span>
+                  )}
                 </span>
-                {m.bot && (
-                  <span className="font-mono text-[10px] text-muted" title={m.bot === 'sharp' ? 'Uses full deduction' : 'Only uses cards it has seen'}>
-                    🤖 {m.bot} bot
+                {m.isHost && (
+                  <span className="chip border-warn/50 text-warn" title="Host">
+                    👑 host
                   </span>
                 )}
-              </span>
-              {m.isHost && (
-                <span className="chip border-warn/50 text-warn" title="Host">
-                  👑 host
-                </span>
-              )}
-              {!m.connected && <span className="chip border-line text-muted">📵 away</span>}
-              {isHost && m.id !== room.you?.id && (
-                <button
-                  className="btn-danger px-3 text-xs"
-                  onClick={() => send({ type: 'kick', playerId: m.id })}
-                  aria-label={`${m.bot ? 'Remove' : 'Kick'} ${m.name}`}
-                >
-                  {m.bot ? 'Remove' : 'Kick'}
-                </button>
-              )}
-            </li>
-          ))}
+                {!m.connected && <span className="chip border-line text-muted">📵 away</span>}
+                {isHost && m.id !== room.you?.id && (
+                  <button
+                    className="btn-danger px-3 text-xs"
+                    onClick={() => send({ type: 'kick', playerId: m.id })}
+                    aria-label={`${m.bot ? 'Remove' : 'Kick'} ${m.name}`}
+                  >
+                    {m.bot ? 'Remove' : 'Kick'}
+                  </button>
+                )}
+              </motion.li>
+            ))}
+          </AnimatePresence>
         </ul>
         {isHost && players.length < MAX_PLAYERS && (
           <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="add-bots">
