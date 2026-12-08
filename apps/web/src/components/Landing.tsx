@@ -20,6 +20,8 @@ const HOW_TO_PLAY = [
 // The title, letter by letter; the apostrophe is the accent.
 const TITLE = Array.from('Wasn’t Me');
 
+const CODE_ERROR = 'Room codes are 4 letters, like KXRT.';
+
 // The hero plays its entrance once per page load, not on every client-side visit back.
 let heroPlayed = false;
 
@@ -61,7 +63,7 @@ export function Landing() {
       setLeaving(true);
       router.push(`/${code}`);
     } else {
-      setError('Room codes are 4 letters, like KXRT.');
+      setError(CODE_ERROR);
       setTries((n) => n + 1);
       animate(codeBox.current, { x: [0, -8, 8, -6, 6, 0] }, { duration: 0.35, ease: 'easeInOut' });
     }
@@ -155,7 +157,7 @@ export function Landing() {
             Room code
           </label>
           <div ref={codeBox} className="relative min-w-0 flex-1">
-            <CodeSlots value={code} focused={codeFocused} />
+            <CodeSlots value={code} focused={codeFocused} invalid={error === CODE_ERROR} />
             {/* The real input lies over the tiles; its own text is see-through. */}
             <input
               id="code"

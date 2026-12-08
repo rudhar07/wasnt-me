@@ -10,11 +10,14 @@ import { motion } from 'motion/react';
 export function CodeSlots({
   value,
   focused = false,
+  invalid = false,
   placeholder = 'CODE',
 }: {
   value: string;
   /** Whether the real input has focus, to show where the next letter goes. */
   focused?: boolean;
+  /** Flash the tiles red after a code that can't be right. */
+  invalid?: boolean;
   placeholder?: string;
 }) {
   const full = value.length === placeholder.length;
@@ -27,7 +30,11 @@ export function CodeSlots({
           <motion.div
             key={i}
             className={`relative flex min-h-11 items-center justify-center rounded-lg border font-mono text-xl uppercase transition-colors duration-150 ${
-              full ? 'border-accent/70 bg-accent/10' : next ? 'border-accent bg-panel-2' : 'border-line bg-panel-2'
+              invalid
+                ? 'border-bad/70 bg-bad/10'
+                : full
+                  ? 'border-accent/70 bg-accent/10'
+                  : next ? 'border-accent bg-panel-2' : 'border-line bg-panel-2'
             }`}
             // Once the code is complete the tiles do a quick wave, left to right.
             initial={false}
