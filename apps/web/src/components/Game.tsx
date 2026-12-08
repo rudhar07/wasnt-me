@@ -2,7 +2,7 @@
 
 import { availableActions, getCase, type Selection } from '@wasnt-me/engine';
 import type { ClientMessage } from '@wasnt-me/server/protocol';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { myLogResults } from '@/lib/clues';
 import { useGameSounds, useSoundSetting } from '@/lib/sound';
@@ -94,7 +94,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   useEffect(() => {
     if (!myTurnNow) return;
     setBanner(game.turn.number);
-    const t = window.setTimeout(() => setBanner(null), 1900);
+    const t = window.setTimeout(() => setBanner(null), 1650);
     return () => window.clearTimeout(t);
   }, [myTurnNow, game.turn.number]);
 
@@ -160,14 +160,21 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
       <TopBar code={code} game={game} clockOffset={clockOffset} soundOn={soundOn} onToggleSound={() => setSoundOn(!soundOn)} />
-      {banner !== null && !inboxOpen && (
-        <div aria-hidden className="pointer-events-none fixed inset-x-0 top-16 z-40 flex justify-center px-4">
-          <div className="flex animate-banner items-center gap-3 rounded-xl border border-accent bg-accent py-2 pr-6 pl-3 font-mono text-lg font-black tracking-widest text-accent-ink shadow-2xl">
-            <Alibi size={48} mood="smug" title={null} />
-            ▶ YOUR TURN
+      <AnimatePresence>
+        {banner !== null && !inboxOpen && (
+          <div key={banner} aria-hidden className="pointer-events-none fixed inset-x-0 top-16 z-40 flex justify-center px-4">
+            <motion.div
+              initial={{ y: '-120%', opacity: 0, scale: 0.9 }}
+              animate={{ y: 0, opacity: 1, scale: 1, transition: { type: 'spring', stiffness: 520, damping: 22 } }}
+              exit={{ y: '-120%', opacity: 0, transition: { duration: 0.25, ease: 'easeIn' } }}
+              className="flex items-center gap-3 rounded-xl border border-accent bg-accent py-2 pr-6 pl-3 font-mono text-lg font-black tracking-widest text-accent-ink shadow-2xl"
+            >
+              <Alibi size={48} mood="smug" title={null} />
+              ▶ YOUR TURN
+            </motion.div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
       <PlayersStrip game={game} room={room} />
 
       {/* Mobile tabs */}
