@@ -29,6 +29,7 @@ export function Landing() {
   const [busy, setBusy] = useState(false);
   // Set once the room is ready, so the page zooms away as the room loads in.
   const [leaving, setLeaving] = useState(false);
+  const [codeFocused, setCodeFocused] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Bumped on every failed attempt so the same message shakes again.
   const [tries, setTries] = useState(0);
@@ -154,7 +155,7 @@ export function Landing() {
             Room code
           </label>
           <div ref={codeBox} className="relative min-w-0 flex-1">
-            <CodeSlots value={code} />
+            <CodeSlots value={code} focused={codeFocused} />
             {/* The real input lies over the tiles; its own text is see-through. */}
             <input
               id="code"
@@ -165,6 +166,8 @@ export function Landing() {
               placeholder="CODE"
               maxLength={4}
               value={code}
+              onFocus={() => setCodeFocused(true)}
+              onBlur={() => setCodeFocused(false)}
               onChange={(e) => {
                 setError(null);
                 setCode(

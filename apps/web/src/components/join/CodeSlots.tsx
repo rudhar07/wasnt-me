@@ -7,15 +7,27 @@ import { motion } from 'motion/react';
  * input sits on top (with see-through text) and does all the typing, so
  * keyboards, autofill, screen readers and tests still talk to one <input>.
  */
-export function CodeSlots({ value, placeholder = 'CODE' }: { value: string; placeholder?: string }) {
+export function CodeSlots({
+  value,
+  focused = false,
+  placeholder = 'CODE',
+}: {
+  value: string;
+  /** Whether the real input has focus, to show where the next letter goes. */
+  focused?: boolean;
+  placeholder?: string;
+}) {
   return (
     <div aria-hidden className="grid h-full grid-cols-4 gap-1.5">
       {Array.from(placeholder).map((hint, i) => {
         const ch = value[i];
+        const next = focused && i === value.length;
         return (
           <div
             key={i}
-            className="flex min-h-11 items-center justify-center rounded-lg border border-line bg-panel-2 font-mono text-xl uppercase"
+            className={`relative flex min-h-11 items-center justify-center rounded-lg border bg-panel-2 font-mono text-xl uppercase transition-colors duration-150 ${
+              next ? 'border-accent' : 'border-line'
+            }`}
           >
             {ch ? (
               // Keyed by the letter, so each new letter pops in fresh.
@@ -28,6 +40,13 @@ export function CodeSlots({ value, placeholder = 'CODE' }: { value: string; plac
               >
                 {ch}
               </motion.span>
+            ) : next ? (
+              // A blinking caret in the tile the next letter lands in.
+              <motion.span
+                className="h-6 w-0.5 rounded-full bg-accent"
+                animate={{ opacity: [1, 1, 0, 0] }}
+                transition={{ duration: 1, times: [0, 0.5, 0.55, 1], repeat: Infinity }}
+              />
             ) : (
               <span className="text-muted/50">{hint}</span>
             )}
