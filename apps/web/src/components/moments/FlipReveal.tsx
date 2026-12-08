@@ -23,9 +23,13 @@ export function FlipReveal({ children, className = '' }: { children: React.React
     >
       <motion.div
         className="relative [transform-style:preserve-3d]"
-        initial={{ rotateY: 180 }}
-        animate={{ rotateY: 0 }}
-        transition={{ duration: 0.4, ease: [0.3, 0.7, 0.2, 1], delay: FLIP_AT }}
+        initial={{ rotateY: 180, scale: 1 }}
+        // Swells toward you mid-turn (the whoosh), then settles flat.
+        animate={{ rotateY: 0, scale: [1, 1.16, 1] }}
+        transition={{
+          rotateY: { duration: 0.4, ease: [0.3, 0.7, 0.2, 1], delay: FLIP_AT },
+          scale: { duration: 0.4, times: [0, 0.45, 1], ease: 'easeOut', delay: FLIP_AT },
+        }}
       >
         <div className={`[backface-visibility:hidden] ${className}`}>{children}</div>
         <CardBack className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]" />
