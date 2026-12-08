@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PlayerView } from '@wasnt-me/engine';
 import { readStorage, writeStorage } from './storage';
 
-export type Sfx = 'yourTurn' | 'mustShow' | 'shown' | 'wrong' | 'win' | 'lose' | 'tick' | 'whoosh' | 'slide';
+export type Sfx = 'yourTurn' | 'mustShow' | 'shown' | 'wrong' | 'win' | 'lose' | 'tick' | 'whoosh' | 'slide' | 'drumroll';
 
 const KEY = 'wm:sound';
 let ctx: AudioContext | null = null;
@@ -96,6 +96,10 @@ export function play(sfx: Sfx): void {
     case 'slide':
       // A card pushed across the felt: soft, low and short.
       noise(0, 0.32, 900, 500, 0.07, 0.6);
+      break;
+    case 'drumroll':
+      // A quick snare roll that swells for half a second.
+      for (let i = 0; i < 12; i++) noise(i * 0.045, 0.06, 1800, 1400, 0.03 + i * 0.006, 0.9);
       break;
   }
 }
