@@ -10,12 +10,14 @@ export function leftIn(cat: Category, ruledOut: Set<string>): number {
   return cat.cards.reduce((n, card) => n + (ruledOut.has(card.id) ? 0 : 1), 0);
 }
 
-/** One category's bar. Turns green with a little pop (and a 🎯) once it's down to one card. */
+/** One category's bar. Turns green with a little pop (and a 🎯, then a ✓ once you pick it) when it's down to one card. */
 function CategoryBar({ cat, ruledOut, picked }: { cat: Category; ruledOut: Set<string>; picked?: string }) {
   const left = leftIn(cat, ruledOut);
   const narrowed = left === 1;
   // Everything ruled out means the notes contradict themselves: the empty bar blushes and shakes.
   const empty = left === 0;
+  // The last card standing is the one picked on the board: the target becomes a tick.
+  const locked = narrowed && !!picked && !ruledOut.has(picked);
   return (
     <div className="flex flex-1 items-center gap-1" title={empty ? `${cat.label}: nothing left, check your notes` : `${cat.label}: ${left} left`}>
       <motion.div
@@ -43,15 +45,17 @@ function CategoryBar({ cat, ruledOut, picked }: { cat: Category; ruledOut: Set<s
       </motion.div>
       {/* Reserved slot, so the marker appearing never nudges the bars. */}
       <span className="flex w-3.5 shrink-0 justify-center text-[11px] leading-none" aria-hidden>
-        <AnimatePresence initial={false}>
+        <AnimatePresence initial={false} mode="popLayout">
           {narrowed && (
             <motion.span
+              key={locked ? 'locked' : 'target'}
+              className={locked ? 'font-bold text-ok' : ''}
               initial={{ scale: 0, rotate: -30 }}
               animate={{ scale: 1, rotate: 0 }}
               exit={{ scale: 0, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 600, damping: 16 }}
             >
-              🎯
+              {locked ? '✓' : '🎯'}
             </motion.span>
           )}
         </AnimatePresence>
