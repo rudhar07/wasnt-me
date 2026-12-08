@@ -82,7 +82,7 @@ export function Board({
           <fieldset key={cat.id}>
             <legend className="panel-title mb-2">
               {cat.label}
-              <span className={`ml-2 tracking-normal normal-case transition-colors duration-300 ${left === 1 ? 'text-ok' : ''}`} aria-hidden>
+              <span className={`ml-2 tracking-normal normal-case transition-colors duration-300 ${left === 1 ? 'text-ok' : left === 0 ? 'text-bad' : ''}`} aria-hidden>
                 · <RollingNumber value={left} /> left
               </span>
               <span className="sr-only">, {left} left</span>

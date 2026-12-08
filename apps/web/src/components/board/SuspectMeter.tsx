@@ -13,16 +13,22 @@ export function leftIn(cat: Category, ruledOut: Set<string>): number {
 function CategoryBar({ cat, ruledOut, picked }: { cat: Category; ruledOut: Set<string>; picked?: string }) {
   const left = leftIn(cat, ruledOut);
   const narrowed = left === 1;
+  // Everything ruled out means the notes contradict themselves: the empty bar blushes and shakes.
+  const empty = left === 0;
   return (
-    <div className="flex flex-1 items-center gap-1" title={`${cat.label}: ${left} left`}>
+    <div className="flex flex-1 items-center gap-1" title={empty ? `${cat.label}: nothing left, check your notes` : `${cat.label}: ${left} left`}>
       <motion.div
         className="flex flex-1 gap-0.5"
         initial={false}
-        animate={narrowed ? { scaleY: [1, 1.9, 1] } : { scaleY: 1 }}
+        animate={narrowed ? { scaleY: [1, 1.9, 1], x: 0 } : empty ? { scaleY: 1, x: [0, -3, 3, -2, 0] } : { scaleY: 1, x: 0 }}
         transition={{ duration: 0.3, ease: 'easeOut' }}
       >
         {cat.cards.map((card) => (
-          <span key={card.id} className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" aria-hidden>
+          <span
+            key={card.id}
+            className={`h-1.5 flex-1 overflow-hidden rounded-full transition-colors duration-300 ${empty ? 'bg-bad/40' : 'bg-line'}`}
+            aria-hidden
+          >
             {/* The fill drains out of its slot when the card is ruled out, and springs back if it isn't. */}
             <motion.span
               className={`block h-full origin-left rounded-full transition-colors duration-300 ${card.id === picked ? 'bg-accent' : narrowed ? 'bg-ok' : 'bg-muted'}`}
