@@ -69,6 +69,8 @@ export function TopBar({
   const secs = useCountdown(deadline, clockOffset);
   const pct = deadline !== null && secs !== null && total > 0 ? Math.min(100, (secs / total) * 100) : 100;
   const urgent = secs !== null && secs <= 10;
+  // The chip turns amber with the bar, before it goes red.
+  const hurry = secs !== null && pct < 35;
   // Alibi only sweats over my own clock: my turn, or a card I have to show.
   const myClock = game.phase === 'AWAITING_DISPROVE' ? game.pending?.disprover === meId : myTurn && game.phase !== 'GAME_OVER';
   const myClockPanic = myClock && urgent;
@@ -134,7 +136,7 @@ export function TopBar({
           </motion.span>
           <span
             ref={chip}
-            className={`shrink-0 rounded px-2 py-0.5 font-mono text-sm font-bold tabular-nums ${urgent ? 'bg-bad/20 text-bad' : 'bg-panel-2 text-ink'}`}
+            className={`shrink-0 rounded px-2 py-0.5 font-mono text-sm font-bold tabular-nums transition-colors duration-500 ${urgent ? 'bg-bad/20 text-bad' : hurry ? 'bg-warn/15 text-warn' : 'bg-panel-2 text-ink'}`}
             aria-label={secs === null ? 'No timer' : `${secs} seconds left`}
           >
             {secs === null ? (
