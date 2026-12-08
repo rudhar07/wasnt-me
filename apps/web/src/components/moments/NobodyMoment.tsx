@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from 'motion/react';
 
 /** Beat timings (seconds): the spotlight sweeps, then the cards shiver, then the text. */
 const SWEEP_AT = 0.2;
+const SHIVER_AT = SWEEP_AT + 0.4;
 
 /**
  * The "nobody could disprove it" beat: the named cards lined up under a spotlight, then the
@@ -20,9 +21,14 @@ export function NobodyMoment({ cards, children }: { cards: Card[]; children: Rea
           <motion.li
             key={card.id}
             className="flex items-center gap-1.5 rounded-lg border border-warn/60 bg-panel px-2.5 py-1.5 text-sm font-semibold"
-            initial={{ opacity: 0, y: 6, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ type: 'spring', stiffness: 600, damping: 24, delay: 0.05 + i * 0.06 }}
+            initial={{ opacity: 0, y: 6, scale: 0.9, x: 0, rotate: 0 }}
+            // Pop in, then shiver nervously once the spotlight has passed over them.
+            animate={{ opacity: 1, y: 0, scale: 1, x: [0, -2.5, 2.5, -2, 1.5, 0], rotate: [0, -2, 2, -1.5, 1, 0] }}
+            transition={{
+              default: { type: 'spring', stiffness: 600, damping: 24, delay: 0.05 + i * 0.06 },
+              x: { duration: 0.36, ease: 'easeInOut', delay: SHIVER_AT + i * 0.05 },
+              rotate: { duration: 0.36, ease: 'easeInOut', delay: SHIVER_AT + i * 0.05 },
+            }}
           >
             <span className="text-lg">{card.emoji}</span>
             {card.short}
