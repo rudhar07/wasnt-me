@@ -8,7 +8,8 @@ export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView 
   const connected = new Map(room.members.map((m) => [m.id, m.connected]));
   return (
     <div className="border-b border-line bg-panel/60">
-      <ul className="flex gap-2 overflow-x-auto px-3 py-2" aria-label="Players">
+      {/* layoutScroll: scrolling the strip sideways isn't mistaken for chips moving. */}
+      <motion.ul layoutScroll className="flex gap-2 overflow-x-auto px-3 py-2" aria-label="Players">
         {game.players.map((p) => {
           const active = p.id === game.turn.playerId && game.phase !== 'GAME_OVER';
           const disproving = game.pending?.disprover === p.id;
@@ -18,6 +19,9 @@ export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView 
               key={`${p.id}:${p.wrongAccusations}`}
               // The player whose turn it is stands a little taller.
               initial={false}
+              // Slide neighbours along when a chip grows or shrinks (e.g. "showing…" appears).
+              // "position" so the text inside isn't stretched while it moves.
+              layout="position"
               animate={{ scale: active ? 1.06 : 1 }}
               transition={{ type: 'spring', stiffness: 500, damping: 26 }}
               data-testid={`player-${p.name}`}
@@ -49,7 +53,7 @@ export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView 
             </motion.li>
           );
         })}
-      </ul>
+      </motion.ul>
     </div>
   );
 }
