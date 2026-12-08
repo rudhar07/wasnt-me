@@ -39,6 +39,9 @@ export function momentsFrom(game: PlayerView, fresh: LogEntry[]): Moment[] {
         outcome = locked ? 'out' : 'pip';
       }
       const final = fresh.slice(i + 1).some(({ event: f }) => f.type === 'gameOver') || game.phase === 'GAME_OVER';
+      // The game-ending accusation gets its own stamp on the reveal, which covers the table.
+      // Playing it here too would run hidden underneath, with its sounds.
+      if (final) return;
       out.push({ kind: 'accused', seq, player: e.player, cards, outcome, final });
     }
   });
