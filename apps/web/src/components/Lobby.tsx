@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useId, useState } from 'react';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
+import { SplitFlapCode } from './lobby/SplitFlapCode';
 import { Scoreboard } from './Scoreboard';
 import { AvatarBadge } from './ui';
 
@@ -33,9 +34,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6 pb-28">
       <section className="panel p-4 text-center">
         <p className="panel-title">Room code</p>
-        <p className="mt-1 font-mono text-6xl font-black tracking-[0.25em] text-accent" data-testid="room-code">
-          {room.code}
-        </p>
+        <SplitFlapCode code={room.code} className="mt-2 font-mono text-6xl font-black text-accent" data-testid="room-code" />
         <div className="mt-4 grid grid-cols-3 gap-2">
           <button
             className="btn-ghost px-2 text-xs whitespace-nowrap sm:text-sm"
