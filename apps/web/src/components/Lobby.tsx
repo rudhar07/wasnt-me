@@ -180,18 +180,30 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
             </button>
           </div>
         )}
-        {spectators.length > 0 && (
-          <>
-            <h3 className="panel-title mt-4 mb-2">Spectators</h3>
-            <ul className="flex flex-wrap gap-2">
-              {spectators.map((m) => (
-                <li key={m.id} className="chip border-line text-muted">
-                  {m.avatar.emoji} {m.name}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+        <AnimatePresence initial={false}>
+          {spectators.length > 0 && (
+            <motion.div
+              key="spectators"
+              className="overflow-hidden"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+            >
+              <h3 className="panel-title mt-4 mb-2">Spectators</h3>
+              <ul className="flex flex-wrap gap-2">
+                {/* Watchers pop in as chips and pop out when they go. */}
+                <AnimatePresence initial={false}>
+                  {spectators.map((m) => (
+                    <motion.li key={m.id} layout="position" {...chipPop} className="chip border-line text-muted">
+                      {m.avatar.emoji} {m.name}
+                    </motion.li>
+                  ))}
+                </AnimatePresence>
+              </ul>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
 
       <section className="panel p-4">
