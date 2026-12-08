@@ -9,6 +9,7 @@ import { HowToPlayButton } from './HowToPlay';
 import { Alibi } from './Mascot';
 import { useCountdown } from './ui';
 import { TimerBar } from './urgency/TimerBar';
+import { TimeUpFlash } from './urgency/TimeUpFlash';
 
 export function TopBar({
   code,
@@ -71,7 +72,8 @@ export function TopBar({
   }, [secs, urgent, chip, animateChip]);
 
   return (
-    <header className="border-b border-line bg-panel pt-[env(safe-area-inset-top)]">
+    <header className="relative border-b border-line bg-panel pt-[env(safe-area-inset-top)]">
+      <TimeUpFlash secs={secs} />
       <div className="flex items-center gap-2 px-3 py-2 sm:gap-3">
         <span className="flex items-center gap-1.5 font-mono text-xs text-muted" title="Room code">
           <span className="hidden sm:inline-flex">
