@@ -5,6 +5,7 @@ import { useRef } from 'react';
 import { Baton } from './turn/Baton';
 import { CountdownRing } from './turn/CountdownRing';
 import { MyTurnPulse } from './turn/MyTurnPulse';
+import { Pop, useSettled } from './turn/Pop';
 import { SkipTag } from './turn/SkipTag';
 import { ThinkingDots, useQuietFor } from './turn/ThinkingDots';
 import { WaveOut } from './turn/WaveOut';
@@ -33,6 +34,7 @@ export function PlayersStrip({
   const firstTurn = useRef(game.turn.number);
   const freshTurn = game.turn.number !== firstTurn.current;
   const skips = useSkips(game.log);
+  const settled = useSettled();
   // Someone else's turn and nothing has happened for a few seconds: they're thinking.
   const newestSeq = game.log.length ? game.log[game.log.length - 1]!.seq : 0;
   const deciding = game.phase === 'TURN' || game.phase === 'POST_THEORY';
@@ -106,10 +108,26 @@ export function PlayersStrip({
                         {p.id === meId && (game.pending?.validCards?.length === 0 || game.pending?.lied) ? 'passing…' : 'showing…'}
                       </span>
                     )}
-                    {p.pipTurns > 0 && <span className="text-bad">📎PIP {p.pipTurns}</span>}
-                    {p.lockedOut && <span className="text-bad">🔒out</span>}
-                    {p.wrongAccusations > 0 && !p.lockedOut && <span title="Wrong accusations">❌{p.wrongAccusations}</span>}
-                    {p.logsUsed > 0 && <span title="Times they ran the logs">🖥️{p.logsUsed}</span>}
+                    {p.pipTurns > 0 && (
+                      <Pop key={`pip${p.pipTurns}`} settled={settled} className="text-bad">
+                        📎PIP {p.pipTurns}
+                      </Pop>
+                    )}
+                    {p.lockedOut && (
+                      <Pop settled={settled} className="text-bad">
+                        🔒out
+                      </Pop>
+                    )}
+                    {p.wrongAccusations > 0 && !p.lockedOut && (
+                      <Pop settled={settled} title="Wrong accusations">
+                        ❌{p.wrongAccusations}
+                      </Pop>
+                    )}
+                    {p.logsUsed > 0 && (
+                      <Pop key={`logs${p.logsUsed}`} settled={settled} title="Times they ran the logs">
+                        🖥️{p.logsUsed}
+                      </Pop>
+                    )}
                     {p.left ? <span>🚪left</span> : !online && !p.bot && <span>📵away</span>}
                   </span>
                 </div>
