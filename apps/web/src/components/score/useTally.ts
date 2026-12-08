@@ -3,6 +3,7 @@
 import type { RoomView, ScoreEntry } from '@wasnt-me/server/protocol';
 import { useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
+import { leaderOf } from './Crown';
 import { loadSnap, saveSnap, snapOf, type BoardSnap } from './memory';
 
 /** Points each player picked up in the game just finished, one number per reason (e.g. [3, 1]). */
@@ -40,6 +41,15 @@ export interface Burst {
   streaks: Record<string, 'grew' | 'ended'>;
   /** Places each player moved up (positive) or down (negative). */
   moved: Record<string, number>;
+  /** Whoever just took the crown from someone else (or from nobody). */
+  tookLead: string | null;
+}
+
+function leaderOfSnap(snap: BoardSnap) {
+  const rows = Object.entries(snap.rows)
+    .map(([id, r]) => ({ ...r, id }))
+    .sort((a, b) => a.rank - b.rank);
+  return leaderOf(rows);
 }
 
 /** Who scored between two scoreboards, split by reason when that adds up, else as one lump. */
@@ -95,6 +105,7 @@ export function useTally(room: RoomView, { start = true, gains }: { start?: bool
       chips: chipsFor(shown, current, gains),
       streaks: streakChanges(shown, current),
       moved: rankMoves(shown, current),
+      tookLead: leaderOfSnap(current) !== leaderOfSnap(shown) ? leaderOfSnap(current) : null,
     }));
     setShown(current);
   }, [start, code, current, shown, gains]);

@@ -7,6 +7,7 @@ import { CountUp } from './score/CountUp';
 import { Crown, leaderOf } from './score/Crown';
 import { PointChips } from './score/PointChips';
 import { RankMove } from './score/RankMove';
+import { Sprinkle } from './score/Sprinkle';
 import { Streak, StreakEnded } from './score/Streak';
 import { useTally, type Gains } from './score/useTally';
 import { AvatarBadge } from './ui';
@@ -33,7 +34,9 @@ export function Scoreboard({
     if (leader) wasLeader.current = leader;
   }, [leader]);
   return (
-    <section className="panel p-4" data-testid="scoreboard">
+    <section className="panel relative p-4" data-testid="scoreboard">
+      {/* You just went top: a little burst of confetti as your row arrives. */}
+      {burst && meId && burst.tookLead === meId && <Sprinkle key={burst.key} />}
       <h2 className="panel-title mb-3">
         Room scoreboard · {room.gamesPlayed} case{room.gamesPlayed === 1 ? '' : 's'}
       </h2>
