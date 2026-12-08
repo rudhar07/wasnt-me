@@ -170,6 +170,8 @@ export function Notebook({
                             scope="row"
                             className={`sticky left-0 z-[5] border-b border-line/60 px-2 py-1 text-left font-normal transition-[background-color,box-shadow] duration-300 ${lone ? LONE_ROW : 'bg-panel'}`}
                           >
+                            {/* The th is sticky (so positioned): the flash sits inside it. */}
+                            <OnceGlow on={lone} />
                             <div className={`flex items-center transition-colors duration-300 ${out ? 'text-muted' : lone ? 'text-ok' : ''}`}>
                               {/* Wraps just the name, so the strike is only as long as the words. */}
                               <span className="relative inline-flex min-w-0 items-center gap-1.5">
