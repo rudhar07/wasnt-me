@@ -191,14 +191,14 @@ function Dashboard({ password, onLogout }: { password: string; onLogout: () => v
         <h1 className="text-xl font-bold">Wasn’t Me · Admin</h1>
         <span className="font-mono text-xs text-muted">{updatedAt ? `updated ${updatedAt.toLocaleTimeString()}` : 'loading…'}</span>
         <div className="ml-auto flex gap-2">
-          <button className="btn-ghost min-h-9 px-3 text-xs" onClick={() => {
+          <button className="btn-ghost min-h-11 px-3 text-xs" onClick={() => {
               setTick((n) => n + 1);
               void refresh();
             }}
           >
             ↻ Refresh
           </button>
-          <button className="btn-ghost min-h-9 px-3 text-xs" onClick={onLogout}>
+          <button className="btn-ghost min-h-11 px-3 text-xs" onClick={onLogout}>
             Sign out
           </button>
         </div>
@@ -405,7 +405,7 @@ function Filter<T extends string>({ value, options, onChange }: { value: T; opti
           role="radio"
           aria-checked={v === value}
           onClick={() => onChange(v)}
-          className={`min-h-9 px-3 font-mono text-xs font-semibold ${v === value ? 'bg-accent text-accent-ink' : 'bg-panel-2 text-muted'}`}
+          className={`min-h-11 px-3 font-mono text-xs font-semibold ${v === value ? 'bg-accent text-accent-ink' : 'bg-panel-2 text-muted'}`}
         >
           {label}
         </button>
@@ -450,11 +450,11 @@ function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onCha
               {[e.path && `path ${e.path}`, e.room && `room ${e.room}`].filter(Boolean).join(' · ')}
             </div>
             <div className="mt-2 flex gap-2">
-              <button className="btn-ghost min-h-9 px-3 text-xs" onClick={() => void toggle(e)}>
+              <button className="btn-ghost min-h-11 px-3 text-xs" onClick={() => void toggle(e)}>
                 {e.resolved ? '↺ Reopen' : '✓ Mark resolved'}
               </button>
               {(e.stack || e.ua) && (
-                <button className="btn-ghost min-h-9 px-3 text-xs" onClick={() => setOpen(open === e.id ? null : e.id)} aria-expanded={open === e.id}>
+                <button className="btn-ghost min-h-11 px-3 text-xs" onClick={() => setOpen(open === e.id ? null : e.id)} aria-expanded={open === e.id}>
                   {open === e.id ? 'Hide details' : 'Details'}
                 </button>
               )}
@@ -521,7 +521,7 @@ function FeedbackItem({ f, onPatch }: { f: FeedbackRow; onPatch: (b: { status?: 
         {(['new', 'read', 'done'] as const)
           .filter((s) => s !== f.status)
           .map((s) => (
-            <button key={s} className="btn-ghost min-h-9 px-3 text-xs" onClick={() => onPatch({ status: s })}>
+            <button key={s} className="btn-ghost min-h-11 px-3 text-xs" onClick={() => onPatch({ status: s })}>
               Mark {s}
             </button>
           ))}
@@ -530,9 +530,9 @@ function FeedbackItem({ f, onPatch }: { f: FeedbackRow; onPatch: (b: { status?: 
           onChange={(e) => setNote(e.target.value)}
           placeholder="Private note"
           maxLength={1000}
-          className="min-h-9 min-w-[12rem] flex-1 rounded-lg border border-line bg-panel-2 px-2 text-sm"
+          className="min-h-11 min-w-[12rem] flex-1 rounded-lg border border-line bg-panel-2 px-2 text-sm"
         />
-        <button className="btn-ghost min-h-9 px-3 text-xs" disabled={note === (f.note ?? '')} onClick={() => onPatch({ note })}>
+        <button className="btn-ghost min-h-11 px-3 text-xs" disabled={note === (f.note ?? '')} onClick={() => onPatch({ note })}>
           Save note
         </button>
       </div>
