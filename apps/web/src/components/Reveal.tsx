@@ -53,6 +53,7 @@ export function Reveal({
   // The sealed case file opens, the answer cards come out, then the rest of the report slides in.
   const { reached } = useRevealSequence(game.categories.length);
   const settled = reached('done');
+  const verdictMood = result?.winner && result.winner === meId ? 'triumph' : result?.reason === 'cold' ? 'shrug' : 'caught';
   const wrong = game.log.flatMap((l) => (l.event.type === 'accused' && !l.event.correct ? [l.event] : []));
 
   // It's a full-screen dialog: take focus when it opens and keep Tab inside it.
@@ -74,7 +75,14 @@ export function Reveal({
       {result?.reason === 'solved' && <Confetti />}
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
         <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
-          <Alibi size={84} mood={result?.winner && result.winner === meId ? 'triumph' : 'caught'} animated className="shrink-0" title={null} />
+          {/* Alibi sweats while the file opens, then reacts when the verdict lands. */}
+          <motion.div
+            className="shrink-0"
+            animate={reached('verdict') ? { scale: [1, 1.22, 0.94, 1], y: [0, -10, 0, 0], rotate: [0, -6, 3, 0] } : undefined}
+            transition={{ delay: 0.08, duration: 0.5, ease: 'easeOut' }}
+          >
+            <Alibi size={84} mood={reached('verdict') ? verdictMood : 'panic'} animated title={null} />
+          </motion.div>
           <div className="min-w-0 flex-1 basis-48">
             <p className="font-mono text-[11px] tracking-[0.2em] break-words text-accent uppercase">
               {c.reveal.reportTitle} · {code}-{room.gamesPlayed}
