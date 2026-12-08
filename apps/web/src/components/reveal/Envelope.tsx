@@ -30,7 +30,7 @@ export function Envelope({ show, open, instant = false }: { show: boolean; open:
                 className="absolute inset-0 rounded-lg border-2 shadow-[0_6px_0_rgba(0,0,0,0.25)]"
                 style={{ background: MANILA, borderColor: MANILA_LO }}
               />
-              <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 flex-col items-center gap-1 pt-6">
+              <div className="absolute inset-x-0 bottom-4 flex flex-col items-center gap-1">
                 <span className="font-mono text-[10px] font-bold tracking-[0.3em]" style={{ color: INK }}>
                   CASE FILE
                 </span>
