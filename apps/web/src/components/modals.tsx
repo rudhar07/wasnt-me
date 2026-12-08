@@ -15,6 +15,7 @@ export function DisproveModal({
   open,
   game,
   clockOffset,
+  connection,
   onPick,
   onLie,
   onHide,
@@ -22,8 +23,11 @@ export function DisproveModal({
   open: boolean;
   game: PlayerView;
   clockOffset: number;
-  onPick: (card: string) => void;
-  onLie: () => void;
+  /** Changes on every reconnect; see below. */
+  connection: number;
+  /** Return false when the message couldn't be sent, so the pick stays open. */
+  onPick: (card: string) => boolean;
+  onLie: () => boolean;
   onHide: () => void;
 }) {
   const p = game.pending;
@@ -31,7 +35,10 @@ export function DisproveModal({
   // Pretending is only possible for the first few seconds (as long as an honest pass can take).
   const lieSecs = useCountdown(open && p?.canLie ? (p.lieUntil ?? null) : null, clockOffset);
   const [sent, setSent] = useState<string | null>(null);
-  useEffect(() => setSent(null), [p?.theorist, game.turn.number]);
+  // A reconnect means a pick sent just before the drop may never have arrived. If the
+  // server is still waiting on us after reconnecting, unlock so the player can pick again
+  // (the server ignores a duplicate once the phase has moved on).
+  useEffect(() => setSent(null), [p?.theorist, game.turn.number, connection]);
   if (!open || !p || !game.me) return null;
   const c = getCase(game.caseId);
   const valid = new Set(p.validCards ?? []);
@@ -75,8 +82,7 @@ export function DisproveModal({
                   aria-disabled={sent === id || undefined}
                   onClick={() => {
                     if (sent) return;
-                    setSent(id);
-                    onPick(id);
+                    if (onPick(id)) setSent(id);
                   }}
                   className={`press flex min-h-14 w-full items-center justify-between gap-2 rounded-lg border px-3 text-left ${
                     ok ? 'border-accent bg-accent/10 hover:bg-accent/20' : 'border-line bg-panel-2 opacity-40'
@@ -96,8 +102,7 @@ export function DisproveModal({
             aria-disabled={sent === 'lie' || undefined}
             onClick={() => {
               if (sent) return;
-              setSent('lie');
-              onLie();
+              if (onLie()) setSent('lie');
             }}
             className={`press flex min-h-12 w-full items-center justify-between gap-2 rounded-lg border border-dashed border-warn/70 bg-warn/10 px-3 text-left text-sm text-warn transition-opacity duration-200 ${
               sent && sent !== 'lie' ? 'opacity-35' : ''

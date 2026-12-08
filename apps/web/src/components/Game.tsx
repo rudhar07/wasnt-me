@@ -30,7 +30,7 @@ const TABS: Array<[Tab, string, string]> = [
   ['hand', '🖐', 'Hand & tips'],
 ];
 
-export function Game({ code, snapshot, send }: { code: string; snapshot: Snapshot; send: (m: ClientMessage) => void }) {
+export function Game({ code, snapshot, send }: { code: string; snapshot: Snapshot; send: (m: ClientMessage) => boolean }) {
   const game = snapshot.game!;
   const { room, clockOffset } = snapshot;
   const c = getCase(game.caseId);
@@ -269,6 +269,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         open={actions.disprove && !disproveHidden}
         game={game}
         clockOffset={clockOffset}
+        connection={snapshot.connection}
         onPick={(card) => send({ type: 'disprove', card })}
         onLie={() => send({ type: 'lie' })}
         onHide={() => setDisproveHidden(true)}

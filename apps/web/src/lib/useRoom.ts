@@ -20,6 +20,8 @@ export interface Snapshot {
   game: PlayerView | null;
   /** serverNow - Date.now() when the snapshot arrived; add to Date.now() to get server time. */
   clockOffset: number;
+  /** Bumps on every (re)connect, so UI waiting on a reply can tell a message may have been lost. */
+  connection: number;
 }
 
 let toastSeq = 0;
@@ -67,8 +69,10 @@ export function useRoom(code: string, profile: Profile | null) {
     // A late-delivered message only ever makes the offset sample too small, so keep the
     // largest recent sample. It expires after a minute so a real clock change still lands.
     let best: { offset: number; at: number } | null = null;
+    let connection = 0;
 
     ws.addEventListener('open', () => {
+      connection++;
       setStatus('open');
       sendJoin();
     });
@@ -86,7 +90,7 @@ export function useRoom(code: string, profile: Profile | null) {
         const at = Date.now();
         const sample = msg.serverNow - at;
         if (!best || sample > best.offset || at - best.at > 60_000) best = { offset: sample, at };
-        setSnapshot({ room: msg.room, game: msg.game, clockOffset: best.offset });
+        setSnapshot({ room: msg.room, game: msg.game, clockOffset: best.offset, connection });
       } else if (msg.type === 'toast') {
         pushToast(msg.message, msg.tone);
       } else if (msg.type === 'error') {
@@ -124,14 +128,16 @@ export function useRoom(code: string, profile: Profile | null) {
     if (profile) sendJoin();
   }, [profile, sendJoin]);
 
+  /** Returns false (and tells the player) when the socket isn't open and the message was dropped. */
   const send = useCallback(
-    (msg: ClientMessage) => {
+    (msg: ClientMessage): boolean => {
       const ws = socketRef.current;
       if (!ws || ws.readyState !== WebSocket.OPEN) {
         pushToast('Reconnecting… try again in a second.', 'warn');
-        return;
+        return false;
       }
       ws.send(JSON.stringify(msg));
+      return true;
     },
     [pushToast],
   );
