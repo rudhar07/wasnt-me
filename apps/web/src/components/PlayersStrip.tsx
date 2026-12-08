@@ -1,6 +1,7 @@
 import type { PlayerView } from '@wasnt-me/engine';
 import type { RoomView } from '@wasnt-me/server/protocol';
-import { motion } from 'motion/react';
+import { LayoutGroup, motion } from 'motion/react';
+import { Baton } from './turn/Baton';
 import { AvatarBadge } from './ui';
 
 export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView }) {
@@ -9,51 +10,62 @@ export function PlayersStrip({ game, room }: { game: PlayerView; room: RoomView 
   return (
     <div className="border-b border-line bg-panel/60">
       {/* layoutScroll: scrolling the strip sideways isn't mistaken for chips moving. */}
-      <motion.ul layoutScroll className="flex gap-2 overflow-x-auto px-3 py-2" aria-label="Players">
-        {game.players.map((p) => {
-          const active = p.id === game.turn.playerId && game.phase !== 'GAME_OVER';
-          const disproving = game.pending?.disprover === p.id;
-          const online = connected.get(p.id) ?? false;
-          return (
-            <motion.li
-              key={`${p.id}:${p.wrongAccusations}`}
-              // The player whose turn it is stands a little taller.
-              initial={false}
-              // Slide neighbours along when a chip grows or shrinks (e.g. "showing…" appears).
-              // "position" so the text inside isn't stretched while it moves.
-              layout="position"
-              animate={{ scale: active ? 1.06 : 1 }}
-              transition={{ type: 'spring', stiffness: 500, damping: 26 }}
-              data-testid={`player-${p.name}`}
-              className={`flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-2 py-1 ${p.wrongAccusations ? 'animate-shake' : ''} ${
-                active ? 'border-accent bg-accent/10' : disproving ? 'border-warn bg-warn/10' : 'border-line bg-panel-2'
-              } ${p.left ? 'opacity-50' : ''}`}
-            >
-              <AvatarBadge avatar={p.avatar} size="sm" dim={p.left || !online} />
-              <div className="flex flex-col leading-tight">
-                <span className="max-w-24 truncate text-xs font-semibold">
-                  {active && <span aria-label="Current turn">▶ </span>}
-                  {p.name}
-                  {p.id === meId && <span className="text-muted"> (you)</span>}
-                  {p.bot && <span className="text-muted" title={`${p.bot} bot`}> 🤖</span>}
-                </span>
-                <span className="flex gap-1.5 font-mono text-[10px] text-muted">
-                  <span title="Cards in hand">🃏{p.handCount}</span>
-                  {/* Others always see "showing…" so an honest pass still looks like a lie to them. */}
-                  {disproving && (
-                    <span className="text-warn">{p.id === meId && (game.pending?.validCards?.length === 0 || game.pending?.lied) ? 'passing…' : 'showing…'}</span>
-                  )}
-                  {p.pipTurns > 0 && <span className="text-bad">📎PIP {p.pipTurns}</span>}
-                  {p.lockedOut && <span className="text-bad">🔒out</span>}
-                  {p.wrongAccusations > 0 && !p.lockedOut && <span title="Wrong accusations">❌{p.wrongAccusations}</span>}
-                  {p.logsUsed > 0 && <span title="Times they ran the logs">🖥️{p.logsUsed}</span>}
-                  {p.left ? <span>🚪left</span> : !online && !p.bot && <span>📵away</span>}
-                </span>
-              </div>
-            </motion.li>
-          );
-        })}
-      </motion.ul>
+      {/* Namespaced so the baton's layoutId can't pair up with anything outside the strip. */}
+      <LayoutGroup id="players-strip">
+        <motion.ul layoutScroll className="flex gap-2 overflow-x-auto px-3 py-2" aria-label="Players">
+          {game.players.map((p) => {
+            const active = p.id === game.turn.playerId && game.phase !== 'GAME_OVER';
+            const disproving = game.pending?.disprover === p.id;
+            const online = connected.get(p.id) ?? false;
+            return (
+              <motion.li
+                key={`${p.id}:${p.wrongAccusations}`}
+                // The player whose turn it is stands a little taller.
+                initial={false}
+                // Slide neighbours along when a chip grows or shrinks (e.g. "showing…" appears).
+                // "position" so the text inside isn't stretched while it moves.
+                layout="position"
+                animate={{ scale: active ? 1.06 : 1 }}
+                transition={{ type: 'spring', stiffness: 500, damping: 26 }}
+                data-testid={`player-${p.name}`}
+                className={`relative flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-2 py-1 ${p.wrongAccusations ? 'animate-shake' : ''} ${
+                  active ? 'border-accent bg-accent/10' : disproving ? 'border-warn bg-warn/10' : 'border-line bg-panel-2'
+                } ${p.left ? 'opacity-50' : ''}`}
+              >
+                {active && <Baton />}
+                <AvatarBadge avatar={p.avatar} size="sm" dim={p.left || !online} />
+                <div className="flex flex-col leading-tight">
+                  <span className="max-w-24 truncate text-xs font-semibold">
+                    {active && <span aria-label="Current turn">▶ </span>}
+                    {p.name}
+                    {p.id === meId && <span className="text-muted"> (you)</span>}
+                    {p.bot && (
+                      <span className="text-muted" title={`${p.bot} bot`}>
+                        {' '}
+                        🤖
+                      </span>
+                    )}
+                  </span>
+                  <span className="flex gap-1.5 font-mono text-[10px] text-muted">
+                    <span title="Cards in hand">🃏{p.handCount}</span>
+                    {/* Others always see "showing…" so an honest pass still looks like a lie to them. */}
+                    {disproving && (
+                      <span className="text-warn">
+                        {p.id === meId && (game.pending?.validCards?.length === 0 || game.pending?.lied) ? 'passing…' : 'showing…'}
+                      </span>
+                    )}
+                    {p.pipTurns > 0 && <span className="text-bad">📎PIP {p.pipTurns}</span>}
+                    {p.lockedOut && <span className="text-bad">🔒out</span>}
+                    {p.wrongAccusations > 0 && !p.lockedOut && <span title="Wrong accusations">❌{p.wrongAccusations}</span>}
+                    {p.logsUsed > 0 && <span title="Times they ran the logs">🖥️{p.logsUsed}</span>}
+                    {p.left ? <span>🚪left</span> : !online && !p.bot && <span>📵away</span>}
+                  </span>
+                </div>
+              </motion.li>
+            );
+          })}
+        </motion.ul>
+      </LayoutGroup>
     </div>
   );
 }
