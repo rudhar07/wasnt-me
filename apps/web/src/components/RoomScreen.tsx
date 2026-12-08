@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { loadProfile, saveProfile, type Profile } from '@/lib/identity';
 import { useRoom } from '@/lib/useRoom';
@@ -10,6 +9,7 @@ import { ProfileForm } from './ProfileForm';
 import { CaseWipe } from './screens/CaseWipe';
 import { ConnectionBanner } from './screens/ConnectionBanner';
 import { ScreenTransition, type ScreenKey } from './screens/ScreenTransition';
+import { StatusScreen } from './screens/StatusScreen';
 import { Splash, Toasts } from './ui';
 
 export function RoomScreen({ code }: { code: string }) {
@@ -59,24 +59,14 @@ export function RoomScreen({ code }: { code: string }) {
   function pickScreen(): [ScreenKey, React.ReactNode] {
     if (!mounted) return ['splash', <Splash text="Loading…" />];
     if (status === 'not-found' || status === 'kicked' || status === 'full') {
-      const copy = {
-        'not-found': ['🕳️', 'Room not found', "That room doesn't exist, or it expired after 30 quiet minutes."],
-        kicked: ['🥾', 'You were removed', 'The host removed you from this room.'],
-        full: ['🚪', 'Room is full', 'This room has no space left.'],
-      }[status];
-      return [
-        'gone',
-        <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-3 px-4 text-center">
-          <div className="text-6xl" aria-hidden>
-            {copy[0]}
-          </div>
-          <h1 className="text-2xl font-bold">{copy[1]}</h1>
-          <p className="text-muted">{copy[2]}</p>
-          <Link href="/" className="btn-primary mt-2">
-            Back to start
-          </Link>
-        </main>,
-      ];
+      const [emoji, title, text, mood] = (
+        {
+          'not-found': ['🕳️', 'Room not found', "That room doesn't exist, or it expired after 30 quiet minutes.", 'shrug'],
+          kicked: ['🥾', 'You were removed', 'The host removed you from this room.', 'caught'],
+          full: ['🚪', 'Room is full', 'This room has no space left.', 'shrug'],
+        } as const
+      )[status];
+      return ['gone', <StatusScreen emoji={emoji} title={title} body={text} mood={mood} action="Back to start" />];
     }
 
     if (!profile || editing) {
