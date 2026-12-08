@@ -72,7 +72,18 @@ export function ActionBar({
         <div className="flex flex-col gap-2" data-testid="action-bar">
           {actions.makeTheory && !complete && (
             <p className="text-center font-mono text-xs text-muted">
-              Pick one card per row on the board ({picked}/{game.categories.length})
+              Pick one card per row on the board (
+              {/* The count bumps up each time another row is filled. */}
+              <motion.span
+                key={picked}
+                className="inline-block"
+                initial={picked ? { scale: 1.6, color: '#ff5a36' } : false}
+                animate={{ scale: 1, color: '#8fa1b3' }}
+                transition={{ type: 'spring', stiffness: 600, damping: 14, color: { duration: 0.6 } }}
+              >
+                {picked}
+              </motion.span>
+              /{game.categories.length})
             </p>
           )}
           <div className="flex gap-2">
