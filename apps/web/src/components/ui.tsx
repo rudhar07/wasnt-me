@@ -287,7 +287,18 @@ export function Splash({ text }: { text: string }) {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ type: 'spring', bounce: 0.4, duration: 0.5 }}
       >
-        <Alibi size={84} animated className="animate-wiggle" title={null} />
+        {/* Pacing back and forth like a detective thinking it over, turning at each end. */}
+        <motion.div
+          animate={{ x: [-22, 22, 22, -22, -22] }}
+          transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut', times: [0, 0.42, 0.5, 0.92, 1] }}
+        >
+          <motion.div
+            animate={{ scaleX: [1, 1, -1, -1, 1] }}
+            transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut', times: [0, 0.44, 0.5, 0.94, 1] }}
+          >
+            <Alibi size={84} animated title={null} />
+          </motion.div>
+        </motion.div>
       </motion.div>
       <motion.p
         className="font-mono text-sm text-muted"
