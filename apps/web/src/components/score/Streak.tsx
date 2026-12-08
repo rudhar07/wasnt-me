@@ -14,7 +14,8 @@ export function Streak({ count, grew = false }: { count: number; grew?: boolean 
       initial={grew && !reduce ? { scale: 0.3, opacity: 0, y: 4 } : false}
       animate={{ scale: 1, opacity: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 520, damping: 15, delay: 0.35 }}
-      className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-warn/15 px-1.5 py-px font-mono text-[11px] font-bold whitespace-nowrap text-warn">
+      className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-warn/15 px-1.5 py-px font-mono text-[11px] font-bold whitespace-nowrap text-warn"
+    >
       {/* The flame flickers: a quick lean and swell, then a rest. */}
       <motion.span
         aria-hidden
@@ -25,6 +26,21 @@ export function Streak({ count, grew = false }: { count: number; grew?: boolean 
         🔥
       </motion.span>
       {count} in a row
+    </motion.span>
+  );
+}
+
+/** A quiet "streak ended" that drifts in where the flame was and fades away again. */
+export function StreakEnded() {
+  const reduce = useReducedMotion();
+  return (
+    <motion.span
+      className="shrink-0 font-mono text-[11px] whitespace-nowrap text-muted line-through decoration-warn/60"
+      initial={reduce ? false : { opacity: 0, y: -4 }}
+      animate={reduce ? { opacity: 1 } : { opacity: [0, 1, 1, 0], y: [-4, 0, 0, 2] }}
+      transition={{ duration: 2.4, times: [0, 0.15, 0.8, 1], delay: 0.35, ease: 'easeOut' }}
+    >
+      🔥 streak ended
     </motion.span>
   );
 }

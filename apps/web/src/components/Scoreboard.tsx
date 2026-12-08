@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import { CountUp } from './score/CountUp';
 import { Crown, leaderOf } from './score/Crown';
 import { PointChips } from './score/PointChips';
-import { Streak } from './score/Streak';
+import { Streak, StreakEnded } from './score/Streak';
 import { useTally, type Gains } from './score/useTally';
 import { AvatarBadge } from './ui';
 
@@ -41,7 +41,7 @@ export function Scoreboard({
           {rows.map((e, i) => {
             const row = view(e);
             const chips = burst?.chips[e.id];
-          const streak = burst?.streaks[e.id];
+            const streak = burst?.streaks[e.id];
             return (
               <motion.li
                 key={e.id}
@@ -66,6 +66,7 @@ export function Scoreboard({
                 </span>
                 {/* A fresh key when it grows, so it bounces in again. */}
                 <Streak key={streak === 'grew' ? burst?.key : 'steady'} count={row.streak} grew={streak === 'grew'} />
+                {streak === 'ended' && <StreakEnded key={burst?.key} />}
                 <span className="relative font-mono text-sm font-bold">
                   <PointChips key={burst?.key} chips={chips} />
                   {/* The chip rises first, then the total catches up. */}
