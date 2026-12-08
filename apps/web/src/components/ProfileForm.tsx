@@ -141,9 +141,17 @@ export function ProfileForm({
               Cancel
             </button>
           )}
-          <button type="submit" className="btn-primary flex-1" disabled={!clean}>
-            {onCancel ? 'Save' : 'Join room'}
-          </button>
+          {/* Muted until the name works, then it wakes up with a little hop. */}
+          <motion.div
+            className="flex flex-1"
+            initial={false}
+            animate={clean ? { scale: [1, 1.06, 0.98, 1], y: [0, -3, 0, 0] } : { scale: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: 'easeOut' }}
+          >
+            <button type="submit" className="btn-primary flex-1" disabled={!clean}>
+              {onCancel ? 'Save' : 'Join room'}
+            </button>
+          </motion.div>
         </motion.div>
       </motion.form>
     </main>
