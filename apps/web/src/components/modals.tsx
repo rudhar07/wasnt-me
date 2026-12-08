@@ -114,14 +114,25 @@ export function ShownModal({ open, game, onClose }: { open: boolean; game: Playe
     <Modal open title={lt.disprover ? `🃏 ${nameOf(game, lt.disprover)} showed you` : '🤐 Nobody could disprove it'} labelledBy="shown-title" onClose={onClose}>
       <div className="flex flex-col gap-4" data-testid="shown-modal">
         {card ? (
-          <div className="flex animate-flip-in items-center justify-center gap-3 rounded-xl border-2 border-accent bg-accent/10 p-6">
-            <span className="text-5xl" aria-hidden>
+          <motion.div
+            initial={{ scale: 0.7, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 500, damping: 20, delay: 0.08 }}
+            className="flex items-center justify-center gap-3 rounded-xl border-2 border-accent bg-accent/10 p-6"
+          >
+            <motion.span
+              className="text-5xl"
+              aria-hidden
+              initial={{ scale: 0.4, rotate: -15 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ type: 'spring', stiffness: 600, damping: 14, delay: 0.16 }}
+            >
               {card.emoji}
-            </span>
+            </motion.span>
             <span className="text-xl font-bold" data-testid="shown-card">
               {card.name}
             </span>
-          </div>
+          </motion.div>
         ) : (
           <p className="text-sm text-muted">
             {game.leakerMode && !game.me?.isLeaker ? (
