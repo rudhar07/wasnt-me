@@ -46,11 +46,16 @@ export function DisproveModal({
           <p className="text-sm text-muted">Pick one card to show {theorist}. Everyone else only sees that you showed a card.</p>
         )}
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {game.me.hand.map((id) => {
+          {game.me.hand.map((id, i) => {
             const card = findCard(c, id)!;
             const ok = valid.has(id);
             return (
-              <li key={id}>
+              <motion.li
+                key={id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, ease: 'easeOut', delay: Math.min(i, 6) * 0.04 }}
+              >
                 <button
                   data-testid={`disprove-${id}`}
                   // The picked card stays focusable (aria-disabled) so focus doesn't drop to the page.
@@ -68,7 +73,7 @@ export function DisproveModal({
                   <CardFace card={card} compact />
                   <span className="shrink-0 font-mono text-[10px] text-muted">{ok ? (sent === id ? 'sending…' : 'show') : 'not named'}</span>
                 </button>
-              </li>
+              </motion.li>
             );
           })}
         </ul>
