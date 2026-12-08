@@ -7,7 +7,7 @@ const MANILA_LO = '#B48F55';
 const INK = '#1b0f0b';
 
 /** The sealed case file that sits over the answer cards, wobbles, then breaks open. Purely decorative. */
-export function Envelope({ show, open }: { show: boolean; open: boolean }) {
+export function Envelope({ show, open, instant = false }: { show: boolean; open: boolean; instant?: boolean }) {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
       <AnimatePresence>
@@ -17,7 +17,7 @@ export function Envelope({ show, open }: { show: boolean; open: boolean }) {
             className="relative h-36 w-56"
             initial={{ scale: 0.5, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 48, scale: 0.9, rotate: -4, transition: { duration: 0.32, ease: 'easeIn' } }}
+            exit={instant ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: 48, scale: 0.9, rotate: -4, transition: { duration: 0.32, ease: 'easeIn' } }}
             transition={{ type: 'spring', stiffness: 380, damping: 18 }}
           >
             {/* Something's rattling around in there. */}

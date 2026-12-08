@@ -49,7 +49,9 @@ export function Reveal({
         ? '🧊 Everyone ran out of accusations. Nobody wins this one.'
         : '🏚️ The game ended early.';
   // The sealed case file opens, the answer cards come out, then the rest of the report slides in.
-  const { reached } = useRevealSequence(game.categories.length);
+  const { reached, instant } = useRevealSequence(game.categories.length);
+  // Once skipped, everything jumps straight to where it ends up.
+  const snap = instant ? { duration: 0 } : undefined;
   const settled = reached('done');
   const verdictMood = result?.winner && result.winner === meId ? 'triumph' : result?.reason === 'cold' ? 'shrug' : 'caught';
   const wrong = game.log.flatMap((l) => (l.event.type === 'accused' && !l.event.correct ? [l.event] : []));
@@ -77,7 +79,7 @@ export function Reveal({
           <motion.div
             className="shrink-0"
             animate={reached('verdict') ? { scale: [1, 1.22, 0.94, 1], y: [0, -10, 0, 0], rotate: [0, -6, 3, 0] } : undefined}
-            transition={{ delay: 0.08, duration: 0.5, ease: 'easeOut' }}
+            transition={snap ?? { delay: 0.08, duration: 0.5, ease: 'easeOut' }}
           >
             <Alibi size={84} mood={reached('verdict') ? verdictMood : 'panic'} animated title={null} />
           </motion.div>
@@ -91,7 +93,7 @@ export function Reveal({
               className="mt-1 text-2xl leading-tight font-black sm:text-3xl"
               initial={{ opacity: 0, y: 10 }}
               animate={reached('verdict') ? { opacity: 1, y: 0 } : undefined}
-              transition={{ type: 'spring', stiffness: 400, damping: 24, delay: 0.1 }}
+              transition={snap ?? { type: 'spring', stiffness: 400, damping: 24, delay: 0.1 }}
             >
               {headline}
             </motion.h1>
@@ -100,7 +102,7 @@ export function Reveal({
               data-testid="winner-line"
               initial={{ opacity: 0, y: 10 }}
               animate={reached('verdict') ? { opacity: 1, y: 0 } : undefined}
-              transition={{ type: 'spring', stiffness: 400, damping: 24, delay: 0.2 }}
+              transition={snap ?? { type: 'spring', stiffness: 400, damping: 24, delay: 0.2 }}
             >
               {winnerLine}
             </motion.p>
@@ -118,10 +120,10 @@ export function Reveal({
         <motion.div
           className="relative"
           animate={reached('verdict') ? { x: [0, -7, 6, -4, 2, 0], y: [0, 3, -1, 0, 0, 0] } : undefined}
-          transition={{ delay: 0.07, duration: 0.36, ease: 'easeOut' }}
+          transition={snap ?? { delay: 0.07, duration: 0.36, ease: 'easeOut' }}
         >
-          <Envelope show={!reached('dealing')} open={reached('opening')} />
-          <Stamp verdict={result?.reason === 'solved' ? 'solved' : result?.reason === 'cold' ? 'cold' : 'dropped'} show={reached('verdict')} />
+          <Envelope show={!reached('dealing')} open={reached('opening')} instant={instant} />
+          <Stamp verdict={result?.reason === 'solved' ? 'solved' : result?.reason === 'cold' ? 'cold' : 'dropped'} show={reached('verdict')} instant={instant} />
           <div className={`grid gap-3 ${game.categories.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
             {game.categories.map((catId, i) => {
               const card = answer[catId] ? findCard(c, answer[catId]!) : undefined;
@@ -133,7 +135,7 @@ export function Reveal({
                   style={{ transformPerspective: 600 }}
                   initial={{ rotateY: 180, scale: 0.6, y: 36, opacity: 0 }}
                   animate={reached('dealing') ? { rotateY: 0, scale: 1, y: 0, opacity: 1 } : undefined}
-                  transition={{ type: 'spring', stiffness: 260, damping: 15, delay: i * DEAL_GAP, opacity: { duration: 0.15, delay: i * DEAL_GAP } }}
+                  transition={snap ?? { type: 'spring', stiffness: 260, damping: 15, delay: i * DEAL_GAP, opacity: { duration: 0.15, delay: i * DEAL_GAP } }}
                   data-testid={`reveal-${catId}`}
                 >
                   <span className="font-mono text-[10px] tracking-widest text-muted uppercase">{label}</span>

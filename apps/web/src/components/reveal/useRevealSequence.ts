@@ -18,17 +18,32 @@ export function revealTimeline(cards: number) {
   return { opening: OPEN_AT, dealing: DEAL_AT, verdict, done: verdict + 0.25 };
 }
 
-/** Steps through the reveal's beats on a timer. */
+/** Steps through the reveal's beats on a timer. A tap, click or key press anywhere skips to the end. */
 export function useRevealSequence(cards: number) {
   const [stage, setStage] = useState<RevealStage>('sealed');
+  // Skipped: everything should snap to its final state rather than play out.
+  const [instant, setInstant] = useState(false);
+  const playing = stage !== 'done';
 
   useEffect(() => {
+    if (!playing) return;
     const t = revealTimeline(cards);
     const timers = (['opening', 'dealing', 'verdict', 'done'] as const).map((s) => window.setTimeout(() => setStage(s), t[s] * 1000));
-    return () => timers.forEach((id) => window.clearTimeout(id));
-  }, [cards]);
+    const skip = () => {
+      setInstant(true);
+      setStage('done');
+    };
+    // Capture, so a tap that lands on a button still skips (and still presses the button).
+    window.addEventListener('pointerdown', skip, true);
+    window.addEventListener('keydown', skip, true);
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+      window.removeEventListener('pointerdown', skip, true);
+      window.removeEventListener('keydown', skip, true);
+    };
+  }, [cards, playing]);
 
   /** True once the reveal has reached (or passed) the given beat. */
   const reached = (s: RevealStage) => ORDER.indexOf(stage) >= ORDER.indexOf(s);
-  return { stage, reached };
+  return { stage, reached, instant };
 }
