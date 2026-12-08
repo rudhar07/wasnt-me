@@ -85,6 +85,7 @@ export function Board({
               {cat.cards.map((card) => {
                 const selected = selection[cat.id] === card.id;
                 const out = ruledOut.has(card.id);
+                const dim = out && !selected;
                 const tag = hand.has(card.id) ? '🖐 yours' : faceUp.has(card.id) ? '👁 face-up' : null;
                 return (
                   <button
@@ -94,8 +95,12 @@ export function Board({
                     aria-label={`${cat.label}: ${card.name}${tag ? ` (${tag.slice(3)})` : ''}${out ? ', ruled out in your notebook' : ''}`}
                     onClick={() => onSelect({ ...selection, [cat.id]: card.id })}
                     className={`press relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg border px-1 py-2 text-center ${
-                      selected ? 'border-accent bg-accent/15 ring-1 ring-accent' : 'border-line bg-panel-2 hover:border-muted'
-                    } ${out && !selected ? 'opacity-45' : ''}`}
+                      selected
+                        ? 'border-accent bg-accent/15 ring-1 ring-accent'
+                        : dim
+                          ? 'border-line/50 bg-panel-2/50 hover:border-muted'
+                          : 'border-line bg-panel-2 hover:border-muted'
+                    }`}
                   >
                     {selected && (
                       <motion.span
@@ -108,17 +113,25 @@ export function Board({
                         ✓
                       </motion.span>
                     )}
+                    {/* Ruling a card out fades and shrinks its face rather than snapping it dim. */}
                     <motion.span
-                      className="text-2xl leading-none"
-                      aria-hidden
+                      className="flex flex-col items-center gap-1"
                       initial={false}
-                      animate={selected ? { scale: [1, 1.3, 1], rotate: [0, -8, 0] } : { scale: 1, rotate: 0 }}
-                      transition={{ duration: 0.3, ease: 'easeOut' }}
+                      animate={{ opacity: dim ? 0.45 : 1, scale: dim ? 0.94 : 1 }}
+                      transition={{ duration: 0.25, ease: 'easeOut' }}
                     >
-                      {card.emoji}
+                      <motion.span
+                        className="text-2xl leading-none"
+                        aria-hidden
+                        initial={false}
+                        animate={selected ? { scale: [1, 1.3, 1], rotate: [0, -8, 0] } : { scale: 1, rotate: 0 }}
+                        transition={{ duration: 0.3, ease: 'easeOut' }}
+                      >
+                        {card.emoji}
+                      </motion.span>
+                      <span className={`text-[11px] leading-tight font-medium ${out ? 'line-through decoration-muted' : ''}`}>{card.name}</span>
+                      {tag && <span className="font-mono text-[9px] text-muted">{tag}</span>}
                     </motion.span>
-                    <span className={`text-[11px] leading-tight font-medium ${out ? 'line-through decoration-muted' : ''}`}>{card.name}</span>
-                    {tag && <span className="font-mono text-[9px] text-muted">{tag}</span>}
                   </button>
                 );
               })}
