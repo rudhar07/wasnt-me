@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PlayerView } from '@wasnt-me/engine';
 import { readStorage, writeStorage } from './storage';
 
-export type Sfx = 'yourTurn' | 'mustShow' | 'shown' | 'wrong' | 'win' | 'lose' | 'tick' | 'whoosh';
+export type Sfx = 'yourTurn' | 'mustShow' | 'shown' | 'wrong' | 'win' | 'lose' | 'tick' | 'whoosh' | 'slide';
 
 const KEY = 'wm:sound';
 let ctx: AudioContext | null = null;
@@ -92,6 +92,10 @@ export function play(sfx: Sfx): void {
     case 'whoosh':
       // The case file snapping shut and flying off.
       noise(0, 0.45, 400, 2400, 0.12, 0.8);
+      break;
+    case 'slide':
+      // A card pushed across the felt: soft, low and short.
+      noise(0, 0.32, 900, 500, 0.07, 0.6);
       break;
   }
 }
