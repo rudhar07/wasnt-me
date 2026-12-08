@@ -1,0 +1,44 @@
+// Turns new log entries into "table moments": short animations everyone at the table sees.
+// Public information only: a shown card is never identified here, only who showed whom.
+import type { CardId, LogEntry, PlayerId, PlayerView } from '@wasnt-me/engine';
+
+export type Moment =
+  | { kind: 'theory'; seq: number; player: PlayerId; cards: CardId[]; next: PlayerId | null }
+  | { kind: 'shown'; seq: number; by: PlayerId; to: PlayerId }
+  | { kind: 'accused'; seq: number; player: PlayerId; cards: CardId[]; outcome: 'closed' | 'pip' | 'out' };
+
+/** The next player still at the table after `id`, going round by seat. */
+export function nextPlayer(game: PlayerView, id: PlayerId): PlayerId | null {
+  const seated = [...game.players].sort((a, b) => a.seat - b.seat);
+  const i = seated.findIndex((p) => p.id === id);
+  if (i < 0) return null;
+  for (let step = 1; step < seated.length; step++) {
+    const p = seated[(i + step) % seated.length]!;
+    if (!p.left) return p.id;
+  }
+  return null;
+}
+
+/** Moments for a batch of fresh log entries, in the order they happened. */
+export function momentsFrom(game: PlayerView, fresh: LogEntry[]): Moment[] {
+  const out: Moment[] = [];
+  fresh.forEach(({ seq, event: e }, i) => {
+    if (e.type === 'theory') {
+      const cards = game.categories.map((cat) => e.theory[cat]).filter((k): k is CardId => !!k);
+      out.push({ kind: 'theory', seq, player: e.player, cards, next: nextPlayer(game, e.player) });
+    } else if (e.type === 'disproved') {
+      // Deliberately ignores e.card: only the two players involved may know it.
+      out.push({ kind: 'shown', seq, by: e.by, to: e.to });
+    } else if (e.type === 'accused') {
+      const cards = game.categories.map((cat) => e.accusation[cat]).filter((k): k is CardId => !!k);
+      let outcome: 'closed' | 'pip' | 'out' = 'closed';
+      if (!e.correct) {
+        const after = fresh.slice(i + 1).find(({ event: f }) => (f.type === 'lockedOut' || f.type === 'pip') && f.player === e.player);
+        const locked = after ? after.event.type === 'lockedOut' : !!game.players.find((p) => p.id === e.player)?.lockedOut;
+        outcome = locked ? 'out' : 'pip';
+      }
+      out.push({ kind: 'accused', seq, player: e.player, cards, outcome });
+    }
+  });
+  return out;
+}
