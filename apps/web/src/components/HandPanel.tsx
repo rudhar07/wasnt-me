@@ -1,4 +1,5 @@
 import { findCard, getCase, type CardId, type PlayerView } from '@wasnt-me/engine';
+import { motion } from 'motion/react';
 import { CluesFeed } from './CluesFeed';
 import { CardFace } from './ui';
 
@@ -39,14 +40,22 @@ function CardList({ ids, caseId, testId }: { ids: CardId[]; caseId: string; test
   const c = getCase(caseId);
   return (
     <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-1" data-testid={testId}>
-      {ids.map((id) => {
+      {ids.map((id, i) => {
         const card = findCard(c, id);
         const cat = c.categories.find((k) => k.cards.some((x) => x.id === id));
         return (
-          <li key={id} className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-line bg-panel-2 px-3 py-1.5" data-card={id}>
+          <motion.li
+            key={id}
+            // Dealt in one after another.
+            initial={{ opacity: 0, x: -12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.22, ease: 'easeOut', delay: Math.min(i, 8) * 0.05 }}
+            className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-line bg-panel-2 px-3 py-1.5"
+            data-card={id}
+          >
             {card ? <CardFace card={card} compact /> : id}
             <span className="font-mono text-[10px] text-muted uppercase">{cat?.label}</span>
-          </li>
+          </motion.li>
         );
       })}
     </ul>
