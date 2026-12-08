@@ -18,6 +18,10 @@ const sum = (xs: number[] | undefined) => (xs ?? []).reduce((a, b) => a + b, 0);
 function derive(board: ScoreEntry[], games: number, gains: Gains | undefined): BoardSnap {
   const snap = snapOf(board, games);
   for (const [id, row] of Object.entries(snap.rows)) row.points = Math.max(0, row.points - sum(gains?.[id]));
+  // Re-rank on those totals (ties keep the room's order), so rows that scored can climb past others.
+  Object.values(snap.rows)
+    .sort((a, b) => b.points - a.points || a.rank - b.rank)
+    .forEach((row, rank) => (row.rank = rank));
   return snap;
 }
 
