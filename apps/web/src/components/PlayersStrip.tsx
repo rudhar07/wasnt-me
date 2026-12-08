@@ -32,7 +32,8 @@ export function PlayersStrip({
   // The turn clock pauses (deadline null) while someone else is picking a card to show.
   const turnClock = !over && game.settings.turnSeconds > 0 && game.turn.deadline !== null ? game.turn.deadline : null;
   // Only celebrate turns that start while you're watching, not the one you reload into.
-  const firstTurn = useRef(game.turn.number);
+  // The opening turn counts too while the table is brand new (nothing logged past the deal).
+  const firstTurn = useRef(game.turn.number === 1 && game.log.length <= 2 ? 0 : game.turn.number);
   const freshTurn = game.turn.number !== firstTurn.current;
   const skips = useSkips(game.log);
   const settled = useSettled();
