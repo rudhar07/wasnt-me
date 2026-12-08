@@ -2,6 +2,7 @@
 
 import { ROOM_CODE_ALPHABET, ROOM_CODE_RE } from '@wasnt-me/server/protocol';
 import { useRouter } from 'next/navigation';
+import { motion } from 'motion/react';
 import { useState } from 'react';
 import { serverConfig } from '@/lib/config';
 import { FeedbackButton } from './Feedback';
@@ -19,6 +20,8 @@ export function Landing() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Bumped on every failed attempt so the same message shakes again.
+  const [tries, setTries] = useState(0);
 
   async function createRoom() {
     setBusy(true);
@@ -30,6 +33,7 @@ export function Landing() {
       router.push(`/${data.code}`);
     } catch (e) {
       setError(e instanceof Error && e.message !== 'Failed to fetch' ? e.message : "Can't reach the game server. Is it running?");
+      setTries((n) => n + 1);
       setBusy(false);
     }
   }
@@ -37,7 +41,10 @@ export function Landing() {
   function join(e: React.FormEvent) {
     e.preventDefault();
     if (ROOM_CODE_RE.test(code)) router.push(`/${code}`);
-    else setError('Room codes are 4 letters, like KXRT.');
+    else {
+      setError('Room codes are 4 letters, like KXRT.');
+      setTries((n) => n + 1);
+    }
   }
 
   return (
@@ -93,9 +100,16 @@ export function Landing() {
           </button>
         </form>
         {error && (
-          <p role="alert" className="text-sm text-bad">
+          <motion.p
+            key={tries}
+            role="alert"
+            className="text-sm text-bad"
+            initial={{ opacity: 0, x: 0 }}
+            animate={{ opacity: 1, x: [0, -6, 6, -4, 4, 0] }}
+            transition={{ duration: 0.35, ease: 'easeInOut' }}
+          >
             ⚠️ {error}
-          </p>
+          </motion.p>
         )}
       </section>
 
