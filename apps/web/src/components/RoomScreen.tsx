@@ -36,12 +36,15 @@ export function RoomScreen({ code }: { code: string }) {
   const [screen, body] = pickScreen();
   const inRoom = screen !== 'profile' && screen !== 'gone' && mounted;
 
-  // A quick "case opening" wipe when the game starts.
+  // A quick case-file wipe when the game starts, and back the other way when a rematch
+  // returns everyone to the lobby.
   const [prevScreen, setPrevScreen] = useState<ScreenKey>(screen);
-  const [wipe, setWipe] = useState<{ id: number; label: string } | null>(null);
+  const [wipe, setWipe] = useState<{ id: number; label: string; reverse: boolean } | null>(null);
   if (screen !== prevScreen) {
     setPrevScreen(screen);
-    if (prevScreen === 'lobby' && screen === 'game') setWipe({ id: (wipe?.id ?? 0) + 1, label: 'Case open' });
+    const id = (wipe?.id ?? 0) + 1;
+    if (prevScreen === 'lobby' && screen === 'game') setWipe({ id, label: 'Case open', reverse: false });
+    if (prevScreen === 'game' && screen === 'lobby') setWipe({ id, label: 'New case', reverse: true });
   }
 
   return (
@@ -49,7 +52,7 @@ export function RoomScreen({ code }: { code: string }) {
       {inRoom && <ConnectionBanner lost={status === 'reconnecting'} />}
       <ScreenTransition screen={screen}>{body}</ScreenTransition>
       {inRoom && <Toasts toasts={toasts} onDismiss={dismissToast} />}
-      {wipe && <CaseWipe key={wipe.id} label={wipe.label} onDone={() => setWipe(null)} />}
+      {wipe && <CaseWipe key={wipe.id} label={wipe.label} reverse={wipe.reverse} onDone={() => setWipe(null)} />}
     </>
   );
 
