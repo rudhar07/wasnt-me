@@ -14,14 +14,14 @@ import { useTableMoments } from './useTableMoments';
 function lengthOf(m: Moment, game: PlayerView): number {
   if (m.kind === 'theory') return CASE_FILE_MS;
   if (m.kind === 'shown') return SHOWN_MS;
-  return accusationBeats(game.phase === 'GAME_OVER', m.cards.length).total * 1000;
+  return accusationBeats(m.final, m.cards.length).total * 1000;
 }
 
 /** Sound cues for a moment, as [effect, ms from its start]. Timed to the animation beats. */
 function cuesOf(m: Moment, game: PlayerView): Array<[Sfx, number]> {
   if (m.kind === 'theory') return [['whoosh', CASE_FILE_MS * 0.6]];
   if (m.kind === 'shown') return [['slide', SHOWN_MS * 0.15]];
-  const b = accusationBeats(game.phase === 'GAME_OVER', m.cards.length);
+  const b = accusationBeats(m.final, m.cards.length);
   return [
     ['drumroll', 0],
     ...m.cards.map((_, i): [Sfx, number] => ['slam', (b.roll + i * b.gap + 0.14) * 1000]),
@@ -57,7 +57,7 @@ export function TableMoments({ game, soundOn }: { game: PlayerView; soundOn: boo
           >
             {moment.kind === 'theory' && <CaseFileMoment game={game} cards={moment.cards} next={moment.next} />}
             {moment.kind === 'shown' && <ShownCardMoment game={game} by={moment.by} to={moment.to} />}
-            {moment.kind === 'accused' && <AccusationMoment game={game} cards={moment.cards} outcome={moment.outcome} />}
+            {moment.kind === 'accused' && <AccusationMoment game={game} cards={moment.cards} outcome={moment.outcome} quick={moment.final} />}
           </motion.div>
         )}
       </AnimatePresence>

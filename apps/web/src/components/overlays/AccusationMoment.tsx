@@ -22,8 +22,7 @@ export function accusationBeats(quick: boolean, cards: number) {
 }
 
 /** An accusation: a drumroll, the accused cards slam down one by one, then the verdict stamp. */
-export function AccusationMoment({ game, cards, outcome }: { game: PlayerView; cards: CardId[]; outcome: Outcome }) {
-  const quick = game.phase === 'GAME_OVER';
+export function AccusationMoment({ game, cards, outcome, quick }: { game: PlayerView; cards: CardId[]; outcome: Outcome; quick: boolean }) {
   const { roll, gap, stamp } = accusationBeats(quick, cards.length);
   const verdict = STAMP[outcome];
   const wrong = outcome !== 'closed';

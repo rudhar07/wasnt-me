@@ -5,7 +5,8 @@ import type { CardId, LogEntry, PlayerId, PlayerView } from '@wasnt-me/engine';
 export type Moment =
   | { kind: 'theory'; seq: number; player: PlayerId; cards: CardId[]; next: PlayerId | null }
   | { kind: 'shown'; seq: number; by: PlayerId; to: PlayerId }
-  | { kind: 'accused'; seq: number; player: PlayerId; cards: CardId[]; outcome: 'closed' | 'pip' | 'out' };
+  /** final: the game ended with it, so it plays a short cut and gets out of the reveal's way. */
+  | { kind: 'accused'; seq: number; player: PlayerId; cards: CardId[]; outcome: 'closed' | 'pip' | 'out'; final: boolean };
 
 /** The next player still at the table after `id`, going round by seat. */
 export function nextPlayer(game: PlayerView, id: PlayerId): PlayerId | null {
@@ -37,7 +38,8 @@ export function momentsFrom(game: PlayerView, fresh: LogEntry[]): Moment[] {
         const locked = after ? after.event.type === 'lockedOut' : !!game.players.find((p) => p.id === e.player)?.lockedOut;
         outcome = locked ? 'out' : 'pip';
       }
-      out.push({ kind: 'accused', seq, player: e.player, cards, outcome });
+      const final = fresh.slice(i + 1).some(({ event: f }) => f.type === 'gameOver') || game.phase === 'GAME_OVER';
+      out.push({ kind: 'accused', seq, player: e.player, cards, outcome, final });
     }
   });
   return out;
