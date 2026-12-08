@@ -91,7 +91,14 @@ export function Landing() {
           }
           transition={{ duration: 0.5, times: [0, 0.4, 0.58, 0.8, 1], ease: 'easeOut' }}
         >
-          <Alibi size={140} animated tipHat={busy} className="animate-wiggle drop-shadow-[0_8px_24px_rgba(255,90,54,0.25)]" />
+          {/* While a room opens, Alibi tips the hat and hops on the spot. */}
+          <motion.div
+            initial={false}
+            animate={busy ? { y: [0, -10, 0] } : { y: 0 }}
+            transition={busy ? { duration: 0.45, repeat: Infinity, repeatDelay: 0.15, ease: 'easeOut' } : { duration: 0.2 }}
+          >
+            <Alibi size={140} animated tipHat={busy} className="animate-wiggle drop-shadow-[0_8px_24px_rgba(255,90,54,0.25)]" />
+          </motion.div>
         </motion.div>
         <h1 className="text-4xl font-black tracking-tight">
           {TITLE.map((ch, i) =>
