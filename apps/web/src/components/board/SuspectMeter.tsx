@@ -1,6 +1,6 @@
 'use client';
 
-import type { Category } from '@wasnt-me/engine';
+import type { Category, Selection } from '@wasnt-me/engine';
 import { AnimatePresence, motion } from 'motion/react';
 import { RollingNumber } from './RollingNumber';
 
@@ -10,7 +10,7 @@ export function leftIn(cat: Category, ruledOut: Set<string>): number {
 }
 
 /** One category's bar. Turns green with a little pop (and a 🎯) once it's down to one card. */
-function CategoryBar({ cat, ruledOut }: { cat: Category; ruledOut: Set<string> }) {
+function CategoryBar({ cat, ruledOut, picked }: { cat: Category; ruledOut: Set<string>; picked?: string }) {
   const left = leftIn(cat, ruledOut);
   const narrowed = left === 1;
   return (
@@ -25,7 +25,7 @@ function CategoryBar({ cat, ruledOut }: { cat: Category; ruledOut: Set<string> }
           <span key={card.id} className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" aria-hidden>
             {/* The fill drains out of its slot when the card is ruled out, and springs back if it isn't. */}
             <motion.span
-              className={`block h-full origin-left rounded-full transition-colors duration-300 ${narrowed ? 'bg-ok' : 'bg-muted'}`}
+              className={`block h-full origin-left rounded-full transition-colors duration-300 ${card.id === picked ? 'bg-accent' : narrowed ? 'bg-ok' : 'bg-muted'}`}
               initial={false}
               animate={{ scaleX: ruledOut.has(card.id) ? 0 : 1 }}
               transition={{ type: 'spring', stiffness: 420, damping: 30 }}
@@ -56,13 +56,24 @@ function CategoryBar({ cat, ruledOut }: { cat: Category; ruledOut: Set<string> }
  * A compact "suspects left" meter: one segmented bar per category, one segment per card.
  * Fixed height, so the card grid below never jumps when it changes.
  */
-export function SuspectMeter({ cats, ruledOut, solved }: { cats: Category[]; ruledOut: Set<string>; solved: boolean }) {
+export function SuspectMeter({
+  cats,
+  ruledOut,
+  solved,
+  selection,
+}: {
+  cats: Category[];
+  ruledOut: Set<string>;
+  solved: boolean;
+  /** The cards picked on the board, so their segments light up in the accent colour. */
+  selection: Selection;
+}) {
   const total = cats.reduce((n, cat) => n + leftIn(cat, ruledOut), 0);
   return (
     <div className="flex h-10 flex-col justify-center gap-1.5" data-testid="suspect-meter">
       <div className="flex items-center gap-2">
         {cats.map((cat) => (
-          <CategoryBar key={cat.id} cat={cat} ruledOut={ruledOut} />
+          <CategoryBar key={cat.id} cat={cat} ruledOut={ruledOut} picked={selection[cat.id]} />
         ))}
       </div>
       {/* One fixed-height line: the running total, swapped for a nudge once the notes point at one answer. */}
