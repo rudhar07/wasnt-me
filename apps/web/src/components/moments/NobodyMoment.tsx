@@ -8,6 +8,7 @@ import { Alibi } from '../Mascot';
 /** Beat timings (seconds): the spotlight sweeps, then the cards shiver, then the text. */
 const SWEEP_AT = 0.2;
 const SHIVER_AT = SWEEP_AT + 0.4;
+const TEXT_AT = SHIVER_AT + 0.25;
 
 /**
  * The "nobody could disprove it" beat: the named cards lined up under a spotlight, then the
@@ -63,7 +64,14 @@ export function NobodyMoment({ cards, children }: { cards: Card[]; children: Rea
           )}
         </ul>
       </div>
-      {children}
+      {/* The explanation lands last, once the drama is over. It's in the layout from the start. */}
+      <motion.div
+        initial={{ opacity: 0, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25, ease: 'easeOut', delay: reduce ? 0 : TEXT_AT }}
+      >
+        {children}
+      </motion.div>
     </div>
   );
 }
