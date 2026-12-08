@@ -14,8 +14,6 @@ import { Stamp } from './reveal/Stamp';
 import { DEAL_GAP, useRevealSequence } from './reveal/useRevealSequence';
 import { AvatarBadge, isTopDialog, trapTab, useCountdown } from './ui';
 
-const FLIP_MS = 700;
-
 export function Reveal({
   code,
   game,
@@ -72,7 +70,7 @@ export function Reveal({
 
   return (
     <div ref={ref} tabIndex={-1} className="fixed inset-0 z-50 overflow-y-auto bg-bg/97 outline-none backdrop-blur" role="dialog" aria-modal="true" aria-labelledby="reveal-title" data-testid="reveal">
-      {result?.reason === 'solved' && <Confetti />}
+      {result?.reason === 'solved' && reached('verdict') && <Confetti />}
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
         <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
           {/* Alibi sweats while the file opens, then reacts when the verdict lands. */}
@@ -233,7 +231,7 @@ function Confetti() {
         <span
           key={i}
           className="absolute top-0 animate-fall text-2xl"
-          style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 7) * 0.18 + FLIP_MS * 0.004}s` }}
+          style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 7) * 0.12}s` }}
         >
           {CONFETTI[i % CONFETTI.length]}
         </span>
