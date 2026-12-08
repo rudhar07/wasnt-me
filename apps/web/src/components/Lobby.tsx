@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useId, useState } from 'react';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
-import { Boot, BootFlicker, BootScan, BotLabel, useArrivals } from './lobby/BotBoot';
+import { Boot, BootFlicker, BootScan, BotLabel, JoinGlow, useArrivals } from './lobby/BotBoot';
 import { ChangeFlash, useChangeFlash } from './lobby/ChangeFlash';
 import { LonelyHint, useLonelyNudge, Wiggle } from './lobby/InviteNudge';
 import { SeatMeter } from './lobby/SeatMeter';
@@ -152,6 +152,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                   {(booting) => (
                     <>
                       {booting && <BootScan />}
+                      {!m.bot && m.id !== room.you?.id && isArrival(m.id) && <JoinGlow />}
                       <BootFlicker booting={booting}>
                         <AvatarBadge avatar={m.avatar} dim={!m.connected} />
                       </BootFlicker>

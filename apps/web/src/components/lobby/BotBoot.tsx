@@ -80,3 +80,16 @@ export function BotLabel({ booting, title, children }: { booting: boolean; title
     </span>
   );
 }
+
+/** A soft green wash that fades off a person's row as they walk in, so new arrivals catch the eye. */
+export function JoinGlow() {
+  return (
+    <motion.span
+      aria-hidden
+      className="pointer-events-none absolute inset-0 rounded-lg bg-ok/20 ring-1 ring-ok/60"
+      initial={{ opacity: 1 }}
+      animate={{ opacity: 0 }}
+      transition={{ duration: 0.6, delay: 0.15, ease: 'easeOut' }}
+    />
+  );
+}
