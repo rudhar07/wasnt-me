@@ -369,17 +369,25 @@ export function LogResultModal({ result, onClose }: { result: LogResult | null; 
     <Modal open title="🖥️ Logs say…" labelledBy="logres-title" onClose={onClose}>
       <div className="flex flex-col gap-4 font-mono" data-testid="logs-result">
         <p className="text-sm text-muted">$ query “{result.question}”</p>
-        {/* Stamped down like a verdict: drops in big from above the page and slams flat, a little crooked. */}
-        <motion.p
-          initial={{ scale: 2.4, rotate: -14, opacity: 0 }}
-          animate={{ scale: 1, rotate: -3, opacity: 1 }}
-          transition={{ duration: 0.2, ease: [0.5, 0, 0.9, 0.6], delay: STAMP_AT }}
-          className={`rounded-xl border-4 border-double p-5 text-center text-3xl font-black tracking-widest uppercase ${
-            result.answer ? 'border-ok text-ok' : 'border-bad text-bad'
-          }`}
+        {/* The page jolts when the stamp lands. Clipped sideways so the big stamp never flashes a scrollbar. */}
+        <motion.div
+          className="overflow-x-clip py-1"
+          initial={{ x: 0, y: 0 }}
+          animate={{ x: [0, -4, 4, -2, 1, 0], y: [0, 2, -1, 1, 0, 0] }}
+          transition={{ duration: 0.28, ease: 'easeOut', delay: STAMP_AT + 0.2 }}
         >
-          {result.answer ? 'YES ✓' : 'NO ✗'}
-        </motion.p>
+          {/* Stamped down like a verdict: drops in big from above the page and slams flat, a little crooked. */}
+          <motion.p
+            initial={{ scale: 2.4, rotate: -14, opacity: 0 }}
+            animate={{ scale: 1, rotate: -3, opacity: 1 }}
+            transition={{ duration: 0.2, ease: [0.5, 0, 0.9, 0.6], delay: STAMP_AT }}
+            className={`mx-auto w-fit rounded-xl border-4 border-double px-8 py-4 text-center text-3xl font-black tracking-widest uppercase ${
+              result.answer ? 'border-ok text-ok' : 'border-bad text-bad'
+            }`}
+          >
+            {result.answer ? 'YES ✓' : 'NO ✗'}
+          </motion.p>
+        </motion.div>
         <p className="text-sm">{result.detail}</p>
         <p className="text-xs text-muted">Saved under “Your log queries” in the Hand tab. Nobody else saw the question or the answer.</p>
         <button className="btn-primary font-sans" onClick={onClose} autoFocus>
