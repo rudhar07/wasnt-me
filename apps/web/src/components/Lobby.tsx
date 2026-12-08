@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useId, useState } from 'react';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
+import { Boot, BootFlicker, BootScan, BotLabel, useArrivals } from './lobby/BotBoot';
 import { SeatMeter } from './lobby/SeatMeter';
 import { SplitFlapCode } from './lobby/SplitFlapCode';
 import { Scoreboard } from './Scoreboard';
@@ -30,6 +31,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   const update = (s: Partial<Settings>) => send({ type: 'updateSettings', settings: s });
   const need = Math.max(0, MIN_PLAYERS - players.length);
   const ready = players.length >= MIN_PLAYERS && players.length <= MAX_PLAYERS;
+  const isArrival = useArrivals(room.members.map((m) => m.id));
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6 pb-28">
@@ -106,20 +108,30 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.85 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                className="flex min-h-12 items-center gap-3 rounded-lg bg-panel-2 px-3 py-2"
+                className="relative flex min-h-12 items-center gap-3 rounded-lg bg-panel-2 px-3 py-2"
               >
-                <AvatarBadge avatar={m.avatar} dim={!m.connected} />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-medium">
-                    {m.name}
-                    {m.id === room.you?.id && <span className="text-muted"> (you)</span>}
-                  </span>
-                  {m.bot && (
-                    <span className="font-mono text-[10px] text-muted" title={m.bot === 'sharp' ? 'Uses full deduction' : 'Only uses cards it has seen'}>
-                      🤖 {m.bot} bot
-                    </span>
+                {/* A bot added just now boots up: scanline, flickering eyes, "booting…", then its level. */}
+                <Boot boot={!!m.bot && isArrival(m.id)}>
+                  {(booting) => (
+                    <>
+                      {booting && <BootScan />}
+                      <BootFlicker booting={booting}>
+                        <AvatarBadge avatar={m.avatar} dim={!m.connected} />
+                      </BootFlicker>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate font-medium">
+                          {m.name}
+                          {m.id === room.you?.id && <span className="text-muted"> (you)</span>}
+                        </span>
+                        {m.bot && (
+                          <BotLabel booting={booting} title={m.bot === 'sharp' ? 'Uses full deduction' : 'Only uses cards it has seen'}>
+                            🤖 {m.bot} bot
+                          </BotLabel>
+                        )}
+                      </span>
+                    </>
                   )}
-                </span>
+                </Boot>
                 <AnimatePresence initial={false}>
                   {m.isHost && (
                     <motion.span key="host" {...chipPop} className="chip border-warn/50 text-warn" title="Host">
