@@ -181,9 +181,21 @@ export function Landing() {
               className="absolute inset-0 size-full rounded-lg bg-transparent text-center font-mono text-xl text-transparent caret-transparent uppercase selection:bg-transparent placeholder:text-transparent"
             />
           </div>
-          <button type="submit" className="btn-ghost" disabled={code.length !== 4}>
-            Join
-          </button>
+          {/* With all four letters in, Join gives a little "ready" nudge. */}
+          <motion.div
+            className="flex"
+            initial={false}
+            animate={code.length === 4 ? { scale: [1, 1.12, 0.96, 1], rotate: [0, -4, 3, 0] } : { scale: 1, rotate: 0 }}
+            transition={{ duration: 0.4, ease: 'easeOut' }}
+          >
+            <button
+              type="submit"
+              className={`btn-ghost ${code.length === 4 ? 'border-accent text-accent' : ''}`}
+              disabled={code.length !== 4}
+            >
+              Join
+            </button>
+          </motion.div>
         </form>
         {error && (
           <motion.p
