@@ -9,6 +9,7 @@ import { FeedbackButton } from './Feedback';
 import { Alibi } from './Mascot';
 import { Scoreboard } from './Scoreboard';
 import { gainsOf } from './score/gains';
+import { useAfter } from './score/useAfter';
 import { Envelope } from './reveal/Envelope';
 import { SkipHint } from './reveal/SkipHint';
 import { SlideIn } from './reveal/SlideIn';
@@ -58,6 +59,8 @@ export function Reveal({
   const verdictMood = result?.winner && result.winner === meId ? 'triumph' : result?.reason === 'cold' ? 'shrug' : 'caught';
   // This game's points by reason, so the scoreboard can float a chip for each one.
   const gains = useMemo(() => gainsOf(game), [game]);
+  // …and starts once its panel has slid into view (straight away if the opening was skipped).
+  const scoresGo = useAfter(settled, instant ? 0 : 450);
   const wrong = game.log.flatMap((l) => (l.event.type === 'accused' && !l.event.correct ? [l.event] : []));
 
   // It's a full-screen dialog: take focus when it opens and keep Tab inside it.
@@ -207,7 +210,7 @@ export function Reveal({
         </SlideIn>
 
         <SlideIn show={settled} instant={replay} delay={0.12}>
-          <Scoreboard room={room} start={settled} gains={gains} />
+          <Scoreboard room={room} start={scoresGo} gains={gains} />
         </SlideIn>
 
         <SlideIn show={settled} instant={replay} className="pb-4" delay={0.16}>
