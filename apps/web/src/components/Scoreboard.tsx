@@ -52,7 +52,7 @@ export function Scoreboard({
                 key={e.id}
                 // Rows that climbed pass over the ones they overtake rather than under them.
                 className={`relative flex min-h-11 items-center gap-3 rounded-lg px-3 ${(burst?.moved[e.id] ?? 0) > 0 ? 'z-10' : ''} ${
-                  e.id === meId ? 'bg-accent/10 shadow-[inset_0_0_0_1px_var(--color-accent)]' : 'bg-panel-2'
+                  e.id === meId ? 'bg-[color-mix(in_oklab,var(--color-accent)_12%,var(--color-panel-2))] shadow-[inset_0_0_0_1px_var(--color-accent)]' : 'bg-panel-2'
                 }`}
                 aria-current={e.id === meId ? 'true' : undefined}
                 initial={{ opacity: 0, x: -10 }}
