@@ -17,6 +17,7 @@ import {
   type NotebookData,
 } from '@/lib/notebook';
 import { LeftPill } from './notebook/LeftPill';
+import { OnceGlow } from './notebook/OnceGlow';
 
 const MARK_STYLE: Record<Mark, string> = {
   '': 'text-line',
@@ -102,7 +103,8 @@ export function Notebook({
               return (
                 <Fragment key={cat.id}>
                   <tr>
-                    <th colSpan={cols.length + 1} scope="colgroup" className="bg-panel-2/60 px-2 py-1 text-left font-mono text-[10px] tracking-widest text-muted uppercase">
+                    <th colSpan={cols.length + 1} scope="colgroup" className="relative bg-panel-2/60 px-2 py-1 text-left font-mono text-[10px] tracking-widest text-muted uppercase">
+                      <OnceGlow on={left.length === 1} />
                       {/* A full-width cell can't stick, so the label inside it does. */}
                       <span className="sticky left-2 inline-block">
                         {cat.label}
