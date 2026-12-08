@@ -1,6 +1,7 @@
 'use client';
 
 import { activeCategories, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
+import { motion } from 'motion/react';
 import { nameOf } from '@/lib/events';
 
 export function Board({
@@ -87,9 +88,15 @@ export function Board({
                   } ${out && !selected ? 'opacity-45' : ''}`}
                 >
                   {selected && (
-                    <span className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-ink" aria-hidden>
+                    <motion.span
+                      initial={{ scale: 0, rotate: -45 }}
+                      animate={{ scale: 1, rotate: 0 }}
+                      transition={{ type: 'spring', stiffness: 700, damping: 18 }}
+                      className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-ink"
+                      aria-hidden
+                    >
                       ✓
-                    </span>
+                    </motion.span>
                   )}
                   <span className="text-2xl leading-none" aria-hidden>
                     {card.emoji}
