@@ -70,7 +70,8 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   if (actions.disprove) {
     return (
       <Swap id="disprove">
-        <button className="btn-primary w-full animate-pulse-ring" onClick={onShowDisprove}>
+        {/* Where focus lands when the auto-opened Disprove dialog is closed (it had no opener). */}
+        <button data-focus-fallback className="btn-primary w-full animate-pulse-ring" onClick={onShowDisprove}>
           🃏 Show {nameOf(game, game.pending!.theorist)} a card{' '}
           {secs !== null && (
             // The last ten seconds roll over like the top bar's clock.
