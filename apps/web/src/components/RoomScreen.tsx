@@ -7,6 +7,7 @@ import { useRoom } from '@/lib/useRoom';
 import { Game } from './Game';
 import { Lobby } from './Lobby';
 import { ProfileForm } from './ProfileForm';
+import { CaseWipe } from './screens/CaseWipe';
 import { ConnectionBanner } from './screens/ConnectionBanner';
 import { ScreenTransition, type ScreenKey } from './screens/ScreenTransition';
 import { Splash, Toasts } from './ui';
@@ -34,11 +35,21 @@ export function RoomScreen({ code }: { code: string }) {
 
   const [screen, body] = pickScreen();
   const inRoom = screen !== 'profile' && screen !== 'gone' && mounted;
+
+  // A quick "case opening" wipe when the game starts.
+  const [prevScreen, setPrevScreen] = useState<ScreenKey>(screen);
+  const [wipe, setWipe] = useState<{ id: number; label: string } | null>(null);
+  if (screen !== prevScreen) {
+    setPrevScreen(screen);
+    if (prevScreen === 'lobby' && screen === 'game') setWipe({ id: (wipe?.id ?? 0) + 1, label: 'Case open' });
+  }
+
   return (
     <>
       {inRoom && <ConnectionBanner lost={status === 'reconnecting'} />}
       <ScreenTransition screen={screen}>{body}</ScreenTransition>
       {inRoom && <Toasts toasts={toasts} onDismiss={dismissToast} />}
+      {wipe && <CaseWipe key={wipe.id} label={wipe.label} onDone={() => setWipe(null)} />}
     </>
   );
 
