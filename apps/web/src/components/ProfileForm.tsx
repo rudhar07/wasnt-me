@@ -50,6 +50,25 @@ export function ProfileForm({
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-4 py-8">
       <div className="text-center">
         <p className="panel-title">Room {code}</p>
+        {initial && (
+          <motion.p
+            className="mt-3 text-sm font-semibold text-accent"
+            initial={{ opacity: 0, y: 8, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 500, damping: 22, delay: 0.1 }}
+          >
+            Welcome back, {initial.name}!{' '}
+            <motion.span
+              aria-hidden
+              className="inline-block origin-[70%_70%]"
+              initial={{ rotate: 0 }}
+              animate={{ rotate: [0, 18, -8, 14, 0] }}
+              transition={{ duration: 0.6, delay: 0.3 }}
+            >
+              👋
+            </motion.span>
+          </motion.p>
+        )}
         <h1 className="mt-2 text-2xl font-bold">Who are you, detective?</h1>
       </div>
       <motion.form
