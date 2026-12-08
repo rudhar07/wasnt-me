@@ -3,22 +3,33 @@
 import { motion } from 'motion/react';
 import { CardBack } from './CardBack';
 
+/** When the flip starts, after the wobble (seconds). */
+export const FLIP_AT = 0.32;
+/** When the face is fully up (seconds). */
+export const LANDED_AT = FLIP_AT + 0.4;
+
 /**
  * A card that arrives face-down and flips face-up. The face (children) sits in normal flow so
  * the layout never changes size; the back is layered on top of it, turned away.
  */
 export function FlipReveal({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className="relative [perspective:900px]">
+    // A quick nervous wobble while face-down, then the flip.
+    <motion.div
+      className="relative [perspective:900px]"
+      initial={{ rotate: 0 }}
+      animate={{ rotate: [0, -5, 5, -3, 0] }}
+      transition={{ duration: 0.28, ease: 'easeInOut', delay: 0.04 }}
+    >
       <motion.div
         className="relative [transform-style:preserve-3d]"
         initial={{ rotateY: 180 }}
         animate={{ rotateY: 0 }}
-        transition={{ duration: 0.4, ease: [0.3, 0.7, 0.2, 1], delay: 0.1 }}
+        transition={{ duration: 0.4, ease: [0.3, 0.7, 0.2, 1], delay: FLIP_AT }}
       >
         <div className={`[backface-visibility:hidden] ${className}`}>{children}</div>
         <CardBack className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]" />
       </motion.div>
-    </div>
+    </motion.div>
   );
 }

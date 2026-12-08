@@ -5,7 +5,7 @@ import { AnimatePresence, motion, type Variants } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { chatTime, clueMessage, logQuestions, senderIcon, type LogQuestion, type LogResult } from '@/lib/clues';
 import { nameOf } from '@/lib/events';
-import { FlipReveal } from './moments/FlipReveal';
+import { FLIP_AT, FlipReveal } from './moments/FlipReveal';
 import { CardFace, Modal, useCountdown } from './ui';
 
 export function DisproveModal({
@@ -122,7 +122,7 @@ export function ShownModal({ open, game, onClose }: { open: boolean; game: Playe
               aria-hidden
               initial={{ scale: 0.4, rotate: -15 }}
               animate={{ scale: 1, rotate: 0 }}
-              transition={{ type: 'spring', stiffness: 600, damping: 14, delay: 0.4 }}
+              transition={{ type: 'spring', stiffness: 600, damping: 14, delay: FLIP_AT + 0.2 }}
             >
               {card.emoji}
             </motion.span>
