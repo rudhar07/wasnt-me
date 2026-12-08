@@ -48,7 +48,14 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
               }
             }}
           >
-            {copied ? '✅ Copied' : '🔗 Copy'}
+            <motion.span
+              key={copied ? 'copied' : 'copy'}
+              initial={copied ? { scale: 0.6, opacity: 0 } : false}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 600, damping: 18 }}
+            >
+              {copied ? '✅ Copied' : '🔗 Copy'}
+            </motion.span>
           </button>
           <button
             className="btn-ghost px-2 text-xs whitespace-nowrap sm:text-sm"
