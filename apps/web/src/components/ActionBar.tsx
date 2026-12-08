@@ -6,6 +6,7 @@ import { motion } from 'motion/react';
 import { nameOf } from '@/lib/events';
 import { Alibi } from './Mascot';
 import { useCountdown } from './ui';
+import { WaitingDots, withoutEllipsis } from './urgency/WaitingDots';
 
 export function ActionBar({
   game,
@@ -120,10 +121,19 @@ export function ActionBar({
           ? `Waiting for ${nameOf(game, game.pending.disprover)} to show you a card…`
           : `${nameOf(game, game.pending.disprover)} is showing ${nameOf(game, game.pending.theorist)} a card…`;
   }
+  const bare = withoutEllipsis(line);
   return (
     <Swap id={`wait:${line}`}>
       <Note>
-        {line}
+        {/* A trailing "…" becomes hopping dots (screen readers still hear the ellipsis). */}
+        {bare === null ? (
+          line
+        ) : (
+          <>
+            {bare}
+            <WaitingDots />
+          </>
+        )}
         {meP && meP.pipTurns > 0 && (
           <span className="mt-1 flex items-center justify-center gap-2 text-bad">
             <Alibi size={32} mood="caught" title={null} />
