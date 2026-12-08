@@ -2,8 +2,8 @@
 
 import type { Avatar } from '@wasnt-me/engine';
 import { AVATAR_COLORS, AVATAR_EMOJIS, NAME_MAX, sanitizeName, trimGraphemes } from '@wasnt-me/server/protocol';
-import { motion, type Variants } from 'motion/react';
-import { useState } from 'react';
+import { motion, useAnimate, useReducedMotion, type Variants } from 'motion/react';
+import { useRef, useState } from 'react';
 import { randomAvatar, type Profile } from '@/lib/identity';
 import { AvatarBadge } from './ui';
 
@@ -30,6 +30,17 @@ export function ProfileForm({
   const clean = sanitizeName(name);
   // No pop for the avatar you start with, only for ones you pick.
   const [first, setFirst] = useState(true);
+  // The preview gives a small hop as you type, at most a few times a second.
+  const [hopper, hop] = useAnimate<HTMLDivElement>();
+  const reduce = useReducedMotion();
+  const lastHop = useRef(0);
+  const hopPreview = () => {
+    const now = performance.now();
+    if (reduce || !hopper.current || now - lastHop.current < 140) return;
+    lastHop.current = now;
+    const tilt = Math.random() < 0.5 ? -6 : 6;
+    hop(hopper.current, { y: [0, -5, 0], rotate: [0, tilt, 0] }, { duration: 0.24, ease: 'easeOut' });
+  };
   const pick = (next: Partial<Avatar>) => {
     setFirst(false);
     setAvatar((a) => ({ ...a, ...next }));
@@ -52,15 +63,17 @@ export function ProfileForm({
         }}
       >
         <motion.div variants={FIELD} className="flex items-center gap-3">
-          {/* The preview pops each time you change the avatar or colour. */}
-          <motion.div
-            key={`${avatar.emoji}${avatar.color}`}
-            initial={first ? false : { scale: 0.8 }}
-            animate={{ scale: 1 }}
-            transition={{ type: 'spring', stiffness: 600, damping: 15 }}
-          >
-            <AvatarBadge avatar={avatar} size="lg" />
-          </motion.div>
+          <div ref={hopper}>
+            {/* The preview pops each time you change the avatar or colour. */}
+            <motion.div
+              key={`${avatar.emoji}${avatar.color}`}
+              initial={first ? false : { scale: 0.8 }}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 600, damping: 15 }}
+            >
+              <AvatarBadge avatar={avatar} size="lg" />
+            </motion.div>
+          </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <label htmlFor="nick" className="panel-title">
               Nickname
@@ -72,7 +85,10 @@ export function ProfileForm({
               value={name}
               // Limit by whole characters (like the server), never mid-emoji. A native
               // maxLength counts UTF-16 units and can cut a flag in half.
-              onChange={(e) => setName(trimGraphemes(e.target.value, NAME_MAX + 4))}
+              onChange={(e) => {
+                setName(trimGraphemes(e.target.value, NAME_MAX + 4));
+                hopPreview();
+              }}
               placeholder="e.g. Priya"
               // A soft coral glow while you type, instead of a hard outline.
               className="min-h-11 rounded-lg border border-line bg-panel-2 px-3 text-base transition-[border-color,box-shadow] duration-200 focus:border-accent/70 focus:shadow-[0_0_0_4px_rgb(255_90_54/0.15),0_0_18px_rgb(255_90_54/0.18)] focus-visible:outline-none"
