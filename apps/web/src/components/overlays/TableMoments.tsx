@@ -43,7 +43,12 @@ export function TableMoments({ game, soundOn }: { game: PlayerView; soundOn: boo
   useEffect(() => {
     if (!moment) return;
     const timers = [window.setTimeout(() => done(moment.seq), reduced ? staticLength(moment) : lengthOf(moment))];
-    if (soundOn && !reduced) for (const [sfx, ms] of cuesOf(moment)) timers.push(window.setTimeout(() => play(sfx), ms));
+    if (soundOn) {
+      // The still version gets just its closing sound, straight away.
+      const cues = cuesOf(moment);
+      if (reduced) play(cues.at(-1)![0]);
+      else for (const [sfx, ms] of cues) timers.push(window.setTimeout(() => play(sfx), ms));
+    }
     return () => timers.forEach((t) => window.clearTimeout(t));
     // Timed once per moment (keyed on its seq): later game updates mustn't restart the clock.
   }, [seq]);
