@@ -104,7 +104,10 @@ export function TopBar({
           >
             {myTurn && game.phase !== 'AWAITING_DISPROVE' ? (
               <>
-                ▶ YOUR TURN<span className="hidden sm:inline"> · {status}</span>
+                {/* The narrowest phones get the short form so it never cuts off. */}
+                <span className="min-[360px]:hidden">▶ GO!</span>
+                <span className="hidden min-[360px]:inline">▶ YOUR TURN</span>
+                <span className="hidden sm:inline"> · {status}</span>
               </>
             ) : (
               status
