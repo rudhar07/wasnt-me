@@ -1,8 +1,9 @@
 'use client';
 
 import type { PlayerView } from '@wasnt-me/engine';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect } from 'react';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { play, type Sfx } from '@/lib/sound';
 import { AccusationMoment, accusationBeats } from './AccusationMoment';
 import { CASE_FILE_MS, CaseFileMoment } from './CaseFileMoment';
@@ -37,7 +38,8 @@ function cuesOf(m: Moment): Array<[Sfx, number]> {
  */
 export function TableMoments({ game, soundOn }: { game: PlayerView; soundOn: boolean }) {
   const { moment, done } = useTableMoments(game);
-  const reduced = useReducedMotion() ?? false;
+  // Live: follows the Fewer animations setting and the phone setting mid-game.
+  const reduced = useFewerAnimations();
 
   const seq = moment?.seq;
   useEffect(() => {
