@@ -85,3 +85,18 @@ export function saveNotebook(code: string, gameId: string, data: NotebookData): 
 export function displayMark(user: Marks, auto: Marks, key: string): Mark {
   return key in user ? user[key]! : (auto[key] ?? '');
 }
+
+/** A card is ruled out once its Answer? cell (user's or automatic) reads ✗. */
+export function isRuledOut(user: Marks, auto: Marks, card: CardId): boolean {
+  return displayMark(user, auto, cellKey(card, ANSWER_COL)) === 'x';
+}
+
+/** The cards of one category that could still be the answer, in their original order. */
+export function stillInPlay(cards: readonly CardId[], user: Marks, auto: Marks): CardId[] {
+  return cards.filter((c) => !isRuledOut(user, auto, c));
+}
+
+/** True when every category is narrowed to exactly one card — time to accuse. */
+export function allNarrowed(leftPerCategory: readonly number[]): boolean {
+  return leftPerCategory.length > 0 && leftPerCategory.every((n) => n === 1);
+}

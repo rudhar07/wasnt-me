@@ -11,10 +11,12 @@ import {
   MARK_SYMBOL,
   nextMark,
   rowSource,
+  stillInPlay,
   type Mark,
   type Marks,
   type NotebookData,
 } from '@/lib/notebook';
+import { LeftPill } from './notebook/LeftPill';
 
 const MARK_STYLE: Record<Mark, string> = {
   '': 'text-line',
@@ -92,6 +94,11 @@ export function Notebook({
           <tbody>
             {cats.map((cat) => {
               const hidden = cat.cards.filter((k) => data.hideRuledOut && isOut(k.id));
+              const left = stillInPlay(
+                cat.cards.map((k) => k.id),
+                data.marks,
+                auto,
+              );
               return (
                 <Fragment key={cat.id}>
                   <tr>
@@ -99,6 +106,7 @@ export function Notebook({
                       {/* A full-width cell can't stick, so the label inside it does. */}
                       <span className="sticky left-2 inline-block">
                         {cat.label}
+                        <LeftPill left={left.length} />
                         {hidden.length > 0 && <span className="ml-2 normal-case">· {hidden.length} ruled out (hidden)</span>}
                       </span>
                     </th>
