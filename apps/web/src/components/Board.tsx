@@ -98,9 +98,15 @@ export function Board({
                       ✓
                     </motion.span>
                   )}
-                  <span className="text-2xl leading-none" aria-hidden>
+                  <motion.span
+                    className="text-2xl leading-none"
+                    aria-hidden
+                    initial={false}
+                    animate={selected ? { scale: [1, 1.3, 1], rotate: [0, -8, 0] } : { scale: 1, rotate: 0 }}
+                    transition={{ duration: 0.3, ease: 'easeOut' }}
+                  >
                     {card.emoji}
-                  </span>
+                  </motion.span>
                   <span className={`text-[11px] leading-tight font-medium ${out ? 'line-through decoration-muted' : ''}`}>{card.name}</span>
                   {tag && <span className="font-mono text-[9px] text-muted">{tag}</span>}
                 </button>
