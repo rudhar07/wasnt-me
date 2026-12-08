@@ -44,6 +44,11 @@ export function CrackedBanner({ solved, gameId }: { solved: boolean; gameId: str
     setOpen(false);
   };
 
+  // Un-solved (a mark taken back)? Then it isn't cracked any more: go straight away.
+  useEffect(() => {
+    if (open && !solved) close();
+  }, [open, solved]);
+
   const held = focused || hovered;
   useEffect(() => {
     if (!open || held) return;
