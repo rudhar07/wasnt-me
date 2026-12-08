@@ -46,13 +46,26 @@ export function MarkStamp({ mark, stamp, children }: { mark: Mark; stamp: boolea
   // Resting pose of the stamp (keeps a ✗ tilted even when it didn't animate in).
   const rest = mark === 'x' ? { rotate: -6 } : {};
   return (
-    <motion.span
-      className="inline-block"
-      initial={stamp ? feel.from : false}
-      animate={stamp ? feel.to : { ...rest, opacity: 1 }}
-      transition={feel.transition}
-    >
-      {children}
-    </motion.span>
+    <>
+      <motion.span
+        className="inline-block"
+        initial={stamp ? feel.from : false}
+        animate={stamp ? feel.to : { ...rest, opacity: 1 }}
+        transition={feel.transition}
+      >
+        {children}
+      </motion.span>
+      {/* A ✗ thumps down hard enough to leave a faint ink ring (centred on the cell). */}
+      {stamp && mark === 'x' && (
+        <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <motion.span
+            className="size-7 rounded-full border-2 border-muted"
+            initial={{ scale: 0.5, opacity: 0 }}
+            animate={{ scale: [0.5, 1.15], opacity: [0.5, 0] }}
+            transition={{ duration: 0.32, ease: 'easeOut', delay: 0.05 }}
+          />
+        </span>
+      )}
+    </>
   );
 }
