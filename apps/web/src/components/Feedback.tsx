@@ -69,7 +69,7 @@ function FeedbackForm({ room, onClose }: { room?: string | undefined; onClose: (
                 role="radio"
                 aria-checked={category === id}
                 onClick={() => setCategory(id)}
-                className={`min-h-11 rounded-lg border text-sm ${category === id ? 'border-accent bg-accent/15' : 'border-line bg-panel-2'}`}
+                className={`press min-h-11 rounded-lg border text-sm ${category === id ? 'border-accent bg-accent/15' : 'border-line bg-panel-2'}`}
               >
                 {label}
               </button>
@@ -86,7 +86,7 @@ function FeedbackForm({ room, onClose }: { room?: string | undefined; onClose: (
                   aria-checked={rating === n}
                   aria-label={`${n} out of 5`}
                   onClick={() => setRating(rating === n ? null : n)}
-                  className={`size-11 rounded-lg border text-lg ${rating !== null && n <= rating ? 'border-warn bg-warn/15' : 'border-line bg-panel-2 grayscale'}`}
+                  className={`press size-11 rounded-lg border text-lg ${rating !== null && n <= rating ? 'border-warn bg-warn/15' : 'border-line bg-panel-2 grayscale'}`}
                 >
                   ⭐
                 </button>
