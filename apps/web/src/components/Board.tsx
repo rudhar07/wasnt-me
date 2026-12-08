@@ -3,6 +3,7 @@
 import { activeCategories, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { motion } from 'motion/react';
 import { nameOf } from '@/lib/events';
+import { SuspectMeter } from './board/SuspectMeter';
 
 export function Board({
   game,
@@ -53,6 +54,8 @@ export function Board({
           </button>
         )}
       </div>
+
+      <SuspectMeter cats={cats} ruledOut={ruledOut} />
 
       {current && theoryStatus && game.phase !== 'GAME_OVER' && (
         <div className="rounded-lg border border-line bg-panel-2 p-3 text-sm" data-testid="current-theory">
