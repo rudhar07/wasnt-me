@@ -14,10 +14,11 @@ export function LastCardGlow({ on }: { on: boolean }) {
           key="glow"
           aria-hidden
           className="pointer-events-none absolute -inset-px rounded-lg"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.3 }}
+          // Snaps in from slightly wide, like a spotlight finding its mark.
+          initial={{ opacity: 0, scale: 1.06 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 1 }}
+          transition={{ duration: 0.3, ease: 'easeOut' }}
         >
           <span className="block size-full animate-pulse rounded-lg shadow-[0_0_14px_-2px_var(--color-ok)] ring-2 ring-ok/60 [animation-duration:2.4s]" />
         </motion.span>
