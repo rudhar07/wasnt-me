@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AvatarBadge } from './ui';
 
 export function Scoreboard({ room }: { room: RoomView }) {
+  const meId = room.you?.id ?? null;
   return (
     <section className="panel p-4" data-testid="scoreboard">
       <h2 className="panel-title mb-3">
@@ -15,7 +16,10 @@ export function Scoreboard({ room }: { room: RoomView }) {
         {room.scoreboard.map((e, i) => (
           <motion.li
             key={e.id}
-            className="flex min-h-11 items-center gap-3 rounded-lg bg-panel-2 px-3"
+            className={`flex min-h-11 items-center gap-3 rounded-lg px-3 ${
+              e.id === meId ? 'bg-accent/10 shadow-[inset_0_0_0_1px_var(--color-accent)]' : 'bg-panel-2'
+            }`}
+            aria-current={e.id === meId ? 'true' : undefined}
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.2, delay: i * 0.04, ease: 'easeOut' }}
