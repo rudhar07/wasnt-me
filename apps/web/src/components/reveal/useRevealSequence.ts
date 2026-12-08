@@ -79,5 +79,6 @@ export function useRevealSequence(gameId: string, cards: number) {
 
   /** True once the reveal has reached (or passed) the given beat. */
   const reached = (s: RevealStage) => ORDER.indexOf(stage) >= ORDER.indexOf(s);
-  return { stage, reached, instant };
+  // `replay` never changes after mount, so it's safe to use for motion's `initial` (changing that later stalls animations).
+  return { stage, reached, instant, replay };
 }
