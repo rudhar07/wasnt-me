@@ -101,13 +101,14 @@ export function Modal({
       animate={{ opacity: 1 }}
       transition={{ duration: 0.15, ease: 'easeOut' }}
     >
-      <div
+      <motion.div
         ref={ref}
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
         tabIndex={-1}
-        className="panel max-h-[92dvh] w-full max-w-lg animate-fade-up overflow-y-auto rounded-b-none p-4 pb-[max(1rem,env(safe-area-inset-bottom))] outline-none sm:rounded-xl sm:p-5"
+        {...panelEnter()}
+        className="panel max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-b-none p-4 pb-[max(1rem,env(safe-area-inset-bottom))] outline-none sm:rounded-xl sm:p-5"
       >
         {(title || onClose) && (
           <div className="mb-3 flex items-start justify-between gap-3">
@@ -122,10 +123,30 @@ export function Modal({
           </div>
         )}
         {children}
-      </div>
+      </motion.div>
     </motion.div>,
     document.body,
   );
+}
+
+/**
+ * How a dialog panel arrives: a sheet springing up from the bottom edge on phones, a
+ * quick pop on wider screens where it sits in the middle. Enter only, and kept short so
+ * the panel is clickable almost at once.
+ */
+function panelEnter() {
+  const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches;
+  return wide
+    ? {
+        initial: { opacity: 0, scale: 0.95 },
+        animate: { opacity: 1, scale: 1 },
+        transition: { type: 'spring', bounce: 0.3, duration: 0.25 },
+      } as const
+    : {
+        initial: { y: '100%' },
+        animate: { y: 0 },
+        transition: { type: 'spring', bounce: 0.15, duration: 0.28 },
+      } as const;
 }
 
 /**
