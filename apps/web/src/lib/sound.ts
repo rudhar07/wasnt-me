@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PlayerView } from '@wasnt-me/engine';
 import { readStorage, writeStorage } from './storage';
 
-export type Sfx = 'yourTurn' | 'mustShow' | 'shown' | 'wrong' | 'win' | 'lose' | 'tick';
+export type Sfx = 'yourTurn' | 'mustShow' | 'shown' | 'wrong' | 'win' | 'lose' | 'tick' | 'whoosh';
 
 const KEY = 'wm:sound';
 let ctx: AudioContext | null = null;
@@ -37,6 +37,31 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = '
   osc.stop(t0 + dur + 0.05);
 }
 
+/** A burst of filtered white noise, swept from one frequency to another (whooshes, slides, drums). */
+function noise(start: number, dur: number, from: number, to: number, gain = 0.1, q = 1): void {
+  const a = audio();
+  if (!a) return;
+  const t0 = a.currentTime + start;
+  const frames = Math.max(1, Math.floor(a.sampleRate * dur));
+  const buf = a.createBuffer(1, frames, a.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < frames; i++) data[i] = Math.random() * 2 - 1;
+  const src = a.createBufferSource();
+  src.buffer = buf;
+  const filter = a.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.value = q;
+  filter.frequency.setValueAtTime(from, t0);
+  filter.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+  const g = a.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + dur * 0.4);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(filter).connect(g).connect(a.destination);
+  src.start(t0);
+  src.stop(t0 + dur + 0.05);
+}
+
 export function play(sfx: Sfx): void {
   switch (sfx) {
     case 'yourTurn':
@@ -63,6 +88,10 @@ export function play(sfx: Sfx): void {
       break;
     case 'tick':
       tone(1200, 0, 0.04, 'square', 0.03);
+      break;
+    case 'whoosh':
+      // The case file snapping shut and flying off.
+      noise(0, 0.45, 400, 2400, 0.12, 0.8);
       break;
   }
 }
