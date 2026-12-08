@@ -3,6 +3,7 @@
 import { motion } from 'motion/react';
 import Link from 'next/link';
 import { Alibi, type AlibiMood } from '../Mascot';
+import { MissingCaseFile } from './MissingCaseFile';
 
 /**
  * A dead-end screen (room gone, removed, full, unknown page): Alibi bobbing in a fitting mood,
@@ -25,7 +26,15 @@ export function StatusScreen({
 }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-3 px-4 text-center">
-      <div className="relative">
+      <div className="relative flex items-end gap-1">
+        <motion.div
+          className="mb-2"
+          initial={{ opacity: 0, x: 16, rotate: 10 }}
+          animate={{ opacity: 1, x: 0, rotate: -8 }}
+          transition={{ type: 'spring', bounce: 0.4, duration: 0.6, delay: 0.1 }}
+        >
+          <MissingCaseFile />
+        </motion.div>
         <motion.div
           animate={{ y: [0, -6, 0], rotate: [-2, 2, -2] }}
           transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
