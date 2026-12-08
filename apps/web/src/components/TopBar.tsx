@@ -9,6 +9,7 @@ import { HowToPlayButton } from './HowToPlay';
 import { useCountdown } from './ui';
 import { AlarmClock } from './urgency/AlarmClock';
 import { RollingNumber } from './urgency/RollingNumber';
+import { Shimmer } from './urgency/Shimmer';
 import { SweatingAlibi } from './urgency/SweatingAlibi';
 import { TimerBar } from './urgency/TimerBar';
 import { TimeUpFlash } from './urgency/TimeUpFlash';
@@ -70,6 +71,8 @@ export function TopBar({
   // Alibi only sweats over my own clock: my turn, or a card I have to show.
   const myClock = game.phase === 'AWAITING_DISPROVE' ? game.pending?.disprover === meId : myTurn && game.phase !== 'GAME_OVER';
   const myClockPanic = myClock && urgent;
+  // The moment my turn begins (not after a theory), the status gets a pop and a shine.
+  const turnStart = myTurn && game.phase === 'TURN';
   // Pulse the timer chip on every tick of the last ten seconds.
   const [chip, animateChip] = useAnimate<HTMLSpanElement>();
   useEffect(() => {
@@ -102,14 +105,15 @@ export function TopBar({
               {active.avatar.emoji}
             </motion.span>
           )}
-          {/* Keyed on the text so each new status slides up into place. */}
+          {/* Keyed on the text so each new status slides up into place. The start of my turn pops instead. */}
           <motion.span
             key={`${myTurn}:${status}`}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.22, ease: 'easeOut' }}
-            className={`truncate text-sm font-semibold ${myTurn ? 'text-accent' : ''}`}
+            initial={turnStart ? { opacity: 0, scale: 0.4 } : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={turnStart ? { type: 'spring', stiffness: 520, damping: 14 } : { duration: 0.22, ease: 'easeOut' }}
+            className={`relative origin-right truncate text-sm font-semibold ${myTurn ? 'text-accent' : ''}`}
           >
+            {turnStart && <Shimmer key={game.turn.number} />}
             {myTurn && game.phase !== 'AWAITING_DISPROVE' ? (
               <>
                 {/* The narrowest phones get the short form so it never cuts off. */}
