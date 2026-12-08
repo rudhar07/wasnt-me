@@ -10,6 +10,7 @@ import { CaseFiledStamp } from './urgency/CaseFiledStamp';
 import { DoneSparkle } from './urgency/DoneSparkle';
 import { IdleHint } from './urgency/IdleHint';
 import { ReadyNudge } from './urgency/ReadyNudge';
+import { RollingNumber } from './urgency/RollingNumber';
 import { WaitingDots, withoutEllipsis } from './urgency/WaitingDots';
 
 type Props = {
@@ -70,7 +71,13 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
     return (
       <Swap id="disprove">
         <button className="btn-primary w-full animate-pulse-ring" onClick={onShowDisprove}>
-          🃏 Show {nameOf(game, game.pending!.theorist)} a card {secs !== null && `· ${secs}s`}
+          🃏 Show {nameOf(game, game.pending!.theorist)} a card{' '}
+          {secs !== null && (
+            // The last ten seconds roll over like the top bar's clock.
+            <span className="tabular-nums">
+              · <RollingNumber value={secs} roll={secs <= 10} />s
+            </span>
+          )}
         </button>
       </Swap>
     );
