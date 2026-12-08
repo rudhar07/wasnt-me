@@ -261,7 +261,18 @@ function Toggle({ label, checked, disabled, onChange }: { label: string; checked
       onClick={() => onChange(!checked)}
       className={`btn min-w-20 border font-mono text-xs ${checked ? 'border-accent bg-accent/15 text-accent' : 'border-line bg-panel-2 text-muted'}`}
     >
-      <span aria-hidden>{checked ? '● ON' : '○ OFF'}</span>
+      {/* A little track whose knob springs across when the switch flips. */}
+      <span aria-hidden className={`relative h-4 w-7 shrink-0 rounded-full transition-colors ${checked ? 'bg-accent/40' : 'bg-line'}`}>
+        <motion.span
+          className={`absolute top-0.5 left-0.5 size-3 rounded-full ${checked ? 'bg-accent' : 'bg-muted'}`}
+          initial={false}
+          animate={{ x: checked ? 12 : 0 }}
+          transition={{ type: 'spring', stiffness: 600, damping: 30 }}
+        />
+      </span>
+      <motion.span key={checked ? 'on' : 'off'} aria-hidden initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.18 }}>
+        {checked ? 'ON' : 'OFF'}
+      </motion.span>
     </button>
   );
 }
