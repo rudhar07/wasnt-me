@@ -150,7 +150,19 @@ export function Landing() {
           )}
         </button>
         <div className="flex items-center gap-3 text-xs text-muted">
-          <span className="h-px flex-1 bg-line" /> or join one <span className="h-px flex-1 bg-line" />
+          <motion.span
+            className="h-px flex-1 origin-right bg-line"
+            initial={intro ? { scaleX: 0 } : false}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: 0.4, delay: 0.5, ease: 'easeOut' }}
+          />{' '}
+          or join one{' '}
+          <motion.span
+            className="h-px flex-1 origin-left bg-line"
+            initial={intro ? { scaleX: 0 } : false}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: 0.4, delay: 0.5, ease: 'easeOut' }}
+          />
         </div>
         <form onSubmit={join} className="flex gap-2">
           <label htmlFor="code" className="sr-only">
@@ -224,7 +236,8 @@ export function Landing() {
               className="flex gap-3 text-sm leading-relaxed"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25, delay: 0.1 + i * 0.07, ease: 'easeOut' }}
+              // On the first visit, wait for the hero to finish before dealing these in.
+              transition={{ duration: 0.25, delay: (intro ? 0.85 : 0.1) + i * 0.07, ease: 'easeOut' }}
             >
               <span aria-hidden className="text-lg">
                 {icon}
