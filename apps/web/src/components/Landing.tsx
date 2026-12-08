@@ -15,6 +15,9 @@ const HOW_TO_PLAY = [
   ['☝️', 'Tick off what you learn in your notebook. Accuse when you’re sure. Wrong guesses get you put on a PIP.'],
 ];
 
+// The title, letter by letter; the apostrophe is the accent.
+const TITLE = Array.from('Wasn’t Me');
+
 // The hero plays its entrance once per page load, not on every client-side visit back.
 let heroPlayed = false;
 
@@ -79,7 +82,21 @@ export function Landing() {
           <Alibi size={140} animated tipHat={busy} className="animate-wiggle drop-shadow-[0_8px_24px_rgba(255,90,54,0.25)]" />
         </motion.div>
         <h1 className="text-4xl font-black tracking-tight">
-          Wasn<span className="text-accent">’</span>t Me
+          {TITLE.map((ch, i) =>
+            ch === ' ' ? (
+              ' '
+            ) : (
+              <motion.span
+                key={i}
+                className={`inline-block ${ch === '’' ? 'text-accent' : ''}`}
+                initial={intro ? { opacity: 0, y: 18 } : false}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ type: 'spring', stiffness: 520, damping: 18, delay: 0.38 + i * 0.035 }}
+              >
+                {ch}
+              </motion.span>
+            ),
+          )}
         </h1>
         <p className="mt-2 text-muted">Someone did it. Everyone says it wasn’t them.</p>
         <p className="mt-1 text-xs text-muted/80">Meet Alibi. Swears it wasn’t them either.</p>
