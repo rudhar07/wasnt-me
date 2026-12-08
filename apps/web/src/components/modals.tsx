@@ -264,9 +264,15 @@ export function AccuseModal({
             </motion.div>
           ) : (
             <motion.div key="confirm" custom={dir} variants={stepSlide} initial="enter" animate="center" exit="exit" className="flex flex-col gap-4">
-              <p className="rounded-lg border-2 border-bad/60 bg-bad/10 p-4 text-center text-lg font-bold">
+              {/* The accusation gives one nervous shudder as it slides in: this is the point of no return. */}
+              <motion.p
+                className="rounded-lg border-2 border-bad/60 bg-bad/10 p-4 text-center text-lg font-bold"
+                initial={{ x: 0, rotate: 0 }}
+                animate={{ x: [0, -3, 3, -2, 1, 0], rotate: [0, -1, 1, -0.5, 0, 0] }}
+                transition={{ duration: 0.35, ease: 'easeInOut', delay: 0.2 }}
+              >
                 {selectionText(c, game.categories, sel)}
-              </p>
+              </motion.p>
               <ul className="flex flex-col gap-1 text-sm text-muted">
                 <li>✅ Right: you win the case.</li>
                 <li>❌ Wrong: everyone sees your accusation and you’re put on a PIP. Skip 2 turns.</li>
