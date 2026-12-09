@@ -1,6 +1,6 @@
 // Turns new log entries into personal feedback: the "Nice!" / "Oops" sheet that pops up
 // from the bottom after something happens to YOU. Pure logic, no React.
-import type { LogEntry, PlayerView } from '@wasnt-me/engine';
+import { getCase, type LogEntry, type PlayerView } from '@wasnt-me/engine';
 import type { AlibiMood } from '../Mascot';
 import type { Sfx } from '@/lib/sound';
 import { cardLabel, nameOf } from '@/lib/events';
@@ -99,12 +99,25 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
               seq,
               tone: 'bad',
               headline: 'Oops! On a PIP 📎',
-              detail: `Wrong combo. You skip ${turns || 'your next'} turn${turns === 1 ? '' : 's'}.`,
+              detail: turns > 1 ? `Wrong combo. You skip ${turns} turns.` : 'Wrong combo. You skip your next turn.',
               mood: 'caught',
               sfx: null, // the game already plays "wrong" for this
               delayMs: AFTER_ACCUSED_MS,
             },
       );
+    } else if (e.type === 'ranLogs' && e.player === me && e.category && e.attr && e.answer !== undefined) {
+      const question = getCase(game.caseId)
+        .categories.find((k) => k.id === e.category)
+        ?.attributes.find((a) => a.id === e.attr)?.question;
+      out.push({
+        seq,
+        tone: 'info',
+        headline: e.answer ? 'Logs say YES ✅' : 'Logs say NO ❌',
+        detail: question ? `“${question}”` : 'The logs answered your question.',
+        mood: 'smug',
+        sfx: null, // the game already plays "shown" for this
+        delayMs: 0,
+      });
     }
   });
   return out;
