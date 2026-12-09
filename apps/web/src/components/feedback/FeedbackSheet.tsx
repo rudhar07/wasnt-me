@@ -31,6 +31,19 @@ export function FeedbackSheet({ game, soundOn }: { game: PlayerView; soundOn: bo
   );
 }
 
+/** Shoots up past its resting spot and settles back: a big, bouncy arrival. */
+const BOUNCE = {
+  initial: { y: '110%' },
+  animate: { y: 0, transition: { type: 'spring', stiffness: 520, damping: 22, mass: 0.9 } },
+  exit: { y: '115%', transition: { duration: 0.22, ease: [0.5, 0, 0.75, 0] } },
+} as const;
+/** Fewer animations: it simply fades in and out. */
+const FADE = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1, transition: { duration: 0.2 } },
+  exit: { opacity: 0, transition: { duration: 0.2 } },
+} as const;
+
 /** A downward swipe this far (px) or this fast (px/s) sends the sheet away. */
 const SWIPE_DISTANCE = 50;
 const SWIPE_SPEED = 400;
@@ -45,13 +58,12 @@ function Sheet({ item, soundOn, fewer, onDismiss }: { item: FeedbackItem; soundO
   }, [item]);
   // A swipe ends with a click on the sheet, which would also count as a tap.
   const dragged = useRef(false);
+  const enter = fewer ? FADE : BOUNCE;
   return (
     <motion.div
-      // Shoots up past its resting spot and settles back: a big, bouncy arrival.
-      // With fewer animations it simply fades in and out.
-      initial={fewer ? { opacity: 0 } : { y: '110%' }}
-      animate={fewer ? { opacity: 1, transition: { duration: 0.2 } } : { y: 0, transition: { type: 'spring', stiffness: 520, damping: 22, mass: 0.9 } }}
-      exit={fewer ? { opacity: 0, transition: { duration: 0.2 } } : { y: '115%', transition: { duration: 0.22, ease: [0.5, 0, 0.75, 0] } }}
+      initial={enter.initial}
+      animate={enter.animate}
+      exit={enter.exit}
       drag="y"
       dragConstraints={{ top: 0, bottom: 0 }}
       dragElastic={{ top: 0.08, bottom: 0.9 }}
