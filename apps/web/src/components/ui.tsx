@@ -322,9 +322,9 @@ export function Splash({ text }: { text: string }) {
     <main className="flex min-h-dvh flex-col items-center justify-center gap-3 px-4 text-center">
       {/* The wrapper scales so it doesn't fight the mascot's own CSS wiggle. */}
       <motion.div
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ type: 'spring', bounce: 0.4, duration: 0.5 }}
+        initial={{ opacity: 0, scale: 0.3, y: -40 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: 'spring', bounce: 0.6, duration: 0.6, opacity: { duration: 0.15 } }}
       >
         {/* Pacing back and forth like a detective thinking it over, turning at each end. */}
         <motion.div
@@ -337,7 +337,7 @@ export function Splash({ text }: { text: string }) {
           >
             {/* A little hop on every step. */}
             <motion.div
-              animate={{ y: [0, -5, 0], rotate: [-3, 3, -3] }}
+              animate={{ y: [0, -10, 0], rotate: [-5, 5, -5] }}
               transition={{ duration: 0.4, repeat: Infinity, ease: 'easeInOut' }}
             >
               <Alibi size={84} animated title={null} />
@@ -353,9 +353,9 @@ export function Splash({ text }: { text: string }) {
       </motion.div>
       <motion.p
         className="font-mono text-sm text-muted"
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, delay: 0.15, ease: 'easeOut' }}
+        initial={{ opacity: 0, y: 20, scale: 0.8 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ type: 'spring', bounce: 0.5, duration: 0.5, delay: 0.2, opacity: { duration: 0.15, delay: 0.2 } }}
       >
         {base}
         {dots && <LoadingDots />}
