@@ -38,7 +38,7 @@ export function ConnectionBanner({ lost }: { lost: boolean }) {
           initial={{ y: '-100%', backgroundColor: WARN }}
           animate={{ y: 0, backgroundColor: lost ? WARN : OK }}
           exit={{ y: '-100%' }}
-          transition={{ type: 'spring', bounce: 0.3, duration: 0.4, backgroundColor: { duration: 0.25 } }}
+          transition={{ type: 'spring', bounce: 0.5, duration: 0.5, backgroundColor: { duration: 0.25 } }}
         >
           {lost ? (
             <span className="inline-flex items-center justify-center gap-1.5">
@@ -50,9 +50,9 @@ export function ConnectionBanner({ lost }: { lost: boolean }) {
             <motion.span
               key="back"
               className="inline-flex items-center justify-center gap-1.5"
-              initial={{ scale: 0.8, opacity: 0 }}
+              initial={{ scale: 0.4, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', bounce: 0.5, duration: 0.35 }}
+              transition={{ type: 'spring', bounce: 0.6, duration: 0.45 }}
             >
               <CheckIcon />
               <span>Back online</span>
