@@ -150,9 +150,10 @@ export function Reveal({
                   key={catId}
                   className="flex flex-col items-center gap-2 rounded-xl border-2 border-accent bg-panel p-4 text-center"
                   style={{ transformPerspective: 600 }}
-                  initial={replay ? false : { rotateY: 180, scale: 0.6, y: 36, opacity: 0 }}
-                  animate={reached('dealing') ? { rotateY: 0, scale: 1, y: 0, opacity: 1 } : undefined}
-                  transition={snap ?? { type: 'spring', stiffness: 260, damping: 15, delay: i * DEAL_GAP, opacity: { duration: 0.15, delay: i * DEAL_GAP } }}
+                  // Flung out of the file: from low down, small and spinning, landing with a big bounce.
+                  initial={replay ? false : { rotateY: 180, rotate: i % 2 ? 18 : -18, scale: 0.3, y: 110, opacity: 0 }}
+                  animate={reached('dealing') ? { rotateY: 0, rotate: 0, scale: 1, y: 0, opacity: 1 } : undefined}
+                  transition={snap ?? { type: 'spring', stiffness: 300, damping: 11, delay: i * DEAL_GAP, opacity: { duration: 0.12, delay: i * DEAL_GAP } }}
                   data-testid={`reveal-${catId}`}
                 >
                   <span className="font-mono text-[10px] tracking-widest text-muted uppercase">{label}</span>
