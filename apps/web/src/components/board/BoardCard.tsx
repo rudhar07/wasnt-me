@@ -57,6 +57,13 @@ export function BoardCard({
     if (selected === wasSelected.current) return;
     wasSelected.current = selected;
     if (selected) jump();
+    // Swapped out for another card in its category: it drops back to size with a little wobble.
+    else
+      animate(
+        scope.current,
+        { y: [0, 3, 0, 0, 0], scale: [1.05, 0.9, 1.03, 0.99, 1], rotate: [0, -6, 5, -2, 0] },
+        { duration: 0.5, ease: 'easeOut' },
+      );
   }, [selected]);
 
   // Already picked when it first appears: just sit at the picked size.
