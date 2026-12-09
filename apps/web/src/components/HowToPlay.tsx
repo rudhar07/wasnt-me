@@ -1,8 +1,9 @@
 'use client';
 
-import { DISPROVE_SECONDS, LEAKER_MIN_PLAYERS, LOGS_PER_GAME, MAX_WRONG_ACCUSATIONS, PIP_TURNS, POINTS } from '@wasnt-me/engine';
-import { motion, type Variants } from 'motion/react';
 import { useState } from 'react';
+import { Alibi } from './Mascot';
+import { RulesDetails, RulesQuick } from './rules';
+import { GameInfoChips } from './tags';
 import { Modal } from './ui';
 
 /** A "How to play" button plus the full rules. Usable anywhere: landing, lobby, in game. */
@@ -13,9 +14,9 @@ export function HowToPlayButton({ className = 'btn-ghost', label = '📖 How to 
       <button className={className} onClick={() => setOpen(true)} aria-label="How to play" data-testid="how-to-play">
         {label}
       </button>
-      <Modal open={open} title="📖 How to play" labelledBy="how-to-play-title" onClose={() => setOpen(false)}>
+      <Modal open={open} title={<RulesHeader />} labelledBy="how-to-play-title" onClose={() => setOpen(false)}>
         <HowToPlay />
-        <button className="btn-primary mt-4 w-full" onClick={() => setOpen(false)}>
+        <button className="btn-primary mt-5 w-full" onClick={() => setOpen(false)}>
           Got it
         </button>
       </Modal>
@@ -23,105 +24,36 @@ export function HowToPlayButton({ className = 'btn-ghost', label = '📖 How to 
   );
 }
 
-const SECTIONS: Array<[string, string, React.ReactNode]> = [
-  [
-    '🎯',
-    'The goal',
-    <>
-      Kuch toh gadbad hui hai, and everyone says “wasn’t me”. One card from each group (<b>Who</b>, <b>How</b>, <b>Where</b>…)
-      is hidden. Find all the hidden cards first and you win.
-    </>,
-  ],
-  [
-    '🃏',
-    'Your cards',
-    <>
-      All the other cards are shared out to the players. <b>If someone has a card, it is not the answer.</b> Extra cards lie
-      face-up for everyone. Those are not the answer either. See your cards in 🖐 <b>Hand &amp; tips</b>.
-    </>,
-  ],
-  [
-    '📨',
-    'Secret tip',
-    <>At the start you get one true hint. Only you can see it. Use it, bhool mat jaana!</>,
-  ],
-  [
-    '🔎',
-    'Your turn',
-    <ul className="ml-4 list-disc space-y-1">
-      <li>
-        <b>Guess.</b> Pick one card from each group on the board, then tap <b>Make theory</b>.
-      </li>
-      <li>
-        The next player who has one of those cards must <b>secretly show you one</b> ({DISPROVE_SECONDS} seconds). Only you
-        see it. Others only see that a card was shown.
-      </li>
-      <li>Nobody could show a card? Then those cards are the answer, or they are in your hand or face-up.</li>
-      <li>
-        Or tap <b>🖥️ Logs</b> to ask one secret yes/no question instead. You get {LOGS_PER_GAME} per game.
-      </li>
-      <li>
-        Then <b>⏭ End turn</b>. Pakka sure? Tap <b>☝️ Accuse</b>.
-      </li>
-    </ul>,
-  ],
-  [
-    '📓',
-    'Notebook',
-    <>
-      Your own checklist. Tap a box to mark <b>✗</b> (not the answer), <b>✓</b> (has it) or <b>?</b> (shak hai). In{' '}
-      <b>Rookie</b> mode the game fills in what you already know. In <b>Detective</b> mode you do it yourself. The card nobody
-      has is the answer.
-    </>,
-  ],
-  [
-    '☝️',
-    'Accuse',
-    <>
-      Pick one card from each group. Right? You win! Wrong? You go on a <b>PIP</b> and miss your next {PIP_TURNS} turns. After{' '}
-      {MAX_WRONG_ACCUSATIONS} wrong tries you can’t accuse any more, but you still show cards. If everyone runs out, nobody
-      wins.
-    </>,
-  ],
-  [
-    '🤫',
-    `Leaker mode (${LEAKER_MIN_PLAYERS}+ players)`,
-    <>
-      One player is secretly the <b>Leaker</b>. Twice per game they can lie: “mere paas nahi hai” when they do have a card.
-      So don’t trust every “couldn’t show”. At the end, everyone votes for who the Leaker was.
-    </>,
-  ],
-  [
-    '🏆',
-    'Points',
-    <>
-      Solve it: <b>+{POINTS.solved}</b>. Catch the Leaker in the vote: <b>+{POINTS.rightVote}</b>. Leaker fools most players:{' '}
-      <b>+{POINTS.leakerFooledTable}</b>. Points add up over rematches.
-    </>,
-  ],
-];
+/** Alibi, a small "How to play" label and the game's name. Inline only: it sits in the h2. */
+function RulesHeader() {
+  return (
+    <span className="flex items-center gap-3">
+      <Alibi size={44} title={null} className="shrink-0" />
+      <span className="flex min-w-0 flex-col">
+        <span className="text-[11px] font-bold tracking-wide text-muted uppercase">How to play</span>
+        <span className="text-xl leading-tight font-extrabold tracking-tight">Wasn’t Me</span>
+      </span>
+    </span>
+  );
+}
 
-// The sections slide up one after another as the dialog opens.
-const list: Variants = { show: { transition: { staggerChildren: 0.025 } } };
-const item: Variants = {
-  hidden: { opacity: 0, y: 8 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.2, ease: 'easeOut' } },
-};
-
+/** The dialog body: chips, the rules at a glance, then everything else folded away. */
 export function HowToPlay() {
   return (
-    <motion.ol className="flex flex-col gap-4" variants={list} initial="hidden" animate="show">
-      {SECTIONS.map(([icon, title, body]) => (
-        <motion.li key={title} variants={item} className="flex gap-3">
-          <span aria-hidden className="mt-0.5 text-lg">
-            {icon}
+    <div className="flex flex-col gap-4">
+      <GameInfoChips />
+      <RulesQuick />
+      <details className="group rounded-xl border-2 border-line">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-bold text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
+          All the details
+          <span aria-hidden className="text-xs transition-transform duration-200 group-open:rotate-180">
+            ▾
           </span>
-          <div className="min-w-0 text-sm leading-relaxed">
-            <h3 className="font-semibold">{title}</h3>
-            <div className="text-muted">{body}</div>
-          </div>
-        </motion.li>
-      ))}
-    </motion.ol>
+        </summary>
+        <div className="border-t-2 border-line px-3 pt-4 pb-4">
+          <RulesDetails layout="dialog" />
+        </div>
+      </details>
+    </div>
   );
 }
