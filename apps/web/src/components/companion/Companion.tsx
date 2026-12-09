@@ -74,9 +74,9 @@ function useBottomBarHeight(): number | null {
  * Alibi, always on the game screen: a little companion floating bottom-right on phones (just
  * above the action bar) and bottom-left on wide screens (above the log, clear of the notebook).
  */
-export function Companion({ game }: { game: PlayerView; clockOffset: number; notesSolved: boolean }) {
+export function Companion({ game, clockOffset }: { game: PlayerView; clockOffset: number; notesSolved: boolean }) {
   const barHeight = useBottomBarHeight();
-  const { mood, bubble, move, poke } = useCompanion(game);
+  const { mood, bubble, move, hurry, poke } = useCompanion(game, clockOffset);
   const still = useFewerAnimations();
   const [scope, animate] = useAnimate<HTMLSpanElement>();
   useEffect(() => {
@@ -105,12 +105,19 @@ export function Companion({ game }: { game: PlayerView; clockOffset: number; not
       </div>
       <button type="button" aria-label="Alibi" onClick={poke} className="pointer-events-auto block touch-manipulation rounded-full">
         <span ref={scope} className="block origin-bottom">
-          {/* Idle life: a slow bob with breathing inside it. */}
-          <span className={`block ${still ? '' : 'alibi-bob'}`}>
-            <span className={`block ${still ? '' : 'alibi-breathe'}`}>
-              <Alibi size={SIZE} mood={mood} animated title={null} />
+          {/* Clock nearly out: a nervous tremble. */}
+          <motion.span
+            className="block"
+            animate={hurry && !still ? { x: [0, -3, 3, -3, 3, 0], rotate: [0, -5, 5, -4, 4, 0] } : { x: 0, rotate: 0 }}
+            transition={hurry && !still ? { duration: 0.45, repeat: Infinity, ease: 'linear' } : { duration: 0.2 }}
+          >
+            {/* Idle life: a slow bob with breathing inside it. */}
+            <span className={`block ${still ? '' : 'alibi-bob'}`}>
+              <span className={`block ${still ? '' : 'alibi-breathe'}`}>
+                <Alibi size={SIZE} mood={mood} animated title={null} />
+              </span>
             </span>
-          </span>
+          </motion.span>
         </span>
       </button>
     </div>

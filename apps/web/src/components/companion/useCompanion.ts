@@ -1,8 +1,9 @@
 'use client';
 
-import type { LogEntry, PlayerId, PlayerView } from '@wasnt-me/engine';
+import { availableActions, type LogEntry, type PlayerId, type PlayerView } from '@wasnt-me/engine';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AlibiMood } from '../Mascot';
+import { useCountdown } from '../ui';
 import { pickLine, type Situation } from './lines';
 
 /** A one-off body move. */
@@ -19,6 +20,8 @@ const BUBBLE_MS = 2500;
 const MOOD_MS = 2800;
 /** Chatter (not a reaction to you) waits this long after any bubble. */
 const QUIET_MS = 8000;
+/** My clock is "almost out" below this many seconds, as on the top bar. */
+const HURRY_SECS = 10;
 
 interface Say {
   /** Mood to hold for a moment. */
@@ -61,13 +64,28 @@ export interface CompanionState {
   mood: AlibiMood;
   bubble: Bubble | null;
   move: { id: number; kind: CompanionMove } | null;
+  /** My own clock is nearly out: sweat and shake. */
+  hurry: boolean;
+}
+
+/** The deadline on my own clock right now (my turn, or a card I have to pick), if any. */
+function myDeadline(game: PlayerView): number | null {
+  const meId = game.me?.id;
+  if (!meId) return null;
+  if (game.phase === 'AWAITING_DISPROVE') {
+    const p = game.pending;
+    // A single matching card goes by itself after a short pause: nothing to panic about.
+    return p && availableActions(game).disprove && !p.auto ? p.deadline : null;
+  }
+  if ((game.phase === 'TURN' || game.phase === 'POST_THEORY') && game.turn.playerId === meId) return game.turn.deadline;
+  return null;
 }
 
 /**
  * Everything Alibi does on the game screen: what mood it's in, what it's saying, and which
  * one-off move to play next. Presentation only.
  */
-export function useCompanion(game: PlayerView): CompanionState & { poke: () => void } {
+export function useCompanion(game: PlayerView, clockOffset: number): CompanionState & { poke: () => void } {
   const [bubble, setBubble] = useState<Bubble | null>(null);
   const [reaction, setReaction] = useState<AlibiMood | null>(null);
   const [move, setMove] = useState<CompanionState['move']>(null);
@@ -123,8 +141,19 @@ export function useCompanion(game: PlayerView): CompanionState & { poke: () => v
     if (best) say(best.situation, best);
   }, [game, meId, say]);
 
-  const myTurn = !!meId && game.turn.playerId === meId && (game.phase === 'TURN' || game.phase === 'POST_THEORY');
-  const base: AlibiMood = myTurn ? 'smug' : 'shrug';
+  // My clock running low: panic, once per deadline.
+  const deadline = myDeadline(game);
+  const secs = useCountdown(deadline, clockOffset);
+  const hurry = secs !== null && secs > 0 && secs < HURRY_SECS;
+  const hurried = useRef<number | null>(null);
+  useEffect(() => {
+    if (!hurry || deadline === null || hurried.current === deadline) return;
+    hurried.current = deadline;
+    say('hurry', { mood: 'panic', move: 'gasp' });
+  }, [hurry, deadline, say]);
 
-  return { mood: reaction ?? base, bubble, move, poke };
+  const myTurn = !!meId && game.turn.playerId === meId && (game.phase === 'TURN' || game.phase === 'POST_THEORY');
+  const base: AlibiMood = hurry ? 'panic' : myTurn ? 'smug' : 'shrug';
+
+  return { mood: reaction ?? base, bubble, move, hurry, poke };
 }
