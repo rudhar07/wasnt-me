@@ -18,6 +18,7 @@ import {
   type NotebookData,
 } from '@/lib/notebook';
 import { CrackedBanner } from './notebook/CrackedBanner';
+import { Knock } from './notebook/Knock';
 import { LeftPill } from './notebook/LeftPill';
 import { MarkStamp } from './notebook/MarkStamp';
 import { OnceGlow } from './notebook/OnceGlow';
@@ -180,11 +181,11 @@ export function Notebook({
                             <PlusOne on={out} />
                             <div className={`flex items-center transition-colors duration-300 ${out ? 'text-muted' : lone ? 'text-ok' : ''}`}>
                               {/* Wraps just the name, so the strike is only as long as the words. */}
-                              <span className="relative inline-flex min-w-0 items-center gap-1.5">
+                              <Knock on={out} className="relative min-w-0 items-center gap-1.5">
                                 <span aria-hidden>{card.emoji}</span>
                                 <span className="truncate text-xs">{card.short}</span>
                                 <StrikeLine out={out} />
-                              </span>
+                              </Knock>
                             </div>
                             {srcText && <div className="font-mono text-[9px] text-muted">{srcText}</div>}
                           </th>
