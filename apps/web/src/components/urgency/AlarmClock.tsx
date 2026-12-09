@@ -2,6 +2,7 @@
 
 import { useAnimate } from 'motion/react';
 import { useEffect } from 'react';
+import { useFewerAnimations } from '@/lib/motionPref';
 
 /**
  * The ⏰ in a timer. Shown for the last ten seconds, it rattles on every tick, and harder as
@@ -9,8 +10,9 @@ import { useEffect } from 'react';
  */
 export function AlarmClock({ secs }: { secs: number | null }) {
   const [scope, animate] = useAnimate<HTMLSpanElement>();
+  const fewer = useFewerAnimations();
   useEffect(() => {
-    if (secs === null || secs <= 0 || secs > 10 || !scope.current) return;
+    if (fewer || secs === null || secs <= 0 || secs > 10 || !scope.current) return;
     if (secs <= 3) {
       animate(
         scope.current,
@@ -22,7 +24,7 @@ export function AlarmClock({ secs }: { secs: number | null }) {
     } else {
       animate(scope.current, { rotate: [0, -14, 12, -8, 4, 0], scale: [1, 1.15, 1.1, 1.05, 1, 1] }, { duration: 0.4, ease: 'easeInOut' });
     }
-  }, [secs, scope, animate]);
+  }, [secs, fewer, scope, animate]);
   return (
     <span ref={scope} className="inline-block origin-[50%_70%]" aria-hidden>
       ⏰
