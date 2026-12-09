@@ -23,7 +23,7 @@ export function Sparkles({ count = 8, reach = 30 }: { count?: number; reach?: nu
         return (
           <motion.span
             key={i}
-            className={`absolute text-sm leading-none font-bold ${SPARKLE[i % SPARKLE.length]}`}
+            className={`absolute text-lg leading-none font-bold ${SPARKLE[i % SPARKLE.length]}`}
             initial={{ x: 0, y: 0, scale: 0, opacity: 1, rotate: 0 }}
             animate={{ x: Math.cos(a) * r, y: Math.sin(a) * r, scale: [0, 1.5, 0], opacity: [1, 1, 0], rotate: i % 2 ? 90 : -90 }}
             transition={{ duration: 0.55, ease: [0.2, 0.8, 0.3, 1] }}
