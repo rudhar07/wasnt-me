@@ -15,6 +15,7 @@ import { WaveHello } from './lobby/WaveHello';
 import { LobbyHero, startStatus } from './lobby/LobbyHero';
 import { StartPill } from './lobby/StartPill';
 import { useOutOfView } from './lobby/useOutOfView';
+import { useSoloBots } from './lobby/useSoloBots';
 import { Scoreboard } from './Scoreboard';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { AvatarBadge } from './ui';
@@ -39,6 +40,8 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   // When the big Start button scrolls away (the host is down in the settings), a floating
   // pill offers Start right where they are.
   const [startRef, startOut] = useOutOfView<HTMLDivElement>();
+  // Came in through "Play vs bots": two sharp bots join so you can start right away.
+  const soloBots = useSoloBots(room, send);
   const invite = <InvitePanel code={room.code} nudge={nudge} alone={alone} />;
 
   return (
@@ -54,7 +57,19 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
         startLabel={startLabel}
         onStart={start}
         startRef={startRef}
-      />
+      >
+        {soloBots && (
+          <motion.p
+            role="status"
+            className="text-center text-xs font-semibold text-ok"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, ease: 'easeOut' }}
+          >
+            🤖 Bots added: start whenever you’re ready
+          </motion.p>
+        )}
+      </LobbyHero>
 
       {/* Still short on people: the invite sits right under the hero. Once the crew is here it
           moves down below the settings, out of the way but still there for latecomers. */}
