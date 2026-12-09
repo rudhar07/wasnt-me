@@ -2,6 +2,7 @@
 
 import { motion, useAnimate } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { RollingNumber } from './RollingNumber';
 
 /**
@@ -18,6 +19,7 @@ export function CrackedBar({ done, max, solved }: { done: number; max: number; s
   // Any progress at all shows as a rounded nub, never a sliver.
   const shown = frac === 0 ? 0 : 0.07 + 0.93 * frac;
   const full = frac >= 1 && solved;
+  const fewer = useFewerAnimations();
 
   // Each step forward (not the first render): remembered as a numbered "gain" so its effects replay.
   const [prev, setPrev] = useState(done);
@@ -65,6 +67,19 @@ export function CrackedBar({ done, max, solved }: { done: number; max: number; s
             >
               {/* The glossy highlight stripe along the top. */}
               <span className="absolute top-[3px] right-2 h-1 w-[calc(50%-1rem)] rounded-full bg-white/35" />
+              {/* A glint of light sweeps along the fill after each step forward. It covers the
+                  track-wide stretch ending at the fill's head and is clipped to the fill. */}
+              {gain && !fewer && (
+                <span className="absolute inset-y-0 right-0 w-1/2">
+                  <motion.span
+                    key={gain.id}
+                    className="absolute inset-0 bg-[linear-gradient(100deg,transparent_35%,rgb(255_255_255/0.55)_50%,transparent_65%)]"
+                    initial={{ x: '-100%' }}
+                    animate={{ x: '100%' }}
+                    transition={{ duration: 0.75, ease: 'easeInOut', delay: 0.15 }}
+                  />
+                </span>
+              )}
             </div>
           </motion.div>
         </div>
