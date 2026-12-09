@@ -208,12 +208,17 @@ function pick(sel: Selection, cats: string[]): Selection {
 }
 
 /**
- * Slides new action-bar content in whenever it changes (Make theory → End turn, a new note).
+ * Bounces new action-bar content up into place whenever it changes (Make theory → End turn, a new note).
  * Enter-only on purpose: the old buttons unmount at once, so two copies are never on screen.
  */
 function Swap({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <motion.div key={id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, ease: 'easeOut' }}>
+    <motion.div
+      key={id}
+      initial={{ opacity: 0, y: 22, scale: 0.94 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: 'spring', stiffness: 520, damping: 16, opacity: { duration: 0.15 } }}
+    >
       {children}
     </motion.div>
   );
