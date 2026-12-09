@@ -8,11 +8,13 @@ import { useFewerAnimations } from '@/lib/motionPref';
 import { Alibi } from './Mascot';
 import { TurnJump } from './turn/TurnJump';
 import { useCountdown } from './ui';
+import { AlarmClock } from './urgency/AlarmClock';
 import { CaseFiledStamp } from './urgency/CaseFiledStamp';
 import { DoneSparkle } from './urgency/DoneSparkle';
 import { IdleHint } from './urgency/IdleHint';
 import { ReadyNudge } from './urgency/ReadyNudge';
 import { RollingNumber } from './urgency/RollingNumber';
+import { UrgentGlow } from './urgency/UrgentGlow';
 import { WaitingDots, withoutEllipsis } from './urgency/WaitingDots';
 
 type Props = {
@@ -51,6 +53,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   const picks = game.categories.map((cat) => selection[cat] ?? '').join('|');
   const secs = useCountdown(actions.disprove ? (game.pending?.deadline ?? null) : null, clockOffset);
   const fewer = useFewerAnimations();
+  const urgent = secs !== null && secs <= 10;
 
   if (game.phase === 'GAME_OVER') {
     return (
@@ -77,16 +80,24 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   if (actions.disprove) {
     return (
       <Swap id="disprove">
-        {/* Where focus lands when the auto-opened Disprove dialog is closed (it had no opener). */}
-        <button data-focus-fallback className={`btn-primary w-full animate-pulse-ring ${SQUASH}`} onClick={onShowDisprove}>
-          🃏 Show {nameOf(game, game.pending!.theorist)} a card{' '}
-          {secs !== null && (
-            // The last ten seconds roll over like the top bar's clock.
-            <span className="tabular-nums">
-              · <RollingNumber value={secs} roll={secs <= 10} />s
-            </span>
-          )}
-        </button>
+        {/* The last ten seconds: a red glow throbs behind the button. */}
+        <div className="relative flex">
+          <UrgentGlow secs={secs} />
+          {/* Where focus lands when the auto-opened Disprove dialog is closed (it had no opener). */}
+          <button
+            data-focus-fallback
+            className={`btn-primary relative w-full ${urgent ? 'ring-2 ring-bad' : 'animate-pulse-ring'} ${SQUASH}`}
+            onClick={onShowDisprove}
+          >
+            🃏 Show {nameOf(game, game.pending!.theorist)} a card{' '}
+            {secs !== null && (
+              // The last ten seconds roll over like the top bar's clock, with a rattling alarm.
+              <span className="tabular-nums">
+                · {urgent && <AlarmClock secs={secs} />} <RollingNumber value={secs} roll={urgent} />s
+              </span>
+            )}
+          </button>
+        </div>
       </Swap>
     );
   }
