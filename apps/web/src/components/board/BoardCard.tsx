@@ -93,7 +93,7 @@ export function BoardCard({
           }}
           className={`press relative flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-lg border px-1 py-2 text-center ${
             selected
-              ? 'border-accent bg-accent/15 ring-1 ring-accent'
+              ? 'border-accent bg-accent/15 shadow-[0_0_18px_-4px_var(--color-accent)] ring-1 ring-accent'
               : dim
                 ? 'border-line/50 bg-panel-2/50 hover:border-muted'
                 : 'border-line bg-panel-2 hover:border-muted'
@@ -134,6 +134,16 @@ export function BoardCard({
             {tag && <span className="font-mono text-[9px] text-muted">{tag}</span>}
           </motion.span>
         </button>
+        {/* While picked, a ring keeps pulsing out from the card's edge (scale and fade only). */}
+        {selected && !fewer && (
+          <motion.span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 rounded-lg ring-2 ring-accent"
+            initial={{ scale: 1, opacity: 0.7 }}
+            animate={{ scale: 1.14, opacity: 0 }}
+            transition={{ duration: 1.3, ease: 'easeOut', repeat: Infinity, repeatDelay: 0.2, delay: 0.5 }}
+          />
+        )}
         {burst > 0 && <Sparkles key={burst} />}
       </div>
     </motion.div>
