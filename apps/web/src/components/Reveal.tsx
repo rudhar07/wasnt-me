@@ -9,6 +9,7 @@ import { FeedbackButton } from './Feedback';
 import { Scoreboard } from './Scoreboard';
 import { gainsOf } from './score/gains';
 import { useAfter } from './score/useAfter';
+import { BounceTitle } from './reveal/BounceTitle';
 import { Confetti } from './reveal/Confetti';
 import { Envelope } from './reveal/Envelope';
 import { Hero, type HeroOutcome } from './reveal/Hero';
@@ -59,6 +60,8 @@ export function Reveal({
   const settled = reached('done');
   // Spectators and games nobody won get a shrug; only a player who lost it slumps.
   const outcome: HeroOutcome = result?.winner && result.winner === meId ? 'win' : result?.reason === 'solved' && meId ? 'lose' : 'shrug';
+  // The big bouncy shout over the headline.
+  const shout = outcome === 'win' ? 'Case closed!' : outcome === 'lose' ? 'So close!' : result?.reason === 'solved' ? 'Case closed!' : result?.reason === 'cold' ? 'Cold case' : 'Case dropped';
   // This game's points by reason, so the scoreboard can float a chip for each one.
   const gains = useMemo(() => gainsOf(game), [game]);
   const played = useMemo(() => ({ winner: result?.winner ?? null }), [result?.winner]);
@@ -98,6 +101,13 @@ export function Reveal({
           <p className="mt-1 font-mono text-[11px] tracking-[0.2em] break-words text-accent uppercase">
             {c.reveal.reportTitle} · {code}-{room.gamesPlayed}
           </p>
+          <BounceTitle
+            text={shout}
+            show={reached('verdict')}
+            replay={replay}
+            instant={instant}
+            className={`mt-2 text-4xl leading-none sm:text-5xl ${outcome === 'win' ? 'text-warn [text-shadow:0_4px_0_#9a5b00]' : result?.reason === 'solved' ? 'text-ok [text-shadow:0_4px_0_#16794f]' : 'text-sky-300 [text-shadow:0_4px_0_#0e5a7a]'}`}
+          />
           {/* The headline gives the answer away, so it waits for the verdict. */}
           <motion.h1
             id="reveal-title"
