@@ -23,7 +23,7 @@ export function CaseCover({ c, tilt = -4, className = '' }: { c: Case; tilt?: nu
       <div className="truncate border-t-2 border-ink bg-accent px-1.5 py-1 text-center font-mono text-[9px] font-black tracking-wider text-accent-ink uppercase sm:text-[10px]">
         {c.title}
       </div>
-      <span className="absolute top-1 right-1 rounded bg-bg/70 px-1 font-mono text-[8px] font-bold tracking-widest text-muted">FILE</span>
+      <span className="absolute top-1 right-1 hidden rounded min-[380px]:block bg-bg/70 px-1 font-mono text-[8px] font-bold tracking-widest text-muted">FILE</span>
     </div>
   );
 }
