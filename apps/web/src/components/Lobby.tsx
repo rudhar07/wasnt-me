@@ -43,7 +43,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
         ready={ready}
         startLabel={startLabel}
         onStart={() => send({ type: 'start' })}
-        />
+      />
 
       <InvitePanel code={room.code} nudge={nudge} alone={alone} />
 
