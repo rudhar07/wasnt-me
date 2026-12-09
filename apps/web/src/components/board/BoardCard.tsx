@@ -2,6 +2,7 @@
 
 import type { Card } from '@wasnt-me/engine';
 import { motion } from 'motion/react';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { Hop } from './Hop';
 import { LastCardGlow } from './LastCardGlow';
 import { StrikeName } from './StrikeName';
@@ -15,6 +16,7 @@ export function BoardCard({
   out,
   last,
   hops,
+  order,
   onPick,
 }: {
   card: Card;
@@ -28,57 +30,70 @@ export function BoardCard({
   last: boolean;
   /** Board-wide hop counter (the notes just pointed at one answer). */
   hops: number;
+  /** Where it comes in the board's opening cascade (0 first). */
+  order: number;
   onPick: () => void;
 }) {
+  const fewer = useFewerAnimations();
   const dim = out && !selected;
   return (
-    <button
-      data-testid={`board-${card.id}`}
-      aria-pressed={selected}
-      aria-label={label}
-      onClick={onPick}
-      className={`press relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg border px-1 py-2 text-center ${
-        selected
-          ? 'border-accent bg-accent/15 ring-1 ring-accent'
-          : dim
-            ? 'border-line/50 bg-panel-2/50 hover:border-muted'
-            : 'border-line bg-panel-2 hover:border-muted'
-      }`}
+    // Bounces up into place the first time it scrolls into view (so a board opened on another
+    // tab still gets its entrance when you switch to it), in a quick cascade with the others.
+    <motion.div
+      className="flex"
+      initial={fewer ? false : { opacity: 0, y: 28, scale: 0.4 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, amount: 0 }}
+      transition={{ type: 'spring', stiffness: 520, damping: 13, delay: Math.min(order, 16) * 0.04 }}
     >
-      <LastCardGlow on={last && !out && !selected} />
-      {selected && (
-        <motion.span
-          initial={{ scale: 0, rotate: -45 }}
-          animate={{ scale: 1, rotate: 0 }}
-          transition={{ type: 'spring', stiffness: 700, damping: 18 }}
-          className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-ink"
-          aria-hidden
-        >
-          ✓
-        </motion.span>
-      )}
-      {/* Ruling a card out fades and shrinks its face rather than snapping it dim. */}
-      <motion.span
-        className="flex flex-col items-center gap-1"
-        initial={false}
-        animate={{ opacity: dim ? 0.45 : 1, scale: dim ? 0.94 : 1 }}
-        // Going dim eases off; coming back springs, with a touch of overshoot, like it's glad to be back.
-        transition={dim ? { duration: 0.25, ease: 'easeOut' } : { type: 'spring', stiffness: 500, damping: 18 }}
+      <button
+        data-testid={`board-${card.id}`}
+        aria-pressed={selected}
+        aria-label={label}
+        onClick={onPick}
+        className={`press relative flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-lg border px-1 py-2 text-center ${
+          selected
+            ? 'border-accent bg-accent/15 ring-1 ring-accent'
+            : dim
+              ? 'border-line/50 bg-panel-2/50 hover:border-muted'
+              : 'border-line bg-panel-2 hover:border-muted'
+        }`}
       >
-        <Hop count={hops} active={!out}>
+        <LastCardGlow on={last && !out && !selected} />
+        {selected && (
           <motion.span
-            className="inline-block text-2xl leading-none"
+            initial={{ scale: 0, rotate: -45 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ type: 'spring', stiffness: 700, damping: 18 }}
+            className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-ink"
             aria-hidden
-            initial={false}
-            animate={selected ? { scale: [1, 1.3, 1], rotate: [0, -8, 0] } : { scale: 1, rotate: 0 }}
-            transition={{ duration: 0.3, ease: 'easeOut' }}
           >
-            {card.emoji}
+            ✓
           </motion.span>
-        </Hop>
-        <StrikeName name={card.name} struck={out} />
-        {tag && <span className="font-mono text-[9px] text-muted">{tag}</span>}
-      </motion.span>
-    </button>
+        )}
+        {/* Ruling a card out fades and shrinks its face rather than snapping it dim. */}
+        <motion.span
+          className="flex flex-col items-center gap-1"
+          initial={false}
+          animate={{ opacity: dim ? 0.45 : 1, scale: dim ? 0.94 : 1 }}
+          // Going dim eases off; coming back springs, with a touch of overshoot, like it's glad to be back.
+          transition={dim ? { duration: 0.25, ease: 'easeOut' } : { type: 'spring', stiffness: 500, damping: 18 }}
+        >
+          <Hop count={hops} active={!out}>
+            <motion.span
+              className="inline-block text-2xl leading-none"
+              aria-hidden
+              initial={false}
+              animate={selected ? { scale: [1, 1.3, 1], rotate: [0, -8, 0] } : { scale: 1, rotate: 0 }}
+              transition={{ duration: 0.3, ease: 'easeOut' }}
+            >
+              {card.emoji}
+            </motion.span>
+          </Hop>
+          <StrikeName name={card.name} struck={out} />
+          {tag && <span className="font-mono text-[9px] text-muted">{tag}</span>}
+        </motion.span>
+      </button>
+    </motion.div>
   );
 }

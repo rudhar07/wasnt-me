@@ -73,9 +73,11 @@ export function Board({
         </div>
       )}
 
-      {cats.map((cat) => (
+      {cats.map((cat, i) => (
         <CategoryRow
-          key={cat.id}
+          // Keyed on the game too, so a new game deals its cards in afresh.
+          key={`${game.gameId}:${cat.id}`}
+          index={i}
           cat={cat}
           picked={selection[cat.id]}
           ruledOut={ruledOut}

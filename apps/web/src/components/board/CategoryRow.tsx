@@ -13,6 +13,7 @@ export function CategoryRow({
   hand,
   faceUp,
   hops,
+  index,
   onPick,
 }: {
   cat: Category;
@@ -22,6 +23,8 @@ export function CategoryRow({
   hand: Set<string>;
   faceUp: Set<string>;
   hops: number;
+  /** Its place on the board, top row first (staggers the opening cascade). */
+  index: number;
   onPick: (card: CardId) => void;
 }) {
   const left = leftIn(cat, ruledOut);
@@ -34,7 +37,7 @@ export function CategoryRow({
         {pickedCard && <span className="ml-2 text-accent normal-case">· {pickedCard.short}</span>}
       </legend>
       <div className={`grid gap-2 ${cat.cards.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6'}`}>
-        {cat.cards.map((card) => {
+        {cat.cards.map((card, i) => {
           const out = ruledOut.has(card.id);
           const tag = hand.has(card.id) ? '🖐 yours' : faceUp.has(card.id) ? '👁 face-up' : null;
           return (
@@ -47,6 +50,7 @@ export function CategoryRow({
               out={out}
               last={left === 1}
               hops={hops}
+              order={index * 2 + i}
               onPick={() => onPick(card.id)}
             />
           );
