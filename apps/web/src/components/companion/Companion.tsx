@@ -161,7 +161,7 @@ function SpeechBubble({ bubble, still }: { bubble: Bubble; still: boolean }) {
   return (
     <motion.p
       {...pop}
-      className="relative w-max max-w-[min(15rem,calc(100vw-2rem))] origin-bottom-right rounded-2xl border-2 border-accent bg-ink px-3 py-2 text-sm leading-snug font-extrabold text-bg shadow-xl lg:origin-bottom-left"
+      className="absolute right-0 bottom-0 w-max max-w-[min(15rem,calc(100vw-2rem))] origin-bottom-right rounded-2xl border-2 border-accent bg-ink px-3 py-2 text-sm leading-snug font-extrabold text-bg shadow-xl lg:right-auto lg:left-0 lg:origin-bottom-left"
     >
       {bubble.text}
       <span
