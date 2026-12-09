@@ -2,8 +2,41 @@
 
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles } from '../moments/Burst';
+import { useFewerAnimations } from '@/lib/motionPref';
+import { Burst, Sparkles } from '../moments/Burst';
 import { focusActionArea } from '../ui';
+import { Shimmer } from '../urgency/Shimmer';
+
+/** Party bits thrown up from the banner: emoji, how far sideways (px), how high (px), spin. */
+const BITS: [string, number, number, number][] = [
+  ['🎉', -110, -46, -200],
+  ['⭐', -70, -64, 160],
+  ['🔎', -28, -72, -120],
+  ['✨', 26, -70, 140],
+  ['⭐', 72, -60, -180],
+  ['🎊', 112, -44, 220],
+];
+
+/** A handful of emoji confetti that leap up and out of the banner and tumble down. */
+function Confetti() {
+  const fewer = useFewerAnimations();
+  if (fewer) return null;
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
+      {BITS.map(([e, x, y, spin], i) => (
+        <motion.span
+          key={i}
+          className="absolute text-lg leading-none"
+          initial={{ x: 0, y: 0, scale: 0, opacity: 0, rotate: 0 }}
+          animate={{ x: [0, x * 0.8, x], y: [0, y, y + 70], scale: [0, 1.3, 0.8], opacity: [1, 1, 0], rotate: spin }}
+          transition={{ duration: 1.1, times: [0, 0.4, 1], ease: 'easeOut', delay: 0.12 + i * 0.03 }}
+        >
+          {e}
+        </motion.span>
+      ))}
+    </span>
+  );
+}
 
 /** How long the banner stays before slipping away on its own (ms). */
 const LINGER = 4500;
@@ -76,14 +109,30 @@ export function CrackedBanner({ solved, gameId }: { solved: boolean; gameId: str
             onBlur={() => setFocused(false)}
             onPointerEnter={() => setHovered(true)}
             onPointerLeave={() => setHovered(false)}
-            className="pointer-events-auto relative flex items-center gap-2 rounded-xl border-2 border-ok bg-panel-2 px-3 py-2 text-sm font-bold text-ok shadow-lg shadow-ok/20"
-            initial={{ y: -24, scale: 0.7, opacity: 0 }}
-            animate={{ y: 0, scale: 1, opacity: 1 }}
-            exit={{ y: -12, scale: 0.9, opacity: 0, transition: { duration: 0.18 } }}
-            transition={{ type: 'spring', stiffness: 560, damping: 15 }}
+            className="pointer-events-auto relative flex items-center gap-2 rounded-2xl border-2 border-b-4 border-ok bg-panel-2 px-4 py-2.5 text-base font-black text-ok shadow-xl shadow-ok/30"
+            // Drops in from above, way too big and tilted, and boings into place.
+            initial={{ y: -60, scale: 0.3, rotate: -12, opacity: 0 }}
+            animate={{ y: 0, scale: 1, rotate: 0, opacity: 1 }}
+            exit={{ y: -16, scale: 0.85, opacity: 0, transition: { duration: 0.2 } }}
+            transition={{ type: 'spring', stiffness: 420, damping: 9, opacity: { duration: 0.15 } }}
           >
-            <Sparkles color="var(--color-ok)" reach={70} delay={0.08} />
-            <span aria-hidden>🎉</span>
+            <Burst color="var(--color-ok)" delay={0.1} />
+            <Sparkles color="var(--color-ok)" reach={130} delay={0.08} />
+            <Sparkles color="var(--color-warn)" reach={95} delay={0.22} />
+            <Confetti />
+            {/* A bright sweep across the face once it has landed. */}
+            <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
+              <Shimmer delay={0.45} duration={0.7} />
+            </span>
+            <motion.span
+              aria-hidden
+              className="inline-block origin-bottom"
+              initial={{ rotate: 0, scale: 1 }}
+              animate={{ rotate: [0, -25, 20, -15, 10, 0], scale: [1, 1.5, 1.3, 1.4, 1.2, 1] }}
+              transition={{ duration: 0.9, delay: 0.25, repeat: 2, repeatDelay: 0.6, ease: 'easeInOut' }}
+            >
+              🎉
+            </motion.span>
             You’ve cracked it, accuse!
             <span aria-hidden className="ml-1 text-xs font-normal text-muted">
               ✕
