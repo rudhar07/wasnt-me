@@ -104,10 +104,10 @@ export function JoinGlow() {
   return (
     <motion.span
       aria-hidden
-      className="pointer-events-none absolute inset-0 rounded-lg bg-ok/20 ring-1 ring-ok/60"
+      className="pointer-events-none absolute inset-0 rounded-lg bg-ok/25 ring-2 ring-ok/70"
       initial={{ opacity: 1 }}
       animate={{ opacity: 0 }}
-      transition={{ duration: 0.6, delay: 0.15, ease: 'easeOut' }}
+      transition={{ duration: 1.1, delay: 0.5, ease: 'easeOut' }}
     />
   );
 }
