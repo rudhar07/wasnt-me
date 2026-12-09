@@ -14,13 +14,9 @@ import { SoloNudge } from './join/SoloNudge';
 import { StickerCard } from './join/StickerCards';
 import { Alibi } from './Mascot';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
+import { RulesDetails, RulesQuick } from './rules';
 import { GameInfoChips } from './tags';
 
-const HOW_TO_PLAY = [
-  ['🃏', 'One Who, How, Where and When card is hidden. Everyone else gets the rest.'],
-  ['🔎', 'On your turn, float a theory. The next player holding one of those cards secretly shows you one.'],
-  ['☝️', 'Tick off what you learn in your notebook. Accuse when you’re sure. Wrong guesses get you put on a PIP.'],
-];
 
 // The headline: the first line pops in word by word, the punchline drops in letter by letter.
 const HEADLINE_TOP = ['Someone', 'did it.'];
@@ -360,42 +356,15 @@ export function Landing() {
         />
       </div>
 
-      <section aria-labelledby="how" className="flex scroll-mt-6 flex-col gap-3 lg:max-w-xl">
-        <h2 id="how" className="panel-title">
-          How to play
-        </h2>
-        <ul className="flex flex-col gap-3">
-          {HOW_TO_PLAY.map(([icon, text], i) => (
-            <motion.li
-              key={icon}
-              className="flex gap-3 text-sm leading-relaxed"
-              // Each step slides in from the side with a springy overshoot on load, one after
-              // another (never gated on scrolling into view, which can leave them blank). On the first visit they also wait for the hero to finish.
-              initial={{ opacity: 0, x: -36, scale: 0.94 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              transition={{
-                type: 'spring',
-                bounce: 0.5,
-                duration: 0.6,
-                delay: (intro ? 0.6 : 0.05) + i * 0.12,
-                opacity: { duration: 0.2, delay: (intro ? 0.6 : 0.05) + i * 0.12 },
-              }}
-            >
-              {/* The icon pops in a beat after its line. */}
-              <motion.span
-                aria-hidden
-                className="inline-block text-lg"
-                initial={{ scale: 0, rotate: -30 }}
-                animate={{ scale: 1, rotate: 0 }}
-                transition={{ type: 'spring', stiffness: 520, damping: 10, delay: (intro ? 0.75 : 0.2) + i * 0.12 }}
-              >
-                {icon}
-              </motion.span>
-              <span>{text}</span>
-            </motion.li>
-          ))}
-        </ul>
-        <HowToPlayButton className="btn-ghost self-start px-3 text-xs" label="📖 Full rules" />
+      <section aria-labelledby="how" className="flex scroll-mt-6 flex-col gap-4">
+        <div>
+          <span className="marker text-lg">pehli baar? no tension.</span>
+          <h2 id="how" className="mt-1 text-2xl font-black tracking-tight">
+            How to play
+          </h2>
+        </div>
+        <RulesQuick />
+        <RulesDetails layout="page" />
       </section>
 
       <motion.footer
