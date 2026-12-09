@@ -111,17 +111,21 @@ export function BoardCard({
               ✓
             </motion.span>
           )}
-          {/* Ruling a card out fades and shrinks its face rather than snapping it dim. */}
+          {/* Ruled out: the face gets squashed flat, tips over and greys, then stays small, dim and
+              a little crooked. Brought back, it springs upright with some overshoot, glad to be back. */}
           <motion.span
             className="flex flex-col items-center gap-1"
             initial={false}
-            animate={{ opacity: dim ? 0.45 : 1, scale: dim ? 0.94 : 1 }}
-            // Going dim eases off; coming back springs, with a touch of overshoot, like it's glad to be back.
-            transition={dim ? { duration: 0.25, ease: 'easeOut' } : { type: 'spring', stiffness: 500, damping: 18 }}
+            animate={
+              dim
+                ? { opacity: [1, 0.8, 0.4], scaleX: [1, 1.25, 0.86, 0.92], scaleY: [1, 0.55, 0.98, 0.92], rotate: [0, -10, -1, -4] }
+                : { opacity: 1, scaleX: 1, scaleY: 1, rotate: 0 }
+            }
+            transition={dim ? { duration: 0.5, ease: 'easeOut' } : { type: 'spring', stiffness: 500, damping: 12 }}
           >
             <Hop count={hops} active={!out}>
               <motion.span
-                className="inline-block text-2xl leading-none"
+                className={`inline-block text-2xl leading-none ${dim ? 'grayscale' : ''}`}
                 aria-hidden
                 initial={false}
                 animate={selected ? { scale: [1, 1.3, 1], rotate: [0, -8, 0] } : { scale: 1, rotate: 0 }}
