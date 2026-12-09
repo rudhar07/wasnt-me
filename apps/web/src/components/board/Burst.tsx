@@ -36,6 +36,37 @@ export function Sparkles({ count = 8, reach = 30 }: { count?: number; reach?: nu
   );
 }
 
+const CONFETTI = ['bg-accent', 'bg-warn', 'bg-ok', 'bg-ink'];
+
+/**
+ * A mini confetti pop: little paper bits shoot up out of the centre, spin and tumble down as
+ * they fade. For a category that's just been narrowed to its last card. Same rules as Sparkles.
+ */
+export function Confetti({ count = 14, reach = 44 }: { count?: number; reach?: number }) {
+  const fewer = useFewerAnimations();
+  if (fewer) return null;
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+      {Array.from({ length: count }, (_, i) => {
+        // Fan out across the upper half, then fall back below the start.
+        const a = Math.PI + (i / (count - 1)) * Math.PI;
+        const r = reach * (0.55 + ((i * 7) % 5) / 10);
+        const x = Math.cos(a) * r;
+        const peak = Math.sin(a) * r;
+        return (
+          <motion.span
+            key={i}
+            className={`absolute h-2 w-1 rounded-[1px] ${CONFETTI[i % CONFETTI.length]}`}
+            initial={{ x: 0, y: 0, rotate: 0, opacity: 1, scale: 0.6 }}
+            animate={{ x: [0, x, x * 1.15], y: [0, peak, peak + 34], rotate: i % 2 ? 360 : -300, opacity: [1, 1, 0], scale: 1 }}
+            transition={{ duration: 0.9, ease: 'easeOut', times: [0, 0.4, 1] }}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
 /**
  * A little grey "poof" of smoke puffs drifting out and fading, for a card that's just been
  * ruled out. Same rules as Sparkles: one-shot, decorative, gone with Fewer animations.
