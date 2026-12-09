@@ -51,15 +51,25 @@ export function ProfileForm({
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-4 py-8">
       <div className="text-center">
-        {/* Alibi hops in to meet you, and tips the hat once your name checks out. */}
+        {/* Alibi drops in to meet you, lands with a squash, and tips the hat once your name checks out. */}
         <motion.div
-          className="mb-2 flex justify-center"
+          className="relative mb-2 flex justify-center"
           style={{ transformOrigin: '50% 100%' }}
-          initial={{ y: -24, opacity: 0, scaleY: 1.1 }}
-          animate={{ y: [-24, 0, 0, 0], opacity: [0, 1, 1, 1], scaleY: [1.1, 0.85, 1.05, 1] }}
-          transition={{ duration: 0.45, times: [0, 0.45, 0.75, 1], ease: 'easeOut' }}
+          initial={{ y: -70, opacity: 0, scaleY: 1.2, scaleX: 0.85 }}
+          animate={{ y: [-70, 0, -16, 0, 0], opacity: [0, 1, 1, 1, 1], scaleY: [1.2, 0.72, 1.1, 0.95, 1], scaleX: [0.85, 1.2, 0.94, 1.04, 1] }}
+          transition={{ duration: 0.75, times: [0, 0.35, 0.58, 0.8, 1], ease: 'easeOut' }}
         >
           <Alibi size={64} mood={clean ? 'smug' : 'shrug'} tipHat={!!clean} animated title={null} />
+          {/* ...and gives you a big wave once he's landed. */}
+          <motion.span
+            aria-hidden
+            className="absolute top-1 left-1/2 ml-7 inline-block origin-[70%_80%] text-2xl"
+            initial={{ scale: 0, rotate: 0 }}
+            animate={{ scale: [0, 1.2, 1, 1, 1, 1, 1], rotate: [0, 0, 26, -14, 26, -14, 0] }}
+            transition={{ duration: 1.3, delay: 0.6, times: [0, 0.12, 0.3, 0.48, 0.66, 0.84, 1], ease: 'easeInOut' }}
+          >
+            👋
+          </motion.span>
         </motion.div>
         <p className="panel-title">Room {code}</p>
         {initial && (
