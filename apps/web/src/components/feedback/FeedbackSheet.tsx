@@ -4,7 +4,9 @@
 // happens to you, says it big, then gets out of the way.
 import type { PlayerView } from '@wasnt-me/engine';
 import { AnimatePresence, motion } from 'motion/react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { buzz } from '@/lib/haptics';
+import { play } from '@/lib/sound';
 import { Alibi } from '../Mascot';
 import type { FeedbackItem, FeedbackTone } from './feedback';
 import { useFeedback } from './useFeedback';
@@ -22,7 +24,7 @@ export function FeedbackSheet({ game, soundOn }: { game: PlayerView; soundOn: bo
   return (
     // Always mounted so screen readers keep listening; only the sheet itself takes taps.
     <div role="status" aria-live="polite" aria-atomic="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-[35]">
-      <AnimatePresence>{item && <Sheet key={item.seq} item={item} onDismiss={() => dismiss(item.seq)} />}</AnimatePresence>
+      <AnimatePresence>{item && <Sheet key={item.seq} item={item} soundOn={soundOn} onDismiss={() => dismiss(item.seq)} />}</AnimatePresence>
     </div>
   );
 }
@@ -31,8 +33,14 @@ export function FeedbackSheet({ game, soundOn }: { game: PlayerView; soundOn: bo
 const SWIPE_DISTANCE = 50;
 const SWIPE_SPEED = 400;
 
-function Sheet({ item, onDismiss }: { item: FeedbackItem; onDismiss: () => void }) {
+function Sheet({ item, soundOn, onDismiss }: { item: FeedbackItem; soundOn: boolean; onDismiss: () => void }) {
   const tone = TONE[item.tone];
+  // Once per item, as it lands. soundOn is read at that moment, not watched.
+  const sound = useRef(soundOn);
+  useEffect(() => {
+    if (sound.current && item.sfx) play(item.sfx);
+    buzz(item.tone === 'bad' ? 45 : item.tone === 'good' ? 20 : 12);
+  }, [item]);
   // A swipe ends with a click on the sheet, which would also count as a tap.
   const dragged = useRef(false);
   return (
