@@ -102,7 +102,7 @@ export function Reveal({
         {/* Alibi takes centre stage: sweats while the file opens, then reacts when the verdict lands. */}
         <div className="-mt-3 flex flex-col items-center text-center">
           <Hero outcome={outcome} landed={reached('verdict')} instant={instant} />
-          <p className="mt-1 font-mono text-[11px] tracking-[0.2em] break-words text-accent uppercase">
+          <p className="mt-3 font-mono text-[11px] tracking-[0.2em] break-words text-accent uppercase">
             {c.reveal.reportTitle} · {code}-{room.gamesPlayed}
           </p>
           <BounceTitle
@@ -110,7 +110,7 @@ export function Reveal({
             show={reached('verdict')}
             replay={replay}
             instant={instant}
-            className={`mt-2 text-4xl leading-none sm:text-5xl ${outcome === 'win' ? 'text-warn [text-shadow:0_4px_0_#9a5b00]' : result?.reason === 'solved' ? 'text-ok [text-shadow:0_4px_0_#16794f]' : 'text-sky-300 [text-shadow:0_4px_0_#0e5a7a]'}`}
+            className={`mt-2 text-4xl leading-none sm:text-5xl ${outcome === 'win' ? 'text-warn [text-shadow:0_4px_0_#9a5b00]' : outcome === 'lose' ? 'text-bad [text-shadow:0_4px_0_#8a2a2a]' : result?.reason === 'solved' ? 'text-ok [text-shadow:0_4px_0_#16794f]' : 'text-sky-300 [text-shadow:0_4px_0_#0e5a7a]'}`}
           />
           {/* The headline gives the answer away, so it waits for the verdict. */}
           <motion.h1

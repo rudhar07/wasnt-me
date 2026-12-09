@@ -67,7 +67,7 @@ export function StatCards({ game, replay, soundOn }: { game: PlayerView; replay:
     // Once, as the cards come in.
   }, []);
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="reveal-stats">
+    <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="reveal-stats">
       {stats.map((s, i) => (
         <motion.li
           key={s.label}
