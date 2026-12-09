@@ -3,6 +3,7 @@
 import { activeCategories, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { nameOf } from '@/lib/events';
 import { CategoryRow } from './board/CategoryRow';
+import { ReadyPill } from './board/ReadyPill';
 import { leftIn, SuspectMeter } from './board/SuspectMeter';
 import { useSolvedHop } from './board/useSolvedHop';
 
@@ -55,7 +56,10 @@ export function Board({
   return (
     <div className="panel flex flex-col gap-4 p-3" data-testid="board">
       <div className="flex items-center justify-between">
-        <h2 className="panel-title">Case board</h2>
+        <div className="flex min-w-0 items-center gap-2">
+          <h2 className="panel-title">Case board</h2>
+          <ReadyPill on={ready && game.phase !== 'GAME_OVER'} />
+        </div>
         {Object.keys(selection).length > 0 && (
           <button className="press -my-3 -mr-2 min-h-11 min-w-11 px-2 font-mono text-xs text-muted underline-offset-2 hover:underline" onClick={() => onSelect(() => ({}))}>
             clear
