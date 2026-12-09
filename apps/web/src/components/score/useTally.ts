@@ -10,7 +10,7 @@ import { loadSnap, saveSnap, snapOf, type BoardSnap } from './memory';
 export type Gains = Record<string, number[]>;
 
 /** Seconds after the totals start moving that the rows re-sort: once the count-up has landed. */
-export const REORDER_AFTER = 0.55;
+export const REORDER_AFTER = 1.1;
 
 const sum = (xs: number[] | undefined) => (xs ?? []).reduce((a, b) => a + b, 0);
 
