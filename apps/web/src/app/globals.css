@@ -229,18 +229,23 @@ html[data-motion='reduced'] *::after {
   }
 }
 @utility btn-ghost {
-  @apply btn border border-line bg-panel-2 text-ink hover:border-muted;
-  box-shadow: 0 3px 0 var(--color-line);
+  @apply btn border-2 border-line bg-panel-2 text-ink hover:border-muted;
+  box-shadow: 0 4px 0 var(--color-line);
+  @media (hover: hover) {
+    &:hover:not(:disabled, [aria-disabled='true']) {
+      box-shadow: 0 6px 0 var(--color-line);
+    }
+  }
   &:active:not(:disabled, [aria-disabled='true']) {
-    transform: translateY(3px);
+    transform: translateY(4px) scale(1.03, 0.92);
     box-shadow: 0 0 0 var(--color-line);
   }
 }
 @utility btn-danger {
-  @apply btn border border-bad/60 bg-bad/10 text-bad hover:bg-bad/20;
-  box-shadow: 0 3px 0 rgb(255 122 122 / 0.35);
+  @apply btn border-2 border-bad/60 bg-bad/10 text-bad hover:bg-bad/20;
+  box-shadow: 0 4px 0 rgb(255 122 122 / 0.35);
   &:active:not(:disabled, [aria-disabled='true']) {
-    transform: translateY(3px);
+    transform: translateY(4px) scale(1.03, 0.92);
     box-shadow: 0 0 0 rgb(255 122 122 / 0.35);
   }
 }
