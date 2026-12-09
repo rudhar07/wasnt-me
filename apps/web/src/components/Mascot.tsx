@@ -39,6 +39,7 @@ export function Alibi({
   mood = 'shrug',
   animated = false,
   tipHat = false,
+  lookAt,
   className = '',
   title = 'Alibi, the Wasn’t Me mascot',
 }: {
@@ -48,6 +49,8 @@ export function Alibi({
   animated?: boolean;
   /** Play the hat-tip once (e.g. after creating a room). */
   tipHat?: boolean;
+  /** Point the eyes this way for now (about -3..3 each), over the pointer and the mood's gaze. */
+  lookAt?: { x: number; y: number } | null;
   className?: string;
   title?: string | null;
 }) {
@@ -80,7 +83,7 @@ export function Alibi({
       aria-label={title ?? undefined}
       aria-hidden={title ? undefined : true}
     >
-      <AlibiShapes mood={mood} look={animated ? look : undefined} blink={animated} tipHat={tipHat} />
+      <AlibiShapes mood={mood} look={lookAt ?? (animated ? look : undefined)} blink={animated} tipHat={tipHat} />
     </svg>
   );
 }
