@@ -1,0 +1,78 @@
+// The rules of Wasn't Me as plain data, so the dialog, landing page and lobby all say the
+// same thing. Text may use **bold** for the words that matter.
+import {
+  DISPROVE_SECONDS,
+  LEAKER_LIES,
+  LEAKER_MIN_PLAYERS,
+  LOGS_PER_GAME,
+  MAX_WRONG_ACCUSATIONS,
+  PIP_TURNS,
+  POINTS,
+} from '@wasnt-me/engine';
+
+/** How a picture card's icon moves while it sits there. */
+export type QuickAnim = 'tap' | 'wiggle' | 'bounce' | 'spin' | 'float' | 'pulse' | 'slide';
+
+export interface QuickCard {
+  icon: string;
+  /** Six words at most. */
+  text: string;
+  anim: QuickAnim;
+}
+
+export interface Rules {
+  quick: [QuickCard, QuickCard, QuickCard];
+  win: string;
+  goal: string;
+  flow: string[];
+  scoring: string[];
+  leaker: { title: string; lines: string[] };
+  tips: string[];
+  controls: { phone: string; computer: string };
+}
+
+const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+
+export const RULES: Rules = {
+  quick: [
+    { icon: '🕵️', text: 'Guess Who, How, Where, When', anim: 'wiggle' },
+    { icon: '🤫', text: 'Others secretly show a card', anim: 'tap' },
+    { icon: '☝️', text: 'Rule cards out, then accuse', anim: 'bounce' },
+  ],
+  win: 'First to name every hidden card wins',
+  goal:
+    'Kuch toh gadbad hui hai, and everyone says “wasn’t me”. One card from each group (**Who**, **How**, **Where**…) is hidden. Find all the hidden cards first and you win.',
+  flow: [
+    'All the other cards are shared out to the players. **If someone has a card, it is not the answer.** Extra cards lie face-up for everyone. Those are not the answer either. See your cards in 🖐 **Hand & tips**.',
+    'At the start you get one **secret tip**: a true hint only you can see. Use it, bhool mat jaana!',
+    'On your turn, **guess**: pick one card from each group on the board, then tap **Make theory**.',
+    `The next player who has one of those cards must **secretly show you one** (${DISPROVE_SECONDS} seconds). Only you see it. Others only see that a card was shown.`,
+    'Nobody could show a card? Then those cards are the answer, or they are in your hand or face-up.',
+    `Or tap 🖥️ **Logs** to ask one secret yes/no question instead. You get ${LOGS_PER_GAME} per game.`,
+    'Then ⏭ **End turn**. Pakka sure? Tap ☝️ **Accuse** and pick one card from each group.',
+  ],
+  scoring: [
+    'Accuse right and you win the round!',
+    `Accuse wrong and you go on a **PIP**: you miss your next ${PIP_TURNS} turns.`,
+    `After ${MAX_WRONG_ACCUSATIONS} wrong tries you can’t accuse any more, but you still show cards. If everyone runs out, nobody wins.`,
+    `Solve it: **+${POINTS.solved}**. Catch the Leaker in the vote: **+${POINTS.rightVote}**. Leaker fools most players: **+${POINTS.leakerFooledTable}**.`,
+    'Points add up over rematches.',
+  ],
+  leaker: {
+    title: `Leaker mode (${LEAKER_MIN_PLAYERS}+ players)`,
+    lines: [
+      'One player is secretly the **Leaker**.',
+      `${times(LEAKER_LIES).replace(/^./, (c) => c.toUpperCase())} per game they can lie: “mere paas nahi hai” when they do have a card. So don’t trust every “couldn’t show”.`,
+      'At the end, everyone votes for who the Leaker was.',
+    ],
+  },
+  tips: [
+    'Use the 📓 **Notebook**, your own checklist. Tap a box to mark **✗** (not the answer), **✓** (has it) or **?** (shak hai).',
+    'In **Rookie** mode the game fills in what you already know. In **Detective** mode you do it yourself.',
+    'The card nobody has is the answer.',
+  ],
+  controls: {
+    phone: 'Tap cards on the board to build a theory; the buttons at the bottom do the rest.',
+    computer: 'Click cards to pick them; Tab and Enter work too, and Esc closes a dialog.',
+  },
+};
