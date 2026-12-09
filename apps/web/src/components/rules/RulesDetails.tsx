@@ -2,21 +2,50 @@ import { StepDot } from '../tags';
 import { RULES } from './content';
 import { Rich } from './Rich';
 
-/** The full written rules: goal, how a game goes, scoring, Leaker mode, tips and controls. */
-export function RulesDetails() {
+/**
+ * The full written rules: goal, how a game goes, scoring, Leaker mode, tips and controls.
+ * 'dialog' is one column; 'page' splits into two columns on wider screens, with the steps
+ * and controls on the right.
+ */
+export function RulesDetails({ layout = 'dialog' }: { layout?: 'dialog' | 'page' }) {
+  const scoring = (
+    <Section title="Scoring & winning">
+      <Bullets items={RULES.scoring} />
+    </Section>
+  );
+  const leaker = (
+    <Section title={`🤫 ${RULES.leaker.title}`}>
+      <Bullets items={RULES.leaker.lines} />
+    </Section>
+  );
+  const tips = (
+    <Section title="Tips">
+      <Bullets items={RULES.tips} />
+    </Section>
+  );
+  if (layout === 'page') {
+    return (
+      <div className="grid gap-x-10 gap-y-6 text-sm leading-relaxed md:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-6">
+          <Goal />
+          {scoring}
+          {leaker}
+          {tips}
+        </div>
+        <div className="flex min-w-0 flex-col gap-6">
+          <Flow />
+          <Controls />
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-5 text-sm leading-relaxed">
       <Goal />
       <Flow />
-      <Section title="Scoring & winning">
-        <Bullets items={RULES.scoring} />
-      </Section>
-      <Section title={`🤫 ${RULES.leaker.title}`}>
-        <Bullets items={RULES.leaker.lines} />
-      </Section>
-      <Section title="Tips">
-        <Bullets items={RULES.tips} />
-      </Section>
+      {scoring}
+      {leaker}
+      {tips}
       <Controls />
     </div>
   );
