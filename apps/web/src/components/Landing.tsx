@@ -11,6 +11,7 @@ import { CodeSlots } from './join/CodeSlots';
 import { LoadingDots } from './join/LoadingDots';
 import { Alibi } from './Mascot';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
+import { GameInfoChips } from './tags';
 
 const HOW_TO_PLAY = [
   ['🃏', 'One Who, How, Where and When card is hidden. Everyone else gets the rest.'],
@@ -203,10 +204,13 @@ export function Landing() {
         <motion.div
           initial={intro ? { opacity: 0, y: 28, scale: 0.9 } : false}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ type: 'spring', bounce: 0.5, duration: 0.6, delay: 0.85, opacity: { duration: 0.2, delay: 0.85 } }}
+          transition={{ type: 'spring', bounce: 0.5, duration: 0.6, delay: 0.8, opacity: { duration: 0.2, delay: 0.8 } }}
         >
-          <p className="mt-2 text-muted">Someone did it. Everyone says it wasn’t them.</p>
-          <p className="mt-1 text-xs text-muted/80">Meet Alibi. Swears it wasn’t them either.</p>
+          <p className="mt-5 max-w-xl leading-relaxed text-muted sm:text-lg">
+            A whodunit for the group chat. Start a room, drop the code, and work out who did it while everyone swears it
+            wasn’t them. No app, no login. Alibi swears it wasn’t them either.
+          </p>
+          <GameInfoChips className="mt-4" />
         </motion.div>
       </header>
 
