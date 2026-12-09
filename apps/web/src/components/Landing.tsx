@@ -244,8 +244,8 @@ export function Landing() {
           <motion.div
             className="flex"
             initial={false}
-            animate={code.length === 4 ? { scale: [1, 1.12, 0.96, 1], rotate: [0, -4, 3, 0] } : { scale: 1, rotate: 0 }}
-            transition={{ duration: 0.4, ease: 'easeOut' }}
+            animate={code.length === 4 ? { scale: [1, 1.3, 0.88, 1.08, 1], rotate: [0, -9, 7, -3, 0] } : { scale: 1, rotate: 0 }}
+            transition={{ duration: 0.55, ease: 'easeOut' }}
           >
             <button
               type="submit"
