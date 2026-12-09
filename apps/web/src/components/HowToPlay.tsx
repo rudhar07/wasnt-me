@@ -97,7 +97,7 @@ export function HowToPlay() {
       <details className="group rounded-xl border-2 border-line">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-bold text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
           All the details
-          <span aria-hidden className="text-xs transition-transform duration-200 group-open:rotate-180">
+          <span aria-hidden className="text-base leading-none text-accent transition-transform duration-200 group-open:rotate-180">
             ▾
           </span>
         </summary>
