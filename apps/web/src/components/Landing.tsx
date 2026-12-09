@@ -25,6 +25,18 @@ const HEADLINE_BOTTOM = Array.from('Wasn’t me.');
 
 const CODE_ERROR = 'Room codes are 4 letters, like KXRT.';
 
+/** Read by the lobby: when set, a new room auto-adds bots so one person can play right away. */
+const SOLO_KEY = 'wm:solo';
+
+function setSoloFlag(on: boolean) {
+  try {
+    if (on) sessionStorage.setItem(SOLO_KEY, '1');
+    else sessionStorage.removeItem(SOLO_KEY);
+  } catch {
+    // Storage blocked: the room still opens, just without bots added for you.
+  }
+}
+
 // The hero plays its entrance once per page load, not on every client-side visit back.
 let heroPlayed = false;
 
@@ -45,7 +57,10 @@ export function Landing() {
     heroPlayed = true;
   }, []);
 
-  async function createRoom() {
+  // With `solo`, the lobby sees the flag and fills the table with bots straight away. Any other
+  // room clears it, so a solo start that failed never leaks bots into the next normal room.
+  async function createRoom(solo = false) {
+    setSoloFlag(solo);
     setBusy(true);
     setError(null);
     try {
@@ -55,6 +70,7 @@ export function Landing() {
       setLeaving(true);
       router.push(`/${data.code}`);
     } catch (e) {
+      setSoloFlag(false);
       setError(e instanceof Error && e.message !== 'Failed to fetch' ? e.message : "Can't reach the game server. Is it running?");
       setTries((n) => n + 1);
       setBusy(false);
@@ -230,7 +246,7 @@ export function Landing() {
           transition={{ type: 'spring', stiffness: 700, damping: 14 }}
         >
           {/* The obvious first tap: it breathes, and a shine runs across it every few seconds. */}
-          <button className="btn-primary cta-breathe min-h-13 w-full text-base" onClick={createRoom} disabled={busy}>
+          <button className="btn-primary cta-breathe min-h-13 w-full text-base" onClick={() => createRoom()} disabled={busy}>
             {busy ? (
               <>
                 Opening incident<span className="sr-only">…</span>
