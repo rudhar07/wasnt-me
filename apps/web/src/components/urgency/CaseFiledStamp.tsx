@@ -15,8 +15,8 @@ export function CaseFiledStamp({ filed }: { filed: boolean }) {
     was.current = filed;
     if (!rose || !scope.current) return;
     animate([
-      [scope.current, { opacity: [0, 1], scale: [1.6, 0.94, 1], rotate: [-14, -6] }, { duration: 0.32, ease: 'easeOut' }],
-      [scope.current, { scale: [1, 1.04, 1] }, { duration: 0.18 }],
+      [scope.current, { opacity: [0, 1, 1, 1], scale: [2.8, 0.86, 1.08, 1], rotate: [-24, -2, -8, -6] }, { duration: 0.42, times: [0, 0.4, 0.7, 1], ease: 'easeOut' }],
+      [scope.current, { scale: [1, 1.08, 1] }, { duration: 0.22 }],
       [scope.current, { opacity: 0, y: -10 }, { delay: 0.75, duration: 0.35, ease: 'easeIn' }],
       [scope.current, { y: 0 }, { duration: 0 }],
     ]);
@@ -25,7 +25,7 @@ export function CaseFiledStamp({ filed }: { filed: boolean }) {
     <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center" aria-hidden>
       <div
         ref={scope}
-        className="rounded-md border-2 border-ok bg-bg/85 px-3 py-1 font-mono text-sm font-black tracking-[0.2em] text-ok uppercase shadow-lg shadow-black/40"
+        className="rounded-lg border-[3px] border-ok bg-bg/90 px-4 py-1 font-mono text-base font-black tracking-[0.2em] text-ok uppercase shadow-lg shadow-black/40"
         // Only motion rotates it: a CSS `rotate` here would stack on top (about -12deg) and
         // tip the stamp off the bottom of a phone's action bar.
         style={{ opacity: 0 }}
