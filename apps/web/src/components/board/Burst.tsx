@@ -11,7 +11,7 @@ const SPARKLE = ['text-accent', 'text-warn', 'text-ok'];
  * Duolingo tap. Decorative and pointer-transparent; nothing at all with Fewer animations.
  * Remount it (new `key`) to play it again.
  */
-export function Sparkles({ count = 8, reach = 30 }: { count?: number; reach?: number }) {
+export function Sparkles({ count = 8, reach = 36 }: { count?: number; reach?: number }) {
   const fewer = useFewerAnimations();
   if (fewer) return null;
   return (
@@ -26,7 +26,8 @@ export function Sparkles({ count = 8, reach = 30 }: { count?: number; reach?: nu
             className={`absolute text-lg leading-none font-bold ${SPARKLE[i % SPARKLE.length]}`}
             initial={{ x: 0, y: 0, scale: 0, opacity: 1, rotate: 0 }}
             animate={{ x: Math.cos(a) * r, y: Math.sin(a) * r, scale: [0, 1.5, 0], opacity: [1, 1, 0], rotate: i % 2 ? 90 : -90 }}
-            transition={{ duration: 0.55, ease: [0.2, 0.8, 0.3, 1] }}
+            // Fully bright for most of the flight, fading only at the very end.
+            transition={{ duration: 0.55, ease: [0.2, 0.8, 0.3, 1], opacity: { duration: 0.55, times: [0, 0.7, 1], ease: 'linear' } }}
           >
             ✦
           </motion.span>
