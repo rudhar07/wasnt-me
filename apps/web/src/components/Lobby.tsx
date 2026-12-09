@@ -356,13 +356,13 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
               <StartGlow on={ready} />
               <button className="btn-primary relative w-full overflow-hidden text-base" disabled={!ready} onClick={() => send({ type: 'start' })}>
                 <StartShine on={ready} />
-                {/* The label slides up to its new wording as the count changes. */}
+                {/* The label bounces up to its new wording as the count changes. */}
                 <motion.span
                   key={startLabel}
-                  className="inline-block"
-                  initial={{ y: 10, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ type: 'spring', stiffness: 500, damping: 26 }}
+                  className="relative inline-block"
+                  initial={{ y: 22, scale: 0.6, opacity: 0 }}
+                  animate={{ y: 0, scale: 1, opacity: 1 }}
+                  transition={{ type: 'spring', stiffness: 480, damping: 12, opacity: { duration: 0.12 } }}
                 >
                   {startLabel}
                 </motion.span>
