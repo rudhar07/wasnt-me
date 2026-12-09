@@ -30,9 +30,10 @@ function Sheet({ item, onDismiss }: { item: FeedbackItem; onDismiss: () => void 
   const tone = TONE[item.tone];
   return (
     <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+      // Shoots up past its resting spot and settles back: a big, bouncy arrival.
+      initial={{ y: '110%' }}
+      animate={{ y: 0, transition: { type: 'spring', stiffness: 520, damping: 22, mass: 0.9 } }}
+      exit={{ y: '115%', transition: { duration: 0.22, ease: [0.5, 0, 0.75, 0] } }}
       onClick={onDismiss}
       className={`pointer-events-auto relative w-full cursor-pointer overflow-hidden border-t-4 bg-panel shadow-[0_-12px_40px_rgb(0_0_0/0.5)] ${tone.border}`}
     >
@@ -42,7 +43,14 @@ function Sheet({ item, onDismiss }: { item: FeedbackItem; onDismiss: () => void 
           <Alibi size={64} mood={item.mood} title={null} />
         </div>
         <div className="min-w-0">
-          <p className={`text-2xl leading-tight font-black ${tone.text}`}>{item.headline}</p>
+          <motion.p
+            initial={{ scale: 0.6, opacity: 0 }}
+            animate={{ scale: [0.6, 1.15, 1], opacity: 1 }}
+            transition={{ delay: 0.12, duration: 0.45, times: [0, 0.6, 1], ease: 'easeOut' }}
+            className={`origin-left text-2xl leading-tight font-black ${tone.text}`}
+          >
+            {item.headline}
+          </motion.p>
           <p className="mt-1 text-sm text-ink">{item.detail}</p>
         </div>
       </div>
