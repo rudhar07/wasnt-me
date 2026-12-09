@@ -35,7 +35,7 @@ export function SeatMeter({
   }, [cheer]);
 
   return (
-    <div aria-hidden className="relative mb-5 flex items-center gap-1.5">
+    <div aria-hidden className="relative mt-2 mb-5 flex items-center gap-1.5">
       {Array.from({ length: seats }, (_, i) => {
         const p = players[i];
         return (
@@ -56,22 +56,33 @@ export function SeatMeter({
               )}
             </AnimatePresence>
             <motion.span
-              className="relative h-3 flex-1 rounded-full bg-panel-2 shadow-[inset_0_0_0_1px_var(--color-line)]"
+              className="relative h-5 flex-1 rounded-full bg-panel-2 shadow-[inset_0_2px_0_0_rgb(0_0_0/0.35),inset_0_0_0_1px_var(--color-line)]"
               initial={false}
-              animate={cheer && i < min ? { y: [0, -5, 0] } : { y: 0 }}
-              transition={{ duration: 0.36, delay: i * 0.06, ease: 'easeOut' }}
+              animate={cheer && i < min ? { y: [0, -12, 0, -4, 0], scaleY: [1, 1.15, 0.8, 1.05, 1] } : { y: 0, scaleY: 1 }}
+              transition={{ duration: 0.55, delay: i * 0.07, ease: 'easeOut' }}
             >
               <AnimatePresence initial={false}>
                 {p && (
+                  // A fat, glossy fill that springs out from the left and overshoots before settling.
                   <motion.span
                     key={p.id}
-                    className="absolute inset-0 rounded-full"
+                    className="absolute inset-0 origin-left overflow-hidden rounded-full shadow-[inset_0_-3px_0_0_rgb(0_0_0/0.25)]"
                     style={{ background: p.avatar.color }}
-                    initial={{ scaleX: 0.2, scaleY: 1.8, opacity: 0 }}
+                    initial={{ scaleX: 0, scaleY: 1.6, opacity: 0 }}
                     animate={{ scaleX: 1, scaleY: 1, opacity: 1 }}
-                    exit={{ scaleX: 0.2, opacity: 0 }}
-                    transition={{ type: 'spring', stiffness: 520, damping: 20 }}
-                  />
+                    exit={{ scaleX: 0, opacity: 0, transition: { duration: 0.2, ease: 'easeIn' } }}
+                    transition={{ type: 'spring', stiffness: 320, damping: 9, opacity: { duration: 0.1 } }}
+                  >
+                    {/* The gloss along the top, like a candy bar. */}
+                    <span className="absolute inset-x-1.5 top-1 h-1 rounded-full bg-white/45" />
+                    {/* And a shine that sweeps across once as the seat fills. */}
+                    <motion.span
+                      className="absolute inset-y-0 left-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/70 to-transparent"
+                      initial={{ x: '-120%' }}
+                      animate={{ x: '260%' }}
+                      transition={{ duration: 0.6, delay: 0.25, ease: 'easeInOut' }}
+                    />
+                  </motion.span>
                 )}
               </AnimatePresence>
             </motion.span>
@@ -99,7 +110,7 @@ export function SeatMeter({
 
 function Marker({ label, lit }: { label: string; lit: boolean }) {
   return (
-    <span className={`relative h-5 w-0.5 shrink-0 rounded-full transition-colors ${lit ? 'bg-ok' : 'bg-muted'}`}>
+    <span className={`relative h-7 w-0.5 shrink-0 rounded-full transition-colors ${lit ? 'bg-ok' : 'bg-muted'}`}>
       <span
         className={`absolute top-full left-1/2 mt-0.5 -translate-x-1/2 font-mono text-[9px] whitespace-nowrap uppercase transition-colors ${
           lit ? 'text-ok' : 'text-muted'
