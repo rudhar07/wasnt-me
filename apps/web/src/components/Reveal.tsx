@@ -193,12 +193,12 @@ export function Reveal({
         </SlideIn>
 
         {game.leakerMode && game.vote && (
-          <SlideIn show={settled} instant={replay} delay={0.04}>
+          <SlideIn show={settled} instant={replay} delay={0.1}>
             <LeakerVote game={game} send={send} clockOffset={clockOffset} />
           </SlideIn>
         )}
 
-        <SlideIn show={settled} instant={replay} delay={0.08}>
+        <SlideIn show={settled} instant={replay} delay={0.2}>
           <section className="panel p-4" data-testid="hindsight">
             <h2 className="panel-title mb-3">Hindsight · when could you have known?</h2>
             {room.hindsight ? (
@@ -221,11 +221,11 @@ export function Reveal({
           </section>
         </SlideIn>
 
-        <SlideIn show={settled} instant={replay} delay={0.12}>
+        <SlideIn show={settled} instant={replay} delay={0.3}>
           <Scoreboard room={room} start={scoresGo} gains={gains} played={played} />
         </SlideIn>
 
-        <SlideIn show={settled} instant={replay} className="pb-4" delay={0.16}>
+        <SlideIn show={settled} instant={replay} className="pb-4" delay={0.4}>
           {room.you?.isHost ? (
             <Beckon show={settled} replay={replay} active={!game.vote?.open}>
               <button
