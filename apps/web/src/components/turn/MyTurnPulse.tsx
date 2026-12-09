@@ -24,9 +24,9 @@ export function MyTurnPulse() {
         className="absolute inset-0 rounded-lg"
         initial={{ boxShadow: '0 0 0 0px rgb(255 90 54 / 0.85)' }}
         animate={{
-          boxShadow: ['0 0 0 0px rgb(255 90 54 / 0.85)', '0 0 0 7px rgb(255 90 54 / 0)', '0 0 0 0px rgb(255 90 54 / 0.6)', '0 0 0 6px rgb(255 90 54 / 0)'],
+          boxShadow: ['0 0 0 0px rgb(255 90 54 / 1)', '0 0 0 12px rgb(255 90 54 / 0)', '0 0 0 0px rgb(255 90 54 / 0.9)', '0 0 0 10px rgb(255 90 54 / 0)', '0 0 0 0px rgb(255 90 54 / 0.7)', '0 0 0 8px rgb(255 90 54 / 0)'],
         }}
-        transition={{ duration: 1.1, ease: 'easeOut', times: [0, 0.45, 0.5, 1] }}
+        transition={{ duration: 1.5, ease: 'easeOut', times: [0, 0.3, 0.33, 0.63, 0.66, 1] }}
       />
       {/* Centred on the avatar: chip padding (8px) + half the avatar (14px). */}
       {SPARKS.map(([deg, dist], i) => {
@@ -34,9 +34,9 @@ export function MyTurnPulse() {
         return (
           <motion.span
             key={i}
-            className="absolute top-1/2 left-[22px] -mt-[2px] -ml-[2px] size-1 rounded-full bg-accent"
+            className="absolute top-1/2 left-[22px] -mt-[3px] -ml-[3px] size-1.5 rounded-full bg-accent"
             initial={{ x: 0, y: 0, opacity: 0, scale: 0.5 }}
-            animate={{ x: Math.cos(rad) * dist, y: Math.sin(rad) * dist, opacity: [0, 1, 0], scale: [0.5, 1.2, 0.6] }}
+            animate={{ x: Math.cos(rad) * dist, y: Math.sin(rad) * dist, opacity: [0, 1, 0], scale: [0.5, 1.8, 0.6] }}
             transition={{ duration: 0.6, delay: 0.05 + i * 0.02, ease: 'easeOut' }}
           />
         );
