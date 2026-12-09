@@ -112,12 +112,17 @@ export function TopBar({
               {active.avatar.emoji}
             </motion.span>
           )}
-          {/* Keyed on the text so each new status slides up into place. The start of my turn pops instead. */}
+          {/* Keyed on the text so each new status bounces up into place. The start of my turn pops instead. */}
           <motion.span
             key={`${myTurn}:${status}`}
-            initial={turnStart ? { opacity: 0, scale: 0.4 } : { opacity: 0, y: 10 }}
+            initial={turnStart ? { opacity: 0, scale: 0.4 } : { opacity: 0, y: 16, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={turnStart ? { type: 'spring', stiffness: 520, damping: 14 } : { duration: 0.22, ease: 'easeOut' }}
+            transition={
+              turnStart
+                ? { type: 'spring', stiffness: 520, damping: 14 }
+                : // A loose spring: the new status springs up past its spot and bounces back down.
+                  { type: 'spring', stiffness: 520, damping: 13, opacity: { duration: 0.12 } }
+            }
             className={`relative origin-right truncate text-sm font-semibold ${myTurn ? 'text-accent' : ''}`}
           >
             {turnStart && <Shimmer key={game.turn.number} />}
