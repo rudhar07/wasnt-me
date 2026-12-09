@@ -3,7 +3,7 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 
-const BOOT_MS = 560;
+const BOOT_MS = 900;
 
 /** Ids that weren't there when the lobby opened, so only bots added now play the boot-up. */
 export function useArrivals(ids: ReadonlyArray<string>): (id: string) => boolean {
@@ -39,7 +39,7 @@ export function BootScan() {
       style={{ background: 'repeating-linear-gradient(0deg, color-mix(in srgb, var(--color-ok) 10%, transparent) 0 1px, transparent 1px 3px)' }}
     >
       <motion.span
-        className="absolute inset-x-0 h-1 bg-ok/70 shadow-[0_0_10px_var(--color-ok)]"
+        className="absolute inset-x-0 h-1.5 bg-ok/80 shadow-[0_0_16px_3px_var(--color-ok)]"
         initial={{ top: '0%' }}
         animate={{ top: '100%' }}
         transition={{ duration: BOOT_MS / 1000, ease: 'linear' }}
@@ -48,14 +48,26 @@ export function BootScan() {
   );
 }
 
-/** The bot's avatar flickers on, like eyes blinking awake. */
+/**
+ * The bot's avatar glitches on like a robot powering up: it flickers, jitters sideways, shears
+ * like a bad signal and pops up oversized before snapping to its real size.
+ */
 export function BootFlicker({ booting, children }: { booting: boolean; children: React.ReactNode }) {
   return (
     <motion.span
       className="inline-flex shrink-0"
-      initial={booting ? { opacity: 0 } : false}
-      animate={{ opacity: booting ? [0, 1, 0.15, 1, 0.3, 1] : 1 }}
-      transition={{ duration: BOOT_MS / 1000, times: [0, 0.2, 0.35, 0.55, 0.7, 1] }}
+      initial={booting ? { opacity: 0, scale: 0 } : false}
+      animate={
+        booting
+          ? {
+              opacity: [0, 1, 0.15, 1, 0.3, 1, 1],
+              scale: [0, 1.55, 0.7, 1.35, 0.85, 1.12, 1],
+              x: [0, -5, 6, -4, 3, -1, 0],
+              skewX: [0, 24, -18, 12, -6, 0, 0],
+            }
+          : { opacity: 1, scale: 1, x: 0, skewX: 0 }
+      }
+      transition={{ duration: BOOT_MS / 1000, times: [0, 0.15, 0.3, 0.45, 0.6, 0.8, 1], ease: 'easeOut' }}
     >
       {children}
     </motion.span>
