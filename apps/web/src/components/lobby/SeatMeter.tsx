@@ -93,12 +93,13 @@ export function SeatMeter({
         {cheer > 0 && (
           <motion.span
             key={cheer}
-            className="pointer-events-none absolute -top-7 rounded-md bg-ok px-2 py-0.5 font-mono text-[11px] font-bold whitespace-nowrap text-bg"
+            className="pointer-events-none absolute -top-9 z-10 origin-bottom rounded-lg bg-ok px-2.5 py-1 font-mono text-xs font-black whitespace-nowrap text-bg shadow-[0_3px_0_0_rgb(0_0_0/0.35)]"
             style={{ left: `${(min / seats) * 100}%` }}
-            initial={{ opacity: 0, x: '-50%', y: 6, scale: 0.6 }}
-            animate={{ opacity: 1, x: '-50%', y: 0, scale: 1 }}
-            exit={{ opacity: 0, x: '-50%', y: -4 }}
-            transition={{ type: 'spring', stiffness: 600, damping: 18 }}
+            // Bursts up out of the marker, oversized and tilted, then wobbles straight.
+            initial={{ opacity: 0, x: '-50%', y: 14, scale: 0.2, rotate: -14 }}
+            animate={{ opacity: 1, x: '-50%', y: 0, scale: 1, rotate: [-14, 8, -4, 0] }}
+            exit={{ opacity: 0, x: '-50%', y: -10, scale: 0.7 }}
+            transition={{ type: 'spring', stiffness: 520, damping: 10, rotate: { duration: 0.5, ease: 'easeOut' } }}
           >
             🎉 Enough to play!
           </motion.span>
