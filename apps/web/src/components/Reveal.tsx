@@ -6,13 +6,12 @@ import { findCard, getCase, revealSentence, selectionText, type PlayerView, type
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { hindsightLine, nameOf } from '@/lib/events';
 import { FeedbackButton } from './Feedback';
-import type { AlibiMood } from './Mascot';
 import { Scoreboard } from './Scoreboard';
 import { gainsOf } from './score/gains';
 import { useAfter } from './score/useAfter';
 import { Confetti } from './reveal/Confetti';
 import { Envelope } from './reveal/Envelope';
-import { Hero } from './reveal/Hero';
+import { Hero, type HeroOutcome } from './reveal/Hero';
 import { SkipHint } from './reveal/SkipHint';
 import { SlideIn } from './reveal/SlideIn';
 import { Stamp } from './reveal/Stamp';
@@ -58,7 +57,8 @@ export function Reveal({
   // Once skipped, everything jumps straight to where it ends up.
   const snap = instant ? { duration: 0 } : undefined;
   const settled = reached('done');
-  const verdictMood: AlibiMood = result?.winner && result.winner === meId ? 'triumph' : result?.reason === 'cold' ? 'shrug' : 'caught';
+  // Spectators and games nobody won get a shrug; only a player who lost it slumps.
+  const outcome: HeroOutcome = result?.winner && result.winner === meId ? 'win' : result?.reason === 'solved' && meId ? 'lose' : 'shrug';
   // This game's points by reason, so the scoreboard can float a chip for each one.
   const gains = useMemo(() => gainsOf(game), [game]);
   const played = useMemo(() => ({ winner: result?.winner ?? null }), [result?.winner]);
@@ -94,7 +94,7 @@ export function Reveal({
         </div>
         {/* Alibi takes centre stage: sweats while the file opens, then reacts when the verdict lands. */}
         <div className="-mt-3 flex flex-col items-center text-center">
-          <Hero mood={verdictMood} landed={reached('verdict')} instant={instant} win={!!result?.winner && result.winner === meId} />
+          <Hero outcome={outcome} landed={reached('verdict')} instant={instant} />
           <p className="mt-1 font-mono text-[11px] tracking-[0.2em] break-words text-accent uppercase">
             {c.reveal.reportTitle} · {code}-{room.gamesPlayed}
           </p>
