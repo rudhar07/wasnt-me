@@ -3,6 +3,10 @@
 import type { LogEntry, PlayerView } from '@wasnt-me/engine';
 import type { AlibiMood } from '../Mascot';
 import type { Sfx } from '@/lib/sound';
+import { cardLabel, nameOf } from '@/lib/events';
+
+/** How long the table's "card slides across" animation runs before the sheet should appear. */
+const AFTER_SHOWN_MS = 700;
 
 /** good = green, info = blue, warn = amber, bad = red. */
 export type FeedbackTone = 'good' | 'info' | 'warn' | 'bad';
@@ -25,5 +29,21 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
   const me = game.me?.id;
   if (!me) return [];
   const out: FeedbackItem[] = [];
+  const name = (id: string | null | undefined) => nameOf(game, id);
+  const card = (id: string | undefined) => (id ? cardLabel(game.caseId, id) : 'a card');
+
+  fresh.forEach(({ seq, event: e }) => {
+    if (e.type === 'disproved' && e.to === me) {
+      out.push({
+        seq,
+        tone: 'good',
+        headline: 'Nice! New clue 🔍',
+        detail: `${name(e.by)} showed you ${card(e.card)}.`,
+        mood: 'triumph',
+        sfx: null, // the game already plays "shown" for this
+        delayMs: AFTER_SHOWN_MS,
+      });
+    }
+  });
   return out;
 }
