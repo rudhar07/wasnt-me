@@ -279,14 +279,30 @@ export function Landing() {
             <motion.li
               key={icon}
               className="flex gap-3 text-sm leading-relaxed"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              // On the first visit, wait for the hero to finish before dealing these in.
-              transition={{ duration: 0.25, delay: (intro ? 0.85 : 0.1) + i * 0.07, ease: 'easeOut' }}
+              // Each step slides in from the side with a springy overshoot as it scrolls into view,
+              // one after another. On the first visit they also wait for the hero to finish.
+              initial={{ opacity: 0, x: -36, scale: 0.94 }}
+              whileInView={{ opacity: 1, x: 0, scale: 1 }}
+              viewport={{ once: true, amount: 0.6 }}
+              transition={{
+                type: 'spring',
+                bounce: 0.5,
+                duration: 0.6,
+                delay: (intro ? 1.1 : 0.1) + i * 0.12,
+                opacity: { duration: 0.2, delay: (intro ? 1.1 : 0.1) + i * 0.12 },
+              }}
             >
-              <span aria-hidden className="text-lg">
+              {/* The icon pops in a beat after its line. */}
+              <motion.span
+                aria-hidden
+                className="inline-block text-lg"
+                initial={{ scale: 0, rotate: -30 }}
+                whileInView={{ scale: 1, rotate: 0 }}
+                viewport={{ once: true }}
+                transition={{ type: 'spring', stiffness: 520, damping: 10, delay: (intro ? 1.25 : 0.25) + i * 0.12 }}
+              >
                 {icon}
-              </span>
+              </motion.span>
               <span>{text}</span>
             </motion.li>
           ))}
