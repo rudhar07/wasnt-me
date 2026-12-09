@@ -23,6 +23,8 @@ const MOOD_MS = 2800;
 const QUIET_MS = 8000;
 /** Commentary on other players' turns: at most this often. */
 const COMMENT_EVERY_MS = 25_000;
+/** Nothing has happened at the table for this long while I wait: "Kaun hoga?" */
+const WAITING_MS = 30_000;
 /** While my notes look solved, Alibi reminds me to accuse this often. */
 const SOLVED_EVERY_MS = 20_000;
 /** My clock is "almost out" below this many seconds, as on the top bar. */
@@ -134,6 +136,7 @@ export function useCompanion(game: PlayerView, clockOffset: number, notesSolved:
   }, [say]);
 
   const meId = game.me?.id ?? null;
+  const myTurn = !!meId && game.turn.playerId === meId && (game.phase === 'TURN' || game.phase === 'POST_THEORY');
 
   // Notes down to one card per category: cheer, then a gentle reminder every ~20s on my turn
   // until I accuse.
@@ -152,6 +155,20 @@ export function useCompanion(game: PlayerView, clockOffset: number, notesSolved:
     return () => window.clearInterval(id);
   }, [notesSolved, say]);
 
+  // A long quiet spell on someone else's turn: wonder out loud who did it.
+  const lastActivity = useRef(Date.now());
+  const waiting = !myTurn && game.phase !== 'GAME_OVER';
+  useEffect(() => {
+    if (!waiting) return;
+    lastActivity.current = Date.now();
+    const id = window.setInterval(() => {
+      if (Date.now() - lastActivity.current < WAITING_MS) return;
+      lastActivity.current = Date.now();
+      say('waiting', { move: 'hop', chatter: true, comment: true });
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [waiting, say]);
+
   // React to new log entries only: never to old ones on load or reload (same as table moments).
   const seen = useRef<{ gameId: string; seq: number } | null>(null);
   useEffect(() => {
@@ -160,6 +177,7 @@ export function useCompanion(game: PlayerView, clockOffset: number, notesSolved:
     seen.current = { gameId: game.gameId, seq: last };
     if (!prev || prev.gameId !== game.gameId) return;
     const fresh = game.log.filter((e) => e.seq > prev.seq);
+    if (fresh.length) lastActivity.current = Date.now();
     if (fresh.some((e) => e.event.type === 'accused' && e.event.player === meId)) accused.current = true;
     let best: Reaction | null = null;
     for (const entry of fresh) {
@@ -180,7 +198,6 @@ export function useCompanion(game: PlayerView, clockOffset: number, notesSolved:
     say('hurry', { mood: 'panic', move: 'gasp' });
   }, [hurry, deadline, say]);
 
-  const myTurn = !!meId && game.turn.playerId === meId && (game.phase === 'TURN' || game.phase === 'POST_THEORY');
   const base: AlibiMood = hurry ? 'panic' : myTurn ? 'smug' : 'shrug';
 
   return { mood: reaction ?? base, bubble, move, hurry, poke };
