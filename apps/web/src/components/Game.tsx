@@ -14,6 +14,7 @@ import { YourTurnBanner } from './YourTurnBanner';
 import { Board } from './Board';
 import { leftIn } from './board/SuspectMeter';
 import { EventLog } from './EventLog';
+import { FeedbackSheet } from './feedback/FeedbackSheet';
 import { HandPanel } from './HandPanel';
 import { AccuseModal, DisproveModal, InboxModal, LogResultModal, RunLogsModal, ShownModal } from './modals';
 import { Notebook } from './Notebook';
@@ -173,6 +174,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         {notesSolved ? 'Your notes are down to one card in every category. Looks solved, accuse?' : ''}
       </span>
       <TableMoments game={game} soundOn={soundOn} />
+      <FeedbackSheet game={game} soundOn={soundOn} />
 
       {/* Mobile tabs */}
       <nav className="sticky top-0 z-20 grid grid-cols-4 border-b border-line bg-bg/95 backdrop-blur lg:hidden" aria-label="Game sections">
