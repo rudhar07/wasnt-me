@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { play, type Sfx } from '@/lib/sound';
-import { AccusationMoment, accusationBeats } from './AccusationMoment';
+import { AccusationMoment, accusationBeats, CARD_FALL, STAMP_FALL } from './AccusationMoment';
 import { CASE_FILE_MS, CaseFileMoment } from './CaseFileMoment';
 import type { Moment } from './moments';
 import { SHOWN_MS, ShownCardMoment } from './ShownCardMoment';
@@ -26,8 +26,8 @@ function cuesOf(m: Moment): Array<[Sfx, number]> {
   const b = accusationBeats(m.final, m.cards.length);
   return [
     ['drumroll', 0],
-    ...m.cards.map((_, i): [Sfx, number] => ['slam', (b.roll + i * b.gap + 0.14) * 1000]),
-    ['stamp', (b.stamp + 0.12) * 1000],
+    ...m.cards.map((_, i): [Sfx, number] => ['slam', (b.roll + i * b.gap + CARD_FALL) * 1000]),
+    ['stamp', (b.stamp + STAMP_FALL) * 1000],
   ];
 }
 
