@@ -136,8 +136,8 @@ export function Reveal({
         {/* The whole table jolts when the stamp comes down. */}
         <motion.div
           className="relative"
-          animate={reached('verdict') ? { x: [0, -7, 6, -4, 2, 0], y: [0, 3, -1, 0, 0, 0] } : undefined}
-          transition={snap ?? { delay: 0.07, duration: 0.36, ease: 'easeOut' }}
+          animate={reached('verdict') ? { x: [0, -16, 14, -10, 6, -3, 0], y: [0, 10, -4, 3, -1, 0, 0], scale: [1, 0.97, 1.01, 1, 1, 1, 1] } : undefined}
+          transition={snap ?? { delay: 0.12, duration: 0.5, ease: 'easeOut' }}
         >
           <Envelope show={!reached('dealing')} open={reached('opening')} instant={instant} />
           <Stamp verdict={result?.reason === 'solved' ? 'solved' : result?.reason === 'cold' ? 'cold' : 'dropped'} show={reached('verdict')} settled={settled} instant={instant} />
