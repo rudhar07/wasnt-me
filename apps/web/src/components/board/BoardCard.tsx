@@ -107,6 +107,8 @@ export function BoardCard({
     // the values straight away and cut short the jump of the card that was just tapped.
     const t = window.setTimeout(
       () =>
+        // Unpicked while it waited (say, "clear"): stay put, or it would land at the picked size.
+        wasSelected.current &&
         animate(
           scope.current,
           { y: [0, -14, 0], scale: [1.05, 1.16, 1.05], rotate: [0, 4, 0] },
