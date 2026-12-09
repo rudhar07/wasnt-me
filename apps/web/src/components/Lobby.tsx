@@ -3,18 +3,16 @@
 import { findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Settings } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { AnimatePresence, motion, type Variants } from 'motion/react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId } from 'react';
 import { FeedbackButton } from './Feedback';
-import { HowToPlayButton } from './HowToPlay';
 import { Boot, BootFlicker, BootScan, BotLabel, JoinGlow, useArrivals } from './lobby/BotBoot';
 import { ChangeFlash, useChangeFlash } from './lobby/ChangeFlash';
 import { InvitePanel } from './lobby/InvitePanel';
 import { useLonelyNudge } from './lobby/InviteNudge';
 import { LobbyAlibi } from './lobby/LobbyAlibi';
 import { SeatMeter } from './lobby/SeatMeter';
-import { TypingDots } from './lobby/TypingDots';
 import { WaveHello } from './lobby/WaveHello';
-import { StartButton } from './lobby/StartButton';
+import { LobbyHero } from './lobby/LobbyHero';
 import { Scoreboard } from './Scoreboard';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { AvatarBadge } from './ui';
@@ -35,26 +33,19 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6 pb-28">
-      <InvitePanel code={room.code} nudge={nudge} alone={alone} />
+      <LobbyHero
+        c={c ?? listCases()[0]!}
+        settings={room.settings}
+        isHost={isHost}
+        hostName={host?.name ?? 'the host'}
+        spectating={room.you?.role === 'spectator'}
+        players={players.length}
+        ready={ready}
+        startLabel={startLabel}
+        onStart={() => send({ type: 'start' })}
+        />
 
-      {/* Picking a different case flips the file over to the new one. */}
-      <AnimatePresence mode="wait" initial={false}>
-        {c && (
-          <motion.section
-            key={c.id}
-            className="panel p-4"
-            style={{ transformPerspective: 900 }}
-            initial={{ rotateY: -90, opacity: 0.4 }}
-            animate={{ rotateY: 0, opacity: 1, transition: { duration: 0.22, ease: 'easeOut' } }}
-            exit={{ rotateY: 90, opacity: 0.4, transition: { duration: 0.16, ease: 'easeIn' } }}
-          >
-            <p className="panel-title">Case file</p>
-            <h2 className="mt-1 text-lg font-bold">{c.title}</h2>
-            <p className="mt-1 text-sm leading-relaxed text-muted">{c.story}</p>
-            <HowToPlayButton className="btn-ghost mt-3 w-full text-sm" label="📖 New here? How to play" />
-          </motion.section>
-        )}
-      </AnimatePresence>
+      <InvitePanel code={room.code} nudge={nudge} alone={alone} />
 
       <section className="panel p-4">
         <div className="mb-3 flex items-center justify-between">
@@ -266,18 +257,6 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
         <FewerAnimationsButton />
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
-        <div className="mx-auto max-w-2xl">
-          {isHost ? (
-            <StartButton ready={ready} label={startLabel} onStart={() => send({ type: 'start' })} />
-          ) : (
-            <p className="py-3 text-center font-mono text-sm text-muted">
-              {room.you?.role === 'spectator' ? '👀 Spectating. ' : ''}Waiting for {host?.name ?? 'the host'} to start
-              <TypingDots />
-            </p>
-          )}
-        </div>
-      </div>
     </main>
   );
 }

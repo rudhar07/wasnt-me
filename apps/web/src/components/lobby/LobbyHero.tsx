@@ -54,7 +54,7 @@ export function LobbyHero({
   const steps = caseSteps(c, settings);
   return (
     <section
-      aria-label="Case"
+      aria-label="Picked case"
       className="relative grid gap-5 rounded-2xl border-2 border-accent/60 p-4 sm:grid-cols-[minmax(0,1fr)_14rem] sm:p-6"
       style={{
         background: 'radial-gradient(90% 120% at 0% 0%, rgb(255 90 54 / 0.16), transparent 60%), var(--color-panel)',
