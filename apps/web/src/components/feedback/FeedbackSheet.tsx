@@ -73,10 +73,10 @@ function Sheet({ item, soundOn, fewer, onDismiss }: { item: FeedbackItem; soundO
         // Bad news gets a hard head-shake once the sheet has landed.
         animate={item.tone === 'bad' && !fewer ? { x: [0, -16, 14, -11, 8, -4, 0] } : undefined}
         transition={{ delay: 0.3, duration: 0.5, ease: 'easeInOut' }}
-        className="relative mx-auto flex max-w-xl items-center gap-3 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+        className="relative mx-auto flex max-w-xl items-center gap-2 px-4 pt-4 min-[360px]:gap-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
       >
         {/* Alibi leaps out over the top edge, squashes on landing and bounces once more. */}
-        <div className="relative -mt-10 shrink-0">
+        <div className="relative -mt-10 shrink-0 max-[359px]:[&_svg]:size-14">
           <motion.div
             initial={fewer ? false : { y: 30, scaleX: 1, scaleY: 1 }}
             animate={fewer ? undefined : {
@@ -96,11 +96,11 @@ function Sheet({ item, soundOn, fewer, onDismiss }: { item: FeedbackItem; soundO
             initial={fewer ? false : { scale: 0.6, opacity: 0 }}
             animate={fewer ? undefined : { scale: [0.6, 1.15, 1], opacity: 1 }}
             transition={{ delay: 0.12, duration: 0.45, times: [0, 0.6, 1], ease: 'easeOut' }}
-            className={`origin-left text-2xl leading-tight font-black ${tone.text}`}
+            className={`origin-left text-2xl leading-tight font-black text-balance break-words ${tone.text}`}
           >
             {item.headline}
           </motion.p>
-          <p className="mt-1 text-sm text-ink">{item.detail}</p>
+          <p className="mt-1 text-sm break-words text-ink">{item.detail}</p>
         </div>
       </motion.div>
     </motion.div>
