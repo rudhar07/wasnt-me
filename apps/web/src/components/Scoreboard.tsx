@@ -3,6 +3,7 @@
 import type { RoomView } from '@wasnt-me/server/protocol';
 import { LayoutGroup, motion } from 'motion/react';
 import { useEffect, useRef } from 'react';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { CountUp } from './score/CountUp';
 import { Crown, leaderOf } from './score/Crown';
 import { PointChips } from './score/PointChips';
@@ -11,7 +12,11 @@ import { RankMove } from './score/RankMove';
 import { Sprinkle } from './score/Sprinkle';
 import { Streak, StreakEnded } from './score/Streak';
 import { useTally, type Gains, type JustPlayed } from './score/useTally';
+import { useAfter } from './score/useAfter';
 import { AvatarBadge } from './ui';
+
+/** Seconds between one row arriving and the next. */
+const ROW_GAP = 0.09;
 
 export function Scoreboard({
   room,
@@ -29,7 +34,10 @@ export function Scoreboard({
 }) {
   const meId = room.you?.id ?? null;
   // Totals roll on from what this tab showed last time instead of from zero.
-  const { rows, view, fresh, burst } = useTally(room, { start, gains, played });
+  // The rows whoosh in first; once they've landed the totals start to move.
+  const reduce = useFewerAnimations();
+  const tallyGo = useAfter(start, reduce ? 0 : ROW_GAP * 1000 * room.scoreboard.length + 350);
+  const { rows, view, fresh, burst } = useTally(room, { start: tallyGo, gains, played });
   const leader = leaderOf(rows.map((e) => ({ ...view(e), id: e.id })));
   // Whoever wore the crown before: if it changes hands, it flies over rather than popping on fresh.
   const wasLeader = useRef(leader);
@@ -60,15 +68,15 @@ export function Scoreboard({
                 aria-current={e.id === meId ? 'true' : undefined}
                 // Each row whooshes in from the side, one after another, and lands with a bounce.
                 initial={{ opacity: 0, x: -80, scale: 0.85 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
+                animate={start ? { opacity: 1, x: 0, scale: 1 } : undefined}
                 // When the ranks change, rows slide past each other into their new places.
                 layout="position"
                 transition={{
                   type: 'spring',
                   stiffness: 380,
                   damping: 15,
-                  delay: i * 0.09,
-                  opacity: { duration: 0.15, delay: i * 0.09 },
+                  delay: i * ROW_GAP,
+                  opacity: { duration: 0.15, delay: i * ROW_GAP },
                   layout: { type: 'spring', stiffness: 380, damping: 22 },
                 }}
               >
