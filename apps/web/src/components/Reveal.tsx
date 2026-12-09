@@ -94,7 +94,7 @@ export function Reveal({
         </div>
         {/* Alibi takes centre stage: sweats while the file opens, then reacts when the verdict lands. */}
         <div className="-mt-3 flex flex-col items-center text-center">
-          <Hero mood={verdictMood} landed={reached('verdict')} instant={instant} />
+          <Hero mood={verdictMood} landed={reached('verdict')} instant={instant} win={!!result?.winner && result.winner === meId} />
           <p className="mt-1 font-mono text-[11px] tracking-[0.2em] break-words text-accent uppercase">
             {c.reveal.reportTitle} · {code}-{room.gamesPlayed}
           </p>
