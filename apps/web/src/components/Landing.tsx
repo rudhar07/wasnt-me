@@ -94,11 +94,12 @@ export function Landing() {
         <HowToPlayButton className="btn-ghost shrink-0 px-3 text-xs" label="📖 Rules" />
       </motion.nav>
 
-      <header>
+      <header className="relative">
         {/* Alibi drops in, squashes on landing, then springs back to shape. Only Alibi-wide
-            (w-fit), so the squash never pushes a full-width row past a narrow screen's edge. */}
+            (w-fit), so the squash never pushes a full-width row past a narrow screen's edge. It
+            sits to the right of the headline, overlapping it a little, like a sticker. */}
         <motion.div
-          className="mx-auto mb-2 flex w-fit justify-center"
+          className="pointer-events-none absolute top-7 right-0 z-0 flex w-fit justify-center sm:top-4 sm:right-2"
           style={{ transformOrigin: '50% 100%' }}
           initial={intro ? { y: -260, opacity: 0, scaleX: 0.8, scaleY: 1.25 } : false}
           animate={
@@ -137,13 +138,13 @@ export function Landing() {
                   }
             }
           >
-            <Alibi size={140} animated tipHat={busy} className="animate-wiggle drop-shadow-[0_8px_24px_rgba(255,90,54,0.25)]" />
+            <Alibi size={140} animated tipHat={busy} className="pointer-events-auto size-28 animate-wiggle drop-shadow-[0_8px_24px_rgba(255,90,54,0.25)] sm:size-40" />
           </motion.div>
         </motion.div>
         {/* The kicker, scrawled on like a note on a case file. Stamped on: lands big and
             crooked, then snaps to its usual slight tilt. */}
         <motion.p
-          className="marker mb-1 text-lg"
+          className="marker relative z-10 mb-2 text-base sm:text-xl"
           initial={intro ? { opacity: 0, scale: 1.5, rotate: -8 } : false}
           animate={{ opacity: 1, scale: 1, rotate: 0 }}
           transition={{ type: 'spring', stiffness: 520, damping: 13, delay: 0.25, opacity: { duration: 0.1, delay: 0.25 } }}
@@ -152,7 +153,7 @@ export function Landing() {
         </motion.p>
         {/* The page's heading reads "Wasn’t Me" to screen readers; the big two-line joke is
             just for the eyes. */}
-        <h1 className="text-[2.75rem] leading-[0.95] font-black tracking-tight sm:text-6xl">
+        <h1 className="relative z-10 text-[2.75rem] leading-[0.95] font-black tracking-tight sm:text-6xl">
           <span className="sr-only">Wasn’t Me</span>
           <span aria-hidden className="block">
             {HEADLINE_TOP.map((word, i) => (
