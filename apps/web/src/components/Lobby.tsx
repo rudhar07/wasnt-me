@@ -206,8 +206,9 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
             </motion.div>
           )}
         </AnimatePresence>
-        {/* Alibi hangs about, hopping and chatting, unless he's already up in the invite panel. */}
-        {!(nudge && alone) && <LobbyAlibi need={need} isHost={isHost} />}
+        {/* Alibi hangs about, hopping and chatting, unless he's already up in the invite panel
+            or, for everyone but the host, already waiting in the hero. */}
+        {isHost && !(nudge && alone) && <LobbyAlibi need={need} isHost={isHost} />}
       </section>
 
       <section className="panel p-4">
