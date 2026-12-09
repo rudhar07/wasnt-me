@@ -46,10 +46,12 @@ function CardList({ ids, caseId, testId }: { ids: CardId[]; caseId: string; test
         return (
           <motion.li
             key={id}
-            // Dealt in one after another.
-            initial={{ opacity: 0, x: -12 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.22, ease: 'easeOut', delay: Math.min(i, 8) * 0.05 }}
+            // Dealt in one after another, each flipping up from below with a wobble. It plays
+            // whenever the list comes into view, so opening the Hand tab deals them again.
+            initial={{ opacity: 0, y: 34, x: -10, rotate: i % 2 ? 9 : -9, scale: 0.7 }}
+            whileInView={{ opacity: 1, y: 0, x: 0, rotate: 0, scale: 1 }}
+            viewport={{ amount: 0.2 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 11, delay: Math.min(i, 8) * 0.07, opacity: { duration: 0.15, delay: Math.min(i, 8) * 0.07 } }}
             className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-line bg-panel-2 px-3 py-1.5"
             data-card={id}
           >
