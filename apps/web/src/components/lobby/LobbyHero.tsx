@@ -71,11 +71,12 @@ export function LobbyHero({
           animate={{ rotateY: 0, opacity: 1, transition: { duration: fewer ? 0.12 : 0.22, ease: 'easeOut' } }}
           exit={fewer ? { opacity: 0, transition: { duration: 0.1 } } : { rotateY: 90, opacity: 0.4, transition: { duration: 0.16, ease: 'easeIn' } }}
         >
-          <div className="flex items-center gap-4">
-            <CaseCover c={c} className="w-24 shrink-0 min-[380px]:w-28 sm:w-36" />
+          <div className="flex items-center gap-3 min-[380px]:gap-4">
+            <CaseCover c={c} className="w-20 shrink-0 min-[380px]:w-28 sm:w-36" />
             <div className="min-w-0">
               <p className="marker text-lg leading-none sm:text-xl">{isHost ? 'you picked' : `${hostName} picked`}</p>
-              <h1 className="mt-1 text-2xl leading-[1.05] font-black tracking-tight break-words sm:text-3xl">{c.title}</h1>
+              {/* Smaller on the narrowest phones so a long one-word title never splits mid-word. */}
+              <h1 className="mt-1 text-xl leading-[1.05] font-black tracking-tight min-[380px]:text-2xl sm:text-3xl">{c.title}</h1>
               <p className="mt-1 text-sm leading-snug text-muted">{caseTagline(c)}</p>
             </div>
           </div>
