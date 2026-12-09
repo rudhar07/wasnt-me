@@ -8,12 +8,12 @@ import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
 import { Boot, BootFlicker, BootScan, BotLabel, JoinGlow, useArrivals } from './lobby/BotBoot';
 import { ChangeFlash, useChangeFlash } from './lobby/ChangeFlash';
-import { LonelyHint, useLonelyNudge, Wiggle } from './lobby/InviteNudge';
+import { InvitePanel } from './lobby/InvitePanel';
+import { useLonelyNudge } from './lobby/InviteNudge';
 import { LobbyAlibi } from './lobby/LobbyAlibi';
 import { SeatMeter } from './lobby/SeatMeter';
 import { TypingDots } from './lobby/TypingDots';
 import { WaveHello } from './lobby/WaveHello';
-import { SplitFlapCode } from './lobby/SplitFlapCode';
 import { StartButton } from './lobby/StartButton';
 import { Scoreboard } from './Scoreboard';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
@@ -25,17 +25,6 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   const spectators = room.members.filter((m) => m.role === 'spectator');
   const host = room.members.find((m) => m.isHost);
   const c = findCase(room.settings.caseId);
-  const [link, setLink] = useState('');
-  const [copied, setCopied] = useState(false);
-  const [copies, setCopies] = useState(0);
-  const [canShare, setCanShare] = useState(false);
-
-  useEffect(() => {
-    setLink(`${window.location.origin}/${room.code}`);
-    setCanShare(typeof navigator.share === 'function');
-  }, [room.code]);
-
-  const inviteText = `Someone took down prod. Help me find out who: join my "Wasn't Me" room ${room.code} → ${link}`;
   const update = (s: Partial<Settings>) => send({ type: 'updateSettings', settings: s });
   const need = Math.max(0, MIN_PLAYERS - players.length);
   const ready = players.length >= MIN_PLAYERS && players.length <= MAX_PLAYERS;
@@ -43,75 +32,10 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   const alone = room.members.length === 1;
   const nudge = useLonelyNudge(alone);
   const isArrival = useArrivals(room.members.map((m) => m.id));
-  const codeLabel = useId();
-  const codePanel = useRef<HTMLElement>(null);
-
-  // Coming in from the profile form or a rematch, the button you pressed is gone and focus
-  // has fallen back to the page. Pick it up at the room code, without scrolling anywhere.
-  useEffect(() => {
-    const a = document.activeElement;
-    if (!a || a === document.body) codePanel.current?.focus({ preventScroll: true });
-  }, []);
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6 pb-28">
-      <section ref={codePanel} tabIndex={-1} aria-labelledby={codeLabel} className="panel p-4 text-center">
-        <p id={codeLabel} className="panel-title">
-          Room code
-        </p>
-        <SplitFlapCode code={room.code} bump={copies} className="mt-2 font-mono text-5xl font-black whitespace-nowrap text-accent min-[360px]:text-6xl" data-testid="room-code" />
-        {/* Alone for a while? The invite buttons give one little wiggle to point the way.
-            min-w-0 all the way down keeps each button inside its third of the row. */}
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          <Wiggle on={nudge} index={0}>
-            <button
-              className="btn-ghost min-w-0 px-1 text-xs whitespace-nowrap sm:px-2 sm:text-sm"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(link);
-                  setCopied(true);
-                  setCopies((n) => n + 1);
-                  window.setTimeout(() => setCopied(false), 1500);
-                } catch {
-                  setCopied(false);
-                }
-              }}
-            >
-              <motion.span
-                key={copied ? 'copied' : 'copy'}
-                initial={copied ? { scale: 0.6, opacity: 0 } : false}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: 'spring', stiffness: 600, damping: 18 }}
-              >
-                {copied ? '✅ Copied' : '🔗 Copy'}
-              </motion.span>
-            </button>
-          </Wiggle>
-          <Wiggle on={nudge} index={1}>
-            <button
-              className="btn-ghost min-w-0 px-1 text-xs whitespace-nowrap sm:px-2 sm:text-sm"
-              disabled={!canShare}
-              onClick={() => navigator.share?.({ title: "Wasn't Me", text: inviteText, url: link }).catch(() => undefined)}
-            >
-              📤 Share
-            </button>
-          </Wiggle>
-          <Wiggle on={nudge} index={2}>
-            <a
-              className="btn-ghost min-w-0 px-1 text-xs whitespace-nowrap sm:px-2 sm:text-sm"
-              href={`https://wa.me/?text=${encodeURIComponent(inviteText)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {/* On narrow phones the emoji is for screen readers only, so the label fits its third. */}
-              <span>
-                <span className="sr-only sm:not-sr-only">💬 </span>WhatsApp
-              </span>
-            </a>
-          </Wiggle>
-        </div>
-        <LonelyHint show={nudge && alone} />
-      </section>
+      <InvitePanel code={room.code} nudge={nudge} alone={alone} />
 
       {/* Picking a different case flips the file over to the new one. */}
       <AnimatePresence mode="wait" initial={false}>
