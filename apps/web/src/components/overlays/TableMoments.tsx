@@ -21,7 +21,7 @@ function lengthOf(m: Moment): number {
 
 /** Sound cues for a moment, as [effect, ms from its start]. Timed to the animation beats. */
 function cuesOf(m: Moment): Array<[Sfx, number]> {
-  if (m.kind === 'theory') return [['whoosh', CASE_FILE_MS * 0.6]];
+  if (m.kind === 'theory') return [['whoosh', CASE_FILE_MS * 0.68]];
   if (m.kind === 'shown') return [['slide', SHOWN_MS * 0.15]];
   const b = accusationBeats(m.final, m.cards.length);
   return [

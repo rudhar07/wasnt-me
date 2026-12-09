@@ -6,25 +6,28 @@ import { useState } from 'react';
 import { seatOffset } from './anchors';
 import { MiniCard } from './MiniCard';
 
-export const CASE_FILE_MS = 1200;
+export const CASE_FILE_MS = 1500;
 
-/** A theory: its cards fly up into a case file, which shuts and slides off to the next player. */
+/** A theory: its cards are tossed into a case file, which shuts and is flung in a big arc to the next player. */
 export function CaseFileMoment({ game, cards, next }: { game: PlayerView; cards: CardId[]; next: PlayerId | null }) {
   // Where to send the folder is read once, when the theory lands.
   const [to] = useState(() => seatOffset(game, next));
   const total = CASE_FILE_MS / 1000;
+  const side = to.x > 0 ? 1 : -1;
   return (
     <motion.div
       className="relative"
-      initial={{ opacity: 0, scale: 0.9 }}
+      initial={{ opacity: 0, scale: 0.5 }}
+      // Pops up big, holds while it fills, crouches, then is flung in a high arc over to the next player.
       animate={{
-        opacity: [0, 1, 1, 0],
-        scale: [0.9, 1, 1, 0.3],
-        x: [0, 0, 0, to.x],
-        y: [0, 0, 0, to.y],
-        rotate: [0, 0, 0, to.x > 0 ? 8 : -8],
+        opacity: [0, 1, 1, 1, 1, 1, 0],
+        scale: [0.5, 1.08, 1, 1, 0.92, 0.7, 0.25],
+        scaleY: [1, 1, 1, 1, 0.82, 1.1, 1],
+        x: [0, 0, 0, 0, 0, to.x * 0.45, to.x],
+        y: [0, 0, 0, 0, 12, Math.min(to.y, 0) - 160, to.y],
+        rotate: [0, 0, 0, 0, 0, side * 22, side * 50],
       }}
-      transition={{ duration: total, times: [0, 0.1, 0.7, 1], ease: 'easeIn' }}
+      transition={{ duration: total, times: [0, 0.1, 0.16, 0.6, 0.68, 0.84, 1], ease: 'easeInOut' }}
     >
       <div className="case-folder-tab absolute -top-4 left-4 h-5 w-24" />
       <div className="case-folder relative flex h-40 w-[19rem] items-end justify-center gap-2 px-3 pb-4 sm:h-44 sm:w-[22rem]">
@@ -32,9 +35,10 @@ export function CaseFileMoment({ game, cards, next }: { game: PlayerView; cards:
         {cards.map((id, i) => (
           <motion.div
             key={id}
-            initial={{ y: '70vh', rotate: i % 2 ? 12 : -12, opacity: 0 }}
-            animate={{ y: 0, rotate: (i - (cards.length - 1) / 2) * 3, opacity: 1 }}
-            transition={{ delay: i * 0.08, duration: 0.35, ease: [0.2, 0.8, 0.3, 1] }}
+            // Each card is tossed up from below, spinning, and drops into the folder.
+            initial={{ y: '70vh', x: (i - (cards.length - 1) / 2) * 60, rotate: i % 2 ? 200 : -200, scale: 1.4, opacity: 0 }}
+            animate={{ y: 0, x: 0, rotate: (i - (cards.length - 1) / 2) * 3, scale: 1, opacity: 1 }}
+            transition={{ delay: i * 0.08, type: 'spring', stiffness: 260, damping: 16, opacity: { duration: 0.1, delay: i * 0.08 } }}
           >
             <MiniCard caseId={game.caseId} id={id} />
           </motion.div>
