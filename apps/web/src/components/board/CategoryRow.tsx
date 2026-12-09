@@ -1,0 +1,57 @@
+'use client';
+
+import type { CardId, Category } from '@wasnt-me/engine';
+import { BoardCard } from './BoardCard';
+import { LeftCount } from './LeftCount';
+import { leftIn } from './SuspectMeter';
+
+/** One category on the board (Who, How, Where, When): its heading and its grid of cards. */
+export function CategoryRow({
+  cat,
+  picked,
+  ruledOut,
+  hand,
+  faceUp,
+  hops,
+  onPick,
+}: {
+  cat: Category;
+  /** The card picked in this category for the theory, if any. */
+  picked: CardId | undefined;
+  ruledOut: Set<string>;
+  hand: Set<string>;
+  faceUp: Set<string>;
+  hops: number;
+  onPick: (card: CardId) => void;
+}) {
+  const left = leftIn(cat, ruledOut);
+  const pickedCard = picked ? cat.cards.find((card) => card.id === picked) : undefined;
+  return (
+    <fieldset>
+      <legend className="panel-title mb-2">
+        {cat.label}
+        <LeftCount left={left} />
+        {pickedCard && <span className="ml-2 text-accent normal-case">· {pickedCard.short}</span>}
+      </legend>
+      <div className={`grid gap-2 ${cat.cards.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6'}`}>
+        {cat.cards.map((card) => {
+          const out = ruledOut.has(card.id);
+          const tag = hand.has(card.id) ? '🖐 yours' : faceUp.has(card.id) ? '👁 face-up' : null;
+          return (
+            <BoardCard
+              key={card.id}
+              card={card}
+              label={`${cat.label}: ${card.name}${tag ? ` (${tag.slice(3)})` : ''}${out ? ', ruled out in your notebook' : ''}`}
+              tag={tag}
+              selected={picked === card.id}
+              out={out}
+              last={left === 1}
+              hops={hops}
+              onPick={() => onPick(card.id)}
+            />
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}

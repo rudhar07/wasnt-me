@@ -2,8 +2,7 @@
 
 import { activeCategories, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { nameOf } from '@/lib/events';
-import { BoardCard } from './board/BoardCard';
-import { LeftCount } from './board/LeftCount';
+import { CategoryRow } from './board/CategoryRow';
 import { leftIn, SuspectMeter } from './board/SuspectMeter';
 import { useSolvedHop } from './board/useSolvedHop';
 
@@ -74,38 +73,18 @@ export function Board({
         </div>
       )}
 
-      {cats.map((cat) => {
-        const left = leftIn(cat, ruledOut);
-        return (
-          <fieldset key={cat.id}>
-            <legend className="panel-title mb-2">
-              {cat.label}
-              <LeftCount left={left} />
-              {selection[cat.id] && <span className="ml-2 text-accent normal-case">· {findCard(c, selection[cat.id]!)?.short}</span>}
-            </legend>
-            <div className={`grid gap-2 ${cat.cards.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6'}`}>
-              {cat.cards.map((card) => {
-                const selected = selection[cat.id] === card.id;
-                const out = ruledOut.has(card.id);
-                const tag = hand.has(card.id) ? '🖐 yours' : faceUp.has(card.id) ? '👁 face-up' : null;
-                return (
-                  <BoardCard
-                    key={card.id}
-                    card={card}
-                    label={`${cat.label}: ${card.name}${tag ? ` (${tag.slice(3)})` : ''}${out ? ', ruled out in your notebook' : ''}`}
-                    tag={tag}
-                    selected={selected}
-                    out={out}
-                    last={left === 1}
-                    hops={hops}
-                    onPick={() => onSelect((prev) => ({ ...prev, [cat.id]: card.id }))}
-                  />
-                );
-              })}
-            </div>
-          </fieldset>
-        );
-      })}
+      {cats.map((cat) => (
+        <CategoryRow
+          key={cat.id}
+          cat={cat}
+          picked={selection[cat.id]}
+          ruledOut={ruledOut}
+          hand={hand}
+          faceUp={faceUp}
+          hops={hops}
+          onPick={(card) => onSelect((prev) => ({ ...prev, [cat.id]: card }))}
+        />
+      ))}
     </div>
   );
 }
