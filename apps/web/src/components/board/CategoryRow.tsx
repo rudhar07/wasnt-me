@@ -3,6 +3,7 @@
 import type { CardId, Category } from '@wasnt-me/engine';
 import { BoardCard } from './BoardCard';
 import { LeftCount } from './LeftCount';
+import { SolvedBadge } from './SolvedBadge';
 import { leftIn } from './SuspectMeter';
 
 /** One category on the board (Who, How, Where, When): its heading and its grid of cards. */
@@ -34,6 +35,7 @@ export function CategoryRow({
       <legend className="panel-title mb-2">
         {cat.label}
         <LeftCount left={left} />
+        <SolvedBadge on={left === 1} />
         {pickedCard && <span className="ml-2 text-accent normal-case">· {pickedCard.short}</span>}
       </legend>
       <div className={`grid gap-2 ${cat.cards.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6'}`}>
