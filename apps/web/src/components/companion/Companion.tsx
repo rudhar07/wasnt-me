@@ -3,6 +3,7 @@
 import type { PlayerView } from '@wasnt-me/engine';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { Alibi } from '../Mascot';
 import { useCompanion, type Bubble } from './useCompanion';
 
@@ -49,6 +50,7 @@ function useBottomBarHeight(): number | null {
 export function Companion({ game }: { game: PlayerView; clockOffset: number; notesSolved: boolean }) {
   const barHeight = useBottomBarHeight();
   const { mood, bubble } = useCompanion(game);
+  const still = useFewerAnimations();
   if (game.phase === 'GAME_OVER') return null;
 
   return (
@@ -62,7 +64,12 @@ export function Companion({ game }: { game: PlayerView; clockOffset: number; not
         <AnimatePresence>{bubble && <SpeechBubble key={bubble.id} bubble={bubble} />}</AnimatePresence>
       </div>
       <button type="button" aria-label="Alibi" className="pointer-events-auto block rounded-full">
-        <Alibi size={SIZE} mood={mood} animated title={null} />
+        {/* Idle life: a slow bob with breathing inside it. */}
+        <span className={`block ${still ? '' : 'alibi-bob'}`}>
+          <span className={`block ${still ? '' : 'alibi-breathe'}`}>
+            <Alibi size={SIZE} mood={mood} animated title={null} />
+          </span>
+        </span>
       </button>
     </div>
   );
