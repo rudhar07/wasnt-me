@@ -183,7 +183,10 @@ export function useCompanion(game: PlayerView, clockOffset: number, notesSolved:
   // until I accuse.
   const accused = useRef(false);
   const canAccuse = useRef(false);
-  canAccuse.current = availableActions(game).accuse;
+  const accuseNow = availableActions(game).accuse;
+  useEffect(() => {
+    canAccuse.current = accuseNow;
+  }, [accuseNow]);
   useEffect(() => {
     if (!notesSolved) {
       accused.current = false;
