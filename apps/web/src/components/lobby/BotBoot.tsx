@@ -78,7 +78,13 @@ export function BootFlicker({ booting, children }: { booting: boolean; children:
 export function BotLabel({ booting, title, children }: { booting: boolean; title: string; children: React.ReactNode }) {
   return (
     <span className="relative font-mono text-[10px] text-muted" title={title}>
-      <motion.span className="inline-block" initial={false} animate={{ opacity: booting ? 0 : 1, y: booting ? 3 : 0 }} transition={{ duration: 0.18 }}>
+      {/* Once it's up, the level springs in with an overshoot, like a status light clicking on. */}
+      <motion.span
+        className="inline-block origin-left"
+        initial={false}
+        animate={{ opacity: booting ? 0 : 1, y: booting ? 6 : 0, scale: booting ? 0.5 : 1 }}
+        transition={booting ? { duration: 0.1 } : { type: 'spring', stiffness: 600, damping: 12 }}
+      >
         {children}
       </motion.span>
       {booting && (
