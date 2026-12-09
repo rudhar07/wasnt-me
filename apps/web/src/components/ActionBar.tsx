@@ -90,7 +90,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
           {/* Where focus lands when the auto-opened Disprove dialog is closed (it had no opener). */}
           <button
             data-focus-fallback
-            className={`btn-primary relative w-full ${urgent ? 'ring-2 ring-bad' : 'animate-pulse-ring'} ${SQUASH}`}
+            className={`btn-primary relative w-full ${urgent ? 'outline-2 outline-offset-1 outline-bad' : 'animate-pulse-ring'} ${SQUASH}`}
             onClick={onShowDisprove}
           >
             🃏 Show {nameOf(game, game.pending!.theorist)} a card{' '}
