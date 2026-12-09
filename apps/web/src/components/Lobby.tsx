@@ -2,7 +2,7 @@
 
 import { findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Settings } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, type Variants } from 'motion/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
@@ -151,17 +151,17 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
         </div>
         <SeatMeter seats={MAX_PLAYERS} min={MIN_PLAYERS} leakerMin={room.settings.leakerMode ? LEAKER_MIN_PLAYERS : undefined} players={players} />
         <ul className="flex flex-col gap-2" data-testid="player-list">
-          {/* New players pop in, leavers shrink away, and the rest slide to close the gap. */}
+          {/* New players drop in from above and land with a squash, and the rest slide to close the gap. */}
           <AnimatePresence initial={false}>
             {players.map((m) => (
               <motion.li
                 key={m.id}
                 layout="position"
-                initial={{ opacity: 0, scale: 0.85 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.85 }}
-                transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                className="relative flex min-h-12 items-center gap-3 rounded-lg bg-panel-2 px-3 py-2"
+                variants={ROW}
+                initial="drop"
+                animate="land"
+                exit="gone"
+                className="relative flex min-h-12 origin-bottom items-center gap-3 rounded-lg bg-panel-2 px-3 py-2"
               >
                 {/* A bot added just now boots up: scanline, flickering eyes, "booting…", then its level. */}
                 <Boot boot={!!m.bot && isArrival(m.id)}>
@@ -365,6 +365,22 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
     </main>
   );
 }
+
+/**
+ * A player's row: drops from above, hits the floor with a squash, bounces once and settles.
+ * Keyframes run only for rows that arrive while you watch (the list skips its first render).
+ */
+const ROW: Variants = {
+  drop: { opacity: 0, y: -56, scaleX: 0.8, scaleY: 1.25 },
+  land: {
+    opacity: [0, 1, 1, 1, 1],
+    y: [-56, 0, -12, 0, 0],
+    scaleX: [0.8, 1.12, 0.96, 1.03, 1],
+    scaleY: [1.25, 0.78, 1.06, 0.98, 1],
+    transition: { duration: 0.7, times: [0, 0.38, 0.6, 0.82, 1], ease: 'easeOut' },
+  },
+  gone: { opacity: 0, scale: 0.85, transition: { duration: 0.2 } },
+};
 
 /** A status chip that pops in when it appears and fades away when it goes. */
 const chipPop = {
