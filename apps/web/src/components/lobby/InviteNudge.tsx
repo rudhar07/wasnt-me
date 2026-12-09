@@ -15,14 +15,14 @@ export function useLonelyNudge(alone: boolean, afterMs = 8000): boolean {
   return nudged;
 }
 
-/** Wraps one invite button so the row can wiggle, each a beat after the last. */
+/** Wraps one invite button so the row can jump and wiggle, each a beat after the last. */
 export function Wiggle({ on, index, children }: { on: boolean; index: number; children: React.ReactNode }) {
   return (
     <motion.div
       className="grid min-w-0"
       initial={false}
-      animate={on ? { rotate: [0, -6, 5, -3, 0], y: [0, -3, 0, 0, 0] } : { rotate: 0, y: 0 }}
-      transition={{ duration: 0.5, delay: index * 0.09, ease: 'easeInOut' }}
+      animate={on ? { rotate: [0, -12, 10, -6, 3, 0], y: [0, -12, 0, -4, 0, 0], scale: [1, 1.12, 0.96, 1.04, 1, 1] } : { rotate: 0, y: 0, scale: 1 }}
+      transition={{ duration: 0.75, delay: index * 0.12, ease: 'easeInOut' }}
     >
       {children}
     </motion.div>
