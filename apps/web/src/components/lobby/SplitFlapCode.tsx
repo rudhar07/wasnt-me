@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useLayoutEffect, useState } from 'react';
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const STEP_MS = 60;
+const STEP_MS = 70;
 /** Steps before each tile lands, so they settle left to right like a departures board. */
 const settleAt = (i: number) => 5 + i * 3;
 
@@ -63,9 +63,15 @@ export function SplitFlapCode({
         return (
           <motion.span
             key={`${i}-${bump}`}
-            initial={bump ? { y: 0 } : false}
-            animate={bump ? { y: [0, -8, 0] } : { y: 0 }}
-            transition={{ duration: 0.32, delay: i * 0.05, ease: 'easeOut' }}
+            // First time: each tile drops onto the board from above, tilted, and bounces into place.
+            // On copy: a big hop left to right, each with a little squash.
+            initial={bump ? { y: 0 } : reduce ? false : { y: -70, rotate: i % 2 ? 14 : -14, opacity: 0 }}
+            animate={bump ? { y: [0, -18, 0, -4, 0], scale: [1, 1.18, 0.92, 1.04, 1] } : { y: 0, rotate: 0, opacity: 1 }}
+            transition={
+              bump
+                ? { duration: 0.5, delay: i * 0.06, times: [0, 0.35, 0.6, 0.8, 1], ease: 'easeOut' }
+                : { type: 'spring', stiffness: 420, damping: 11, delay: i * 0.07, opacity: { duration: 0.12, delay: i * 0.07 } }
+            }
             // The ::after is the hinge across the middle of each tile.
             className="relative mx-1 inline-block w-[1.15em] overflow-hidden rounded-xl border border-line bg-panel-2 py-1 text-center align-middle [perspective:400px] after:pointer-events-none after:absolute after:inset-x-0 after:top-1/2 after:h-px after:bg-bg/70"
           >
