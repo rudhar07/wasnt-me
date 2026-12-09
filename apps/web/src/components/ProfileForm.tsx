@@ -41,7 +41,7 @@ export function ProfileForm({
     if (reduce || !hopper.current || now - lastHop.current < 140) return;
     lastHop.current = now;
     const tilt = Math.random() < 0.5 ? -6 : 6;
-    hop(hopper.current, { y: [0, -5, 0], rotate: [0, tilt, 0] }, { duration: 0.24, ease: 'easeOut' });
+    hop(hopper.current, { y: [0, -9, 0], rotate: [0, tilt * 1.6, 0], scaleY: [1, 1.08, 1] }, { duration: 0.26, ease: 'easeOut' });
   };
   const pick = (next: Partial<Avatar>) => {
     setFirst(false);
@@ -102,12 +102,12 @@ export function ProfileForm({
       >
         <motion.div variants={FIELD} className="flex items-center gap-3">
           <div ref={hopper}>
-            {/* The preview pops each time you change the avatar or colour. */}
+            {/* The preview springs back in, twisting, each time you change the avatar or colour. */}
             <motion.div
               key={`${avatar.emoji}${avatar.color}`}
-              initial={first ? false : { scale: 0.8 }}
-              animate={{ scale: 1 }}
-              transition={{ type: 'spring', stiffness: 600, damping: 15 }}
+              initial={first ? false : { scale: 0.4, rotate: -25 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ type: 'spring', stiffness: 520, damping: 9 }}
             >
               <AvatarBadge avatar={avatar} size="lg" />
             </motion.div>
