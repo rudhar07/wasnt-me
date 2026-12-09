@@ -1,17 +1,68 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Alibi } from './Mascot';
 import { RulesDetails, RulesQuick } from './rules';
+import { RulesStyles } from './rules/styles';
 import { GameInfoChips } from './tags';
 import { Modal } from './ui';
+
+// Until this browser has opened the rules once, every How to play button glows to point
+// first-timers at it. All the buttons on screen stop together.
+const SEEN_KEY = 'wm:rules-seen';
+const seenListeners = new Set<() => void>();
+let seenCache: boolean | null = null;
+
+function readSeen(): boolean {
+  if (seenCache === null) {
+    try {
+      seenCache = window.localStorage.getItem(SEEN_KEY) === '1';
+    } catch {
+      seenCache = false;
+    }
+  }
+  return seenCache;
+}
+
+function markRulesSeen(): void {
+  if (readSeen()) return;
+  seenCache = true;
+  try {
+    window.localStorage.setItem(SEEN_KEY, '1');
+  } catch {
+    // Not saved: it just glows again on the next visit.
+  }
+  seenListeners.forEach((fn) => fn());
+}
+
+function useRulesSeen(): boolean {
+  return useSyncExternalStore(
+    (fn) => {
+      seenListeners.add(fn);
+      return () => seenListeners.delete(fn);
+    },
+    readSeen,
+    // No glow in the server render, so the first paint never flickers one on and off.
+    () => true,
+  );
+}
 
 /** A "How to play" button plus the full rules. Usable anywhere: landing, lobby, in game. */
 export function HowToPlayButton({ className = 'btn-ghost', label = '📖 How to play' }: { className?: string; label?: string }) {
   const [open, setOpen] = useState(false);
+  const seen = useRulesSeen();
   return (
     <>
-      <button className={className} onClick={() => setOpen(true)} aria-label="How to play" data-testid="how-to-play">
+      {!seen && <RulesStyles />}
+      <button
+        className={`${className} ${seen ? '' : 'wm-r-glow'}`}
+        onClick={() => {
+          markRulesSeen();
+          setOpen(true);
+        }}
+        aria-label="How to play"
+        data-testid="how-to-play"
+      >
         {label}
       </button>
       <Modal open={open} title={<RulesHeader />} labelledBy="how-to-play-title" onClose={() => setOpen(false)}>
