@@ -48,18 +48,21 @@ function Sheet({ item, onDismiss }: { item: FeedbackItem; onDismiss: () => void 
         className="relative mx-auto flex max-w-xl items-center gap-3 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
       >
         {/* Alibi leaps out over the top edge, squashes on landing and bounces once more. */}
-        <motion.div
-          initial={{ y: 30, scaleX: 1, scaleY: 1 }}
-          animate={{
-            y: [30, -34, 0, -10, 0],
-            scaleX: [0.85, 0.9, 1.25, 0.95, 1],
-            scaleY: [1.15, 1.12, 0.75, 1.06, 1],
-          }}
-          transition={{ delay: 0.08, duration: 0.75, times: [0, 0.35, 0.6, 0.8, 1], ease: 'easeOut' }}
-          className="-mt-10 shrink-0 origin-bottom drop-shadow-[0_6px_10px_rgb(0_0_0/0.45)]"
-        >
-          <Alibi size={72} mood={item.mood} title={null} />
-        </motion.div>
+        <div className="relative -mt-10 shrink-0">
+          <motion.div
+            initial={{ y: 30, scaleX: 1, scaleY: 1 }}
+            animate={{
+              y: [30, -34, 0, -10, 0],
+              scaleX: [0.85, 0.9, 1.25, 0.95, 1],
+              scaleY: [1.15, 1.12, 0.75, 1.06, 1],
+            }}
+            transition={{ delay: 0.08, duration: 0.75, times: [0, 0.35, 0.6, 0.8, 1], ease: 'easeOut' }}
+            className="origin-bottom drop-shadow-[0_6px_10px_rgb(0_0_0/0.45)]"
+          >
+            <Alibi size={72} mood={item.mood} title={null} />
+          </motion.div>
+          {(item.tone === 'good' || item.tone === 'info') && <Burst tone={item.tone} />}
+        </div>
         <div className="min-w-0">
           <motion.p
             initial={{ scale: 0.6, opacity: 0 }}
@@ -73,5 +76,39 @@ function Sheet({ item, onDismiss }: { item: FeedbackItem; onDismiss: () => void 
         </div>
       </motion.div>
     </motion.div>
+  );
+}
+
+const SPARKS = ['⭐', '✨', '■', '⭐', '●', '✨', '■', '⭐', '●', '✨', '■', '●'];
+const SPARK_COLORS = ['text-ok', 'text-warn', 'text-accent', 'text-sky-300'];
+
+/** Stars and confetti flung out of Alibi as it lands. Spread evenly, with a little wobble. */
+function Burst({ tone }: { tone: 'good' | 'info' }) {
+  const count = tone === 'good' ? SPARKS.length : 7;
+  return (
+    <div aria-hidden className="pointer-events-none absolute top-1/3 left-1/2">
+      {SPARKS.slice(0, count).map((s, i) => {
+        // Mostly upward: from 200deg (left) round to 340deg (right), plus a few low ones.
+        const angle = ((200 + (i * 150) / (count - 1) + (i % 3) * 9) * Math.PI) / 180;
+        const dist = 62 + ((i * 37) % 40);
+        return (
+          <motion.span
+            key={i}
+            initial={{ x: 0, y: 0, scale: 0, opacity: 1, rotate: 0 }}
+            animate={{
+              x: Math.cos(angle) * dist,
+              y: [0, Math.sin(angle) * dist, Math.sin(angle) * dist + 30],
+              scale: [0, 1.3, 0.6],
+              opacity: [1, 1, 0],
+              rotate: (i % 2 ? 1 : -1) * 220,
+            }}
+            transition={{ delay: 0.32 + (i % 4) * 0.03, duration: 0.85, ease: 'easeOut' }}
+            className={`absolute -translate-1/2 text-base leading-none font-black ${SPARK_COLORS[i % SPARK_COLORS.length]}`}
+          >
+            {s}
+          </motion.span>
+        );
+      })}
+    </div>
   );
 }
