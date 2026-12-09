@@ -81,7 +81,7 @@ export function Scoreboard({
                 }}
               >
                 <span className="w-5 font-mono text-xs text-muted">{i + 1}.</span>
-                {e.id === meId && <RankMove key={burst?.key} by={burst?.moved[e.id] ?? 0} />}
+                {e.id === meId && <RankMove key={`move-${burst?.key}`} by={burst?.moved[e.id] ?? 0} />}
                 <span className="relative shrink-0">
                   <AvatarBadge avatar={e.avatar} size="sm" />
                   {e.id === leader && <Crown moved={crownMoved} />}
@@ -91,8 +91,8 @@ export function Scoreboard({
                   {e.bot && <span className="ml-1 text-xs text-muted">🤖</span>}
                 </span>
                 {/* A fresh key when it grows, so it bounces in again. */}
-                <Streak key={streak === 'grew' ? burst?.key : 'steady'} count={row.streak} grew={streak === 'grew'} />
-                {streak === 'ended' && <StreakEnded key={burst?.key} />}
+                <Streak key={streak === 'grew' ? `streak-${burst?.key}` : 'steady'} count={row.streak} grew={streak === 'grew'} />
+                {streak === 'ended' && <StreakEnded key={`ended-${burst?.key}`} />}
                 <span className="relative font-mono text-sm font-bold">
                   <PointChips key={burst?.key} chips={chips} />
                   {/* The chip rises first, then the total catches up. */}
