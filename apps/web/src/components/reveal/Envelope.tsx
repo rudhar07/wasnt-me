@@ -15,16 +15,18 @@ export function Envelope({ show, open, instant = false }: { show: boolean; open:
           <motion.div
             key="envelope"
             className="relative h-36 w-56"
-            initial={{ scale: 0.5, opacity: 0, y: 20 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={instant ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: 48, scale: 0.9, rotate: -4, transition: { duration: 0.32, ease: 'easeIn' } }}
-            transition={{ type: 'spring', stiffness: 380, damping: 18 }}
+            // Drops onto the table with a thump…
+            initial={{ scale: 0.3, opacity: 0, y: -80, rotate: -12 }}
+            animate={{ scale: 1, opacity: 1, y: 0, rotate: 0 }}
+            // …and, once emptied, is tossed off the table, spinning.
+            exit={instant ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: 140, x: -40, scale: 0.7, rotate: -28, transition: { duration: 0.4, ease: 'easeIn' } }}
+            transition={{ type: 'spring', stiffness: 420, damping: 13 }}
           >
             {/* Something's rattling around in there. */}
             <motion.div
               className="absolute inset-0"
-              animate={{ rotate: [0, -7, 6, -4, 3, 0], x: [0, -3, 3, -2, 1, 0] }}
-              transition={{ delay: 0.15, duration: 0.42, ease: 'easeInOut' }}
+              animate={{ rotate: [0, -12, 11, -9, 7, -4, 2, 0], x: [0, -6, 6, -5, 4, -2, 1, 0], scale: [1, 1.06, 0.97, 1.05, 0.98, 1.03, 1, 1] }}
+              transition={{ delay: 0.12, duration: 0.42, ease: 'easeInOut' }}
             >
               <div
                 className="absolute inset-0 rounded-lg border-2 shadow-[0_6px_0_rgba(0,0,0,0.25)]"
@@ -51,8 +53,8 @@ export function Envelope({ show, open, instant = false }: { show: boolean; open:
               </motion.div>
               <motion.span
                 className="absolute top-[3.6rem] left-1/2 -ml-3.5 size-7 rounded-full border-2 border-[#7a1410] bg-[#b4231b] shadow"
-                animate={open ? { scale: [1, 1.35, 0], rotate: 40, y: -10, opacity: [1, 1, 0] } : { scale: 1 }}
-                transition={{ duration: 0.22, ease: 'easeOut' }}
+                animate={open ? { scale: [1, 1.8, 0], rotate: 120, y: -40, opacity: [1, 1, 0] } : { scale: 1 }}
+                transition={{ duration: 0.28, ease: 'easeOut' }}
               />
             </motion.div>
           </motion.div>
