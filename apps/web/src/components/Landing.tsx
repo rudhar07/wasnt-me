@@ -73,7 +73,7 @@ export function Landing() {
 
   return (
     <motion.main
-      className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-8 px-4 py-10"
+      className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-8 overflow-x-clip px-4 py-10"
       initial={false}
       animate={leaving ? { opacity: 0.35, scale: 0.97 } : { opacity: 1, scale: 1 }}
       transition={{ duration: 0.25, ease: 'easeIn' }}
@@ -159,7 +159,7 @@ export function Landing() {
         <motion.p
           className="mt-4 inline-block rounded border border-accent/40 bg-accent/10 px-2 py-1 font-mono text-[11px] tracking-widest text-accent uppercase"
           // Stamped on: lands big and crooked, then snaps straight.
-          initial={intro ? { opacity: 0, scale: 1.8, rotate: -8 } : false}
+          initial={intro ? { opacity: 0, scale: 1.5, rotate: -8 } : false}
           animate={{ opacity: 1, scale: 1, rotate: 0 }}
           transition={{ type: 'spring', stiffness: 520, damping: 13, delay: 1.0, opacity: { duration: 0.1, delay: 1.0 } }}
         >
