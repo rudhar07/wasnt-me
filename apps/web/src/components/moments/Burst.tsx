@@ -6,7 +6,7 @@ import { motion, useReducedMotion } from 'motion/react';
  * A one-shot ring that bursts out from the centre of its (relative) parent. Decorative only:
  * no pointer events, hidden from screen readers, and skipped for reduced motion.
  */
-export function Burst({ delay = 0, color = 'var(--color-accent)' }: { delay?: number; color?: string }) {
+export function Burst({ delay = 0, color = 'var(--color-accent)', reach = 1.9 }: { delay?: number; color?: string; reach?: number }) {
   const reduce = useReducedMotion();
   if (reduce) return null;
   return (
@@ -15,7 +15,7 @@ export function Burst({ delay = 0, color = 'var(--color-accent)' }: { delay?: nu
         className="absolute size-28 rounded-full border-4"
         style={{ borderColor: color }}
         initial={{ scale: 0.3, opacity: 0 }}
-        animate={{ scale: [0.3, 1.9], opacity: [0.9, 0] }}
+        animate={{ scale: [0.3, reach], opacity: [0.9, 0] }}
         transition={{ duration: 0.5, ease: 'easeOut', delay }}
       />
     </span>
