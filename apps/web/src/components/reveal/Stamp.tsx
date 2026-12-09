@@ -1,13 +1,14 @@
 'use client';
 
 import { motion } from 'motion/react';
+import { Burst, Sparkles } from '../moments/Burst';
 
 export type Verdict = 'solved' | 'cold' | 'dropped';
 
-const STAMPS: Record<Verdict, { text: string; className: string }> = {
-  solved: { text: 'CASE CLOSED', className: 'border-ok text-ok' },
-  cold: { text: 'COLD CASE', className: 'border-sky-300 text-sky-300' },
-  dropped: { text: 'CASE DROPPED', className: 'border-muted text-muted' },
+const STAMPS: Record<Verdict, { text: string; className: string; ink: string }> = {
+  solved: { text: 'CASE CLOSED', className: 'border-ok text-ok', ink: 'var(--color-ok)' },
+  cold: { text: 'COLD CASE', className: 'border-sky-300 text-sky-300', ink: '#7dd3fc' },
+  dropped: { text: 'CASE DROPPED', className: 'border-muted text-muted', ink: 'var(--color-muted)' },
 };
 
 /**
@@ -46,12 +47,20 @@ export function Stamp({
   }
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+      {/* The shockwave as it hits the paper, then a spray of ink. */}
+      {!instant && <Burst delay={0.1} color={stamp.ink} reach={3.2} />}
+      {!instant && <Sparkles delay={0.1} color={stamp.ink} reach={170} />}
       <motion.span
         layoutId="reveal-stamp"
         className={`rounded-md border-4 bg-bg/70 px-4 py-1 font-mono text-2xl font-black tracking-[0.18em] whitespace-nowrap backdrop-blur-[1px] sm:text-3xl ${stamp.className}`}
-        initial={instant ? false : { scale: 2.6, opacity: 0, rotate: -4 }}
-        animate={{ scale: 1, opacity: 1, rotate: -12 }}
-        transition={{ type: 'spring', stiffness: 700, damping: 24, mass: 0.8, opacity: { duration: 0.08 } }}
+        // Comes down from way above the table and SLAMS: a squash on impact, then a jolt back.
+        initial={instant ? false : { scale: 4.5, opacity: 0, rotate: 10 }}
+        animate={{ scale: [4.5, 1, 1.12, 0.97, 1], opacity: 1, rotate: -12 }}
+        transition={
+          instant
+            ? { duration: 0 }
+            : { scale: { duration: 0.42, times: [0, 0.28, 0.5, 0.75, 1], ease: ['easeIn', 'easeOut', 'easeInOut', 'easeOut'] }, rotate: { duration: 0.14, ease: 'easeIn' }, opacity: { duration: 0.06 } }
+        }
       >
         {stamp.text}
       </motion.span>
