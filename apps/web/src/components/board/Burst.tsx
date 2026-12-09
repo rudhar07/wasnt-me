@@ -35,3 +35,30 @@ export function Sparkles({ count = 8, reach = 30 }: { count?: number; reach?: nu
     </span>
   );
 }
+
+/**
+ * A little grey "poof" of smoke puffs drifting out and fading, for a card that's just been
+ * ruled out. Same rules as Sparkles: one-shot, decorative, gone with Fewer animations.
+ */
+export function Poof({ count = 6, reach = 24 }: { count?: number; reach?: number }) {
+  const fewer = useFewerAnimations();
+  if (fewer) return null;
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+      {Array.from({ length: count }, (_, i) => {
+        // A slightly lopsided ring, drifting upward a touch more, like real smoke.
+        const a = (i / count) * Math.PI * 2 + 0.4;
+        const r = reach * (i % 2 ? 0.8 : 1);
+        return (
+          <motion.span
+            key={i}
+            className={`absolute rounded-full bg-muted/50 ${i % 2 ? 'size-3' : 'size-4'}`}
+            initial={{ x: 0, y: 0, scale: 0.3, opacity: 0.9 }}
+            animate={{ x: Math.cos(a) * r, y: Math.sin(a) * r - 8, scale: [0.3, 1.4, 1.8], opacity: [0.9, 0.6, 0] }}
+            transition={{ duration: 0.6, ease: 'easeOut' }}
+          />
+        );
+      })}
+    </span>
+  );
+}

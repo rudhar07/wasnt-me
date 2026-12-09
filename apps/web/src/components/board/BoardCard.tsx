@@ -4,7 +4,7 @@ import type { Card } from '@wasnt-me/engine';
 import { motion, useAnimate } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
-import { Sparkles } from './Burst';
+import { Poof, Sparkles } from './Burst';
 import { Hop } from './Hop';
 import { LastCardGlow } from './LastCardGlow';
 import { StrikeName } from './StrikeName';
@@ -41,6 +41,13 @@ export function BoardCard({
   const [scope, animate] = useAnimate<HTMLDivElement>();
   // Each jump throws a fresh ring of sparkles.
   const [burst, setBurst] = useState(0);
+  // Each time it's newly ruled out (not when it already was on arrival), a puff of smoke.
+  const [prevOut, setPrevOut] = useState(out);
+  const [poofs, setPoofs] = useState(0);
+  if (out !== prevOut) {
+    setPrevOut(out);
+    if (out) setPoofs((p) => p + 1);
+  }
 
   // Picked: the card leaps up, overshoots and lands a little bigger than the rest.
   const jump = () => {
@@ -149,6 +156,7 @@ export function BoardCard({
           />
         )}
         {burst > 0 && <Sparkles key={burst} />}
+        {poofs > 0 && <Poof key={`poof-${poofs}`} />}
       </div>
     </motion.div>
   );
