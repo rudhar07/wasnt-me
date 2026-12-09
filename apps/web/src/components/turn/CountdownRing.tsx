@@ -18,27 +18,36 @@ export function CountdownRing({ deadline, totalSeconds, clockOffset }: { deadlin
     const run = animate(left, 0, { duration: msLeft / 1000, ease: 'linear' });
     return () => run.stop();
   }, [deadline, totalSeconds, clockOffset, left]);
-  // The last ten seconds, same threshold as the top bar's timer: the ring turns red and breathes.
+  // The last ten seconds, same threshold as the top bar's timer: the ring turns red, thickens and throbs.
   const secs = useCountdown(deadline, clockOffset);
   const urgent = secs !== null && secs <= 10;
   const reduced = useFewerAnimations();
   const breathe = urgent && !reduced;
 
   return (
-    <svg aria-hidden viewBox="0 0 36 36" className="pointer-events-none absolute -inset-1 size-9 -rotate-90 overflow-visible">
+    <motion.svg
+      aria-hidden
+      viewBox="0 0 36 36"
+      className="pointer-events-none absolute -inset-1 size-9 -rotate-90 overflow-visible"
+      // Re-keyed every second of the last ten, so the ring throbs once per tick.
+      key={breathe ? `tick:${secs}` : 'calm'}
+      initial={breathe ? { scale: 1.22 } : false}
+      animate={{ scale: 1 }}
+      transition={{ type: 'spring', stiffness: 500, damping: 12 }}
+    >
       <circle cx="18" cy="18" r="16.5" fill="none" strokeWidth="2" className="stroke-line" />
       <motion.circle
         cx="18"
         cy="18"
         r="16.5"
         fill="none"
-        strokeWidth="2"
+        strokeWidth={urgent ? 3.5 : 2}
         strokeLinecap="round"
         className={`transition-[stroke] duration-300 ${urgent ? 'stroke-bad' : 'stroke-accent'}`}
         style={{ pathLength: left }}
         animate={{ opacity: breathe ? [1, 0.45, 1] : 1 }}
         transition={breathe ? { duration: 1, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
       />
-    </svg>
+    </motion.svg>
   );
 }
