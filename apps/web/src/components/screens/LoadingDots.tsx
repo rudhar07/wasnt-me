@@ -15,7 +15,7 @@ export function LoadingDots({ className = '' }: { className?: string }) {
           key={i}
           aria-hidden
           className="inline-block"
-          animate={{ y: [0, -3, 0], opacity: [0.4, 1, 0.4] }}
+          animate={{ y: [0, -5, 0], opacity: [0.4, 1, 0.4] }}
           transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut', delay: i * 0.15 }}
         >
           .
