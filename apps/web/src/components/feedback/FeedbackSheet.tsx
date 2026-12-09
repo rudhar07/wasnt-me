@@ -35,9 +35,12 @@ function Sheet({ item, onDismiss }: { item: FeedbackItem; onDismiss: () => void 
       animate={{ y: 0, transition: { type: 'spring', stiffness: 520, damping: 22, mass: 0.9 } }}
       exit={{ y: '115%', transition: { duration: 0.22, ease: [0.5, 0, 0.75, 0] } }}
       onClick={onDismiss}
-      className={`pointer-events-auto relative w-full cursor-pointer overflow-hidden border-t-4 bg-panel shadow-[0_-12px_40px_rgb(0_0_0/0.5)] ${tone.border}`}
+      className={`pointer-events-auto relative w-full cursor-pointer border-t-4 shadow-[0_-12px_40px_rgb(0_0_0/0.5)] ${tone.border}`}
     >
-      <div aria-hidden className={`absolute inset-0 ${tone.tint}`} />
+      {/* The panel runs on below the screen edge, so the overshoot never shows a gap underneath. */}
+      <div aria-hidden className="absolute inset-x-0 top-0 -bottom-16 bg-panel">
+        <div className={`size-full ${tone.tint}`} />
+      </div>
       <div className="relative mx-auto flex max-w-xl items-center gap-3 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="shrink-0">
           <Alibi size={64} mood={item.mood} title={null} />
