@@ -1,8 +1,10 @@
 'use client';
 
 import type { PlayerView } from '@wasnt-me/engine';
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { Alibi } from '../Mascot';
+import { useCompanion, type Bubble } from './useCompanion';
 
 const SIZE = 64;
 /** Space kept between Alibi and the top of the phone action bar. */
@@ -46,6 +48,7 @@ function useBottomBarHeight(): number | null {
  */
 export function Companion({ game }: { game: PlayerView; clockOffset: number; notesSolved: boolean }) {
   const barHeight = useBottomBarHeight();
+  const { mood, bubble } = useCompanion(game);
   if (game.phase === 'GAME_OVER') return null;
 
   return (
@@ -54,9 +57,32 @@ export function Companion({ game }: { game: PlayerView; clockOffset: number; not
       className="pointer-events-none fixed right-3 bottom-[calc(10rem+env(safe-area-inset-bottom))] z-30 lg:right-auto lg:bottom-[228px] lg:left-4"
       style={barHeight !== null ? { bottom: barHeight + GAP } : undefined}
     >
+      {/* Always in the page, so screen readers hear each new line as it pops in. */}
+      <div aria-live="polite" className="absolute right-0 bottom-full mb-2 lg:right-auto lg:left-0">
+        <AnimatePresence>{bubble && <SpeechBubble key={bubble.id} bubble={bubble} />}</AnimatePresence>
+      </div>
       <button type="button" aria-label="Alibi" className="pointer-events-auto block rounded-full">
-        <Alibi size={SIZE} mood="shrug" animated title={null} />
+        <Alibi size={SIZE} mood={mood} animated title={null} />
       </button>
     </div>
+  );
+}
+
+/** A comic speech bubble with a tail pointing down at Alibi; pops in big, then settles. */
+function SpeechBubble({ bubble }: { bubble: Bubble }) {
+  return (
+    <motion.p
+      className="relative w-max max-w-[min(15rem,calc(100vw-2rem))] origin-bottom-right rounded-2xl border-2 border-accent bg-ink px-3 py-2 text-sm leading-snug font-extrabold text-bg shadow-xl lg:origin-bottom-left"
+      initial={{ scale: 0, opacity: 0 }}
+      animate={{ scale: [0, 1.1, 1], opacity: 1 }}
+      exit={{ scale: 0.6, opacity: 0, transition: { duration: 0.18, ease: 'easeIn' } }}
+      transition={{ duration: 0.38, times: [0, 0.65, 1], ease: 'easeOut' }}
+    >
+      {bubble.text}
+      <span
+        aria-hidden
+        className="absolute -bottom-[7px] right-6 size-3 rotate-45 border-r-2 border-b-2 border-accent bg-ink lg:right-auto lg:left-6"
+      />
+    </motion.p>
   );
 }
