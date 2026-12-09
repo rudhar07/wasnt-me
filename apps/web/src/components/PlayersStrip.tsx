@@ -1,7 +1,7 @@
-import type { PlayerView } from '@wasnt-me/engine';
+import type { GameEvent, LogEntry, PlayerView } from '@wasnt-me/engine';
 import type { RoomView } from '@wasnt-me/server/protocol';
-import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
-import { useRef } from 'react';
+import { AnimatePresence, LayoutGroup, motion, useAnimate } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
 import { Baton } from './turn/Baton';
 import { CountdownRing } from './turn/CountdownRing';
 import { MyTurnPulse } from './turn/MyTurnPulse';
@@ -38,6 +38,7 @@ export function PlayersStrip({
   const firstTurn = useRef(game.turn.number === 1 && game.log.length <= 2 ? 0 : game.turn.number);
   const freshTurn = game.turn.number !== firstTurn.current;
   const skips = useSkips(game.log);
+  const acted = useActed(game.log);
   const settled = useSettled();
   // Someone else's turn and nothing has happened for a few seconds: they're thinking.
   const newestSeq = game.log.length ? game.log[game.log.length - 1]!.seq : 0;
@@ -92,16 +93,11 @@ export function PlayersStrip({
                 {/* The badge dims when someone drops off; ease it rather than snapping. */}
                 <span className="relative inline-flex shrink-0 *:transition-[opacity,filter] *:duration-500">
                   {active && <TurnRing fewer={fewer} />}
-                  {/* When the turn lands on someone, their avatar leaps up, squashes on landing and bounces. */}
-                  <motion.span
-                    key={active && freshTurn ? `turn${game.turn.number}` : 'still'}
-                    className="inline-flex origin-bottom *:transition-[opacity,filter] *:duration-500"
-                    initial={active && freshTurn ? { y: 0, scaleX: 1, scaleY: 1, rotate: 0 } : false}
-                    animate={active && freshTurn ? TURN_JUMP : { y: 0, scaleX: 1, scaleY: 1, rotate: 0 }}
-                    transition={{ duration: 0.75, times: [0, 0.3, 0.52, 0.72, 0.88, 1], ease: 'easeOut' }}
-                  >
+                  {/* When the turn lands on someone, their avatar leaps up, squashes on landing and bounces.
+                      Someone who just made a theory, showed a card, ran the logs or accused does a quick hop. */}
+                  <AvatarMoves jump={active && freshTurn ? game.turn.number : 0} hop={acted[p.id] ?? 0} fewer={fewer}>
                     <AvatarBadge avatar={p.avatar} size="sm" dim={p.left || !online} />
-                  </motion.span>
+                  </AvatarMoves>
                   {active && turnClock !== null && <CountdownRing deadline={turnClock} totalSeconds={game.settings.turnSeconds} clockOffset={clockOffset} />}
                 </span>
                 <div className="flex flex-col leading-tight">
@@ -172,6 +168,37 @@ const TURN_JUMP = {
   scaleY: [1, 1.2, 0.72, 1.08, 0.96, 1],
   rotate: [0, -10, 0, 6, 0, 0],
 };
+/** A smaller hop with a wiggle, for having just done something. */
+const ACT_HOP = { y: [0, -9, 0, 0], rotate: [0, -12, 10, 0], scaleY: [1, 1.1, 0.85, 1] };
+
+/**
+ * Wraps an avatar so it can leap (when `jump` changes to a new turn) and hop (when `hop`
+ * changes to a new move), each on its own layer so the two can overlap. Nothing plays for
+ * the values it mounts with, and nothing at all with fewer animations.
+ */
+function AvatarMoves({ jump, hop, fewer, children }: { jump: number; hop: number; fewer: boolean; children: React.ReactNode }) {
+  const [outer, animateOuter] = useAnimate<HTMLSpanElement>();
+  const [inner, animateInner] = useAnimate<HTMLSpanElement>();
+  const seen = useRef({ jump, hop });
+  useEffect(() => {
+    const was = seen.current;
+    seen.current = { jump, hop };
+    if (fewer) return;
+    if (jump && jump !== was.jump && outer.current) {
+      animateOuter(outer.current, TURN_JUMP, { duration: 0.75, times: [0, 0.3, 0.52, 0.72, 0.88, 1], ease: 'easeOut' });
+    }
+    if (hop && hop !== was.hop && inner.current) {
+      animateInner(inner.current, ACT_HOP, { duration: 0.5, times: [0, 0.35, 0.7, 1], ease: 'easeOut' });
+    }
+  }, [jump, hop, fewer, outer, inner, animateOuter, animateInner]);
+  return (
+    <span ref={outer} className="inline-flex origin-bottom">
+      <span ref={inner} className="inline-flex origin-bottom *:transition-[opacity,filter] *:duration-500">
+        {children}
+      </span>
+    </span>
+  );
+}
 
 /**
  * A fat ring that keeps pulsing out of whoever's turn it is, so the eye always finds them.
@@ -191,4 +218,40 @@ function TurnRing({ fewer }: { fewer: boolean }) {
       transition={fewer ? { duration: 0 } : { duration: 1.3, times: [0, 0.7, 1], repeat: Infinity, ease: 'easeOut' }}
     />
   );
+}
+
+/** Who did the thing in a log entry, for the moves worth a hop (not turn starts or skips). */
+function actorOf(e: GameEvent): string | null {
+  switch (e.type) {
+    case 'theory':
+    case 'couldNotDisprove':
+    case 'ranLogs':
+    case 'accused':
+      return e.player;
+    case 'disproved':
+      return e.by;
+    default:
+      return null;
+  }
+}
+
+/**
+ * For each player who did something since the strip appeared, the seq of their latest move.
+ * Keyed on that, their avatar hops once per move. Anything already in the log at mount is ignored.
+ */
+function useActed(log: LogEntry[]): Record<string, number> {
+  const newest = log.length ? log[log.length - 1]!.seq : 0;
+  const [track, setTrack] = useState<{ seq: number; acted: Record<string, number> }>({ seq: newest, acted: {} });
+  // Adjust during render so the hop starts with the update that caused it.
+  if (newest !== track.seq) {
+    const acted = { ...track.acted };
+    for (const l of log) {
+      if (l.seq <= track.seq) continue;
+      const who = actorOf(l.event);
+      if (who) acted[who] = l.seq;
+    }
+    setTrack({ seq: newest, acted });
+    return acted;
+  }
+  return track.acted;
 }
