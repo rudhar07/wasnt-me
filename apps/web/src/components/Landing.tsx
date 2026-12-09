@@ -230,9 +230,10 @@ export function Landing() {
         </motion.div>
       </header>
 
-      {/* The card springs up into place once the title has landed. */}
+      {/* The actions spring up into place once the title has landed. */}
       <motion.section
-        className="panel flex flex-col gap-4 p-4"
+        aria-label="Start or join a room"
+        className="-mt-2 flex flex-col gap-3"
         initial={intro ? { opacity: 0, y: 48, scale: 0.92 } : false}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: 'spring', bounce: 0.45, duration: 0.65, delay: 0.75, opacity: { duration: 0.2, delay: 0.75 } }}
@@ -246,32 +247,27 @@ export function Landing() {
           transition={{ type: 'spring', stiffness: 700, damping: 14 }}
         >
           {/* The obvious first tap: it breathes, and a shine runs across it every few seconds. */}
-          <button className="btn-primary cta-breathe min-h-13 w-full text-base" onClick={() => createRoom()} disabled={busy}>
+          <button
+            className="group btn-primary cta-breathe min-h-16 w-full rounded-2xl text-xl font-black tracking-tight"
+            onClick={() => createRoom()}
+            disabled={busy}
+          >
             {busy ? (
               <>
                 Opening incident<span className="sr-only">…</span>
                 <LoadingDots className="-ml-1 mb-1" />
               </>
             ) : (
-              'Create room'
+              <>
+                Create room
+                {/* The arrow leans forward when pointed at; it never moves on its own. */}
+                <span aria-hidden className="text-2xl leading-none transition-transform duration-200 group-hover:translate-x-1">
+                  →
+                </span>
+              </>
             )}
           </button>
         </motion.div>
-        <div className="flex items-center gap-3 text-xs text-muted">
-          <motion.span
-            className="h-px flex-1 origin-right bg-line"
-            initial={intro ? { scaleX: 0 } : false}
-            animate={{ scaleX: 1 }}
-            transition={{ duration: 0.4, delay: 0.5, ease: 'easeOut' }}
-          />{' '}
-          or join one{' '}
-          <motion.span
-            className="h-px flex-1 origin-left bg-line"
-            initial={intro ? { scaleX: 0 } : false}
-            animate={{ scaleX: 1 }}
-            transition={{ duration: 0.4, delay: 0.5, ease: 'easeOut' }}
-          />
-        </div>
         <form onSubmit={join} className="flex gap-2">
           <label htmlFor="code" className="sr-only">
             Room code
