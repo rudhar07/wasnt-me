@@ -4,6 +4,7 @@ import type { CardId, Category } from '@wasnt-me/engine';
 import { BoardCard } from './BoardCard';
 import { LeftCount } from './LeftCount';
 import { SolvedBadge } from './SolvedBadge';
+import { useSolvedHop } from './useSolvedHop';
 import { leftIn } from './SuspectMeter';
 
 /** One category on the board (Who, How, Where, When): its heading and its grid of cards. */
@@ -29,6 +30,8 @@ export function CategoryRow({
   onPick: (card: CardId) => void;
 }) {
   const left = leftIn(cat, ruledOut);
+  // Counts each time this row gets narrowed to a single card, to set off its celebration.
+  const cheer = useSolvedHop(left === 1);
   const pickedCard = picked ? cat.cards.find((card) => card.id === picked) : undefined;
   return (
     <fieldset>
@@ -53,6 +56,7 @@ export function CategoryRow({
               last={left === 1}
               hops={hops}
               order={index * 2 + i}
+              cheer={cheer}
               onPick={() => onPick(card.id)}
             />
           );

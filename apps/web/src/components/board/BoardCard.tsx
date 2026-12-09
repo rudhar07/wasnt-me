@@ -4,7 +4,7 @@ import type { Card } from '@wasnt-me/engine';
 import { motion, useAnimate } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
-import { Poof, Sparkles } from './Burst';
+import { Confetti, Poof, Sparkles } from './Burst';
 import { Hop } from './Hop';
 import { LastCardGlow } from './LastCardGlow';
 import { StrikeName } from './StrikeName';
@@ -19,6 +19,7 @@ export function BoardCard({
   last,
   hops,
   order,
+  cheer,
   onPick,
 }: {
   card: Card;
@@ -34,6 +35,8 @@ export function BoardCard({
   hops: number;
   /** Where it comes in the board's opening cascade (0 first). */
   order: number;
+  /** Goes up each time this card's category is narrowed down to one card. */
+  cheer: number;
   onPick: () => void;
 }) {
   const fewer = useFewerAnimations();
@@ -72,6 +75,23 @@ export function BoardCard({
         { duration: 0.5, ease: 'easeOut' },
       );
   }, [selected]);
+
+  // Its category was just narrowed down to this card: a big double bounce and a confetti pop.
+  const [confetti, setConfetti] = useState(0);
+  const [prevCheer, setPrevCheer] = useState(cheer);
+  if (cheer !== prevCheer) {
+    setPrevCheer(cheer);
+    if (cheer > prevCheer && last && !out) setConfetti((c) => c + 1);
+  }
+  useEffect(() => {
+    if (confetti === 0) return;
+    const rest = wasSelected.current ? 1.05 : 1;
+    animate(
+      scope.current,
+      { y: [0, -20, 0, -7, 0], scale: [rest, 1.22, 0.94, 1.08, rest], rotate: [0, -8, 6, -2, 0] },
+      { duration: 0.8, times: [0, 0.25, 0.5, 0.72, 1], ease: 'easeOut', delay: 0.1 },
+    );
+  }, [confetti]);
 
   // Already picked when it first appears: just sit at the picked size.
   useEffect(() => {
@@ -158,6 +178,7 @@ export function BoardCard({
         )}
         {burst > 0 && <Sparkles key={burst} />}
         {poofs > 0 && <Poof key={`poof-${poofs}`} />}
+        {confetti > 0 && <Confetti key={`confetti-${confetti}`} />}
       </div>
     </motion.div>
   );
