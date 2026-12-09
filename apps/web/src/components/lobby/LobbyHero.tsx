@@ -85,7 +85,7 @@ export function LobbyHero({
             {steps.map((line, i) => (
               <motion.li
                 key={i}
-                className="flex items-center gap-3"
+                className="flex items-start gap-3 leading-6"
                 initial={fewer ? false : { opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.25, delay: 0.1 + i * 0.07, ease: 'easeOut' }}
