@@ -10,7 +10,7 @@ import { readStorage, writeStorage } from '@/lib/storage';
 import { ANSWER_COL, autoMarks, cellKey, displayMark, loadNotebook, notebookKey, saveNotebook, type NotebookData } from '@/lib/notebook';
 import type { Snapshot } from '@/lib/useRoom';
 import { ActionBar } from './ActionBar';
-import { Alibi } from './Mascot';
+import { YourTurnBanner } from './YourTurnBanner';
 import { Board } from './Board';
 import { leftIn } from './board/SuspectMeter';
 import { EventLog } from './EventLog';
@@ -96,7 +96,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   useEffect(() => {
     if (!myTurnNow) return;
     setBanner(game.turn.number);
-    const t = window.setTimeout(() => setBanner(null), 1650);
+    const t = window.setTimeout(() => setBanner(null), 1900);
     return () => window.clearTimeout(t);
   }, [myTurnNow, game.turn.number]);
 
@@ -166,19 +166,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
       <TopBar code={code} game={game} clockOffset={clockOffset} soundOn={soundOn} onToggleSound={() => setSoundOn(!soundOn)} />
       <AnimatePresence>
-        {banner !== null && !inboxOpen && (
-          <div key={banner} aria-hidden className="pointer-events-none fixed inset-x-0 top-16 z-40 flex justify-center px-4">
-            <motion.div
-              initial={{ y: '-120%', opacity: 0, scale: 0.9 }}
-              animate={{ y: 0, opacity: 1, scale: 1, transition: { type: 'spring', stiffness: 520, damping: 22 } }}
-              exit={{ y: '-120%', opacity: 0, transition: { duration: 0.25, ease: 'easeIn' } }}
-              className="flex items-center gap-3 rounded-xl border border-accent bg-accent py-2 pr-6 pl-3 font-mono text-lg font-black tracking-widest text-accent-ink shadow-2xl"
-            >
-              <Alibi size={48} mood="smug" title={null} />
-              ▶ YOUR TURN
-            </motion.div>
-          </div>
-        )}
+        {banner !== null && !inboxOpen && <YourTurnBanner key={banner} />}
       </AnimatePresence>
       <PlayersStrip game={game} room={room} clockOffset={clockOffset} />
       <span className="sr-only" aria-live="polite">
