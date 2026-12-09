@@ -8,7 +8,7 @@ const POP_FROM = 3;
 /**
  * A number that rolls down into place each time it changes, like an old flip counter.
  * Only the new value is on screen; it drops in from above and settles with a tiny bounce.
- * In the last three seconds each tick also pops the whole number out big and red-hot.
+ * In the last three seconds each tick also pops the whole number out big.
  */
 export function RollingNumber({ value, roll = true }: { value: number; roll?: boolean }) {
   if (!roll) return <>{value}</>;
