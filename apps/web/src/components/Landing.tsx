@@ -5,11 +5,13 @@ import { useRouter } from 'next/navigation';
 import { motion, useAnimate } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { serverConfig } from '@/lib/config';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
 import { CodeSlots } from './join/CodeSlots';
 import { LoadingDots } from './join/LoadingDots';
 import { SoloNudge } from './join/SoloNudge';
+import { StickerCard } from './join/StickerCards';
 import { Alibi } from './Mascot';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { GameInfoChips } from './tags';
@@ -54,6 +56,7 @@ export function Landing() {
   const [tries, setTries] = useState(0);
   const [codeBox, animate] = useAnimate<HTMLDivElement>();
   const [intro] = useState(() => !heroPlayed);
+  const fewer = useFewerAnimations();
   useEffect(() => {
     heroPlayed = true;
   }, []);
@@ -330,6 +333,31 @@ export function Landing() {
           </motion.p>
         )}
       </motion.section>
+
+      {/* Two stickers slapped under the actions: a quick bot game, and the rules below. */}
+      <div className="-mt-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
+        <StickerCard
+          icon="🤖"
+          title="Play vs bots"
+          sub="start right now"
+          tone="accent"
+          tilt={-2}
+          delay={intro ? 1.1 : 0}
+          onClick={() => createRoom(true)}
+          disabled={busy}
+        />
+        <StickerCard
+          icon="📖"
+          title="New here?"
+          sub="How it works"
+          tone="ok"
+          tilt={2}
+          delay={intro ? 1.2 : 0}
+          onClick={() =>
+            document.getElementById('how')?.scrollIntoView({ behavior: fewer ? 'auto' : 'smooth', block: 'start' })
+          }
+        />
+      </div>
 
       <section aria-labelledby="how" className="flex flex-col gap-3">
         <h2 id="how" className="panel-title">
