@@ -4,6 +4,7 @@
 // happens to you, says it big, then gets out of the way.
 import type { PlayerView } from '@wasnt-me/engine';
 import { AnimatePresence, motion } from 'motion/react';
+import { useRef } from 'react';
 import { Alibi } from '../Mascot';
 import type { FeedbackItem, FeedbackTone } from './feedback';
 import { useFeedback } from './useFeedback';
@@ -26,16 +27,32 @@ export function FeedbackSheet({ game, soundOn }: { game: PlayerView; soundOn: bo
   );
 }
 
+/** A downward swipe this far (px) or this fast (px/s) sends the sheet away. */
+const SWIPE_DISTANCE = 50;
+const SWIPE_SPEED = 400;
+
 function Sheet({ item, onDismiss }: { item: FeedbackItem; onDismiss: () => void }) {
   const tone = TONE[item.tone];
+  // A swipe ends with a click on the sheet, which would also count as a tap.
+  const dragged = useRef(false);
   return (
     <motion.div
       // Shoots up past its resting spot and settles back: a big, bouncy arrival.
       initial={{ y: '110%' }}
       animate={{ y: 0, transition: { type: 'spring', stiffness: 520, damping: 22, mass: 0.9 } }}
       exit={{ y: '115%', transition: { duration: 0.22, ease: [0.5, 0, 0.75, 0] } }}
-      onClick={onDismiss}
-      className={`pointer-events-auto relative w-full cursor-pointer border-t-4 shadow-[0_-12px_40px_rgb(0_0_0/0.5)] ${tone.border}`}
+      drag="y"
+      dragConstraints={{ top: 0, bottom: 0 }}
+      dragElastic={{ top: 0.08, bottom: 0.9 }}
+      onPointerDown={() => (dragged.current = false)}
+      onDragStart={() => (dragged.current = true)}
+      onDragEnd={(_, info) => {
+        if (info.offset.y > SWIPE_DISTANCE || info.velocity.y > SWIPE_SPEED) onDismiss();
+      }}
+      onClick={() => {
+        if (!dragged.current) onDismiss();
+      }}
+      className={`pointer-events-auto relative w-full cursor-pointer touch-none border-t-4 select-none shadow-[0_-12px_40px_rgb(0_0_0/0.5)] ${tone.border}`}
     >
       {/* The panel runs on below the screen edge, so the overshoot never shows a gap underneath. */}
       <div aria-hidden className="absolute inset-x-0 top-0 -bottom-16 bg-panel">
