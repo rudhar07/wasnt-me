@@ -37,7 +37,22 @@ export function CrackedBar({ done, max, solved }: { done: number; max: number; s
   }, [gain, animate, scope]);
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="relative flex flex-col gap-1">
+      {/* "+1" floats up off the head of the fill and fades. */}
+      {gain && !fewer && (
+        <motion.span
+          key={gain.id}
+          aria-hidden
+          className="pointer-events-none absolute bottom-1 z-10 font-mono text-sm font-black text-ok [text-shadow:0_2px_0_rgb(0_0_0/0.5)]"
+          // Kept clear of the edges so it never spills out of the panel.
+          style={{ left: `${Math.min(0.9, Math.max(0.06, shown)) * 100}%` }}
+          initial={{ x: '-50%', y: 0, scale: 0.4, opacity: 0 }}
+          animate={{ x: '-50%', y: -26, scale: [0.4, 1.35, 1], opacity: [0, 1, 1, 0] }}
+          transition={{ duration: 0.9, ease: 'easeOut', times: [0, 0.25, 1], opacity: { duration: 0.9, times: [0, 0.15, 0.7, 1] } }}
+        >
+          +{gain.n}
+        </motion.span>
+      )}
       <div className="flex h-4 items-center justify-between">
         <span className="panel-title">Case cracked</span>
         <span className={`font-mono text-[11px] font-bold transition-colors duration-300 ${full ? 'text-ok' : 'text-ink'}`} aria-hidden>
