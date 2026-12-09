@@ -254,11 +254,14 @@ html[data-motion='reduced'] *::after {
 }
 /* Squish for tappable things that aren't .btn (cards, cells, tabs). */
 @utility press {
+  /* A deep squish that springs back past full size on release. */
   transition-property: transform, background-color, border-color, box-shadow;
-  transition-duration: 110ms;
-  transition-timing-function: cubic-bezier(0.3, 1.6, 0.6, 1);
+  transition-duration: 340ms;
+  transition-timing-function: cubic-bezier(0.34, 2.2, 0.5, 1);
   &:active:not(:disabled, [aria-disabled='true']) {
-    transform: scale(0.96);
+    transform: scale(0.92);
+    transition-duration: 70ms;
+    transition-timing-function: ease-out;
   }
   &[aria-disabled='true']:active {
     animation: nope 0.3s ease-in-out;
