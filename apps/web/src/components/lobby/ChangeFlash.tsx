@@ -33,7 +33,7 @@ export function ChangeFlash({ n }: { n: number }) {
         <motion.span
           key={n}
           aria-hidden
-          className="pointer-events-none absolute -inset-2 -z-10 rounded-lg bg-warn/15 ring-1 ring-warn/60"
+          className="pointer-events-none absolute -inset-2 -z-10 rounded-lg bg-warn/15 ring-2 ring-warn/70"
           initial={{ opacity: 0 }}
           animate={{ opacity: [0, 1, 1, 0] }}
           transition={{ duration: SHOW_MS / 1000, times: [0, 0.1, 0.6, 1] }}
@@ -44,10 +44,11 @@ export function ChangeFlash({ n }: { n: number }) {
           <motion.span
             key="tag"
             className="pointer-events-none absolute -top-3 right-0 z-10 rounded bg-warn px-1.5 py-px font-mono text-[9px] font-bold tracking-wide text-bg uppercase"
-            initial={{ opacity: 0, y: 4, scale: 0.7 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -3 }}
-            transition={{ type: 'spring', stiffness: 600, damping: 20 }}
+            // Slaps on like a sticker: tiny and tilted, then oversized, then settled.
+            initial={{ opacity: 0, y: 8, scale: 0.2, rotate: -12 }}
+            animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
+            exit={{ opacity: 0, y: -6, scale: 0.6 }}
+            transition={{ type: 'spring', stiffness: 560, damping: 11, opacity: { duration: 0.1 } }}
           >
             👑 host changed this
           </motion.span>
