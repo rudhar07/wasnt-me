@@ -4,6 +4,7 @@ import type { AvailableActions, PlayerView, Selection } from '@wasnt-me/engine';
 import type { ClientMessage } from '@wasnt-me/server/protocol';
 import { motion } from 'motion/react';
 import { nameOf } from '@/lib/events';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { Alibi } from './Mascot';
 import { useCountdown } from './ui';
 import { CaseFiledStamp } from './urgency/CaseFiledStamp';
@@ -44,6 +45,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   const picked = game.categories.filter((cat) => selection[cat]).length;
   const picks = game.categories.map((cat) => selection[cat] ?? '').join('|');
   const secs = useCountdown(actions.disprove ? (game.pending?.deadline ?? null) : null, clockOffset);
+  const fewer = useFewerAnimations();
 
   if (game.phase === 'GAME_OVER') {
     return (
@@ -117,10 +119,16 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                   aria-label="Make theory"
                   onClick={() => send({ type: 'makeTheory', theory: pick(selection, game.categories) })}
                 >
-                  {/* One flex item, so the button's gap doesn't split the words apart. */}
-                  <span>
+                  {/* One flex item, so the button's gap doesn't split the words apart. Once it's
+                      ready, the label (never the button itself) breathes in and out. */}
+                  <motion.span
+                    className="inline-block"
+                    initial={false}
+                    animate={complete && !fewer ? { scale: [1, 1.08, 1] } : { scale: 1 }}
+                    transition={complete && !fewer ? { duration: 1.4, repeat: Infinity, ease: 'easeInOut', delay: 0.55 } : { duration: 0.2 }}
+                  >
                     🔎 <span className="hidden min-[400px]:inline">Make </span>theory
-                  </span>
+                  </motion.span>
                 </button>
               </ReadyNudge>
             )}
