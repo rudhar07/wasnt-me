@@ -21,6 +21,7 @@ import { CrackedBanner } from './notebook/CrackedBanner';
 import { LeftPill } from './notebook/LeftPill';
 import { MarkStamp } from './notebook/MarkStamp';
 import { OnceGlow } from './notebook/OnceGlow';
+import { PlusOne } from './notebook/PlusOne';
 import { ProgressBar } from './notebook/ProgressBar';
 import { RollingNumber } from './notebook/RollingNumber';
 import { StarBurst } from './notebook/StarBurst';
@@ -175,6 +176,8 @@ export function Notebook({
                           >
                             {/* The th is sticky (so positioned): the flash sits inside it. */}
                             <OnceGlow on={lone} />
+                            {/* Points-style feedback each time this card gets crossed off. */}
+                            <PlusOne on={out} />
                             <div className={`flex items-center transition-colors duration-300 ${out ? 'text-muted' : lone ? 'text-ok' : ''}`}>
                               {/* Wraps just the name, so the strike is only as long as the words. */}
                               <span className="relative inline-flex min-w-0 items-center gap-1.5">
