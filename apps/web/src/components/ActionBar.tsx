@@ -14,6 +14,7 @@ import { DoneSparkle } from './urgency/DoneSparkle';
 import { IdleHint } from './urgency/IdleHint';
 import { ReadyNudge } from './urgency/ReadyNudge';
 import { RollingNumber } from './urgency/RollingNumber';
+import { TurnClockAlarm } from './urgency/TurnClockAlarm';
 import { UrgentGlow } from './urgency/UrgentGlow';
 import { WaitingDots, withoutEllipsis } from './urgency/WaitingDots';
 
@@ -54,6 +55,9 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   const secs = useCountdown(actions.disprove ? (game.pending?.deadline ?? null) : null, clockOffset);
   const fewer = useFewerAnimations();
   const urgent = secs !== null && secs <= 10;
+  // My own turn clock, for the bar's last-ten-seconds alarm.
+  const myTurnClock = !!me && game.turn.playerId === me.id && (game.phase === 'TURN' || game.phase === 'POST_THEORY');
+  const turnSecs = useCountdown(myTurnClock ? game.turn.deadline : null, clockOffset);
 
   if (game.phase === 'GAME_OVER') {
     return (
@@ -106,6 +110,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
     return (
       <Swap id={actions.makeTheory ? 'theory' : 'after-theory'}>
         <div className="relative flex flex-col gap-2" data-testid="action-bar">
+          <TurnClockAlarm secs={turnSecs} />
           {/* Stuck? After a quiet spell on my turn, a one-off reminder of what to do. Any pick restarts the wait. */}
           {actions.makeTheory && <IdleHint key={`${game.turn.number}:${picks}`} text="Pick one card per row, then Make theory" />}
           {actions.makeTheory && !complete && (
