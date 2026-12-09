@@ -1,8 +1,9 @@
 'use client';
 
 import { motion, useAnimate } from 'motion/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { Shimmer } from '../urgency/Shimmer';
 
 /**
  * A fat, rounded progress bar under the notebook header that fills as cards get ruled out,
@@ -17,6 +18,13 @@ export function ProgressBar({ done, total, solved }: { done: number; total: numb
   const fewer = useFewerAnimations();
   const [scope, animate] = useAnimate<HTMLDivElement>();
   const shown = useRef(done);
+  // Each step forward re-keys a bright sweep along the fill.
+  const [last, setLast] = useState(done);
+  const [sweep, setSweep] = useState(0);
+  if (done !== last) {
+    setLast(done);
+    if (done > last) setSweep((n) => n + 1);
+  }
   useEffect(() => {
     const grew = done > shown.current;
     shown.current = done;
@@ -46,6 +54,11 @@ export function ProgressBar({ done, total, solved }: { done: number; total: numb
         >
           {/* Duolingo's shine: a pale stripe along the top of the fill. */}
           <span aria-hidden className="absolute inset-x-2 top-[3px] h-[3px] rounded-full bg-white/35" />
+          {sweep > 0 && !fewer && (
+            <span aria-hidden className="absolute inset-0 overflow-hidden rounded-full">
+              <Shimmer key={sweep} delay={0.12} duration={0.55} />
+            </span>
+          )}
         </motion.div>
       </div>
     </div>
