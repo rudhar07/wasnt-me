@@ -1,13 +1,40 @@
 'use client';
 
 import type { PlayerView } from '@wasnt-me/engine';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useAnimate, type DOMKeyframesDefinition } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { Alibi } from '../Mascot';
-import { useCompanion, type Bubble } from './useCompanion';
+import { useCompanion, type Bubble, type CompanionMove } from './useCompanion';
 
 const SIZE = 64;
+
+const REST = { x: 0, y: 0, scale: 1, scaleX: 1, scaleY: 1, rotate: 0 };
+
+/** Big, bouncy one-off moves with squash and stretch. Transforms pivot on Alibi's feet. */
+const MOVES: Record<CompanionMove, { keyframes: DOMKeyframesDefinition; duration: number }> = {
+  jump: {
+    keyframes: { y: [0, 6, -42, 0, 0], scaleY: [1, 0.78, 1.18, 0.82, 1], scaleX: [1, 1.18, 0.88, 1.16, 1] },
+    duration: 0.75,
+  },
+  spin: {
+    keyframes: { y: [0, 6, -56, -56, 0, 0], rotate: [0, 0, 180, 360, 360, 360], scaleY: [1, 0.78, 1.15, 1, 0.82, 1], scaleX: [1, 1.18, 0.9, 1, 1.16, 1] },
+    duration: 1,
+  },
+  slump: {
+    keyframes: { y: [0, 8, 6, 6, 0], scaleY: [1, 0.72, 0.8, 0.8, 1], scaleX: [1, 1.22, 1.14, 1.14, 1], rotate: [0, -6, -4, -4, 0] },
+    duration: 1.8,
+  },
+  gasp: {
+    keyframes: { y: [0, -18, 0, 0, 0, 0], scale: [1, 1.22, 1, 1, 1, 1], x: [0, 0, -5, 5, -3, 0] },
+    duration: 0.8,
+  },
+  hop: { keyframes: { y: [0, 3, -18, 0, 0], scaleY: [1, 0.88, 1.08, 0.92, 1] }, duration: 0.55 },
+  squash: {
+    keyframes: { y: [0, 0, -34, 0, 0], scaleY: [1, 0.68, 1.24, 0.86, 1], scaleX: [1, 1.26, 0.86, 1.1, 1] },
+    duration: 0.65,
+  },
+};
 /** Space kept between Alibi and the top of the phone action bar. */
 const GAP = 10;
 
@@ -49,8 +76,21 @@ function useBottomBarHeight(): number | null {
  */
 export function Companion({ game }: { game: PlayerView; clockOffset: number; notesSolved: boolean }) {
   const barHeight = useBottomBarHeight();
-  const { mood, bubble } = useCompanion(game);
+  const { mood, bubble, move } = useCompanion(game);
   const still = useFewerAnimations();
+  const [scope, animate] = useAnimate<HTMLSpanElement>();
+  useEffect(() => {
+    if (!scope.current) return;
+    // Fewer animations switched on mid-move: stand straight again at once.
+    if (still) {
+      animate(scope.current, REST, { duration: 0 });
+      return;
+    }
+    if (!move) return;
+    const { keyframes, duration } = MOVES[move.kind];
+    const run = animate(scope.current, keyframes, { duration, ease: 'easeOut' });
+    return () => run.stop();
+  }, [move, still, animate, scope]);
   if (game.phase === 'GAME_OVER') return null;
 
   return (
@@ -64,10 +104,12 @@ export function Companion({ game }: { game: PlayerView; clockOffset: number; not
         <AnimatePresence>{bubble && <SpeechBubble key={bubble.id} bubble={bubble} />}</AnimatePresence>
       </div>
       <button type="button" aria-label="Alibi" className="pointer-events-auto block rounded-full">
-        {/* Idle life: a slow bob with breathing inside it. */}
-        <span className={`block ${still ? '' : 'alibi-bob'}`}>
-          <span className={`block ${still ? '' : 'alibi-breathe'}`}>
-            <Alibi size={SIZE} mood={mood} animated title={null} />
+        <span ref={scope} className="block origin-bottom">
+          {/* Idle life: a slow bob with breathing inside it. */}
+          <span className={`block ${still ? '' : 'alibi-bob'}`}>
+            <span className={`block ${still ? '' : 'alibi-breathe'}`}>
+              <Alibi size={SIZE} mood={mood} animated title={null} />
+            </span>
           </span>
         </span>
       </button>
