@@ -89,7 +89,16 @@ export function PlayersStrip({
                 <AnimatePresence>{skip ? <SkipTag key={skip.key} /> : active && thinking && <ThinkingDots key="thinking" />}</AnimatePresence>
                 {/* The badge dims when someone drops off; ease it rather than snapping. */}
                 <span className="relative inline-flex shrink-0 *:transition-[opacity,filter] *:duration-500">
-                  <AvatarBadge avatar={p.avatar} size="sm" dim={p.left || !online} />
+                  {/* When the turn lands on someone, their avatar leaps up, squashes on landing and bounces. */}
+                  <motion.span
+                    key={active && freshTurn ? `turn${game.turn.number}` : 'still'}
+                    className="inline-flex origin-bottom *:transition-[opacity,filter] *:duration-500"
+                    initial={active && freshTurn ? { y: 0, scaleX: 1, scaleY: 1, rotate: 0 } : false}
+                    animate={active && freshTurn ? TURN_JUMP : { y: 0, scaleX: 1, scaleY: 1, rotate: 0 }}
+                    transition={{ duration: 0.75, times: [0, 0.3, 0.52, 0.72, 0.88, 1], ease: 'easeOut' }}
+                  >
+                    <AvatarBadge avatar={p.avatar} size="sm" dim={p.left || !online} />
+                  </motion.span>
                   {active && turnClock !== null && <CountdownRing deadline={turnClock} totalSeconds={game.settings.turnSeconds} clockOffset={clockOffset} />}
                 </span>
                 <div className="flex flex-col leading-tight">
@@ -152,3 +161,11 @@ export function PlayersStrip({
     </div>
   );
 }
+
+/** The leap an avatar makes when the turn passes to it: up, squash, a smaller bounce, settle. */
+const TURN_JUMP = {
+  y: [0, -12, 0, -5, 0, 0],
+  scaleX: [1, 0.85, 1.25, 0.95, 1.05, 1],
+  scaleY: [1, 1.2, 0.72, 1.08, 0.96, 1],
+  rotate: [0, -10, 0, 6, 0, 0],
+};
