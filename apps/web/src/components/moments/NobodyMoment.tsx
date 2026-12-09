@@ -29,8 +29,8 @@ export function NobodyMoment({ cards, children }: { cards: Card[]; children: Rea
         <motion.span
           className="shrink-0"
           initial={{ scale: 1, y: 0 }}
-          animate={gasp ? { scale: [1, 1.14, 1], y: [0, -6, 0] } : { scale: 1, y: 0 }}
-          transition={{ duration: 0.32, ease: 'easeOut' }}
+          animate={gasp ? { scale: [1, 1.4, 0.92, 1.08, 1], y: [0, -18, 0, -4, 0], rotate: [0, -10, 6, -2, 0] } : { scale: 1, y: 0 }}
+          transition={{ duration: 0.55, ease: 'easeOut' }}
         >
           <Alibi size={60} mood={gasp ? 'panic' : 'shrug'} title={null} />
         </motion.span>
@@ -46,13 +46,13 @@ export function NobodyMoment({ cards, children }: { cards: Card[]; children: Rea
             <motion.li
               key={card.id}
               className="flex items-center gap-1.5 rounded-lg border border-warn/60 bg-panel px-2.5 py-1.5 text-sm font-semibold"
-              initial={{ opacity: 0, y: 6, scale: 0.9, x: 0, rotate: 0 }}
+              initial={{ opacity: 0, y: 24, scale: 0.4, x: 0, rotate: 0 }}
               // Pop in, then shiver nervously once the spotlight has passed over them.
-              animate={{ opacity: 1, y: 0, scale: 1, x: [0, -2.5, 2.5, -2, 1.5, 0], rotate: [0, -2, 2, -1.5, 1, 0] }}
+              animate={{ opacity: 1, y: 0, scale: 1, x: [0, -6, 6, -5, 4, -2, 0], rotate: [0, -6, 6, -4, 3, -1, 0] }}
               transition={{
-                default: { type: 'spring', stiffness: 600, damping: 24, delay: 0.05 + i * 0.06 },
-                x: { duration: 0.36, ease: 'easeInOut', delay: SHIVER_AT + i * 0.05 },
-                rotate: { duration: 0.36, ease: 'easeInOut', delay: SHIVER_AT + i * 0.05 },
+                default: { type: 'spring', stiffness: 520, damping: 12, delay: 0.05 + i * 0.08 },
+                x: { duration: 0.5, ease: 'easeInOut', delay: SHIVER_AT + i * 0.05 },
+                rotate: { duration: 0.5, ease: 'easeInOut', delay: SHIVER_AT + i * 0.05 },
               }}
             >
               <span className="text-lg">{card.emoji}</span>
