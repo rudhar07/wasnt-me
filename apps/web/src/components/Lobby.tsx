@@ -14,7 +14,7 @@ import { SeatMeter } from './lobby/SeatMeter';
 import { TypingDots } from './lobby/TypingDots';
 import { WaveHello } from './lobby/WaveHello';
 import { SplitFlapCode } from './lobby/SplitFlapCode';
-import { StartGlow, StartShine } from './lobby/StartFx';
+import { StartButton } from './lobby/StartButton';
 import { Scoreboard } from './Scoreboard';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { AvatarBadge } from './ui';
@@ -345,29 +345,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
         <div className="mx-auto max-w-2xl">
           {isHost ? (
-            // A big springy pop the moment enough players are in, then a glow that keeps breathing
-            // behind it. The wrapper moves only once, so the button keeps its own press-down transform.
-            <motion.div
-              className="relative isolate"
-              initial={false}
-              animate={ready ? { scale: [1, 1.14, 0.94, 1.05, 1], rotate: [0, -2, 1.5, 0, 0] } : { scale: 1, rotate: 0 }}
-              transition={{ duration: 0.6, times: [0, 0.3, 0.55, 0.8, 1], ease: 'easeOut' }}
-            >
-              <StartGlow on={ready} />
-              <button className="btn-primary relative w-full overflow-hidden text-base" disabled={!ready} onClick={() => send({ type: 'start' })}>
-                <StartShine on={ready} />
-                {/* The label bounces up to its new wording as the count changes. */}
-                <motion.span
-                  key={startLabel}
-                  className="relative inline-block"
-                  initial={{ y: 22, scale: 0.6, opacity: 0 }}
-                  animate={{ y: 0, scale: 1, opacity: 1 }}
-                  transition={{ type: 'spring', stiffness: 480, damping: 12, opacity: { duration: 0.12 } }}
-                >
-                  {startLabel}
-                </motion.span>
-              </button>
-            </motion.div>
+            <StartButton ready={ready} label={startLabel} onStart={() => send({ type: 'start' })} />
           ) : (
             <p className="py-3 text-center font-mono text-sm text-muted">
               {room.you?.role === 'spectator' ? '👀 Spectating. ' : ''}Waiting for {host?.name ?? 'the host'} to start
