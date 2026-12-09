@@ -1,6 +1,6 @@
 'use client';
 
-import type { PlayerView } from '@wasnt-me/engine';
+import type { LogEntry, PlayerId, PlayerView } from '@wasnt-me/engine';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AlibiMood } from '../Mascot';
 import { pickLine, type Situation } from './lines';
@@ -27,6 +27,34 @@ interface Say {
   /** Low-priority lines are dropped if Alibi spoke recently. */
   chatter?: boolean;
   name?: string;
+}
+
+interface Reaction extends Say {
+  situation: Situation;
+  /** Higher wins when several entries arrive at once. */
+  rank: number;
+}
+
+/** How Alibi reacts to one new log entry, if at all. Only things that happen to me, for now. */
+function reactionTo(entry: LogEntry, meId: PlayerId | null): Reaction | null {
+  if (!meId) return null;
+  const e = entry.event;
+  switch (e.type) {
+    case 'accused':
+      if (e.player === meId && !e.correct) return { situation: 'wrong', mood: 'caught', move: 'slump', rank: 40 };
+      return null;
+    case 'disproved':
+      if (e.to === meId) return { situation: 'clue', mood: 'triumph', move: 'spin', rank: 30 };
+      return null;
+    case 'nobodyDisproved':
+      if (e.player === meId) return { situation: 'nobody', mood: 'panic', move: 'gasp', rank: 30 };
+      return null;
+    case 'turnStarted':
+      if (e.player === meId) return { situation: 'myTurn', mood: 'triumph', move: 'jump', rank: 20 };
+      return null;
+    default:
+      return null;
+  }
 }
 
 export interface CompanionState {
@@ -78,6 +106,23 @@ export function useCompanion(game: PlayerView): CompanionState & { poke: () => v
   }, [say]);
 
   const meId = game.me?.id ?? null;
+
+  // React to new log entries only: never to old ones on load or reload (same as table moments).
+  const seen = useRef<{ gameId: string; seq: number } | null>(null);
+  useEffect(() => {
+    const last = game.log.at(-1)?.seq ?? 0;
+    const prev = seen.current;
+    seen.current = { gameId: game.gameId, seq: last };
+    if (!prev || prev.gameId !== game.gameId) return;
+    const fresh = game.log.filter((e) => e.seq > prev.seq);
+    let best: Reaction | null = null;
+    for (const entry of fresh) {
+      const r = reactionTo(entry, meId);
+      if (r && (!best || r.rank >= best.rank)) best = r;
+    }
+    if (best) say(best.situation, best);
+  }, [game, meId, say]);
+
   const myTurn = !!meId && game.turn.playerId === meId && (game.phase === 'TURN' || game.phase === 'POST_THEORY');
   const base: AlibiMood = myTurn ? 'smug' : 'shrug';
 
