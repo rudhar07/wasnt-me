@@ -6,6 +6,7 @@ import { motion } from 'motion/react';
 import { nameOf } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { Alibi } from './Mascot';
+import { TurnJump } from './turn/TurnJump';
 import { useCountdown } from './ui';
 import { CaseFiledStamp } from './urgency/CaseFiledStamp';
 import { DoneSparkle } from './urgency/DoneSparkle';
@@ -29,9 +30,13 @@ export function ActionBar(props: Props) {
   const { game } = props;
   // My theory is in once my own turn moves past the TURN phase (to a disprove, or straight on).
   const filed = !!game.me && game.turn.playerId === game.me.id && (game.phase === 'AWAITING_DISPROVE' || game.phase === 'POST_THEORY');
+  // A key for "my turn just started", so the bar can jump for it.
+  const myTurn = !!game.me && game.turn.playerId === game.me.id && game.phase === 'TURN' ? String(game.turn.number) : null;
   return (
     <>
-      <ActionBarBody {...props} />
+      <TurnJump turn={myTurn}>
+        <ActionBarBody {...props} />
+      </TurnJump>
       {/* Positioned against the bar's (fixed or sticky) container, over whatever the bar shows. */}
       <CaseFiledStamp filed={filed} />
     </>
