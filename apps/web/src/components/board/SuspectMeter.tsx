@@ -2,6 +2,7 @@
 
 import type { Category, Selection } from '@wasnt-me/engine';
 import { AnimatePresence, motion } from 'motion/react';
+import { CrackedBar } from './CrackedBar';
 import { DropTag } from './DropTag';
 import { RollingNumber } from './RollingNumber';
 
@@ -65,7 +66,8 @@ function CategoryBar({ cat, ruledOut, picked }: { cat: Category; ruledOut: Set<s
 }
 
 /**
- * A compact "suspects left" meter: one segmented bar per category, one segment per card.
+ * The board's progress meter: a fat "Case cracked" bar on top, then one small segmented bar
+ * per category (one segment per card) and a running count of suspects left.
  * Fixed height, so the card grid below never jumps when it changes.
  */
 export function SuspectMeter({
@@ -81,8 +83,11 @@ export function SuspectMeter({
   selection: Selection;
 }) {
   const total = cats.reduce((n, cat) => n + leftIn(cat, ruledOut), 0);
+  const cards = cats.reduce((n, cat) => n + cat.cards.length, 0);
   return (
-    <div className="flex h-10 flex-col justify-center gap-1.5" data-testid="suspect-meter">
+    // Every line is a fixed height, so the card grid below never jumps when it changes.
+    <div className="flex flex-col gap-1.5" data-testid="suspect-meter">
+      <CrackedBar done={cards - total} max={cards - cats.length} solved={solved} />
       <div className="flex items-center gap-2">
         {cats.map((cat) => (
           <CategoryBar key={cat.id} cat={cat} ruledOut={ruledOut} picked={selection[cat.id]} />

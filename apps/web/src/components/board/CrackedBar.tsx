@@ -1,0 +1,55 @@
+'use client';
+
+import { motion } from 'motion/react';
+import { RollingNumber } from './RollingNumber';
+
+/**
+ * A fat, Duolingo-style "Case cracked" progress bar: how many cards the notebook has ruled out,
+ * against the most it can (all but one per category). A thick rounded track with a glossy
+ * fill that springs forward, overshooting a little, each time it grows. Turns green once it's
+ * full and the notes really are solved (so it never says "done" while they contradict themselves).
+ *
+ * The fill slides (translateX) instead of stretching, so its rounded end and highlight
+ * never get squashed, and it's transform-only, which keeps it smooth on cheap phones.
+ */
+export function CrackedBar({ done, max, solved }: { done: number; max: number; solved: boolean }) {
+  const frac = max > 0 ? Math.min(1, done / max) : 0;
+  // Any progress at all shows as a rounded nub, never a sliver.
+  const shown = frac === 0 ? 0 : 0.07 + 0.93 * frac;
+  const full = frac >= 1 && solved;
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex h-4 items-center justify-between">
+        <span className="panel-title">Case cracked</span>
+        <span className={`font-mono text-[11px] font-bold transition-colors duration-300 ${full ? 'text-ok' : 'text-ink'}`} aria-hidden>
+          <RollingNumber value={Math.min(done, max)} />
+          <span className="text-muted">/{max}</span>
+        </span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label="Case cracked"
+        aria-valuemin={0}
+        aria-valuemax={max}
+        aria-valuenow={Math.min(done, max)}
+        className="relative h-[18px] w-full overflow-hidden rounded-full bg-panel-2 shadow-[inset_0_2px_0_rgb(0_0_0/0.35)] ring-1 ring-line"
+      >
+        {/* Slides in from the left; its far side is twice the track wide, so an overshoot
+            past the end never opens a gap at the start. */}
+        <motion.div
+          className="absolute inset-0"
+          initial={false}
+          animate={{ x: `${(shown - 1) * 100}%` }}
+          transition={{ type: 'spring', stiffness: 280, damping: 15 }}
+        >
+          <div
+            className={`absolute inset-y-0 right-0 w-[200%] overflow-hidden rounded-full shadow-[inset_0_-3px_0_rgb(0_0_0/0.2)] transition-colors duration-300 ${full ? 'bg-ok' : 'bg-accent'}`}
+          >
+            {/* The glossy highlight stripe along the top. */}
+            <span className="absolute top-[3px] right-2 h-1 w-[calc(50%-1rem)] rounded-full bg-white/35" />
+          </div>
+        </motion.div>
+      </div>
+    </div>
+  );
+}
