@@ -118,6 +118,48 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
         sfx: null, // the game already plays "shown" for this
         delayMs: 0,
       });
+    } else if ((e.type === 'turnSkipped' || e.type === 'turnEnded') && e.player === me && e.reason === 'timeout') {
+      out.push({
+        seq,
+        tone: 'warn',
+        headline: 'Time’s up! ⏰',
+        detail: e.type === 'turnSkipped' ? 'You took too long, so your turn was skipped.' : 'You took too long, so your turn ended.',
+        mood: 'panic',
+        sfx: 'tick',
+        delayMs: 0,
+      });
+    } else if (e.type === 'turnSkipped' && e.player === me && e.reason === 'pip') {
+      out.push(
+        e.pipLeft
+          ? {
+              seq,
+              tone: 'bad',
+              headline: 'Still on a PIP 📎',
+              detail: `Turn skipped. ${e.pipLeft} more to go.`,
+              mood: 'caught',
+              sfx: 'tick',
+              delayMs: 0,
+            }
+          : {
+              seq,
+              tone: 'good',
+              headline: 'PIP served! 💪',
+              detail: 'That was your last skipped turn. Back in action next round.',
+              mood: 'triumph',
+              sfx: 'tick',
+              delayMs: 0,
+            },
+      );
+    } else if (e.type === 'couldNotDisprove' && e.player === me && e.lie) {
+      out.push({
+        seq,
+        tone: 'warn',
+        headline: 'Bluffed! 🤥',
+        detail: 'You pretended you couldn’t disprove. Nobody knows. Yet.',
+        mood: 'smug',
+        sfx: 'whoosh',
+        delayMs: 0,
+      });
     }
   });
   return out;
