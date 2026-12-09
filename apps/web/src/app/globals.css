@@ -104,6 +104,15 @@
       scale: 1.045;
     }
   }
+  @keyframes cta-glow {
+    0%,
+    100% {
+      filter: drop-shadow(0 0 0 rgb(255 90 54 / 0));
+    }
+    50% {
+      filter: drop-shadow(0 0 14px rgb(255 90 54 / 0.7)) brightness(1.08);
+    }
+  }
   @keyframes shine {
     0%,
     55% {
@@ -364,7 +373,9 @@ html[data-motion='reduced'] *::after {
   }
   @media (prefers-reduced-motion: no-preference) {
     html:not([data-motion='reduced']) &:not(:disabled, [aria-disabled='true']) {
-      animation: breathe 2.2s ease-in-out infinite;
+      /* A glow, not a scale: the button never changes size, so taps (and test robots) never
+         land on something that's moving. */
+      animation: cta-glow 2.2s ease-in-out infinite;
     }
     html:not([data-motion='reduced']) &:not(:disabled, [aria-disabled='true'])::after {
       animation: shine 3.6s ease-in-out 0.8s infinite;
