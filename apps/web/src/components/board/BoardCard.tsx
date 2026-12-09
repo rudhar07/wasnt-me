@@ -103,11 +103,18 @@ export function BoardCard({
   const firstWave = useRef(wave);
   useEffect(() => {
     if (wave === firstWave.current || !wasSelected.current) return;
-    animate(
-      scope.current,
-      { y: [0, -14, 0], scale: [1.05, 1.16, 1.05], rotate: [0, 4, 0] },
-      { duration: 0.38, ease: 'easeOut', delay: 0.4 + waveIndex * 0.1 },
+    // Waits with a timer rather than an animation delay: a delayed animation would take over
+    // the values straight away and cut short the jump of the card that was just tapped.
+    const t = window.setTimeout(
+      () =>
+        animate(
+          scope.current,
+          { y: [0, -14, 0], scale: [1.05, 1.16, 1.05], rotate: [0, 4, 0] },
+          { duration: 0.38, ease: 'easeOut' },
+        ),
+      450 + waveIndex * 100,
     );
+    return () => window.clearTimeout(t);
   }, [wave]);
 
   // Already picked when it first appears: just sit at the picked size.
