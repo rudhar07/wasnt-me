@@ -27,6 +27,8 @@ export function TurnClockAlarm({ secs }: { secs: number | null }) {
           exit={{ opacity: 0, transition: { duration: 0.2 } }}
         >
           <motion.span
+            // Re-keyed so the loop really does speed up for the last three seconds.
+            key={frantic ? 'fast' : 'steady'}
             className="absolute inset-0 rounded-xl"
             style={{ boxShadow: '0 0 0 2px var(--color-bad), 0 0 18px 2px rgb(255 122 122 / 0.6), inset 0 0 14px rgb(255 122 122 / 0.35)' }}
             animate={fewer ? { opacity: 0.7 } : { opacity: [0.25, 1, 0.25] }}

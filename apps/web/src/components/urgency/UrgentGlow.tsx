@@ -15,6 +15,8 @@ export function UrgentGlow({ secs }: { secs: number | null }) {
   const frantic = secs <= 3;
   return (
     <motion.span
+      // Re-keyed so the loop really does speed up for the last three seconds.
+      key={frantic ? 'fast' : 'steady'}
       aria-hidden
       className="pointer-events-none absolute -inset-1 rounded-xl bg-bad/60 blur-md"
       initial={{ opacity: 0, scale: 0.9 }}
