@@ -310,10 +310,16 @@ export function Landing() {
         <HowToPlayButton className="btn-ghost self-start px-3 text-xs" label="📖 Full rules" />
       </section>
 
-      <footer className="flex flex-wrap justify-center gap-2">
+      <motion.footer
+        className="flex flex-wrap justify-center gap-2"
+        initial={{ opacity: 0, y: 24, scale: 0.9 }}
+        whileInView={{ opacity: 1, y: 0, scale: 1 }}
+        viewport={{ once: true }}
+        transition={{ type: 'spring', bounce: 0.55, duration: 0.6, delay: intro ? 1.5 : 0.3, opacity: { duration: 0.2, delay: intro ? 1.5 : 0.3 } }}
+      >
         <FeedbackButton className="btn-ghost px-3 text-xs" label="💬 Send feedback" />
         <FewerAnimationsButton />
-      </footer>
+      </motion.footer>
     </motion.main>
   );
 }
