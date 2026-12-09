@@ -33,6 +33,7 @@
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-marker: var(--font-permanent-marker), 'Comic Sans MS', cursive;
 
   --animate-pulse-ring: pulse-ring 1.6s ease-out infinite;
   --animate-shake: shake 0.5s ease-in-out both;
@@ -341,6 +342,12 @@ html[data-motion='reduced'] *::after {
 }
 @utility chip {
   @apply inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px];
+}
+/* A handwritten kicker above a heading, slightly tilted, like a note on a case file. */
+@utility marker {
+  @apply font-marker leading-tight text-accent;
+  display: inline-block;
+  rotate: -2deg;
 }
 /* Squish for tappable things that aren't .btn (cards, cells, tabs). */
 @utility press {
