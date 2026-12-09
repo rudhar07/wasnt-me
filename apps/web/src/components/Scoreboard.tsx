@@ -58,11 +58,19 @@ export function Scoreboard({
                   e.id === meId ? 'bg-[color-mix(in_oklab,var(--color-accent)_12%,var(--color-panel-2))] shadow-[inset_0_0_0_1px_var(--color-accent)]' : 'bg-panel-2'
                 }`}
                 aria-current={e.id === meId ? 'true' : undefined}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
+                // Each row whooshes in from the side, one after another, and lands with a bounce.
+                initial={{ opacity: 0, x: -80, scale: 0.85 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
                 // When the ranks change, rows slide past each other into their new places.
                 layout="position"
-                transition={{ duration: 0.2, delay: i * 0.04, ease: 'easeOut', layout: { type: 'spring', stiffness: 420, damping: 34 } }}
+                transition={{
+                  type: 'spring',
+                  stiffness: 380,
+                  damping: 15,
+                  delay: i * 0.09,
+                  opacity: { duration: 0.15, delay: i * 0.09 },
+                  layout: { type: 'spring', stiffness: 380, damping: 22 },
+                }}
               >
                 <span className="w-5 font-mono text-xs text-muted">{i + 1}.</span>
                 {e.id === meId && <RankMove key={burst?.key} by={burst?.moved[e.id] ?? 0} />}
