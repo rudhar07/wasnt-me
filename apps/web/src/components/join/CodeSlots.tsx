@@ -36,21 +36,31 @@ export function CodeSlots({
                   ? 'border-accent/70 bg-accent/10'
                   : next ? 'border-accent bg-panel-2' : 'border-line bg-panel-2'
             }`}
-            // Once the code is complete the tiles do a quick wave, left to right.
+            // Once the code is complete the tiles do a big wave, left to right, hopping and
+            // squashing as they land.
             initial={false}
-            animate={full ? { y: [0, -5, 0] } : { y: 0 }}
-            transition={full ? { duration: 0.3, delay: i * 0.05, ease: 'easeOut' } : { duration: 0.15 }}
+            animate={full ? { y: [0, -14, 0, 0], scaleY: [1, 1.08, 0.88, 1], scaleX: [1, 0.94, 1.1, 1] } : { y: 0, scaleX: 1, scaleY: 1 }}
+            transition={full ? { duration: 0.45, delay: i * 0.07, times: [0, 0.4, 0.7, 1], ease: 'easeOut' } : { duration: 0.15 }}
           >
             {ch ? (
-              // Keyed by the letter, so each new letter pops in fresh.
-              <motion.span
-                key={ch}
-                className="inline-block"
-                initial={{ scale: 0.4, y: 6, opacity: 0 }}
-                animate={{ scale: 1, y: 0, opacity: 1 }}
-                transition={{ type: 'spring', stiffness: 700, damping: 16 }}
-              >
-                {ch}
+              // Keyed by the letter, so each new letter pops in fresh: the tile thumps and the
+              // letter drops in from above, overshooting.
+              <motion.span key={ch} className="absolute inset-0 flex items-center justify-center">
+                <motion.span
+                  aria-hidden
+                  className="absolute inset-0 rounded-lg border-2 border-accent"
+                  initial={{ scale: 0.9, opacity: 0.9 }}
+                  animate={{ scale: 1.35, opacity: 0 }}
+                  transition={{ duration: 0.4, ease: 'easeOut' }}
+                />
+                <motion.span
+                  className="inline-block"
+                  initial={{ scale: 0.2, y: -18, rotate: -25, opacity: 0 }}
+                  animate={{ scale: 1, y: 0, rotate: 0, opacity: 1 }}
+                  transition={{ type: 'spring', stiffness: 650, damping: 11, opacity: { duration: 0.08 } }}
+                >
+                  {ch}
+                </motion.span>
               </motion.span>
             ) : next ? (
               // A blinking caret in the tile the next letter lands in.
