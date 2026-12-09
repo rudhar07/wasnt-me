@@ -6,12 +6,13 @@ import { findCard, getCase, revealSentence, selectionText, type PlayerView, type
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { hindsightLine, nameOf } from '@/lib/events';
 import { FeedbackButton } from './Feedback';
-import { Alibi } from './Mascot';
+import type { AlibiMood } from './Mascot';
 import { Scoreboard } from './Scoreboard';
 import { gainsOf } from './score/gains';
 import { useAfter } from './score/useAfter';
 import { Confetti } from './reveal/Confetti';
 import { Envelope } from './reveal/Envelope';
+import { Hero } from './reveal/Hero';
 import { SkipHint } from './reveal/SkipHint';
 import { SlideIn } from './reveal/SlideIn';
 import { Stamp } from './reveal/Stamp';
@@ -57,7 +58,7 @@ export function Reveal({
   // Once skipped, everything jumps straight to where it ends up.
   const snap = instant ? { duration: 0 } : undefined;
   const settled = reached('done');
-  const verdictMood = result?.winner && result.winner === meId ? 'triumph' : result?.reason === 'cold' ? 'shrug' : 'caught';
+  const verdictMood: AlibiMood = result?.winner && result.winner === meId ? 'triumph' : result?.reason === 'cold' ? 'shrug' : 'caught';
   // This game's points by reason, so the scoreboard can float a chip for each one.
   const gains = useMemo(() => gainsOf(game), [game]);
   const played = useMemo(() => ({ winner: result?.winner ?? null }), [result?.winner]);
@@ -85,46 +86,37 @@ export function Reveal({
       {result?.reason === 'solved' && reached('verdict') && !replay && <Confetti />}
       <SkipHint show={!settled} />
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
-        <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
-          {/* Alibi sweats while the file opens, then reacts when the verdict lands. */}
-          <motion.div
-            className="shrink-0"
-            animate={reached('verdict') ? { scale: [1, 1.22, 0.94, 1], y: [0, -10, 0, 0], rotate: [0, -6, 3, 0] } : undefined}
-            transition={snap ?? { delay: 0.08, duration: 0.5, ease: 'easeOut' }}
+        <div className="flex justify-end gap-2">
+          <FeedbackButton room={code} className="btn-ghost min-w-11 shrink-0 px-3 text-xs" label="💬" />
+          <button className="btn-ghost shrink-0 px-3 text-xs" onClick={onClose}>
+            View board
+          </button>
+        </div>
+        {/* Alibi takes centre stage: sweats while the file opens, then reacts when the verdict lands. */}
+        <div className="-mt-3 flex flex-col items-center text-center">
+          <Hero mood={verdictMood} landed={reached('verdict')} instant={instant} />
+          <p className="mt-1 font-mono text-[11px] tracking-[0.2em] break-words text-accent uppercase">
+            {c.reveal.reportTitle} · {code}-{room.gamesPlayed}
+          </p>
+          {/* The headline gives the answer away, so it waits for the verdict. */}
+          <motion.h1
+            id="reveal-title"
+            className="mt-1 text-2xl leading-tight font-black sm:text-3xl"
+            initial={replay ? false : { opacity: 0, y: 24, scale: 0.8 }}
+            animate={reached('verdict') ? { opacity: 1, y: 0, scale: 1 } : undefined}
+            transition={snap ?? { type: 'spring', stiffness: 420, damping: 16, delay: 0.1 }}
           >
-            <Alibi size={84} mood={reached('verdict') ? verdictMood : 'panic'} animated title={null} />
-          </motion.div>
-          <div className="min-w-0 flex-1 basis-48">
-            <p className="font-mono text-[11px] tracking-[0.2em] break-words text-accent uppercase">
-              {c.reveal.reportTitle} · {code}-{room.gamesPlayed}
-            </p>
-            {/* The headline gives the answer away, so it waits for the verdict. */}
-            <motion.h1
-              id="reveal-title"
-              className="mt-1 text-2xl leading-tight font-black sm:text-3xl"
-              initial={replay ? false : { opacity: 0, y: 10 }}
-              animate={reached('verdict') ? { opacity: 1, y: 0 } : undefined}
-              transition={snap ?? { type: 'spring', stiffness: 400, damping: 24, delay: 0.1 }}
-            >
-              {headline}
-            </motion.h1>
-            <motion.p
-              className="mt-2 text-muted"
-              data-testid="winner-line"
-              initial={replay ? false : { opacity: 0, y: 10 }}
-              animate={reached('verdict') ? { opacity: 1, y: 0 } : undefined}
-              transition={snap ?? { type: 'spring', stiffness: 400, damping: 24, delay: 0.2 }}
-            >
-              {winnerLine}
-            </motion.p>
-          </div>
-          {/* On narrow phones the buttons take their own row above the title instead of squashing it. */}
-          <div className="order-first flex w-full shrink-0 justify-end gap-2 sm:order-none sm:w-auto">
-            <FeedbackButton room={code} className="btn-ghost min-w-11 shrink-0 px-3 text-xs" label="💬" />
-            <button className="btn-ghost shrink-0 px-3 text-xs" onClick={onClose}>
-              View board
-            </button>
-          </div>
+            {headline}
+          </motion.h1>
+          <motion.p
+            className="mt-2 text-muted"
+            data-testid="winner-line"
+            initial={replay ? false : { opacity: 0, y: 24, scale: 0.8 }}
+            animate={reached('verdict') ? { opacity: 1, y: 0, scale: 1 } : undefined}
+            transition={snap ?? { type: 'spring', stiffness: 420, damping: 16, delay: 0.25 }}
+          >
+            {winnerLine}
+          </motion.p>
         </div>
 
         {/* The whole table jolts when the stamp comes down. */}
