@@ -149,17 +149,18 @@ function ModalLayer({
       >
         {(title || onClose) && (
           <div className="mb-3 flex items-start justify-between gap-3">
-            <h2 id={present ? labelledBy : undefined} className="text-lg font-bold">
+            <h2 id={present ? labelledBy : undefined} className="origin-left text-lg font-bold motion-safe:animate-pop-in">
               {title}
             </h2>
             {onClose && (
-              <button className="btn-ghost -mt-1 -mr-1 min-w-11 px-3" onClick={onClose} aria-label="Close">
+              <button className="btn-ghost -mt-1 -mr-1 min-w-11 px-3 motion-safe:animate-pop-in motion-safe:[animation-delay:0.12s]" onClick={onClose} aria-label="Close">
                 ✕
               </button>
             )}
           </div>
         )}
-        <div>{children}</div>
+        {/* The content springs up piece by piece just behind the title. */}
+        <div className="stagger-in">{children}</div>
       </motion.div>
     </motion.div>
   );
