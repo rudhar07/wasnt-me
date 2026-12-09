@@ -71,7 +71,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
     return (
       <Swap id="disprove">
         {/* Where focus lands when the auto-opened Disprove dialog is closed (it had no opener). */}
-        <button data-focus-fallback className="btn-primary w-full animate-pulse-ring" onClick={onShowDisprove}>
+        <button data-focus-fallback className={`btn-primary w-full animate-pulse-ring ${SQUASH}`} onClick={onShowDisprove}>
           🃏 Show {nameOf(game, game.pending!.theorist)} a card{' '}
           {secs !== null && (
             // The last ten seconds roll over like the top bar's clock.
@@ -112,7 +112,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
               <ReadyNudge ready={complete} className="flex-1">
                 {/* Narrow phones drop "Make" so the label stays on one line; the name stays whole. */}
                 <button
-                  className="btn-primary flex-1 whitespace-nowrap px-3"
+                  className={`btn-primary flex-1 whitespace-nowrap px-3 ${SQUASH}`}
                   disabled={!complete}
                   aria-label="Make theory"
                   onClick={() => send({ type: 'makeTheory', theory: pick(selection, game.categories) })}
@@ -126,7 +126,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
             )}
             {actions.makeTheory && (
               <button
-                className="btn-ghost px-3"
+                className={`btn-ghost px-3 ${SQUASH}`}
                 disabled={!actions.runLogs}
                 onClick={onRunLogs}
                 aria-label={`Run the logs (${actions.logsLeft} left)`}
@@ -138,12 +138,12 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
             {actions.endTurn && (
               // Theory done: a small sparkle says you can wrap up.
               <DoneSparkle className="flex-1">
-                <button className="btn-ghost flex-1" onClick={() => send({ type: 'endTurn' })}>
+                <button className={`btn-ghost flex-1 ${SQUASH}`} onClick={() => send({ type: 'endTurn' })}>
                   ⏭ End turn
                 </button>
               </DoneSparkle>
             )}
-            <button className="btn-danger px-3" disabled={!actions.accuse} onClick={onAccuse} title={`${actions.accusationsLeft} accusations left`}>
+            <button className={`btn-danger px-3 ${SQUASH}`} disabled={!actions.accuse} onClick={onAccuse} title={`${actions.accusationsLeft} accusations left`}>
               ☝️ Accuse
             </button>
           </div>
@@ -188,6 +188,12 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
     </Swap>
   );
 }
+
+/**
+ * A big cartoon squash while a bar button is held down: wide and flat, then it springs back
+ * through the button's own overshoot easing. Uses `scale`, so it stacks on the press-down shift.
+ */
+const SQUASH = 'enabled:active:scale-x-[1.08] enabled:active:scale-y-[0.8]';
 
 function pick(sel: Selection, cats: string[]): Selection {
   return Object.fromEntries(cats.map((c) => [c, sel[c]!]));
