@@ -136,13 +136,13 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
         <div className="mb-3 flex items-center justify-between">
           <h2 className="panel-title">
             Players{' '}
-            {/* The count ticks up (or down) with a little pop as people come and go. */}
+            {/* The count ticks up (or down) with a big springy pop as people come and go. */}
             <motion.span
               key={players.length}
               className={`inline-block ${ready ? 'text-ok' : ''}`}
-              initial={{ scale: 1.6, y: -2 }}
-              animate={{ scale: 1, y: 0 }}
-              transition={{ type: 'spring', stiffness: 600, damping: 16 }}
+              initial={{ scale: 2.4, y: -8, rotate: -20 }}
+              animate={{ scale: 1, y: 0, rotate: 0 }}
+              transition={{ type: 'spring', stiffness: 500, damping: 10 }}
             >
               {players.length}
             </motion.span>
@@ -405,10 +405,10 @@ const ROW: Variants = {
 
 /** A status chip that pops in when it appears and fades away when it goes. */
 const chipPop = {
-  initial: { opacity: 0, scale: 0.5 },
-  animate: { opacity: 1, scale: 1 },
-  exit: { opacity: 0, scale: 0.5 },
-  transition: { type: 'spring', stiffness: 600, damping: 22 },
+  initial: { opacity: 0, scale: 0, rotate: -25 },
+  animate: { opacity: 1, scale: 1, rotate: 0 },
+  exit: { opacity: 0, scale: 0, rotate: 20 },
+  transition: { type: 'spring', stiffness: 560, damping: 12 },
 } as const;
 
 function Setting({
