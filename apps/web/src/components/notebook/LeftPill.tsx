@@ -1,7 +1,8 @@
 'use client';
 
-import { useAnimate, useReducedMotion } from 'motion/react';
+import { useAnimate } from 'motion/react';
 import { useEffect, useRef } from 'react';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { RollingNumber } from './RollingNumber';
 
 const TONE = {
@@ -15,14 +16,19 @@ const TONE = {
 /** "N left" pill on a category heading: how many of its cards could still be the answer. */
 export function LeftPill({ left }: { left: number }) {
   const [scope, animate] = useAnimate<HTMLSpanElement>();
-  const reduce = useReducedMotion();
+  const reduce = useFewerAnimations();
   const shown = useRef(left);
   useEffect(() => {
     if (shown.current === left) return;
     shown.current = left;
     if (reduce) return;
-    // A quick squeeze as the count drops: the pill visibly tightens, then settles.
-    animate(scope.current, { scale: [1, 0.8, 1.06, 1] }, { duration: 0.32, ease: 'easeOut' });
+    if (left === 1) {
+      // Down to one: the pill leaps up, spins a little and lands with a bounce.
+      animate(scope.current, { scale: [1, 0.6, 1.6, 0.9, 1.1, 1], rotate: [0, -8, 10, -5, 2, 0], y: [0, 0, -6, 0, -2, 0] }, { duration: 0.6, ease: 'easeOut' });
+      return;
+    }
+    // A hard squeeze as the count drops: the pill visibly gulps, overshoots, then settles.
+    animate(scope.current, { scale: [1, 0.65, 1.3, 0.95, 1] }, { duration: 0.42, ease: 'easeOut' });
   }, [left, animate, scope, reduce]);
   const tone = left === 1 ? TONE.one : left === 0 ? TONE.none : TONE.open;
   return (
