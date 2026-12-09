@@ -101,7 +101,7 @@ export function Companion({ game, clockOffset, notesSolved }: { game: PlayerView
     >
       {/* Always in the page, so screen readers hear each new line as it pops in. */}
       <div aria-live="polite" className="absolute right-0 bottom-full mb-2 lg:right-auto lg:left-0">
-        <AnimatePresence>{bubble && <SpeechBubble key={bubble.id} bubble={bubble} />}</AnimatePresence>
+        <AnimatePresence>{bubble && <SpeechBubble key={bubble.id} bubble={bubble} still={still} />}</AnimatePresence>
       </div>
       <button type="button" aria-label="Alibi" onClick={poke} className="pointer-events-auto block touch-manipulation rounded-full">
         <span ref={scope} className="block origin-bottom">
@@ -148,14 +148,20 @@ function SweatDrops() {
 }
 
 /** A comic speech bubble with a tail pointing down at Alibi; pops in big, then settles. */
-function SpeechBubble({ bubble }: { bubble: Bubble }) {
+function SpeechBubble({ bubble, still }: { bubble: Bubble; still: boolean }) {
+  // Fewer animations: the bubble just fades in and out, no pop.
+  const pop = still
+    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.15 } }
+    : {
+        initial: { scale: 0, opacity: 0 },
+        animate: { scale: [0, 1.1, 1], opacity: 1 },
+        exit: { scale: 0.6, opacity: 0, transition: { duration: 0.18, ease: 'easeIn' as const } },
+        transition: { duration: 0.38, times: [0, 0.65, 1], ease: 'easeOut' as const },
+      };
   return (
     <motion.p
+      {...pop}
       className="relative w-max max-w-[min(15rem,calc(100vw-2rem))] origin-bottom-right rounded-2xl border-2 border-accent bg-ink px-3 py-2 text-sm leading-snug font-extrabold text-bg shadow-xl lg:origin-bottom-left"
-      initial={{ scale: 0, opacity: 0 }}
-      animate={{ scale: [0, 1.1, 1], opacity: 1 }}
-      exit={{ scale: 0.6, opacity: 0, transition: { duration: 0.18, ease: 'easeIn' } }}
-      transition={{ duration: 0.38, times: [0, 0.65, 1], ease: 'easeOut' }}
     >
       {bubble.text}
       <span
