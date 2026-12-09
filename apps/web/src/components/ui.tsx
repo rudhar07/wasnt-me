@@ -261,12 +261,12 @@ const TOAST_FLOURISH: Record<Toast['tone'], { animate: TargetAndTransition; tran
   info: { animate: { scale: 1 }, transition: {} },
   warn: { animate: { scale: 1 }, transition: {} },
   good: {
-    animate: { scale: [0.96, 1.05, 1] },
-    transition: { scale: { duration: 0.35, times: [0, 0.6, 1], ease: 'easeOut' } },
+    animate: { scale: [0.6, 1.15, 0.95, 1], rotate: [0, -3, 2, 0] },
+    transition: { scale: { duration: 0.5, times: [0, 0.5, 0.8, 1], ease: 'easeOut' }, rotate: { duration: 0.5, ease: 'easeOut' } },
   },
   error: {
-    animate: { scale: 1, x: [0, -6, 6, -4, 4, 0] },
-    transition: { x: { duration: 0.4, delay: 0.12, ease: 'easeInOut' } },
+    animate: { scale: 1, x: [0, -12, 12, -8, 8, -3, 0] },
+    transition: { x: { duration: 0.45, delay: 0.15, ease: 'easeInOut' } },
   },
 };
 
@@ -281,10 +281,11 @@ function ToastItem({ toast: t, onDismiss }: { toast: Toast; onDismiss: (id: numb
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, y: -24, scale: 0.96 }}
+      // Drops in from above small and springs past full size; leaves with a quick shrink.
+      initial={{ opacity: 0, y: -60, scale: 0.6 }}
       animate={{ opacity: 1, y: 0, ...TOAST_FLOURISH[t.tone].animate }}
-      exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.15 } }}
-      transition={{ type: 'spring', bounce: 0.35, duration: 0.4, ...TOAST_FLOURISH[t.tone].transition }}
+      exit={{ opacity: 0, scale: 0.7, y: -16, transition: { duration: 0.15, ease: 'easeIn' } }}
+      transition={{ type: 'spring', bounce: 0.55, duration: 0.5, opacity: { duration: 0.12 }, ...TOAST_FLOURISH[t.tone].transition }}
       className="flex w-full max-w-sm"
     >
       <motion.button
