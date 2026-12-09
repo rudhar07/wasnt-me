@@ -41,7 +41,12 @@ function Sheet({ item, onDismiss }: { item: FeedbackItem; onDismiss: () => void 
       <div aria-hidden className="absolute inset-x-0 top-0 -bottom-16 bg-panel">
         <div className={`size-full ${tone.tint}`} />
       </div>
-      <div className="relative mx-auto flex max-w-xl items-center gap-3 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <motion.div
+        // Bad news gets a hard head-shake once the sheet has landed.
+        animate={item.tone === 'bad' ? { x: [0, -16, 14, -11, 8, -4, 0] } : undefined}
+        transition={{ delay: 0.3, duration: 0.5, ease: 'easeInOut' }}
+        className="relative mx-auto flex max-w-xl items-center gap-3 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      >
         {/* Alibi leaps out over the top edge, squashes on landing and bounces once more. */}
         <motion.div
           initial={{ y: 30, scaleX: 1, scaleY: 1 }}
@@ -66,7 +71,7 @@ function Sheet({ item, onDismiss }: { item: FeedbackItem; onDismiss: () => void 
           </motion.p>
           <p className="mt-1 text-sm text-ink">{item.detail}</p>
         </div>
-      </div>
+      </motion.div>
     </motion.div>
   );
 }
