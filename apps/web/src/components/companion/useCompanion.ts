@@ -20,6 +20,8 @@ const BUBBLE_MS = 2500;
 const MOOD_MS = 2800;
 /** Chatter (not a reaction to you) waits this long after any bubble. */
 const QUIET_MS = 8000;
+/** While my notes look solved, Alibi reminds me to accuse this often. */
+const SOLVED_EVERY_MS = 20_000;
 /** My clock is "almost out" below this many seconds, as on the top bar. */
 const HURRY_SECS = 10;
 
@@ -85,7 +87,7 @@ function myDeadline(game: PlayerView): number | null {
  * Everything Alibi does on the game screen: what mood it's in, what it's saying, and which
  * one-off move to play next. Presentation only.
  */
-export function useCompanion(game: PlayerView, clockOffset: number): CompanionState & { poke: () => void } {
+export function useCompanion(game: PlayerView, clockOffset: number, notesSolved: boolean): CompanionState & { poke: () => void } {
   const [bubble, setBubble] = useState<Bubble | null>(null);
   const [reaction, setReaction] = useState<AlibiMood | null>(null);
   const [move, setMove] = useState<CompanionState['move']>(null);
@@ -125,6 +127,23 @@ export function useCompanion(game: PlayerView, clockOffset: number): CompanionSt
 
   const meId = game.me?.id ?? null;
 
+  // Notes down to one card per category: cheer, then a gentle reminder every ~20s on my turn
+  // until I accuse.
+  const accused = useRef(false);
+  const canAccuse = useRef(false);
+  canAccuse.current = availableActions(game).accuse;
+  useEffect(() => {
+    if (!notesSolved) {
+      accused.current = false;
+      return;
+    }
+    say('solved', { mood: 'triumph', move: 'jump' });
+    const id = window.setInterval(() => {
+      if (!accused.current && canAccuse.current) say('solved', { mood: 'triumph', move: 'hop', chatter: true });
+    }, SOLVED_EVERY_MS);
+    return () => window.clearInterval(id);
+  }, [notesSolved, say]);
+
   // React to new log entries only: never to old ones on load or reload (same as table moments).
   const seen = useRef<{ gameId: string; seq: number } | null>(null);
   useEffect(() => {
@@ -133,6 +152,7 @@ export function useCompanion(game: PlayerView, clockOffset: number): CompanionSt
     seen.current = { gameId: game.gameId, seq: last };
     if (!prev || prev.gameId !== game.gameId) return;
     const fresh = game.log.filter((e) => e.seq > prev.seq);
+    if (fresh.some((e) => e.event.type === 'accused' && e.event.player === meId)) accused.current = true;
     let best: Reaction | null = null;
     for (const entry of fresh) {
       const r = reactionTo(entry, meId);

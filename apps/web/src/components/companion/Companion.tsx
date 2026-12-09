@@ -74,9 +74,9 @@ function useBottomBarHeight(): number | null {
  * Alibi, always on the game screen: a little companion floating bottom-right on phones (just
  * above the action bar) and bottom-left on wide screens (above the log, clear of the notebook).
  */
-export function Companion({ game, clockOffset }: { game: PlayerView; clockOffset: number; notesSolved: boolean }) {
+export function Companion({ game, clockOffset, notesSolved }: { game: PlayerView; clockOffset: number; notesSolved: boolean }) {
   const barHeight = useBottomBarHeight();
-  const { mood, bubble, move, hurry, poke } = useCompanion(game, clockOffset);
+  const { mood, bubble, move, hurry, poke } = useCompanion(game, clockOffset, notesSolved);
   const still = useFewerAnimations();
   const [scope, animate] = useAnimate<HTMLSpanElement>();
   useEffect(() => {
