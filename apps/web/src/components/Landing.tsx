@@ -279,11 +279,10 @@ export function Landing() {
             <motion.li
               key={icon}
               className="flex gap-3 text-sm leading-relaxed"
-              // Each step slides in from the side with a springy overshoot as it scrolls into view,
-              // one after another. On the first visit they also wait for the hero to finish.
+              // Each step slides in from the side with a springy overshoot on load, one after
+              // another (never gated on scrolling into view, which can leave them blank). On the first visit they also wait for the hero to finish.
               initial={{ opacity: 0, x: -36, scale: 0.94 }}
-              whileInView={{ opacity: 1, x: 0, scale: 1 }}
-              viewport={{ once: true, amount: 0.6 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
               transition={{
                 type: 'spring',
                 bounce: 0.5,
@@ -297,8 +296,7 @@ export function Landing() {
                 aria-hidden
                 className="inline-block text-lg"
                 initial={{ scale: 0, rotate: -30 }}
-                whileInView={{ scale: 1, rotate: 0 }}
-                viewport={{ once: true }}
+                animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: 'spring', stiffness: 520, damping: 10, delay: (intro ? 0.75 : 0.2) + i * 0.12 }}
               >
                 {icon}
@@ -313,8 +311,7 @@ export function Landing() {
       <motion.footer
         className="flex flex-wrap justify-center gap-2"
         initial={{ opacity: 0, y: 24, scale: 0.9 }}
-        whileInView={{ opacity: 1, y: 0, scale: 1 }}
-        viewport={{ once: true }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: 'spring', bounce: 0.55, duration: 0.6, delay: intro ? 0.9 : 0.1, opacity: { duration: 0.2, delay: intro ? 0.9 : 0.1 } }}
       >
         <FeedbackButton className="btn-ghost px-3 text-xs" label="💬 Send feedback" />
