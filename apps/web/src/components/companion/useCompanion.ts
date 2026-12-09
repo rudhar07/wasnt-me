@@ -2,6 +2,7 @@
 
 import { availableActions, type LogEntry, type PlayerId, type PlayerView } from '@wasnt-me/engine';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { nameOf } from '@/lib/events';
 import type { AlibiMood } from '../Mascot';
 import { useCountdown } from '../ui';
 import { pickLine, type Situation } from './lines';
@@ -20,6 +21,8 @@ const BUBBLE_MS = 2500;
 const MOOD_MS = 2800;
 /** Chatter (not a reaction to you) waits this long after any bubble. */
 const QUIET_MS = 8000;
+/** Commentary on other players' turns: at most this often. */
+const COMMENT_EVERY_MS = 25_000;
 /** While my notes look solved, Alibi reminds me to accuse this often. */
 const SOLVED_EVERY_MS = 20_000;
 /** My clock is "almost out" below this many seconds, as on the top bar. */
@@ -31,6 +34,8 @@ interface Say {
   move?: CompanionMove;
   /** Low-priority lines are dropped if Alibi spoke recently. */
   chatter?: boolean;
+  /** Idle commentary: also limited to one every COMMENT_EVERY_MS. */
+  comment?: boolean;
   name?: string;
 }
 
@@ -40,23 +45,23 @@ interface Reaction extends Say {
   rank: number;
 }
 
-/** How Alibi reacts to one new log entry, if at all. Only things that happen to me, for now. */
-function reactionTo(entry: LogEntry, meId: PlayerId | null): Reaction | null {
-  if (!meId) return null;
+/** How Alibi reacts to one new log entry, if at all. Mine come first; others get a comment now and then. */
+function reactionTo(game: PlayerView, entry: LogEntry, meId: PlayerId | null): Reaction | null {
   const e = entry.event;
   switch (e.type) {
     case 'accused':
-      if (e.player === meId && !e.correct) return { situation: 'wrong', mood: 'caught', move: 'slump', rank: 40 };
-      return null;
+      if (e.correct) return null;
+      if (meId && e.player === meId) return { situation: 'wrong', mood: 'caught', move: 'slump', rank: 40 };
+      return { situation: 'othersWrong', mood: 'smug', move: 'hop', chatter: true, rank: 10 };
     case 'disproved':
-      if (e.to === meId) return { situation: 'clue', mood: 'triumph', move: 'spin', rank: 30 };
+      if (meId && e.to === meId) return { situation: 'clue', mood: 'triumph', move: 'spin', rank: 30 };
       return null;
     case 'nobodyDisproved':
-      if (e.player === meId) return { situation: 'nobody', mood: 'panic', move: 'gasp', rank: 30 };
+      if (meId && e.player === meId) return { situation: 'nobody', mood: 'panic', move: 'gasp', rank: 30 };
       return null;
     case 'turnStarted':
-      if (e.player === meId) return { situation: 'myTurn', mood: 'triumph', move: 'jump', rank: 20 };
-      return null;
+      if (meId && e.player === meId) return { situation: 'myTurn', mood: 'triumph', move: 'jump', rank: 20 };
+      return { situation: 'othersTurn', name: nameOf(game, e.player), move: 'hop', chatter: true, comment: true, rank: 5 };
     default:
       return null;
   }
@@ -93,6 +98,7 @@ export function useCompanion(game: PlayerView, clockOffset: number, notesSolved:
   const [move, setMove] = useState<CompanionState['move']>(null);
   const nextId = useRef(1);
   const lastBubbleAt = useRef(0);
+  const lastCommentAt = useRef(0);
   const bubbleTimer = useRef<number | undefined>(undefined);
   const moodTimer = useRef<number | undefined>(undefined);
 
@@ -107,6 +113,8 @@ export function useCompanion(game: PlayerView, clockOffset: number, notesSolved:
   const say = useCallback((situation: Situation, o: Say = {}) => {
     const now = Date.now();
     if (o.chatter && now - lastBubbleAt.current < QUIET_MS) return;
+    if (o.comment && now - lastCommentAt.current < COMMENT_EVERY_MS) return;
+    if (o.comment) lastCommentAt.current = now;
     lastBubbleAt.current = now;
     const id = nextId.current++;
     setBubble({ id, text: pickLine(situation, o.name) });
@@ -155,7 +163,7 @@ export function useCompanion(game: PlayerView, clockOffset: number, notesSolved:
     if (fresh.some((e) => e.event.type === 'accused' && e.event.player === meId)) accused.current = true;
     let best: Reaction | null = null;
     for (const entry of fresh) {
-      const r = reactionTo(entry, meId);
+      const r = reactionTo(game, entry, meId);
       if (r && (!best || r.rank >= best.rank)) best = r;
     }
     if (best) say(best.situation, best);
