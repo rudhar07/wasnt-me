@@ -7,6 +7,8 @@ import { cardLabel, nameOf } from '@/lib/events';
 
 /** How long the table's "card slides across" animation runs before the sheet should appear. */
 const AFTER_SHOWN_MS = 700;
+/** The table's accusation drumroll and stamp, which the wrong-accusation sheet should follow. */
+const AFTER_ACCUSED_MS = 1700;
 
 /** good = green, info = blue, warn = amber, bad = red. */
 export type FeedbackTone = 'good' | 'info' | 'warn' | 'bad';
@@ -32,7 +34,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
   const name = (id: string | null | undefined) => nameOf(game, id);
   const card = (id: string | undefined) => (id ? cardLabel(game.caseId, id) : 'a card');
 
-  fresh.forEach(({ seq, event: e }) => {
+  fresh.forEach(({ seq, event: e }, i) => {
     if (e.type === 'disproved' && e.to === me) {
       out.push({
         seq,
@@ -75,6 +77,34 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
         sfx: 'whoosh',
         delayMs: 0,
       });
+    } else if (e.type === 'accused' && e.player === me && !e.correct) {
+      // A game-ending accusation belongs to the reveal screen, not to this sheet.
+      const later = fresh.slice(i + 1);
+      if (later.some(({ event: f }) => f.type === 'gameOver') || game.phase === 'GAME_OVER') return;
+      const after = later.find(({ event: f }) => (f.type === 'pip' || f.type === 'lockedOut') && f.player === me)?.event;
+      const locked = after ? after.type === 'lockedOut' : !!game.players.find((p) => p.id === me)?.lockedOut;
+      const turns = after?.type === 'pip' ? after.turns : (game.players.find((p) => p.id === me)?.pipTurns ?? 0);
+      out.push(
+        locked
+          ? {
+              seq,
+              tone: 'bad',
+              headline: 'Out of guesses 🔒',
+              detail: 'Wrong! No more accusations, but you still have to disprove.',
+              mood: 'caught',
+              sfx: null, // the game already plays "wrong" for this
+              delayMs: AFTER_ACCUSED_MS,
+            }
+          : {
+              seq,
+              tone: 'bad',
+              headline: 'Oops! On a PIP 📎',
+              detail: `Wrong combo. You skip ${turns || 'your next'} turn${turns === 1 ? '' : 's'}.`,
+              mood: 'caught',
+              sfx: null, // the game already plays "wrong" for this
+              delayMs: AFTER_ACCUSED_MS,
+            },
+      );
     }
   });
   return out;
