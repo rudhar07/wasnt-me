@@ -144,16 +144,21 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
               </button>
             )}
             {actions.endTurn && (
-              // Theory done: a small sparkle says you can wrap up.
-              <DoneSparkle className="flex-1">
-                <button className={`btn-ghost flex-1 ${SQUASH}`} onClick={() => send({ type: 'endTurn' })}>
-                  ⏭ End turn
-                </button>
-              </DoneSparkle>
+              // Theory done: End turn springs up first, with a sparkle that says you can wrap up.
+              <HopIn className="flex-1" delay={0.06}>
+                <DoneSparkle className="flex-1">
+                  <button className={`btn-ghost flex-1 ${SQUASH}`} onClick={() => send({ type: 'endTurn' })}>
+                    ⏭ End turn
+                  </button>
+                </DoneSparkle>
+              </HopIn>
             )}
-            <button className={`btn-danger px-3 ${SQUASH}`} disabled={!actions.accuse} onClick={onAccuse} title={`${actions.accusationsLeft} accusations left`}>
-              ☝️ Accuse
-            </button>
+            {/* After a theory, Accuse hops in right behind End turn. */}
+            <HopIn delay={actions.makeTheory ? null : 0.14}>
+              <button className={`btn-danger px-3 ${SQUASH}`} disabled={!actions.accuse} onClick={onAccuse} title={`${actions.accusationsLeft} accusations left`}>
+                ☝️ Accuse
+              </button>
+            </HopIn>
           </div>
         </div>
       </Swap>
@@ -218,6 +223,23 @@ function Swap({ id, children }: { id: string; children: React.ReactNode }) {
       initial={{ opacity: 0, y: 22, scale: 0.94 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ type: 'spring', stiffness: 520, damping: 16, opacity: { duration: 0.15 } }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * Springs a button up from below, small and tilted, landing with an overshoot after `delay`
+ * seconds. A null delay means no entrance: it's simply there. It plays once on mount.
+ */
+function HopIn({ delay, className = '', children }: { delay: number | null; className?: string; children: React.ReactNode }) {
+  return (
+    <motion.div
+      className={`flex ${className}`}
+      initial={delay === null ? false : { y: 28, scale: 0.6, rotate: -6, opacity: 0 }}
+      animate={{ y: 0, scale: 1, rotate: 0, opacity: 1 }}
+      transition={{ type: 'spring', stiffness: 520, damping: 12, delay: delay ?? 0, opacity: { duration: 0.12, delay: delay ?? 0 } }}
     >
       {children}
     </motion.div>
