@@ -115,11 +115,12 @@ export function TopBar({
           {/* Keyed on the text so each new status bounces up into place. The start of my turn pops instead. */}
           <motion.span
             key={`${myTurn}:${status}`}
-            initial={turnStart ? { opacity: 0, scale: 0.4 } : { opacity: 0, y: 16, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
+            initial={turnStart ? { opacity: 0, scale: 0, rotate: -14 } : { opacity: 0, y: 16, scale: 0.9 }}
+            animate={turnStart ? { opacity: 1, y: 0, scale: [0, 1.35, 0.88, 1.12, 1], rotate: [-14, 8, -5, 2, 0] } : { opacity: 1, y: 0, scale: 1 }}
             transition={
               turnStart
-                ? { type: 'spring', stiffness: 520, damping: 14 }
+                ? // Stamped on: it slams in oversized, wobbles and settles.
+                  { duration: 0.65, times: [0, 0.3, 0.55, 0.78, 1], ease: 'easeOut', opacity: { duration: 0.1 } }
                 : // A loose spring: the new status springs up past its spot and bounces back down.
                   { type: 'spring', stiffness: 520, damping: 13, opacity: { duration: 0.12 } }
             }
