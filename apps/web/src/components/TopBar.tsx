@@ -101,9 +101,10 @@ export function TopBar({
           {active && game.phase !== 'GAME_OVER' && (
             <motion.span
               key={active.id}
-              initial={{ scale: 0.5 }}
-              animate={{ scale: 1 }}
-              transition={{ type: 'spring', stiffness: 600, damping: 16 }}
+              // Whoever's up next spins in and pops, overshooting before it settles.
+              initial={{ scale: 0, rotate: -120 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ type: 'spring', stiffness: 520, damping: 10 }}
               // Phones already show whose turn it is in the players strip, so the bar keeps room for the status.
               className={`hidden size-7 shrink-0 items-center justify-center rounded-full text-sm sm:inline-flex ${myTurn ? 'animate-pulse-ring' : ''}`}
               style={{ background: `${active.avatar.color}33`, boxShadow: `inset 0 0 0 2px ${active.avatar.color}` }}
