@@ -109,7 +109,7 @@ export function CrackedBanner({ solved, gameId }: { solved: boolean; gameId: str
             onBlur={() => setFocused(false)}
             onPointerEnter={() => setHovered(true)}
             onPointerLeave={() => setHovered(false)}
-            className="pointer-events-auto relative flex items-center gap-2 rounded-2xl border-2 border-b-4 border-ok bg-panel-2 px-4 py-2.5 text-base font-black text-ok shadow-xl shadow-ok/30"
+            className="pointer-events-auto relative flex items-center gap-2 rounded-2xl border-2 border-b-4 border-ok bg-panel-2 px-3 py-2.5 text-sm font-black text-ok min-[400px]:px-4 min-[400px]:text-base shadow-xl shadow-ok/30"
             // Drops in from above, way too big and tilted, and boings into place.
             initial={{ y: -60, scale: 0.3, rotate: -12, opacity: 0 }}
             animate={{ y: 0, scale: 1, rotate: 0, opacity: 1 }}
