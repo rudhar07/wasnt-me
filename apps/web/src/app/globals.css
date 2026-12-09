@@ -426,3 +426,28 @@ html[data-motion='reduced'] *::after {
   text-shadow: 0 0 1px currentColor;
   box-shadow: 0 0 0 2px rgb(10 14 19 / 0.6), inset 0 0 12px rgb(0 0 0 / 0.35);
 }
+
+/* Alibi the companion: breathes and bobs while idle on the game screen. */
+.alibi-breathe {
+  transform-origin: 50% 100%;
+  animation: alibi-breathe 2.6s ease-in-out infinite;
+}
+@keyframes alibi-breathe {
+  0%, 100% {
+    transform: scaleY(1) scaleX(1);
+  }
+  50% {
+    transform: scaleY(1.04) scaleX(0.985);
+  }
+}
+.alibi-bob {
+  animation: alibi-bob 3.4s ease-in-out infinite;
+}
+@keyframes alibi-bob {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
