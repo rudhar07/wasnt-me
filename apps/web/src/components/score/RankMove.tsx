@@ -11,10 +11,11 @@ export function RankMove({ by }: { by: number }) {
   const n = Math.abs(by);
   return (
     <motion.span
-      className={`shrink-0 font-mono text-[11px] font-bold tabular-nums ${up ? 'text-ok' : 'text-bad'}`}
-      initial={reduce ? false : { opacity: 0, y: up ? 6 : -6, scale: 0.6 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ type: 'spring', stiffness: 500, damping: 18, delay: REORDER_AFTER + 0.15 }}
+      className={`inline-block shrink-0 font-mono text-xs font-black tabular-nums ${up ? 'text-ok' : 'text-bad'}`}
+      // Shoots in from the way you moved and overshoots, big, before settling.
+      initial={reduce ? false : { opacity: 0, y: up ? 24 : -24, scale: 0.3 }}
+      animate={{ opacity: 1, y: 0, scale: [0.3, 1.8, 1] }}
+      transition={{ type: 'spring', stiffness: 460, damping: 12, delay: REORDER_AFTER + 0.15, scale: { duration: 0.5, times: [0, 0.5, 1], delay: REORDER_AFTER + 0.15 } }}
     >
       <span aria-hidden>
         {up ? '▲' : '▼'}
