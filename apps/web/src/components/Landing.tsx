@@ -18,8 +18,9 @@ const HOW_TO_PLAY = [
   ['☝️', 'Tick off what you learn in your notebook. Accuse when you’re sure. Wrong guesses get you put on a PIP.'],
 ];
 
-// The title, letter by letter; the apostrophe is the accent.
-const TITLE = Array.from('Wasn’t Me');
+// The headline: the first line pops in word by word, the punchline drops in letter by letter.
+const HEADLINE_TOP = ['Someone', 'did it.'];
+const HEADLINE_BOTTOM = Array.from('Wasn’t me.');
 
 const CODE_ERROR = 'Room codes are 4 letters, like KXRT.';
 
@@ -93,7 +94,7 @@ export function Landing() {
         <HowToPlayButton className="btn-ghost shrink-0 px-3 text-xs" label="📖 Rules" />
       </motion.nav>
 
-      <header className="text-center">
+      <header>
         {/* Alibi drops in, squashes on landing, then springs back to shape. Only Alibi-wide
             (w-fit), so the squash never pushes a full-width row past a narrow screen's edge. */}
         <motion.div
@@ -149,29 +150,54 @@ export function Landing() {
         >
           3 cases. zero sign-ups. full bawaal.
         </motion.p>
-        <h1 className="text-4xl font-black tracking-tight">
-          {TITLE.map((ch, i) =>
-            ch === ' ' ? (
-              ' '
-            ) : (
+        {/* The page's heading reads "Wasn’t Me" to screen readers; the big two-line joke is
+            just for the eyes. */}
+        <h1 className="text-[2.75rem] leading-[0.95] font-black tracking-tight sm:text-6xl">
+          <span className="sr-only">Wasn’t Me</span>
+          <span aria-hidden className="block">
+            {HEADLINE_TOP.map((word, i) => (
               <motion.span
-                key={i}
-                className={`inline-block ${ch === '’' ? 'text-accent' : ''}`}
-                // Each letter drops in small and tilted, then boings past full size into place.
-                initial={intro ? { opacity: 0, y: -46, scale: 0.2, rotate: i % 2 ? 24 : -24 } : false}
-                animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
+                key={word}
+                className="inline-block sm:mr-[0.25em]"
+                // Each word bounces up from small, one after the other.
+                initial={intro ? { opacity: 0, y: 30, scale: 0.6 } : false}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{
                   type: 'spring',
-                  stiffness: 480,
-                  damping: 11,
-                  delay: 0.4 + i * 0.06,
-                  opacity: { duration: 0.12, delay: 0.4 + i * 0.06 },
+                  stiffness: 420,
+                  damping: 12,
+                  delay: 0.35 + i * 0.12,
+                  opacity: { duration: 0.12, delay: 0.35 + i * 0.12 },
                 }}
               >
-                {ch}
+                {word}
               </motion.span>
-            ),
-          )}
+            ))}
+          </span>
+          <span aria-hidden className="mt-1 block text-accent">
+            {HEADLINE_BOTTOM.map((ch, i) =>
+              ch === ' ' ? (
+                ' '
+              ) : (
+                <motion.span
+                  key={i}
+                  className="inline-block"
+                  // Each letter drops in small and tilted, then boings past full size into place.
+                  initial={intro ? { opacity: 0, y: -46, scale: 0.2, rotate: i % 2 ? 24 : -24 } : false}
+                  animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
+                  transition={{
+                    type: 'spring',
+                    stiffness: 480,
+                    damping: 11,
+                    delay: 0.6 + i * 0.05,
+                    opacity: { duration: 0.12, delay: 0.6 + i * 0.05 },
+                  }}
+                >
+                  {ch}
+                </motion.span>
+              ),
+            )}
+          </span>
         </h1>
         <motion.div
           initial={intro ? { opacity: 0, y: 28, scale: 0.9 } : false}
