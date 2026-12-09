@@ -132,9 +132,16 @@ export function Landing() {
               <motion.span
                 key={i}
                 className={`inline-block ${ch === '’' ? 'text-accent' : ''}`}
-                initial={intro ? { opacity: 0, y: 18 } : false}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ type: 'spring', stiffness: 520, damping: 18, delay: 0.38 + i * 0.035 }}
+                // Each letter drops in small and tilted, then boings past full size into place.
+                initial={intro ? { opacity: 0, y: -46, scale: 0.2, rotate: i % 2 ? 24 : -24 } : false}
+                animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
+                transition={{
+                  type: 'spring',
+                  stiffness: 480,
+                  damping: 11,
+                  delay: 0.4 + i * 0.06,
+                  opacity: { duration: 0.12, delay: 0.4 + i * 0.06 },
+                }}
               >
                 {ch}
               </motion.span>
