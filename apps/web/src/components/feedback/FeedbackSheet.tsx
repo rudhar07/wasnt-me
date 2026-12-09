@@ -26,7 +26,7 @@ export function FeedbackSheet({ game, soundOn }: { game: PlayerView; soundOn: bo
   return (
     // Always mounted so screen readers keep listening; only the sheet itself takes taps.
     <div role="status" aria-live="polite" aria-atomic="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-[35]">
-      <AnimatePresence>{item && <Sheet key={item.seq} item={item} soundOn={soundOn} fewer={fewer} onDismiss={() => dismiss(item.seq)} />}</AnimatePresence>
+      <AnimatePresence mode="wait">{item && <Sheet key={item.seq} item={item} soundOn={soundOn} fewer={fewer} onDismiss={() => dismiss(item.seq)} />}</AnimatePresence>
     </div>
   );
 }
