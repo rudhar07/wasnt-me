@@ -188,8 +188,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             <motion.span
               aria-hidden
               initial={false}
-              animate={tab === t ? { y: [0, -5, 0], scale: [1, 1.25, 1] } : { y: 0, scale: 1 }}
-              transition={{ duration: 0.35, ease: 'easeOut' }}
+              animate={tab === t ? { y: [0, -10, 0, -3, 0], scale: [1, 1.45, 0.9, 1.12, 1], rotate: [0, -12, 8, -3, 0] } : { y: 0, scale: 1, rotate: 0 }}
+              transition={{ duration: 0.55, ease: 'easeOut' }}
+              className="inline-block text-lg"
             >
               {icon}
             </motion.span>
@@ -197,9 +198,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             {t === 'log' && unread > 0 && tab !== 'log' && (
               <motion.span
                 key={unread}
-                initial={{ scale: 0.4 }}
-                animate={{ scale: 1 }}
-                transition={{ type: 'spring', stiffness: 600, damping: 15 }}
+                initial={{ scale: 0.2, y: -8 }}
+                animate={{ scale: 1, y: 0 }}
+                transition={{ type: 'spring', stiffness: 700, damping: 9 }}
                 className="absolute top-1 right-[22%] rounded-full bg-accent px-1.5 font-mono text-[10px] text-accent-ink"
               >
                 {unread > 9 ? '9+' : unread}
@@ -208,8 +209,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             {tab === t && (
               <motion.span
                 layoutId="tab-underline"
-                transition={{ type: 'spring', stiffness: 500, damping: 35 }}
-                className="absolute inset-x-4 bottom-0 h-0.5 bg-accent"
+                transition={{ type: 'spring', stiffness: 520, damping: 22 }}
+                className="absolute inset-x-3 bottom-0 h-1 rounded-t-full bg-accent"
               />
             )}
           </button>
