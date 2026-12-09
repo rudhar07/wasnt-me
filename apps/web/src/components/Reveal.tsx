@@ -10,6 +10,7 @@ import { FeedbackButton } from './Feedback';
 import { Scoreboard } from './Scoreboard';
 import { gainsOf } from './score/gains';
 import { useAfter } from './score/useAfter';
+import { Beckon } from './reveal/Beckon';
 import { BounceTitle } from './reveal/BounceTitle';
 import { Confetti } from './reveal/Confetti';
 import { Envelope } from './reveal/Envelope';
@@ -226,14 +227,16 @@ export function Reveal({
 
         <SlideIn show={settled} instant={replay} className="pb-4" delay={0.16}>
           {room.you?.isHost ? (
-            <button
-              className="btn-primary w-full text-base"
-              disabled={!!game.vote?.open}
-              onClick={() => send({ type: 'rematch' })}
-              data-testid="rematch"
-            >
-              {game.vote?.open ? '🗳️ Waiting for votes…' : '🔁 Rematch'}
-            </button>
+            <Beckon show={settled} replay={replay} active={!game.vote?.open}>
+              <button
+                className="btn-primary w-full py-4 text-lg"
+                disabled={!!game.vote?.open}
+                onClick={() => send({ type: 'rematch' })}
+                data-testid="rematch"
+              >
+                {game.vote?.open ? '🗳️ Waiting for votes…' : '🔁 Rematch'}
+              </button>
+            </Beckon>
           ) : (
             <p className="text-center font-mono text-sm text-muted">Waiting for {host?.name ?? 'the host'} to start a rematch…</p>
           )}
