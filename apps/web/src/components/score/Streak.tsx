@@ -12,17 +12,18 @@ export function Streak({ count, grew = false }: { count: number; grew?: boolean 
   if (count < 2) return null;
   return (
     <motion.span
-      initial={grew && !reduce ? { scale: 0.3, opacity: 0, y: 4 } : false}
-      animate={{ scale: 1, opacity: 1, y: 0 }}
-      transition={{ type: 'spring', stiffness: 520, damping: 15, delay: 0.35 }}
+      // A grown streak bursts in, oversized and tilted, then snaps into place.
+      initial={grew && !reduce ? { scale: 2.4, opacity: 0, y: -18, rotate: -20 } : false}
+      animate={{ scale: 1, opacity: 1, y: 0, rotate: 0 }}
+      transition={{ type: 'spring', stiffness: 480, damping: 10, delay: 0.5, opacity: { duration: 0.1, delay: 0.5 } }}
       className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-warn/15 px-1.5 py-px font-mono text-[11px] font-bold whitespace-nowrap text-warn"
     >
       {/* The flame flickers: a quick lean and swell, then a rest. */}
       <motion.span
         aria-hidden
         className="inline-block origin-bottom"
-        animate={reduce ? undefined : { scale: [1, 1.18, 0.95, 1.08, 1], rotate: [0, -6, 4, -2, 0] }}
-        transition={{ duration: 0.5, repeat: Infinity, repeatDelay: 0.9, ease: 'easeInOut' }}
+        animate={reduce ? undefined : { scale: [1, 1.35, 0.9, 1.15, 1], rotate: [0, -12, 8, -4, 0] }}
+        transition={{ duration: 0.55, repeat: Infinity, repeatDelay: 0.7, ease: 'easeInOut' }}
       >
         🔥
       </motion.span>
