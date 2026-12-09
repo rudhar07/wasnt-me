@@ -167,7 +167,13 @@ export function Landing() {
         </motion.p>
       </header>
 
-      <section className="panel flex flex-col gap-4 p-4">
+      {/* The card springs up into place once the title has landed. */}
+      <motion.section
+        className="panel flex flex-col gap-4 p-4"
+        initial={intro ? { opacity: 0, y: 48, scale: 0.92 } : false}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ type: 'spring', bounce: 0.45, duration: 0.65, delay: 0.75, opacity: { duration: 0.2, delay: 0.75 } }}
+      >
         {/* A soft squeeze on press, on top of the button's own push-down. tabIndex -1 stops Motion
             making this wrapper an unnamed tab stop of its own (it adds tabindex=0 for whileTap). */}
         <motion.div className="flex" tabIndex={-1} whileTap={busy ? undefined : { scale: 0.97 }} transition={{ duration: 0.1 }}>
@@ -256,7 +262,7 @@ export function Landing() {
             ⚠️ {error}
           </motion.p>
         )}
-      </section>
+      </motion.section>
 
       <section aria-labelledby="how" className="flex flex-col gap-3">
         <h2 id="how" className="panel-title">
