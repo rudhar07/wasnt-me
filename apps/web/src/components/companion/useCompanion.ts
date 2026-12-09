@@ -37,6 +37,8 @@ const COMMENT_EVERY_MS = 25_000;
 const WAITING_MS = 30_000;
 /** While my notes look solved, Alibi reminds me to accuse this often. */
 const SOLVED_EVERY_MS = 20_000;
+/** A new line never cuts in sooner than this after the last one; it waits its turn instead. */
+const MIN_GAP_MS = 1200;
 /** My clock is "almost out" below this many seconds, as on the top bar. */
 const HURRY_SECS = 10;
 
@@ -117,11 +119,13 @@ export function useCompanion(game: PlayerView, clockOffset: number, notesSolved:
   const lastCommentAt = useRef(0);
   const bubbleTimer = useRef<number | undefined>(undefined);
   const moodTimer = useRef<number | undefined>(undefined);
+  const waitTimer = useRef<number | undefined>(undefined);
 
   useEffect(
     () => () => {
       window.clearTimeout(bubbleTimer.current);
       window.clearTimeout(moodTimer.current);
+      window.clearTimeout(waitTimer.current);
     },
     [],
   );
@@ -130,6 +134,13 @@ export function useCompanion(game: PlayerView, clockOffset: number, notesSolved:
     const now = Date.now();
     if (o.chatter && now - lastBubbleAt.current < QUIET_MS) return;
     if (o.comment && now - lastCommentAt.current < COMMENT_EVERY_MS) return;
+    // Two reactions back to back: let the first one be read, then show only the latest.
+    window.clearTimeout(waitTimer.current);
+    const wait = lastBubbleAt.current + MIN_GAP_MS - now;
+    if (wait > 0 && situation !== 'tap') {
+      waitTimer.current = window.setTimeout(() => say(situation, o), wait);
+      return;
+    }
     if (o.comment) lastCommentAt.current = now;
     lastBubbleAt.current = now;
     const id = nextId.current++;
