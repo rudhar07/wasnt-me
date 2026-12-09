@@ -18,20 +18,21 @@ export function FlipReveal({ children, className = '' }: { children: React.React
   return (
     // Clipped sideways (with room into the dialog's padding) so the swell never flashes a scrollbar.
     <div className="-mx-4 overflow-x-clip px-4">
-      {/* A quick nervous wobble while face-down, then the flip. */}
+      {/* A nervous wobble while face-down, the flip, then a jelly wobble as it lands. */}
       <motion.div
         className="relative [perspective:900px]"
         initial={{ rotate: 0 }}
-        animate={{ rotate: [0, -5, 5, -3, 0] }}
-        transition={{ duration: 0.28, ease: 'easeInOut', delay: 0.04 }}
+        // Face-down it shivers hard, then after landing it wobbles like jelly to a stop.
+        animate={{ rotate: [0, -12, 12, -9, 6, 0, 0, 7, -5, 3, 0], scale: [1, 1.04, 0.97, 1.04, 0.98, 1, 1, 1.04, 0.98, 1.01, 1] }}
+        transition={{ duration: LANDED_AT + 0.45, times: [0, 0.07, 0.15, 0.22, 0.3, 0.36, 0.62, 0.72, 0.82, 0.92, 1], ease: 'easeInOut', delay: 0.04 }}
       >
         {/* Behind the card: a ring bursts out as it lands face-up. */}
-        <Burst delay={LANDED_AT - 0.12} />
+        <Burst delay={LANDED_AT - 0.12} reach={2.6} />
         <motion.div
           className="relative [transform-style:preserve-3d]"
           initial={{ rotateY: 180, scale: 1 }}
           // Swells toward you mid-turn (the whoosh), then settles flat.
-          animate={{ rotateY: 0, scale: [1, 1.1, 1] }}
+          animate={{ rotateY: 0, scale: [1, 1.28, 1] }}
           transition={{
             rotateY: { duration: 0.4, ease: [0.3, 0.7, 0.2, 1], delay: FLIP_AT },
             scale: { duration: 0.4, times: [0, 0.45, 1], ease: 'easeOut', delay: FLIP_AT },
@@ -53,7 +54,7 @@ export function FlipReveal({ children, className = '' }: { children: React.React
           <CardBack className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]" />
         </motion.div>
         {/* In front: a handful of sparks fly off the card as it lands. */}
-        <Sparkles delay={LANDED_AT - 0.1} reach={150} />
+        <Sparkles delay={LANDED_AT - 0.1} reach={190} />
       </motion.div>
     </div>
   );
