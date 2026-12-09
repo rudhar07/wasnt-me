@@ -22,8 +22,9 @@ function HopOnce({ play, children }: { play: boolean; children: React.ReactNode 
     <motion.span
       className="inline-block"
       initial={{ y: 0, scale: 1 }}
-      animate={hop ? { y: [0, -7, 0], scale: [1, 1.08, 1] } : { y: 0, scale: 1 }}
-      transition={{ duration: 0.34, ease: 'easeOut', times: [0, 0.4, 1] }}
+      // A big bouncy double hop with a wiggle, like the whole board cheering.
+      animate={hop ? { y: [0, -16, 0, -5, 0], scale: [1, 1.28, 0.94, 1.06, 1], rotate: [0, -10, 8, -3, 0] } : { y: 0, scale: 1, rotate: 0 }}
+      transition={{ duration: 0.65, ease: 'easeOut', times: [0, 0.3, 0.55, 0.78, 1] }}
     >
       {children}
     </motion.span>
