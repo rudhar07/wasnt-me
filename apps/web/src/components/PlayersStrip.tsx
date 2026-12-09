@@ -13,6 +13,7 @@ import { WaveOut } from './turn/WaveOut';
 import { useBatonHolder } from './turn/useBatonHolder';
 import { useKeepInView } from './turn/useKeepInView';
 import { useSkips } from './turn/useSkips';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { AvatarBadge } from './ui';
 
 export function PlayersStrip({
@@ -26,6 +27,7 @@ export function PlayersStrip({
   clockOffset?: number;
 }) {
   const meId = game.me?.id;
+  const fewer = useFewerAnimations();
   const connected = new Map(room.members.map((m) => [m.id, m.connected]));
   const over = game.phase === 'GAME_OVER';
   const list = useRef<HTMLUListElement>(null);
@@ -89,6 +91,7 @@ export function PlayersStrip({
                 <AnimatePresence>{skip ? <SkipTag key={skip.key} /> : active && thinking && <ThinkingDots key="thinking" />}</AnimatePresence>
                 {/* The badge dims when someone drops off; ease it rather than snapping. */}
                 <span className="relative inline-flex shrink-0 *:transition-[opacity,filter] *:duration-500">
+                  {active && <TurnRing fewer={fewer} />}
                   {/* When the turn lands on someone, their avatar leaps up, squashes on landing and bounces. */}
                   <motion.span
                     key={active && freshTurn ? `turn${game.turn.number}` : 'still'}
@@ -169,3 +172,23 @@ const TURN_JUMP = {
   scaleY: [1, 1.2, 0.72, 1.08, 0.96, 1],
   rotate: [0, -10, 0, 6, 0, 0],
 };
+
+/**
+ * A fat ring that keeps pulsing out of whoever's turn it is, so the eye always finds them.
+ * Only its shadow animates; with fewer animations it's a steady ring.
+ */
+function TurnRing({ fewer }: { fewer: boolean }) {
+  return (
+    <motion.span
+      aria-hidden
+      className="pointer-events-none absolute inset-0 rounded-full"
+      initial={{ boxShadow: '0 0 0 0px rgb(255 90 54 / 0.8)' }}
+      animate={
+        fewer
+          ? { boxShadow: '0 0 0 3px rgb(255 90 54 / 0.6)' }
+          : { boxShadow: ['0 0 0 0px rgb(255 90 54 / 0.85)', '0 0 0 9px rgb(255 90 54 / 0)', '0 0 0 9px rgb(255 90 54 / 0)'] }
+      }
+      transition={fewer ? { duration: 0 } : { duration: 1.3, times: [0, 0.7, 1], repeat: Infinity, ease: 'easeOut' }}
+    />
+  );
+}
