@@ -465,10 +465,18 @@ function Toggle({ label, checked, disabled, onChange }: { label: string; checked
           className={`absolute top-0.5 left-0.5 size-3 rounded-full ${checked ? 'bg-accent' : 'bg-muted'}`}
           initial={false}
           animate={{ x: checked ? 12 : 0 }}
-          transition={{ type: 'spring', stiffness: 600, damping: 30 }}
+          // Loose enough that the knob overshoots the end of the track and springs back.
+          transition={{ type: 'spring', stiffness: 600, damping: 13 }}
         />
       </span>
-      <motion.span key={checked ? 'on' : 'off'} aria-hidden initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.18 }}>
+      <motion.span
+        key={checked ? 'on' : 'off'}
+        aria-hidden
+        className="inline-block"
+        initial={{ scale: 0.3, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 600, damping: 11, opacity: { duration: 0.1 } }}
+      >
         {checked ? 'ON' : 'OFF'}
       </motion.span>
     </button>
@@ -506,7 +514,7 @@ function Segmented<T extends string | number>({
           {v === value && (
             <motion.span
               layoutId={`seg-${group}`}
-              transition={{ type: 'spring', stiffness: 500, damping: 35 }}
+              transition={{ type: 'spring', stiffness: 520, damping: 18 }}
               className="absolute inset-0 bg-accent"
               aria-hidden
             />
