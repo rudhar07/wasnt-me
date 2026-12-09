@@ -48,8 +48,8 @@ function useBottomBarHeight(): number | null {
     let observed: HTMLElement | null = null;
     const ro = new ResizeObserver(() => measure());
     function find(): HTMLElement | null {
-      const bars = Array.from(document.querySelectorAll<HTMLElement>('.fixed.bottom-0.inset-x-0'));
-      return bars.find((el) => el.getBoundingClientRect().height > 0) ?? null;
+      const bar = document.querySelector<HTMLElement>('[data-phone-action-bar]');
+      return bar && bar.getBoundingClientRect().height > 0 ? bar : null;
     }
     function measure() {
       const bar = find();

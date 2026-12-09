@@ -13,6 +13,7 @@ import { ActionBar } from './ActionBar';
 import { YourTurnBanner } from './YourTurnBanner';
 import { Board } from './Board';
 import { leftIn } from './board/SuspectMeter';
+import { Companion } from './companion/Companion';
 import { EventLog } from './EventLog';
 import { FeedbackSheet } from './feedback/FeedbackSheet';
 import { HandPanel } from './HandPanel';
@@ -175,6 +176,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       </span>
       <TableMoments game={game} soundOn={soundOn} />
       <FeedbackSheet game={game} soundOn={soundOn} />
+      <Companion game={game} clockOffset={clockOffset} notesSolved={notesSolved} />
 
       {/* Mobile tabs */}
       <nav className="sticky top-0 z-20 grid grid-cols-4 border-b border-line bg-bg/95 backdrop-blur lg:hidden" aria-label="Game sections">
@@ -250,7 +252,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       </div>
 
       {/* Mobile: action bar pinned to the bottom */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+      <div data-phone-action-bar className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
         <ActionBar
           game={game}
           actions={actions}
