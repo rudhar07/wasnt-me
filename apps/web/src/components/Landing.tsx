@@ -288,8 +288,8 @@ export function Landing() {
                 type: 'spring',
                 bounce: 0.5,
                 duration: 0.6,
-                delay: (intro ? 1.1 : 0.1) + i * 0.12,
-                opacity: { duration: 0.2, delay: (intro ? 1.1 : 0.1) + i * 0.12 },
+                delay: (intro ? 0.6 : 0.05) + i * 0.12,
+                opacity: { duration: 0.2, delay: (intro ? 0.6 : 0.05) + i * 0.12 },
               }}
             >
               {/* The icon pops in a beat after its line. */}
@@ -299,7 +299,7 @@ export function Landing() {
                 initial={{ scale: 0, rotate: -30 }}
                 whileInView={{ scale: 1, rotate: 0 }}
                 viewport={{ once: true }}
-                transition={{ type: 'spring', stiffness: 520, damping: 10, delay: (intro ? 1.25 : 0.25) + i * 0.12 }}
+                transition={{ type: 'spring', stiffness: 520, damping: 10, delay: (intro ? 0.75 : 0.2) + i * 0.12 }}
               >
                 {icon}
               </motion.span>
@@ -315,7 +315,7 @@ export function Landing() {
         initial={{ opacity: 0, y: 24, scale: 0.9 }}
         whileInView={{ opacity: 1, y: 0, scale: 1 }}
         viewport={{ once: true }}
-        transition={{ type: 'spring', bounce: 0.55, duration: 0.6, delay: intro ? 1.5 : 0.3, opacity: { duration: 0.2, delay: intro ? 1.5 : 0.3 } }}
+        transition={{ type: 'spring', bounce: 0.55, duration: 0.6, delay: intro ? 0.9 : 0.1, opacity: { duration: 0.2, delay: intro ? 0.9 : 0.1 } }}
       >
         <FeedbackButton className="btn-ghost px-3 text-xs" label="💬 Send feedback" />
         <FewerAnimationsButton />
