@@ -15,8 +15,9 @@ export function FlyAway({ children }: { children: React.ReactNode }) {
       aria-hidden
       className="pointer-events-none absolute inset-0 z-10 flex items-center rounded-lg border-2 border-accent bg-panel px-3 shadow-lg shadow-accent/30"
       initial={{ y: 0, scale: 1, rotate: 0, opacity: 1 }}
-      animate={{ y: [0, 6, -140], scale: [1, 1.04, 0.7], rotate: [0, 0, -8], opacity: [1, 1, 0] }}
-      transition={{ duration: 0.55, times: [0, 0.2, 1], ease: 'easeIn' }}
+      // Crouches, springs up big, then sails off upward, spinning away.
+      animate={{ y: [0, 10, -60, -220], scale: [1, 0.94, 1.2, 0.5], rotate: [0, 0, -10, -35], opacity: [1, 1, 1, 0] }}
+      transition={{ duration: 0.7, times: [0, 0.15, 0.45, 1], ease: 'easeOut' }}
     >
       {children}
     </motion.span>
