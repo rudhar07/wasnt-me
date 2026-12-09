@@ -4,40 +4,49 @@ import { motion } from 'motion/react';
 
 /** Where each spark flies to, from the middle of the button (px). */
 const SPARKS = [
-  { x: -46, y: -20, d: 0 },
-  { x: 40, y: -22, d: 0.05 },
-  { x: -30, y: 16, d: 0.1 },
-  { x: 52, y: 12, d: 0.08 },
-  { x: 4, y: -28, d: 0.12 },
+  { x: -62, y: -26, d: 0 },
+  { x: 56, y: -30, d: 0.05 },
+  { x: -44, y: 20, d: 0.1 },
+  { x: 66, y: 16, d: 0.08 },
+  { x: 4, y: -40, d: 0.12 },
+  { x: -18, y: -34, d: 0.03 },
+  { x: 28, y: 24, d: 0.14 },
+  { x: -70, y: -4, d: 0.07 },
 ];
 
 /**
- * A "you're done" sparkle around a button: a little burst of stars when it appears, then
- * one star in the corner that twinkles now and then. Only these decorations move; the
- * button inside stays put and keeps every click.
+ * A "you're done" sparkle around a button: a flash ring and a big burst of stars when it
+ * appears, then one star in the corner that twinkles now and then. Only these decorations
+ * move; the button inside stays put and keeps every click.
  */
 export function DoneSparkle({ className = '', children }: { className?: string; children: React.ReactNode }) {
   return (
     <div className={`relative flex ${className}`}>
       {children}
       <span className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden>
+        <motion.span
+          className="absolute inset-0 rounded-lg"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 1, 0], boxShadow: ['0 0 0 0 rgb(255 176 32 / 0.9)', '0 0 0 6px rgb(255 176 32 / 0.5)', '0 0 0 16px rgb(255 176 32 / 0)'] }}
+          transition={{ duration: 0.7, delay: 0.15, ease: 'easeOut' }}
+        />
         {SPARKS.map((s, i) => (
           <motion.span
             key={i}
-            className="absolute text-[10px] text-warn"
+            className={`absolute text-warn ${i % 2 ? 'text-xs' : 'text-sm'}`}
             initial={{ x: 0, y: 0, scale: 0, opacity: 0 }}
-            animate={{ x: s.x, y: s.y, scale: [0, 1.2, 0.6], opacity: [0, 1, 0], rotate: 90 }}
-            transition={{ duration: 0.7, delay: 0.15 + s.d, ease: 'easeOut' }}
+            animate={{ x: s.x, y: s.y, scale: [0, 1.6, 0.6], opacity: [0, 1, 0], rotate: i % 2 ? -120 : 120 }}
+            transition={{ duration: 0.75, delay: 0.15 + s.d, ease: 'easeOut' }}
           >
             ✦
           </motion.span>
         ))}
       </span>
       <motion.span
-        className="pointer-events-none absolute -top-1.5 -right-1 text-xs text-warn"
+        className="pointer-events-none absolute -top-2 -right-1.5 text-sm text-warn"
         initial={{ scale: 0, opacity: 0 }}
-        animate={{ scale: [0, 1, 0.7, 1, 0], opacity: [0, 1, 0.6, 1, 0], rotate: [0, 45, 90, 135, 180] }}
-        transition={{ duration: 1.6, delay: 0.6, repeat: Infinity, repeatDelay: 2.4, ease: 'easeInOut' }}
+        animate={{ scale: [0, 1.4, 0.8, 1.3, 0], opacity: [0, 1, 0.6, 1, 0], rotate: [0, 45, 90, 135, 180] }}
+        transition={{ duration: 1.4, delay: 0.6, repeat: Infinity, repeatDelay: 1.6, ease: 'easeInOut' }}
         aria-hidden
       >
         ✨
