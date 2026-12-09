@@ -65,17 +65,18 @@ export function PlayersStrip({
             return (
               <motion.li
                 key={`${p.id}:${p.wrongAccusations}`}
-                // The player whose turn it is stands a little taller.
+                // The player whose turn it is stands taller.
                 initial={false}
                 // Slide neighbours along when a chip grows or shrinks (e.g. "showing…" appears).
                 // "position" so the text inside isn't stretched while it moves.
                 layout="position"
                 // Someone who left drains to grey rather than just blinking out.
-                animate={{ scale: active ? 1.06 : 1, opacity: p.left ? 0.5 : 1, filter: p.left ? 'grayscale(1)' : 'grayscale(0)' }}
+                animate={{ scale: active ? 1.1 : 1, opacity: p.left ? 0.5 : 1, filter: p.left ? 'grayscale(1)' : 'grayscale(0)' }}
+                // A loose spring, so the chip overshoots as it grows and wobbles back.
                 transition={{
                   type: 'spring',
-                  stiffness: 500,
-                  damping: 26,
+                  stiffness: 520,
+                  damping: 11,
                   opacity: { duration: 0.8, ease: 'easeOut' },
                   filter: { duration: 0.8, ease: 'easeOut' },
                 }}
