@@ -107,7 +107,7 @@ export function Companion({ game, clockOffset }: { game: PlayerView; clockOffset
         <span ref={scope} className="block origin-bottom">
           {/* Clock nearly out: a nervous tremble. */}
           <motion.span
-            className="block"
+            className="relative block"
             animate={hurry && !still ? { x: [0, -3, 3, -3, 3, 0], rotate: [0, -5, 5, -4, 4, 0] } : { x: 0, rotate: 0 }}
             transition={hurry && !still ? { duration: 0.45, repeat: Infinity, ease: 'linear' } : { duration: 0.2 }}
           >
@@ -117,10 +117,33 @@ export function Companion({ game, clockOffset }: { game: PlayerView; clockOffset
                 <Alibi size={SIZE} mood={mood} animated title={null} />
               </span>
             </span>
+            {hurry && !still && <SweatDrops />}
           </motion.span>
         </span>
       </button>
     </div>
+  );
+}
+
+/** Fat drops flying off Alibi's head while the clock runs out. */
+function SweatDrops() {
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-0">
+      {[
+        { left: '6%', dx: -14, delay: 0 },
+        { left: '84%', dx: 14, delay: 0.35 },
+        { left: '20%', dx: -8, delay: 0.7 },
+      ].map(({ left, dx, delay }) => (
+        <motion.span
+          key={left}
+          className="absolute top-2 size-2.5 rounded-full rounded-tl-none bg-sky-300 shadow"
+          style={{ left, rotate: 45 }}
+          initial={{ x: 0, y: 0, opacity: 0 }}
+          animate={{ x: [0, dx * 0.5, dx], y: [0, -6, 18], opacity: [0, 1, 0] }}
+          transition={{ duration: 0.9, delay, repeat: Infinity, repeatDelay: 0.15, ease: 'easeIn' }}
+        />
+      ))}
+    </span>
   );
 }
 
