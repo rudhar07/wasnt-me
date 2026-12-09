@@ -6,6 +6,7 @@ import type { PlayerView } from '@wasnt-me/engine';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { buzz } from '@/lib/haptics';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { play } from '@/lib/sound';
 import { Alibi } from '../Mascot';
 import type { FeedbackItem, FeedbackTone } from './feedback';
@@ -21,10 +22,11 @@ const TONE: Record<FeedbackTone, { border: string; tint: string; text: string }>
 /** Personal feedback for the player at this screen. Mount once, anywhere in the game screen. */
 export function FeedbackSheet({ game, soundOn }: { game: PlayerView; soundOn: boolean }) {
   const { item, dismiss } = useFeedback(game);
+  const fewer = useFewerAnimations();
   return (
     // Always mounted so screen readers keep listening; only the sheet itself takes taps.
     <div role="status" aria-live="polite" aria-atomic="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-[35]">
-      <AnimatePresence>{item && <Sheet key={item.seq} item={item} soundOn={soundOn} onDismiss={() => dismiss(item.seq)} />}</AnimatePresence>
+      <AnimatePresence>{item && <Sheet key={item.seq} item={item} soundOn={soundOn} fewer={fewer} onDismiss={() => dismiss(item.seq)} />}</AnimatePresence>
     </div>
   );
 }
@@ -33,7 +35,7 @@ export function FeedbackSheet({ game, soundOn }: { game: PlayerView; soundOn: bo
 const SWIPE_DISTANCE = 50;
 const SWIPE_SPEED = 400;
 
-function Sheet({ item, soundOn, onDismiss }: { item: FeedbackItem; soundOn: boolean; onDismiss: () => void }) {
+function Sheet({ item, soundOn, fewer, onDismiss }: { item: FeedbackItem; soundOn: boolean; fewer: boolean; onDismiss: () => void }) {
   const tone = TONE[item.tone];
   // Once per item, as it lands. soundOn is read at that moment, not watched.
   const sound = useRef(soundOn);
@@ -46,9 +48,10 @@ function Sheet({ item, soundOn, onDismiss }: { item: FeedbackItem; soundOn: bool
   return (
     <motion.div
       // Shoots up past its resting spot and settles back: a big, bouncy arrival.
-      initial={{ y: '110%' }}
-      animate={{ y: 0, transition: { type: 'spring', stiffness: 520, damping: 22, mass: 0.9 } }}
-      exit={{ y: '115%', transition: { duration: 0.22, ease: [0.5, 0, 0.75, 0] } }}
+      // With fewer animations it simply fades in and out.
+      initial={fewer ? { opacity: 0 } : { y: '110%' }}
+      animate={fewer ? { opacity: 1, transition: { duration: 0.2 } } : { y: 0, transition: { type: 'spring', stiffness: 520, damping: 22, mass: 0.9 } }}
+      exit={fewer ? { opacity: 0, transition: { duration: 0.2 } } : { y: '115%', transition: { duration: 0.22, ease: [0.5, 0, 0.75, 0] } }}
       drag="y"
       dragConstraints={{ top: 0, bottom: 0 }}
       dragElastic={{ top: 0.08, bottom: 0.9 }}
@@ -68,15 +71,15 @@ function Sheet({ item, soundOn, onDismiss }: { item: FeedbackItem; soundOn: bool
       </div>
       <motion.div
         // Bad news gets a hard head-shake once the sheet has landed.
-        animate={item.tone === 'bad' ? { x: [0, -16, 14, -11, 8, -4, 0] } : undefined}
+        animate={item.tone === 'bad' && !fewer ? { x: [0, -16, 14, -11, 8, -4, 0] } : undefined}
         transition={{ delay: 0.3, duration: 0.5, ease: 'easeInOut' }}
         className="relative mx-auto flex max-w-xl items-center gap-3 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
       >
         {/* Alibi leaps out over the top edge, squashes on landing and bounces once more. */}
         <div className="relative -mt-10 shrink-0">
           <motion.div
-            initial={{ y: 30, scaleX: 1, scaleY: 1 }}
-            animate={{
+            initial={fewer ? false : { y: 30, scaleX: 1, scaleY: 1 }}
+            animate={fewer ? undefined : {
               y: [30, -34, 0, -10, 0],
               scaleX: [0.85, 0.9, 1.25, 0.95, 1],
               scaleY: [1.15, 1.12, 0.75, 1.06, 1],
@@ -86,12 +89,12 @@ function Sheet({ item, soundOn, onDismiss }: { item: FeedbackItem; soundOn: bool
           >
             <Alibi size={72} mood={item.mood} title={null} />
           </motion.div>
-          {(item.tone === 'good' || item.tone === 'info') && <Burst tone={item.tone} />}
+          {!fewer && (item.tone === 'good' || item.tone === 'info') && <Burst tone={item.tone} />}
         </div>
         <div className="min-w-0">
           <motion.p
-            initial={{ scale: 0.6, opacity: 0 }}
-            animate={{ scale: [0.6, 1.15, 1], opacity: 1 }}
+            initial={fewer ? false : { scale: 0.6, opacity: 0 }}
+            animate={fewer ? undefined : { scale: [0.6, 1.15, 1], opacity: 1 }}
             transition={{ delay: 0.12, duration: 0.45, times: [0, 0.6, 1], ease: 'easeOut' }}
             className={`origin-left text-2xl leading-tight font-black ${tone.text}`}
           >
