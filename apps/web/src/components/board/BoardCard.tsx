@@ -109,10 +109,11 @@ export function BoardCard({
           <LastCardGlow on={last && !out && !selected} />
           {selected && (
             <motion.span
-              initial={{ scale: 0, rotate: -45 }}
+              // Stamps on from nothing, overshooting to well past full size before it settles.
+              initial={{ scale: 0, rotate: -90 }}
               animate={{ scale: 1, rotate: 0 }}
-              transition={{ type: 'spring', stiffness: 700, damping: 18 }}
-              className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-ink"
+              transition={{ type: 'spring', stiffness: 600, damping: 9, delay: 0.12 }}
+              className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full border-2 border-panel bg-accent text-[11px] font-black text-accent-ink"
               aria-hidden
             >
               ✓
