@@ -42,9 +42,19 @@ function Sheet({ item, onDismiss }: { item: FeedbackItem; onDismiss: () => void 
         <div className={`size-full ${tone.tint}`} />
       </div>
       <div className="relative mx-auto flex max-w-xl items-center gap-3 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <div className="shrink-0">
-          <Alibi size={64} mood={item.mood} title={null} />
-        </div>
+        {/* Alibi leaps out over the top edge, squashes on landing and bounces once more. */}
+        <motion.div
+          initial={{ y: 30, scaleX: 1, scaleY: 1 }}
+          animate={{
+            y: [30, -34, 0, -10, 0],
+            scaleX: [0.85, 0.9, 1.25, 0.95, 1],
+            scaleY: [1.15, 1.12, 0.75, 1.06, 1],
+          }}
+          transition={{ delay: 0.08, duration: 0.75, times: [0, 0.35, 0.6, 0.8, 1], ease: 'easeOut' }}
+          className="-mt-10 shrink-0 origin-bottom drop-shadow-[0_6px_10px_rgb(0_0_0/0.45)]"
+        >
+          <Alibi size={72} mood={item.mood} title={null} />
+        </motion.div>
         <div className="min-w-0">
           <motion.p
             initial={{ scale: 0.6, opacity: 0 }}
