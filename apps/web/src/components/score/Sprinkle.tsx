@@ -3,11 +3,11 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { REORDER_AFTER } from './useTally';
 
-const BITS = ['✨', '🎉', '⭐', '🎊', '👑', '✨', '🎉', '⭐', '🎊', '✨'];
+const BITS = ['✨', '🎉', '⭐', '🎊', '👑', '✨', '🎉', '⭐', '🎊', '✨', '🏆', '🎉', '⭐', '✨', '🎊', '👑', '✨', '⭐'];
 
 /**
- * A small pop of confetti over the scoreboard when you win a case or take the lead, timed for the
- * moment your row settles. Decorative and short; reduced motion skips it.
+ * A big pop of confetti over the scoreboard when you win a case or take the lead, timed for the
+ * moment your row settles. Decorative and brief; reduced motion skips it.
  */
 export function Sprinkle() {
   const reduce = useReducedMotion();
@@ -17,15 +17,15 @@ export function Sprinkle() {
       {BITS.map((bit, i) => {
         // Fan out across the top, a little up then down.
         const angle = (i / (BITS.length - 1)) * Math.PI - Math.PI;
-        const x = Math.cos(angle) * (70 + (i % 3) * 22);
-        const y = Math.sin(angle) * (26 + (i % 2) * 14);
+        const x = Math.cos(angle) * (90 + (i % 3) * 40);
+        const y = Math.sin(angle) * (60 + (i % 2) * 40);
         return (
           <motion.span
             key={i}
-            className="absolute text-base"
+            className="absolute text-2xl"
             initial={{ x: 0, y: 0, scale: 0.3, opacity: 0, rotate: 0 }}
-            animate={{ x, y: [0, y, y + 34], scale: [0.3, 1.1, 0.9], opacity: [0, 1, 0], rotate: (i % 2 ? 1 : -1) * 70 }}
-            transition={{ duration: 0.58, delay: REORDER_AFTER + 0.1 + (i % 4) * 0.03, ease: 'easeOut' }}
+            animate={{ x, y: [0, y, y + 90], scale: [0.3, 1.4, 1], opacity: [0, 1, 1, 0], rotate: (i % 2 ? 1 : -1) * 220 }}
+            transition={{ duration: 1.2, delay: REORDER_AFTER + 0.1 + (i % 5) * 0.04, ease: 'easeOut' }}
           >
             {bit}
           </motion.span>
