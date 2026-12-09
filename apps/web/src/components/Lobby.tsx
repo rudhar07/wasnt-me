@@ -12,7 +12,9 @@ import { useLonelyNudge } from './lobby/InviteNudge';
 import { LobbyAlibi } from './lobby/LobbyAlibi';
 import { SeatMeter } from './lobby/SeatMeter';
 import { WaveHello } from './lobby/WaveHello';
-import { LobbyHero } from './lobby/LobbyHero';
+import { LobbyHero, startStatus } from './lobby/LobbyHero';
+import { StartPill } from './lobby/StartPill';
+import { useOutOfView } from './lobby/useOutOfView';
 import { Scoreboard } from './Scoreboard';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { AvatarBadge } from './ui';
@@ -32,12 +34,17 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   const isArrival = useArrivals(room.members.map((m) => m.id));
   const humans = room.members.filter((m) => !m.bot).length;
   const inviteUp = humans < 3;
+  const shown = c ?? listCases()[0]!;
+  const start = () => send({ type: 'start' });
+  // When the big Start button scrolls away (the host is down in the settings), a floating
+  // pill offers Start right where they are.
+  const [startRef, startOut] = useOutOfView<HTMLDivElement>();
   const invite = <InvitePanel code={room.code} nudge={nudge} alone={alone} />;
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6 pb-28">
       <LobbyHero
-        c={c ?? listCases()[0]!}
+        c={shown}
         settings={room.settings}
         isHost={isHost}
         hostName={host?.name ?? 'the host'}
@@ -45,7 +52,8 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
         players={players.length}
         ready={ready}
         startLabel={startLabel}
-        onStart={() => send({ type: 'start' })}
+        onStart={start}
+        startRef={startRef}
       />
 
       {/* Still short on people: the invite sits right under the hero. Once the crew is here it
@@ -264,6 +272,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
         <FewerAnimationsButton />
       </div>
 
+      {isHost && <StartPill show={startOut} c={shown} ready={ready} status={startStatus(players.length)} onStart={start} />}
     </main>
   );
 }
