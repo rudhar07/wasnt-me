@@ -20,6 +20,8 @@ export function BoardCard({
   hops,
   order,
   cheer,
+  wave,
+  waveIndex,
   onPick,
 }: {
   card: Card;
@@ -37,6 +39,10 @@ export function BoardCard({
   order: number;
   /** Goes up each time this card's category is narrowed down to one card. */
   cheer: number;
+  /** Goes up each time the theory gets a pick in every category. */
+  wave: number;
+  /** This card's place in that wave (its row, top first). */
+  waveIndex: number;
   onPick: () => void;
 }) {
   const fewer = useFewerAnimations();
@@ -92,6 +98,17 @@ export function BoardCard({
       { duration: 0.8, times: [0, 0.25, 0.5, 0.72, 1], ease: 'easeOut', delay: 0.1 },
     );
   }, [confetti]);
+
+  // A pick in every category: the picked cards hop one after another down the board, a wave.
+  const firstWave = useRef(wave);
+  useEffect(() => {
+    if (wave === firstWave.current || !wasSelected.current) return;
+    animate(
+      scope.current,
+      { y: [0, -14, 0], scale: [1.05, 1.16, 1.05], rotate: [0, 4, 0] },
+      { duration: 0.38, ease: 'easeOut', delay: 0.4 + waveIndex * 0.1 },
+    );
+  }, [wave]);
 
   // Already picked when it first appears: just sit at the picked size.
   useEffect(() => {

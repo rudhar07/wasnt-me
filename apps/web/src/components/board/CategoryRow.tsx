@@ -15,6 +15,7 @@ export function CategoryRow({
   hand,
   faceUp,
   hops,
+  wave,
   index,
   onPick,
 }: {
@@ -25,6 +26,8 @@ export function CategoryRow({
   hand: Set<string>;
   faceUp: Set<string>;
   hops: number;
+  /** Goes up each time the theory gets a pick in every category (sets off the wave). */
+  wave: number;
   /** Its place on the board, top row first (staggers the opening cascade). */
   index: number;
   onPick: (card: CardId) => void;
@@ -57,6 +60,8 @@ export function CategoryRow({
               hops={hops}
               order={index * 2 + i}
               cheer={cheer}
+              wave={wave}
+              waveIndex={index}
               onPick={() => onPick(card.id)}
             />
           );

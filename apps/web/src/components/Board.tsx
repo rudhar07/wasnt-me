@@ -26,6 +26,9 @@ export function Board({
   // Every category down to one card: the notes point at a single answer.
   const solved = game.phase !== 'GAME_OVER' && cats.length > 0 && cats.every((cat) => leftIn(cat, ruledOut) === 1);
   const hops = useSolvedHop(solved);
+  // A card picked in every category: the theory is ready to make.
+  const ready = cats.length > 0 && cats.every((cat) => !!selection[cat.id]);
+  const wave = useSolvedHop(ready);
 
   // What's happening with the current theory (if any).
   const current = game.pending ?? game.lastTheory;
@@ -84,6 +87,7 @@ export function Board({
           hand={hand}
           faceUp={faceUp}
           hops={hops}
+          wave={wave}
           onPick={(card) => onSelect((prev) => ({ ...prev, [cat.id]: card }))}
         />
       ))}
