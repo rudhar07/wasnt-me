@@ -30,6 +30,9 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   const alone = room.members.length === 1;
   const nudge = useLonelyNudge(alone);
   const isArrival = useArrivals(room.members.map((m) => m.id));
+  const humans = room.members.filter((m) => !m.bot).length;
+  const inviteUp = humans < 3;
+  const invite = <InvitePanel code={room.code} nudge={nudge} alone={alone} />;
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6 pb-28">
@@ -45,7 +48,9 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
         onStart={() => send({ type: 'start' })}
       />
 
-      <InvitePanel code={room.code} nudge={nudge} alone={alone} />
+      {/* Still short on people: the invite sits right under the hero. Once the crew is here it
+          moves down below the settings, out of the way but still there for latecomers. */}
+      {inviteUp && invite}
 
       <section className="panel p-4">
         <div className="mb-3 flex items-center justify-between">
@@ -249,6 +254,8 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
           </Setting>
         </div>
       </section>
+
+      {!inviteUp && invite}
 
       {room.gamesPlayed > 0 && <Scoreboard room={room} />}
 
