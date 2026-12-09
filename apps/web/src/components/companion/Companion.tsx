@@ -76,7 +76,7 @@ function useBottomBarHeight(): number | null {
  */
 export function Companion({ game, clockOffset, notesSolved }: { game: PlayerView; clockOffset: number; notesSolved: boolean }) {
   const barHeight = useBottomBarHeight();
-  const { mood, bubble, move, hurry, poke } = useCompanion(game, clockOffset, notesSolved);
+  const { mood, bubble, move, hurry, lookAt, tipHat, poke } = useCompanion(game, clockOffset, notesSolved);
   const still = useFewerAnimations();
   const [scope, animate] = useAnimate<HTMLSpanElement>();
   useEffect(() => {
@@ -114,7 +114,7 @@ export function Companion({ game, clockOffset, notesSolved }: { game: PlayerView
             {/* Idle life: a slow bob with breathing inside it. */}
             <span className={`block ${still ? '' : 'alibi-bob'}`}>
               <span className={`block ${still ? '' : 'alibi-breathe'}`}>
-                <Alibi size={SIZE} mood={mood} animated title={null} />
+                <Alibi size={SIZE} mood={mood} animated lookAt={lookAt} tipHat={tipHat} title={null} />
               </span>
             </span>
             {hurry && !still && <SweatDrops />}

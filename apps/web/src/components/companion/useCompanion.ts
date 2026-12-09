@@ -3,6 +3,7 @@
 import { availableActions, type LogEntry, type PlayerId, type PlayerView } from '@wasnt-me/engine';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { nameOf } from '@/lib/events';
+import { useFewerAnimations } from '@/lib/motionPref';
 import type { AlibiMood } from '../Mascot';
 import { useCountdown } from '../ui';
 import { pickLine, type Situation } from './lines';
@@ -21,6 +22,15 @@ const BUBBLE_MS = 2500;
 const MOOD_MS = 2800;
 /** Chatter (not a reaction to you) waits this long after any bubble. */
 const QUIET_MS = 8000;
+/** An idle fidget comes every FIDGET_MIN_MS to FIDGET_MIN_MS + FIDGET_SPREAD_MS. */
+const FIDGET_MIN_MS = 12_000;
+const FIDGET_SPREAD_MS = 8_000;
+/** The eyes' path when Alibi looks around. */
+const LOOK_AROUND = [
+  { x: -3, y: 0.5 },
+  { x: 3, y: -1 },
+  { x: 0, y: -2 },
+];
 /** Commentary on other players' turns: at most this often. */
 const COMMENT_EVERY_MS = 25_000;
 /** Nothing has happened at the table for this long while I wait: "Kaun hoga?" */
@@ -75,6 +85,10 @@ export interface CompanionState {
   move: { id: number; kind: CompanionMove } | null;
   /** My own clock is nearly out: sweat and shake. */
   hurry: boolean;
+  /** Eyes pointed somewhere for an idle look-around, or null to follow the pointer. */
+  lookAt: { x: number; y: number } | null;
+  /** Mid hat-tip. */
+  tipHat: boolean;
 }
 
 /** The deadline on my own clock right now (my turn, or a card I have to pick), if any. */
@@ -129,6 +143,33 @@ export function useCompanion(game: PlayerView, clockOffset: number, notesSolved:
     }
     if (o.move) setMove({ id, kind: o.move });
   }, []);
+
+  // Idle fidgets every 12–20s: a hop, a look around or a hat tip. With Fewer animations only
+  // the eyes move. Skipped while Alibi is busy reacting.
+  const still = useFewerAnimations();
+  const [lookAt, setLookAt] = useState<{ x: number; y: number } | null>(null);
+  const [tipHat, setTipHat] = useState(false);
+  useEffect(() => {
+    const timers: number[] = [];
+    const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
+    const schedule = () => later(fidget, FIDGET_MIN_MS + Math.random() * FIDGET_SPREAD_MS);
+    function fidget() {
+      schedule();
+      if (Date.now() - lastBubbleAt.current < BUBBLE_MS + 500) return;
+      const kinds = still ? ['look'] : ['hop', 'look', 'tip'];
+      const kind = kinds[Math.floor(Math.random() * kinds.length)];
+      if (kind === 'hop') setMove({ id: nextId.current++, kind: 'hop' });
+      else if (kind === 'tip') {
+        setTipHat(true);
+        later(() => setTipHat(false), 1200);
+      } else {
+        LOOK_AROUND.forEach((at, i) => later(() => setLookAt(at), i * 650));
+        later(() => setLookAt(null), LOOK_AROUND.length * 650);
+      }
+    }
+    schedule();
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [still]);
 
   // Tapped: a squashy jump and a random line, always (the player asked for it).
   const poke = useCallback(() => {
@@ -200,5 +241,5 @@ export function useCompanion(game: PlayerView, clockOffset: number, notesSolved:
 
   const base: AlibiMood = hurry ? 'panic' : myTurn ? 'smug' : 'shrug';
 
-  return { mood: reaction ?? base, bubble, move, hurry, poke };
+  return { mood: reaction ?? base, bubble, move, hurry, lookAt, tipHat, poke };
 }
