@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { findCard, getCase, revealSentence, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { hindsightLine, nameOf } from '@/lib/events';
+import { useSoundSetting } from '@/lib/sound';
 import { FeedbackButton } from './Feedback';
 import { Scoreboard } from './Scoreboard';
 import { gainsOf } from './score/gains';
@@ -16,6 +17,7 @@ import { Hero, type HeroOutcome } from './reveal/Hero';
 import { SkipHint } from './reveal/SkipHint';
 import { SlideIn } from './reveal/SlideIn';
 import { Stamp } from './reveal/Stamp';
+import { StatCards } from './reveal/StatCards';
 import { DEAL_GAP, useRevealSequence } from './reveal/useRevealSequence';
 import { AvatarBadge, isTopDialog, trapTab, useCountdown } from './ui';
 
@@ -58,6 +60,7 @@ export function Reveal({
   // Once skipped, everything jumps straight to where it ends up.
   const snap = instant ? { duration: 0 } : undefined;
   const settled = reached('done');
+  const [soundOn] = useSoundSetting();
   // Spectators and games nobody won get a shrug; only a player who lost it slumps.
   const outcome: HeroOutcome = result?.winner && result.winner === meId ? 'win' : result?.reason === 'solved' && meId ? 'lose' : 'shrug';
   // The big bouncy shout over the headline.
@@ -161,6 +164,9 @@ export function Reveal({
             })}
           </div>
         </motion.div>
+
+        {/* The game in numbers: cards that pop in one by one and count up. */}
+        {settled && <StatCards game={game} replay={replay} soundOn={soundOn} />}
 
         <SlideIn show={settled} instant={replay}>
           <section className="panel p-4 font-mono text-sm">
