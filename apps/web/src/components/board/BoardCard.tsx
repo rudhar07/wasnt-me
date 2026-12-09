@@ -2,8 +2,9 @@
 
 import type { Card } from '@wasnt-me/engine';
 import { motion, useAnimate } from 'motion/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { Sparkles } from './Burst';
 import { Hop } from './Hop';
 import { LastCardGlow } from './LastCardGlow';
 import { StrikeName } from './StrikeName';
@@ -38,9 +39,12 @@ export function BoardCard({
   const fewer = useFewerAnimations();
   const dim = out && !selected;
   const [scope, animate] = useAnimate<HTMLDivElement>();
+  // Each jump throws a fresh ring of sparkles.
+  const [burst, setBurst] = useState(0);
 
   // Picked: the card leaps up, overshoots and lands a little bigger than the rest.
   const jump = () => {
+    setBurst((b) => b + 1);
     animate(
       scope.current,
       { y: [0, -12, 0, 0], scale: [1, 1.16, 0.98, 1.05], rotate: [0, -4, 1, 0] },
@@ -123,6 +127,7 @@ export function BoardCard({
             {tag && <span className="font-mono text-[9px] text-muted">{tag}</span>}
           </motion.span>
         </button>
+        {burst > 0 && <Sparkles key={burst} />}
       </div>
     </motion.div>
   );
