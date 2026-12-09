@@ -151,7 +151,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
         </div>
         <SeatMeter seats={MAX_PLAYERS} min={MIN_PLAYERS} leakerMin={room.settings.leakerMode ? LEAKER_MIN_PLAYERS : undefined} players={players} />
         <ul className="flex flex-col gap-2" data-testid="player-list">
-          {/* New players drop in from above and land with a squash, and the rest slide to close the gap. */}
+          {/* New players drop in from above and land with a squash, leavers spin away, and the rest slide to close the gap. */}
           <AnimatePresence initial={false}>
             {players.map((m) => (
               <motion.li
@@ -379,7 +379,14 @@ const ROW: Variants = {
     scaleY: [1.25, 0.78, 1.06, 0.98, 1],
     transition: { duration: 0.7, times: [0, 0.38, 0.6, 0.82, 1], ease: 'easeOut' },
   },
-  gone: { opacity: 0, scale: 0.85, transition: { duration: 0.2 } },
+  // Leaving: a little puff up, then it spins away to nothing. Centred, so it twirls on the spot.
+  gone: {
+    opacity: [1, 1, 0],
+    scale: [1, 1.08, 0],
+    rotate: [0, -8, 200],
+    originY: 0.5,
+    transition: { duration: 0.42, times: [0, 0.25, 1], ease: 'easeIn' },
+  },
 };
 
 /** A status chip that pops in when it appears and fades away when it goes. */
