@@ -13,7 +13,7 @@ export function Sprinkle() {
   const reduce = useReducedMotion();
   if (reduce) return null;
   return (
-    <span aria-hidden className="pointer-events-none absolute inset-x-0 top-10 flex justify-center select-none">
+    <span aria-hidden className="pointer-events-none absolute inset-x-0 top-10 flex justify-center overflow-x-clip select-none">
       {BITS.map((bit, i) => {
         // Fan out across the top, a little up then down.
         const angle = (i / (BITS.length - 1)) * Math.PI - Math.PI;

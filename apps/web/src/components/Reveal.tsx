@@ -88,7 +88,7 @@ export function Reveal({
   }, []);
 
   return (
-    <div ref={ref} tabIndex={-1} className="fixed inset-0 z-50 overflow-y-auto bg-bg/97 outline-none backdrop-blur" role="dialog" aria-modal="true" aria-labelledby="reveal-title" data-testid="reveal">
+    <div ref={ref} tabIndex={-1} className="fixed inset-0 z-50 overflow-x-hidden overflow-y-auto bg-bg/97 outline-none backdrop-blur" role="dialog" aria-modal="true" aria-labelledby="reveal-title" data-testid="reveal">
       {/* Once per game, like the rest of the reveal: coming back to it (reload, View board) doesn't rain it again. */}
       {result?.reason === 'solved' && reached('verdict') && !replay && <Confetti />}
       <SkipHint show={!settled} />
