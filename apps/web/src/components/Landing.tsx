@@ -139,6 +139,16 @@ export function Landing() {
             <Alibi size={140} animated tipHat={busy} className="animate-wiggle drop-shadow-[0_8px_24px_rgba(255,90,54,0.25)]" />
           </motion.div>
         </motion.div>
+        {/* The kicker, scrawled on like a note on a case file. Stamped on: lands big and
+            crooked, then snaps to its usual slight tilt. */}
+        <motion.p
+          className="marker mb-1 text-lg"
+          initial={intro ? { opacity: 0, scale: 1.5, rotate: -8 } : false}
+          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+          transition={{ type: 'spring', stiffness: 520, damping: 13, delay: 0.25, opacity: { duration: 0.1, delay: 0.25 } }}
+        >
+          3 cases. zero sign-ups. full bawaal.
+        </motion.p>
         <h1 className="text-4xl font-black tracking-tight">
           {TITLE.map((ch, i) =>
             ch === ' ' ? (
@@ -171,15 +181,6 @@ export function Landing() {
           <p className="mt-2 text-muted">Someone did it. Everyone says it wasn’t them.</p>
           <p className="mt-1 text-xs text-muted/80">Meet Alibi. Swears it wasn’t them either.</p>
         </motion.div>
-        <motion.p
-          className="mt-4 inline-block rounded border border-accent/40 bg-accent/10 px-2 py-1 font-mono text-[11px] tracking-widest text-accent uppercase"
-          // Stamped on: lands big and crooked, then snaps straight.
-          initial={intro ? { opacity: 0, scale: 1.5, rotate: -8 } : false}
-          animate={{ opacity: 1, scale: 1, rotate: 0 }}
-          transition={{ type: 'spring', stiffness: 520, damping: 13, delay: 1.0, opacity: { duration: 0.1, delay: 1.0 } }}
-        >
-          3 cases · 3–6 players · bots welcome
-        </motion.p>
       </header>
 
       {/* The card springs up into place once the title has landed. */}
