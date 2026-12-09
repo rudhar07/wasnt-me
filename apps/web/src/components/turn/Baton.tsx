@@ -13,20 +13,22 @@ export function Baton({ hop = false }: { hop?: boolean }) {
     <motion.span
       layoutId="turn-baton"
       aria-hidden
-      className="pointer-events-none absolute -bottom-[5px] left-1/2 z-10 -ml-2.5 h-1.5 w-5"
-      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+      className="pointer-events-none absolute -bottom-[5px] left-1/2 z-10 -ml-3 h-2 w-6"
+      // Springy: it overshoots the new chip a touch and swings back.
+      transition={{ type: 'spring', stiffness: 300, damping: 16 }}
     >
-      {/* The landing: a squash and a little bounce once the slide arrives. Kept on an inner
-          span so it never fights the layout animation for the transform. */}
+      {/* While the slide runs, the token arcs up and over, stretches in the air, then lands
+          with a big squash and a bounce. Kept on an inner span so it never fights the layout
+          animation for the transform. */}
       <motion.span
-        className="block size-full rounded-full bg-accent shadow-[0_0_8px_2px_rgb(255_90_54/0.6)]"
+        className="block size-full rounded-full bg-accent shadow-[0_0_12px_3px_rgb(255_90_54/0.7)]"
         initial={{ scaleX: 1, scaleY: 1, y: 0 }}
         animate={
           hop
-            ? { scaleX: [1, 0.8, 1], scaleY: [1, 1.2, 1], y: [0, -7, 0] }
-            : { scaleX: [1, 1.45, 0.85, 1.08, 1], scaleY: [1, 0.6, 1.25, 0.95, 1], y: [0, 0, -3, 0, 0] }
+            ? { scaleX: [1, 0.75, 1.3, 1], scaleY: [1, 1.3, 0.7, 1], y: [0, -10, 0, 0] }
+            : { scaleX: [1, 0.8, 1.6, 0.85, 1.1, 1], scaleY: [1, 1.35, 0.5, 1.3, 0.92, 1], y: [0, -14, 0, -4, 0, 0] }
         }
-        transition={hop ? { duration: 0.26, delay: 0.04, ease: 'easeOut' } : { duration: 0.45, delay: 0.22, ease: 'easeOut', times: [0, 0.25, 0.55, 0.8, 1] }}
+        transition={hop ? { duration: 0.28, ease: 'easeOut' } : { duration: 0.7, ease: 'easeOut', times: [0, 0.3, 0.5, 0.68, 0.85, 1] }}
       />
     </motion.span>
   );
