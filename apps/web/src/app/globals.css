@@ -348,6 +348,29 @@ html[data-motion='reduced'] *::after {
     animation: nope 0.3s ease-in-out;
   }
 }
+/* Opt-in for the one button that is the obvious next tap: it gently breathes, and a shine
+   sweeps across it every few seconds. The breathing uses `scale`, so it stacks with the press. */
+@utility cta-breathe {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    translate: -130% 0;
+    background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.45) 48%, rgb(255 255 255 / 0.1) 56%, transparent 70%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion='reduced']) &:not(:disabled, [aria-disabled='true']) {
+      animation: breathe 2.2s ease-in-out infinite;
+    }
+    html:not([data-motion='reduced']) &:not(:disabled, [aria-disabled='true'])::after {
+      animation: shine 3.6s ease-in-out 0.8s infinite;
+    }
+  }
+}
 /* The back of a card in table overlays: says nothing about which card it is. */
 @utility card-back {
   @apply rounded-lg border-2 border-accent/70;
