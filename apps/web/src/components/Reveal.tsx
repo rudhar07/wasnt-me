@@ -10,6 +10,7 @@ import { Alibi } from './Mascot';
 import { Scoreboard } from './Scoreboard';
 import { gainsOf } from './score/gains';
 import { useAfter } from './score/useAfter';
+import { Confetti } from './reveal/Confetti';
 import { Envelope } from './reveal/Envelope';
 import { SkipHint } from './reveal/SkipHint';
 import { SlideIn } from './reveal/SlideIn';
@@ -230,24 +231,6 @@ export function Reveal({
           )}
         </SlideIn>
       </div>
-    </div>
-  );
-}
-
-const CONFETTI = ['🎉', '🧯', '🃏', '🔎', '✨', '🎊', '☕', '💾'];
-
-function Confetti() {
-  return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-[51] overflow-hidden">
-      {Array.from({ length: 28 }, (_, i) => (
-        <span
-          key={i}
-          className="absolute top-0 animate-fall text-2xl"
-          style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 7) * 0.12}s` }}
-        >
-          {CONFETTI[i % CONFETTI.length]}
-        </span>
-      ))}
     </div>
   );
 }
