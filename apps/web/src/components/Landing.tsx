@@ -180,7 +180,7 @@ export function Landing() {
             {HEADLINE_TOP.map((word, i) => (
               <motion.span
                 key={word}
-                className="block sm:mr-[0.25em] sm:inline-block"
+                className="block w-fit sm:mr-[0.25em] sm:inline-block"
                 // Each word bounces up from small, one after the other. On a phone they stack, so
                 // Alibi has room beside them.
                 initial={intro ? { opacity: 0, y: 30, scale: 0.6 } : false}
