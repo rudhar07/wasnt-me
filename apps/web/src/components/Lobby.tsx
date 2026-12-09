@@ -59,7 +59,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
         <p id={codeLabel} className="panel-title">
           Room code
         </p>
-        <SplitFlapCode code={room.code} bump={copies} className="mt-2 font-mono text-6xl font-black text-accent" data-testid="room-code" />
+        <SplitFlapCode code={room.code} bump={copies} className="mt-2 font-mono text-5xl font-black whitespace-nowrap text-accent min-[360px]:text-6xl" data-testid="room-code" />
         {/* Alone for a while? The invite buttons give one little wiggle to point the way.
             min-w-0 all the way down keeps each button inside its third of the row. */}
         <div className="mt-4 grid grid-cols-3 gap-2">
