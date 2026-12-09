@@ -39,7 +39,7 @@ export interface CompanionState {
  * Everything Alibi does on the game screen: what mood it's in, what it's saying, and which
  * one-off move to play next. Presentation only.
  */
-export function useCompanion(game: PlayerView): CompanionState & { say: (s: Situation, o?: Say) => void } {
+export function useCompanion(game: PlayerView): CompanionState & { poke: () => void } {
   const [bubble, setBubble] = useState<Bubble | null>(null);
   const [reaction, setReaction] = useState<AlibiMood | null>(null);
   const [move, setMove] = useState<CompanionState['move']>(null);
@@ -72,9 +72,14 @@ export function useCompanion(game: PlayerView): CompanionState & { say: (s: Situ
     if (o.move) setMove({ id, kind: o.move });
   }, []);
 
+  // Tapped: a squashy jump and a random line, always (the player asked for it).
+  const poke = useCallback(() => {
+    say('tap', { mood: Math.random() < 0.5 ? 'smug' : 'triumph', move: 'squash' });
+  }, [say]);
+
   const meId = game.me?.id ?? null;
   const myTurn = !!meId && game.turn.playerId === meId && (game.phase === 'TURN' || game.phase === 'POST_THEORY');
   const base: AlibiMood = myTurn ? 'smug' : 'shrug';
 
-  return { mood: reaction ?? base, bubble, move, say };
+  return { mood: reaction ?? base, bubble, move, poke };
 }

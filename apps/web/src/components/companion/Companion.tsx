@@ -76,7 +76,7 @@ function useBottomBarHeight(): number | null {
  */
 export function Companion({ game }: { game: PlayerView; clockOffset: number; notesSolved: boolean }) {
   const barHeight = useBottomBarHeight();
-  const { mood, bubble, move } = useCompanion(game);
+  const { mood, bubble, move, poke } = useCompanion(game);
   const still = useFewerAnimations();
   const [scope, animate] = useAnimate<HTMLSpanElement>();
   useEffect(() => {
@@ -103,7 +103,7 @@ export function Companion({ game }: { game: PlayerView; clockOffset: number; not
       <div aria-live="polite" className="absolute right-0 bottom-full mb-2 lg:right-auto lg:left-0">
         <AnimatePresence>{bubble && <SpeechBubble key={bubble.id} bubble={bubble} />}</AnimatePresence>
       </div>
-      <button type="button" aria-label="Alibi" className="pointer-events-auto block rounded-full">
+      <button type="button" aria-label="Alibi" onClick={poke} className="pointer-events-auto block touch-manipulation rounded-full">
         <span ref={scope} className="block origin-bottom">
           {/* Idle life: a slow bob with breathing inside it. */}
           <span className={`block ${still ? '' : 'alibi-bob'}`}>
