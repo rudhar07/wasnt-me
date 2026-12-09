@@ -1,6 +1,7 @@
 'use client';
 
-import { motion } from 'motion/react';
+import { motion, useAnimate } from 'motion/react';
+import { useEffect, useState } from 'react';
 import { RollingNumber } from './RollingNumber';
 
 /**
@@ -17,6 +18,22 @@ export function CrackedBar({ done, max, solved }: { done: number; max: number; s
   // Any progress at all shows as a rounded nub, never a sliver.
   const shown = frac === 0 ? 0 : 0.07 + 0.93 * frac;
   const full = frac >= 1 && solved;
+
+  // Each step forward (not the first render): remembered as a numbered "gain" so its effects replay.
+  const [prev, setPrev] = useState(done);
+  const [gain, setGain] = useState<{ id: number; n: number } | null>(null);
+  if (done !== prev) {
+    setPrev(done);
+    if (done > prev) setGain((g) => ({ id: (g?.id ?? 0) + 1, n: done - prev }));
+  }
+
+  // The whole bar bulges, fat for a moment, as the fill lurches forward.
+  const [scope, animate] = useAnimate<HTMLDivElement>();
+  useEffect(() => {
+    if (!gain) return;
+    animate(scope.current, { scaleY: [1, 1.45, 0.9, 1], scaleX: [1, 1.025, 0.995, 1] }, { duration: 0.45, ease: 'easeOut' });
+  }, [gain, animate, scope]);
+
   return (
     <div className="flex flex-col gap-1">
       <div className="flex h-4 items-center justify-between">
@@ -26,29 +43,31 @@ export function CrackedBar({ done, max, solved }: { done: number; max: number; s
           <span className="text-muted">/{max}</span>
         </span>
       </div>
-      <div
-        role="progressbar"
-        aria-label="Case cracked"
-        aria-valuemin={0}
-        aria-valuemax={max}
-        aria-valuenow={Math.min(done, max)}
-        className="relative h-[18px] w-full overflow-hidden rounded-full bg-panel-2 shadow-[inset_0_2px_0_rgb(0_0_0/0.35)] ring-1 ring-line"
-      >
-        {/* Slides in from the left; its far side is twice the track wide, so an overshoot
-            past the end never opens a gap at the start. */}
-        <motion.div
-          className="absolute inset-0"
-          initial={false}
-          animate={{ x: `${(shown - 1) * 100}%` }}
-          transition={{ type: 'spring', stiffness: 280, damping: 15 }}
+      <div ref={scope}>
+        <div
+          role="progressbar"
+          aria-label="Case cracked"
+          aria-valuemin={0}
+          aria-valuemax={max}
+          aria-valuenow={Math.min(done, max)}
+          className="relative h-[18px] w-full overflow-hidden rounded-full bg-panel-2 shadow-[inset_0_2px_0_rgb(0_0_0/0.35)] ring-1 ring-line"
         >
-          <div
-            className={`absolute inset-y-0 right-0 w-[200%] overflow-hidden rounded-full shadow-[inset_0_-3px_0_rgb(0_0_0/0.2)] transition-colors duration-300 ${full ? 'bg-ok' : 'bg-accent'}`}
+          {/* Slides in from the left; its far side is twice the track wide, so an overshoot
+              past the end never opens a gap at the start. */}
+          <motion.div
+            className="absolute inset-0"
+            initial={false}
+            animate={{ x: `${(shown - 1) * 100}%` }}
+            transition={{ type: 'spring', stiffness: 280, damping: 15 }}
           >
-            {/* The glossy highlight stripe along the top. */}
-            <span className="absolute top-[3px] right-2 h-1 w-[calc(50%-1rem)] rounded-full bg-white/35" />
-          </div>
-        </motion.div>
+            <div
+              className={`absolute inset-y-0 right-0 w-[200%] overflow-hidden rounded-full shadow-[inset_0_-3px_0_rgb(0_0_0/0.2)] transition-colors duration-300 ${full ? 'bg-ok' : 'bg-accent'}`}
+            >
+              {/* The glossy highlight stripe along the top. */}
+              <span className="absolute top-[3px] right-2 h-1 w-[calc(50%-1rem)] rounded-full bg-white/35" />
+            </div>
+          </motion.div>
+        </div>
       </div>
     </div>
   );
