@@ -65,6 +65,16 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
               delayMs: AFTER_SHOWN_MS,
             },
       );
+    } else if (e.type === 'nobodyDisproved' && e.player === me) {
+      out.push({
+        seq,
+        tone: 'warn',
+        headline: 'Nobody had it! 🤫',
+        detail: 'Nobody could disprove your theory. Interesting…',
+        mood: 'smug',
+        sfx: 'whoosh',
+        delayMs: 0,
+      });
     }
   });
   return out;
