@@ -22,7 +22,9 @@ export function useFeedback(game: PlayerView): { item: FeedbackItem | null; dism
   const [queue, setQueue] = useState<Queue>({ current: null, next: null });
   // Delayed arrivals check this, so nothing pops up over the reveal or in a different game.
   const live = useRef({ gameId: game.gameId, over: game.phase === 'GAME_OVER' });
-  live.current = { gameId: game.gameId, over: game.phase === 'GAME_OVER' };
+  useEffect(() => {
+    live.current = { gameId: game.gameId, over: game.phase === 'GAME_OVER' };
+  }, [game.gameId, game.phase]);
   const timers = useRef(new Set<number>());
 
   const arrive = useCallback((item: FeedbackItem, gameId: string) => {
