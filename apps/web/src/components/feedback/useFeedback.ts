@@ -4,6 +4,9 @@ import type { PlayerView } from '@wasnt-me/engine';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { feedbackFrom, type FeedbackItem } from './feedback';
 
+/** How long a sheet stays up before it slides away on its own. */
+export const FEEDBACK_MS = 2600;
+
 interface Queue {
   current: FeedbackItem | null;
   next: FeedbackItem | null;
@@ -17,27 +20,59 @@ interface Queue {
 export function useFeedback(game: PlayerView): { item: FeedbackItem | null; dismiss: (seq: number) => void } {
   const seen = useRef<{ gameId: string; seq: number } | null>(null);
   const [queue, setQueue] = useState<Queue>({ current: null, next: null });
+  // Delayed arrivals check this, so nothing pops up over the reveal or in a different game.
+  const live = useRef({ gameId: game.gameId, over: game.phase === 'GAME_OVER' });
+  live.current = { gameId: game.gameId, over: game.phase === 'GAME_OVER' };
+  const timers = useRef(new Set<number>());
 
-  const arrive = useCallback((item: FeedbackItem) => {
+  const arrive = useCallback((item: FeedbackItem, gameId: string) => {
+    if (live.current.gameId !== gameId || live.current.over) return;
     setQueue((q) => (q.current ? { current: q.current, next: item } : { current: item, next: null }));
+  }, []);
+
+  // Not cancelled by the next update (bots move fast and would swallow it), only on unmount.
+  useEffect(() => {
+    const pending = timers.current;
+    return () => {
+      pending.forEach((t) => window.clearTimeout(t));
+      pending.clear();
+    };
   }, []);
 
   useEffect(() => {
     const last = game.log.at(-1)?.seq ?? 0;
     const prev = seen.current;
     seen.current = { gameId: game.gameId, seq: last };
-    if (!prev || prev.gameId !== game.gameId) {
+    if (!prev || prev.gameId !== game.gameId || game.phase === 'GAME_OVER') {
       setQueue({ current: null, next: null });
       return;
     }
     const fresh = game.log.filter((e) => e.seq > prev.seq);
     if (!fresh.length) return;
-    for (const item of feedbackFrom(game, fresh)) arrive(item);
+    for (const item of feedbackFrom(game, fresh)) {
+      if (!item.delayMs) {
+        arrive(item, game.gameId);
+        continue;
+      }
+      const t = window.setTimeout(() => {
+        timers.current.delete(t);
+        arrive(item, game.gameId);
+      }, item.delayMs);
+      timers.current.add(t);
+    }
   }, [game, arrive]);
 
   const dismiss = useCallback((seq: number) => {
     setQueue((q) => (q.current?.seq === seq ? { current: q.next, next: null } : q));
   }, []);
 
-  return { item: queue.current, dismiss };
+  // Each item gets its own clock; a tap or swipe can end it sooner.
+  const current = queue.current;
+  useEffect(() => {
+    if (!current) return;
+    const t = window.setTimeout(() => dismiss(current.seq), FEEDBACK_MS);
+    return () => window.clearTimeout(t);
+  }, [current, dismiss]);
+
+  return { item: current, dismiss };
 }
