@@ -6,30 +6,40 @@ import { useState } from 'react';
 import { seatOffset } from './anchors';
 import { CardBack } from './MiniCard';
 
-export const SHOWN_MS = 800;
+export const SHOWN_MS = 1000;
 
-/** Someone showed a card: a face-down card slides from them to the theorist. Which card stays secret. */
+// Beats of the trip, as fractions of SHOWN_MS: lift off, top of the hop, land, wobble to a stop.
+const TIMES = [0, 0.12, 0.5, 0.72, 0.8, 0.88, 1];
+
+/**
+ * Someone showed a card: a face-down card pops up off them, somersaults in a big hop across
+ * to the theorist, and lands with a wobble. Which card stays secret: only its back is ever drawn.
+ */
 export function ShownCardMoment({ game, by, to }: { game: PlayerView; by: PlayerId; to: PlayerId }) {
   const [path] = useState(() => {
     const a = seatOffset(game, by);
     const b = seatOffset(game, to);
-    // Ride just under the players strip, with a little hop in the middle.
+    // Ride just under the players strip, with a big hop in the middle.
     const drop = 90;
-    return { from: { x: a.x, y: a.y + drop }, mid: { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) + drop - 30 }, to: { x: b.x, y: b.y + drop } };
+    return { from: { x: a.x, y: a.y + drop }, mid: { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) + drop - 90 }, to: { x: b.x, y: b.y + drop } };
   });
   const { from, mid, to: end } = path;
   const dir = end.x >= from.x ? 1 : -1;
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.6 }}
+      style={{ transformPerspective: 700 }}
+      initial={{ opacity: 0, scale: 0.4 }}
       animate={{
-        opacity: [0, 1, 1, 0],
-        scale: [0.6, 1, 1, 0.7],
-        x: [from.x, from.x, mid.x, end.x],
-        y: [from.y, from.y, mid.y, end.y],
-        rotate: [-6 * dir, -6 * dir, 4 * dir, 0],
+        opacity: [0, 1, 1, 1, 1, 1, 0],
+        scale: [0.4, 1.25, 1.35, 0.85, 1.1, 0.95, 0.8],
+        x: [from.x, from.x, mid.x, end.x, end.x, end.x, end.x],
+        y: [from.y, from.y - 20, mid.y, end.y, end.y - 8, end.y, end.y],
+        // Turns a full somersault on the way…
+        rotateY: [0, 0, 180 * dir, 360 * dir, 360 * dir, 360 * dir, 360 * dir],
+        // …then wobbles side to side as it lands.
+        rotate: [-10 * dir, -14 * dir, 10 * dir, -16 * dir, 12 * dir, -6 * dir, 0],
       }}
-      transition={{ duration: SHOWN_MS / 1000, times: [0, 0.15, 0.55, 1], ease: 'easeInOut' }}
+      transition={{ duration: SHOWN_MS / 1000, times: TIMES, ease: 'easeInOut' }}
     >
       <CardBack />
     </motion.div>
