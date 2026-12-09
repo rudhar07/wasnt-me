@@ -11,6 +11,7 @@ import { ChangeFlash, useChangeFlash } from './lobby/ChangeFlash';
 import { LonelyHint, useLonelyNudge, Wiggle } from './lobby/InviteNudge';
 import { SeatMeter } from './lobby/SeatMeter';
 import { TypingDots } from './lobby/TypingDots';
+import { WaveHello } from './lobby/WaveHello';
 import { SplitFlapCode } from './lobby/SplitFlapCode';
 import { Scoreboard } from './Scoreboard';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
@@ -183,6 +184,8 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                           </BotLabel>
                         )}
                       </span>
+                      {/* Someone who just walked in waves hello. */}
+                      <WaveHello show={!m.bot && isArrival(m.id)} />
                     </>
                   )}
                 </Boot>
