@@ -3,7 +3,7 @@
 import { motion, useReducedMotion } from 'motion/react';
 
 /**
- * The 👑 perched on the leader's avatar. It pops on when someone takes the top spot, and when the
+ * The 👑 perched on the leader's avatar. It drops in with a bounce when someone takes the top spot, and when the
  * lead changes hands it flies across from the old leader (`layoutId`, inside the board's LayoutGroup).
  */
 export function Crown({ moved = false }: { moved?: boolean }) {
@@ -12,10 +12,18 @@ export function Crown({ moved = false }: { moved?: boolean }) {
     <motion.span
       layoutId="crown"
       aria-hidden
-      className="pointer-events-none absolute -top-2.5 -left-1.5 text-sm leading-none drop-shadow select-none"
-      initial={moved || reduce ? false : { scale: 0, rotate: -40, opacity: 0 }}
-      animate={{ scale: 1, rotate: -18, opacity: 1 }}
-      transition={{ type: 'spring', stiffness: 520, damping: 16, layout: { type: 'spring', stiffness: 380, damping: 28 } }}
+      className="pointer-events-none absolute -top-3.5 -left-2 text-lg leading-none drop-shadow select-none"
+      // Drops from high above, big, and bounces onto the leader's head.
+      initial={moved || reduce ? false : { y: -70, scale: 2.2, rotate: 30, opacity: 0 }}
+      animate={{ y: 0, scale: 1, rotate: -18, opacity: 1 }}
+      transition={{
+        type: 'spring',
+        stiffness: 420,
+        damping: 9,
+        delay: 0.15,
+        opacity: { duration: 0.1, delay: 0.15 },
+        layout: { type: 'spring', stiffness: 320, damping: 18 },
+      }}
     >
       👑
     </motion.span>
