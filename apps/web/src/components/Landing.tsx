@@ -73,11 +73,26 @@ export function Landing() {
 
   return (
     <motion.main
-      className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-8 overflow-x-clip px-4 py-10"
+      className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-8 overflow-x-clip px-4 pt-4 pb-10"
       initial={false}
       animate={leaving ? { opacity: 0.35, scale: 0.97 } : { opacity: 1, scale: 1 }}
       transition={{ duration: 0.25, ease: 'easeIn' }}
     >
+      {/* The logo row: a small Alibi and the wordmark on the left, the rules on the right. */}
+      <motion.nav
+        aria-label="Site"
+        className="flex items-center justify-between gap-2"
+        initial={intro ? { opacity: 0, y: -16 } : false}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: 'spring', bounce: 0.4, duration: 0.5, opacity: { duration: 0.2 } }}
+      >
+        <span className="flex min-w-0 items-center gap-1.5 text-lg font-black tracking-tight whitespace-nowrap">
+          <Alibi size={30} title={null} className="shrink-0" />
+          Wasn’t Me
+        </span>
+        <HowToPlayButton className="btn-ghost shrink-0 px-3 text-xs" label="📖 Rules" />
+      </motion.nav>
+
       <header className="text-center">
         {/* Alibi drops in, squashes on landing, then springs back to shape. Only Alibi-wide
             (w-fit), so the squash never pushes a full-width row past a narrow screen's edge. */}
