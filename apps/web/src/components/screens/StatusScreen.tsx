@@ -35,50 +35,58 @@ export function StatusScreen({
         >
           <MissingCaseFile />
         </motion.div>
+        {/* Alibi drops in with a splat, then keeps bobbing. */}
         <motion.div
-          animate={{ y: [0, -6, 0], rotate: [-2, 2, -2] }}
-          transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+          style={{ transformOrigin: '50% 100%' }}
+          initial={{ y: -200, opacity: 0, scaleX: 0.8, scaleY: 1.2 }}
+          animate={{ y: [-200, 0, 0, -20, 0, 0], opacity: [0, 1, 1, 1, 1, 1], scaleX: [0.8, 0.85, 1.3, 0.92, 1.08, 1], scaleY: [1.2, 1.15, 0.7, 1.1, 0.92, 1] }}
+          transition={{ duration: 0.85, times: [0, 0.32, 0.45, 0.65, 0.82, 1], ease: 'easeOut' }}
         >
-          <Alibi size={104} mood={mood} animated title={null} />
+          <motion.div
+            animate={{ y: [0, -6, 0], rotate: [-2, 2, -2] }}
+            transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut', delay: 0.9 }}
+          >
+            <Alibi size={104} mood={mood} animated title={null} />
+          </motion.div>
         </motion.div>
         <motion.span
           aria-hidden
           className="absolute -right-3 -bottom-1 text-4xl"
-          initial={{ scale: 0, rotate: -30 }}
+          initial={{ scale: 0, rotate: -60 }}
           animate={{ scale: 1, rotate: 0 }}
-          transition={{ type: 'spring', bounce: 0.55, duration: 0.5, delay: 0.2 }}
+          transition={{ type: 'spring', stiffness: 500, damping: 9, delay: 0.45 }}
         >
           {emoji}
         </motion.span>
       </div>
       <motion.h1
         className="text-2xl font-bold"
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, delay: 0.15, ease: 'easeOut' }}
+        initial={{ opacity: 0, y: 30, scale: 0.6 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ type: 'spring', bounce: 0.55, duration: 0.6, delay: 0.35, opacity: { duration: 0.15, delay: 0.35 } }}
       >
         {title}
       </motion.h1>
       <motion.p
         className="text-muted"
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, delay: 0.25, ease: 'easeOut' }}
+        transition={{ type: 'spring', bounce: 0.45, duration: 0.55, delay: 0.48, opacity: { duration: 0.2, delay: 0.48 } }}
       >
         {body}
       </motion.p>
       {/* The way out gives a little hop every couple of seconds, so it's the obvious next tap. */}
       <motion.div
         className="mt-2"
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1, y: [0, 0, -7, 0, -3, 0] }}
+        initial={{ opacity: 0, scale: 0.4 }}
+        animate={{ opacity: 1, scale: 1, y: [0, 0, -14, 0, -5, 0] }}
         transition={{
-          opacity: { duration: 0.25, delay: 0.35 },
-          scale: { type: 'spring', bounce: 0.5, duration: 0.45, delay: 0.35 },
-          y: { duration: 0.9, delay: 1.2, repeat: Infinity, repeatDelay: 1.8, times: [0, 0.1, 0.35, 0.6, 0.8, 1] },
+          opacity: { duration: 0.2, delay: 0.6 },
+          scale: { type: 'spring', stiffness: 520, damping: 11, delay: 0.6 },
+          y: { duration: 0.9, delay: 1.6, repeat: Infinity, repeatDelay: 1.8, times: [0, 0.1, 0.35, 0.6, 0.8, 1] },
         }}
       >
-        <Link href={href} className="btn-primary">
+        <Link href={href} className="btn-primary cta-breathe">
           {action}
         </Link>
       </motion.div>
