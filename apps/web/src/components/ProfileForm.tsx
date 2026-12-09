@@ -171,8 +171,9 @@ export function ProfileForm({
                 <motion.span
                   className="inline-block"
                   initial={false}
-                  animate={avatar.emoji === emoji ? { scale: [1, 1.3, 1] } : { scale: 1 }}
-                  transition={{ duration: 0.25, ease: 'easeOut' }}
+                  // The one you pick jumps out of its tile, wiggles and lands with a bounce.
+                  animate={avatar.emoji === emoji ? { scale: [1, 1.75, 0.85, 1.15, 1], rotate: [0, -18, 12, -5, 0], y: [0, -6, 0, 0, 0] } : { scale: 1, rotate: 0, y: 0 }}
+                  transition={{ duration: 0.55, times: [0, 0.3, 0.55, 0.78, 1], ease: 'easeOut' }}
                 >
                   {emoji}
                 </motion.span>
@@ -198,8 +199,8 @@ export function ProfileForm({
                   className="size-5 rounded-full text-[10px] leading-5 font-bold text-black"
                   style={{ background: color }}
                   initial={false}
-                  animate={avatar.color === color ? { scale: [1, 1.35, 1] } : { scale: 1 }}
-                  transition={{ duration: 0.25, ease: 'easeOut' }}
+                  animate={avatar.color === color ? { scale: [1, 1.8, 0.8, 1.15, 1] } : { scale: 1 }}
+                  transition={{ duration: 0.5, times: [0, 0.3, 0.55, 0.78, 1], ease: 'easeOut' }}
                 >
                   {avatar.color === color ? '✓' : ''}
                 </motion.span>
