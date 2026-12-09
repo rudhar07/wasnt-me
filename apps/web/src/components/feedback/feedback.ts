@@ -43,6 +43,28 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
         sfx: null, // the game already plays "shown" for this
         delayMs: AFTER_SHOWN_MS,
       });
+    } else if (e.type === 'disproved' && e.by === me) {
+      out.push(
+        e.timedOut
+          ? {
+              seq,
+              tone: 'warn',
+              headline: 'Too slow! ⏰',
+              detail: `Time ran out, so ${name(e.to)} got ${card(e.card)} at random.`,
+              mood: 'panic',
+              sfx: 'tick',
+              delayMs: AFTER_SHOWN_MS,
+            }
+          : {
+              seq,
+              tone: 'info',
+              headline: 'Sent! 🤝',
+              detail: `You showed ${name(e.to)} ${card(e.card)}.`,
+              mood: 'smug',
+              sfx: null, // the table already plays a slide for the card
+              delayMs: AFTER_SHOWN_MS,
+            },
+      );
     }
   });
   return out;
