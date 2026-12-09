@@ -95,7 +95,7 @@ export function Landing() {
 
   return (
     <motion.main
-      className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-8 overflow-x-clip px-4 pt-4 pb-10"
+      className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-8 overflow-x-clip px-4 pt-4 pb-10 sm:max-w-2xl lg:max-w-5xl lg:px-8"
       initial={false}
       animate={leaving ? { opacity: 0.35, scale: 0.97 } : { opacity: 1, scale: 1 }}
       transition={{ duration: 0.25, ease: 'easeIn' }}
@@ -115,12 +115,12 @@ export function Landing() {
         <HowToPlayButton className="btn-ghost shrink-0 px-3 text-xs" label="📖 Rules" />
       </motion.nav>
 
-      <header className="relative">
+      <header className="relative lg:pr-[22rem]">
         {/* Alibi drops in, squashes on landing, then springs back to shape. Only Alibi-wide
             (w-fit), so the squash never pushes a full-width row past a narrow screen's edge. It
             sits to the right of the headline, overlapping it a little, like a sticker. */}
         <motion.div
-          className="pointer-events-none absolute top-7 right-0 z-0 flex w-fit justify-center sm:top-4 sm:right-2"
+          className="pointer-events-none absolute top-7 right-0 z-0 flex w-fit justify-center sm:top-4 sm:right-2 lg:top-10 lg:right-4"
           style={{ transformOrigin: '50% 100%' }}
           initial={intro ? { y: -260, opacity: 0, scaleX: 0.8, scaleY: 1.25 } : false}
           animate={
@@ -159,7 +159,7 @@ export function Landing() {
                   }
             }
           >
-            <Alibi size={140} animated tipHat={busy} className="pointer-events-auto size-28 animate-wiggle drop-shadow-[0_8px_24px_rgba(255,90,54,0.25)] sm:size-40" />
+            <Alibi size={140} animated tipHat={busy} className="pointer-events-auto size-28 animate-wiggle drop-shadow-[0_8px_24px_rgba(255,90,54,0.25)] sm:size-40 lg:size-72" />
           </motion.div>
         </motion.div>
         {/* The kicker, scrawled on like a note on a case file. Stamped on: lands big and
@@ -174,7 +174,7 @@ export function Landing() {
         </motion.p>
         {/* The page's heading reads "Wasn’t Me" to screen readers; the big two-line joke is
             just for the eyes. */}
-        <h1 className="relative z-10 text-[2.75rem] leading-[0.95] font-black tracking-tight sm:text-6xl">
+        <h1 className="relative z-10 text-[2.75rem] leading-[0.95] font-black tracking-tight sm:text-6xl lg:text-[4.25rem]">
           <span className="sr-only">Wasn’t Me</span>
           <span aria-hidden className="block">
             {HEADLINE_TOP.map((word, i) => (
@@ -237,7 +237,7 @@ export function Landing() {
       {/* The actions spring up into place once the title has landed. */}
       <motion.section
         aria-label="Start or join a room"
-        className="-mt-2 flex flex-col gap-3"
+        className="-mt-2 flex w-full flex-col gap-3 lg:max-w-xl"
         initial={intro ? { opacity: 0, y: 48, scale: 0.92 } : false}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: 'spring', bounce: 0.45, duration: 0.65, delay: 0.75, opacity: { duration: 0.2, delay: 0.75 } }}
@@ -359,7 +359,7 @@ export function Landing() {
         />
       </div>
 
-      <section aria-labelledby="how" className="flex flex-col gap-3">
+      <section aria-labelledby="how" className="flex scroll-mt-6 flex-col gap-3 lg:max-w-xl">
         <h2 id="how" className="panel-title">
           How to play
         </h2>
