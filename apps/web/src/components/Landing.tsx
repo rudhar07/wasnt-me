@@ -149,18 +149,19 @@ export function Landing() {
           )}
         </h1>
         <motion.div
-          initial={intro ? { opacity: 0, y: 6 } : false}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.7, ease: 'easeOut' }}
+          initial={intro ? { opacity: 0, y: 28, scale: 0.9 } : false}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: 'spring', bounce: 0.5, duration: 0.6, delay: 0.85, opacity: { duration: 0.2, delay: 0.85 } }}
         >
           <p className="mt-2 text-muted">Someone did it. Everyone says it wasn’t them.</p>
           <p className="mt-1 text-xs text-muted/80">Meet Alibi. Swears it wasn’t them either.</p>
         </motion.div>
         <motion.p
           className="mt-4 inline-block rounded border border-accent/40 bg-accent/10 px-2 py-1 font-mono text-[11px] tracking-widest text-accent uppercase"
-          initial={intro ? { opacity: 0, scale: 0.85 } : false}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ type: 'spring', stiffness: 500, damping: 20, delay: 0.82 }}
+          // Stamped on: lands big and crooked, then snaps straight.
+          initial={intro ? { opacity: 0, scale: 1.8, rotate: -8 } : false}
+          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+          transition={{ type: 'spring', stiffness: 520, damping: 13, delay: 1.0, opacity: { duration: 0.1, delay: 1.0 } }}
         >
           3 cases · 3–6 players · bots welcome
         </motion.p>
