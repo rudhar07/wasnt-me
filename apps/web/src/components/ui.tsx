@@ -1,7 +1,7 @@
 'use client';
 
 import type { Avatar as AvatarData, Card } from '@wasnt-me/engine';
-import { AnimatePresence, animate, motion, useMotionValue, type TargetAndTransition, type Transition } from 'motion/react';
+import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, type TargetAndTransition, type Transition } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Toast } from '@/lib/useRoom';
@@ -92,28 +92,64 @@ export function Modal({
       else focusActionArea();
     };
   }, [open]);
-  if (!open || typeof document === 'undefined') return null;
+  // Stays mounted after closing just long enough for the exit to play.
+  const [shown, setShown] = useState(open);
+  if (open && !shown) setShown(true);
+  if ((!open && !shown) || typeof document === 'undefined') return null;
   // Portaled to <body> so a blurred or scrolling ancestor (like the reveal) can't trap the
   // fixed overlay inside its own box.
   return createPortal(
+    <AnimatePresence onExitComplete={() => setShown(false)}>
+      {open && (
+        <ModalLayer key="modal" panelRef={ref} title={title} onClose={onClose} labelledBy={labelledBy}>
+          {children}
+        </ModalLayer>
+      )}
+    </AnimatePresence>,
+    document.body,
+  );
+}
+
+function ModalLayer({
+  panelRef,
+  title,
+  children,
+  onClose,
+  labelledBy,
+}: {
+  panelRef: React.RefObject<HTMLDivElement | null>;
+  title?: React.ReactNode;
+  children: React.ReactNode;
+  onClose?: () => void;
+  labelledBy?: string;
+}) {
+  // While it shrinks away it is no longer a dialog: it takes no taps or focus, and screen
+  // readers and tests stop seeing it (so a new dialog opening at once is the only one).
+  const present = useIsPresent();
+  const [motionIn] = useState(panelMotion);
+  return (
     <motion.div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.15, ease: 'easeOut' }}
+      exit={{ opacity: 0, transition: { duration: 0.16, ease: 'easeIn' } }}
+      transition={{ duration: 0.18, ease: 'easeOut' }}
+      aria-hidden={present ? undefined : true}
+      inert={!present}
+      style={present ? undefined : { pointerEvents: 'none' }}
     >
       <motion.div
-        ref={ref}
-        role="dialog"
-        aria-modal="true"
+        ref={panelRef}
+        role={present ? 'dialog' : undefined}
+        aria-modal={present ? 'true' : undefined}
         aria-labelledby={labelledBy}
         tabIndex={-1}
-        {...panelEnter()}
-        className="panel max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-b-none p-4 pb-[max(1rem,env(safe-area-inset-bottom))] outline-none sm:rounded-xl sm:p-5"
+        {...motionIn}
+        className="panel max-h-[92dvh] w-full max-w-lg origin-bottom overflow-y-auto rounded-b-none p-4 pb-[max(1rem,env(safe-area-inset-bottom))] outline-none max-sm:shadow-[0_80px_0_0_var(--color-panel)] sm:origin-center sm:rounded-xl sm:p-5"
       >
         {(title || onClose) && (
           <div className="mb-3 flex items-start justify-between gap-3">
-            <h2 id={labelledBy} className="text-lg font-bold">
+            <h2 id={present ? labelledBy : undefined} className="text-lg font-bold">
               {title}
             </h2>
             {onClose && (
@@ -123,31 +159,32 @@ export function Modal({
             )}
           </div>
         )}
-        {children}
+        <div>{children}</div>
       </motion.div>
-    </motion.div>,
-    document.body,
+    </motion.div>
   );
 }
 
 /**
- * How a dialog panel arrives: a sheet springing up from the bottom edge on phones, a
- * quick pop on wider screens where it sits in the middle. Enter only, and kept short so
- * the panel is clickable almost at once.
+ * How a dialog panel arrives: on phones a sheet that springs up from the bottom edge and
+ * overshoots (a panel-coloured shadow below it hides the gap as it bounces); on wider screens
+ * a big pop from small with a springy overshoot. Either way it leaves quickly.
  */
-function panelEnter() {
+function panelMotion() {
   const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches;
   return wide
-    ? {
-        initial: { opacity: 0, scale: 0.95 },
+    ? ({
+        initial: { opacity: 0, scale: 0.6 },
         animate: { opacity: 1, scale: 1 },
-        transition: { type: 'spring', bounce: 0.3, duration: 0.25 },
-      } as const
-    : {
-        initial: { y: '100%' },
-        animate: { y: 0 },
-        transition: { type: 'spring', bounce: 0.15, duration: 0.28 },
-      } as const;
+        exit: { opacity: 0, scale: 0.75, transition: { duration: 0.14, ease: 'easeIn' } },
+        transition: { type: 'spring', bounce: 0.5, duration: 0.5, opacity: { duration: 0.12 } },
+      } as const)
+    : ({
+        initial: { y: '100%', scale: 0.9 },
+        animate: { y: 0, scale: 1 },
+        exit: { y: '100%', transition: { duration: 0.18, ease: 'easeIn' } },
+        transition: { type: 'spring', bounce: 0.38, duration: 0.5 },
+      } as const);
 }
 
 /**
