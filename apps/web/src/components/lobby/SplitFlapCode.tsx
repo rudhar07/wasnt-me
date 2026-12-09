@@ -78,9 +78,10 @@ export function SplitFlapCode({
             <motion.span
               key={flapping ? `${shown}-${step}` : 'landed'}
               data-flap={shown}
-              initial={reduce || step === null ? false : { rotateX: -75, opacity: 0.6 }}
-              animate={{ rotateX: 0, opacity: 1 }}
-              transition={{ duration: flapping ? 0.05 : 0.14, ease: 'easeOut' }}
+              // Each flap swings right over; the final letter lands with a fat springy pop.
+              initial={reduce || step === null ? false : flapping ? { rotateX: -110, opacity: 0.5 } : { rotateX: -110, scale: 1.5, opacity: 0.6 }}
+              animate={{ rotateX: 0, scale: 1, opacity: 1 }}
+              transition={flapping ? { duration: 0.06, ease: 'easeOut' } : { type: 'spring', stiffness: 520, damping: 12 }}
               className={`relative inline-block origin-top ${
                 flapping ? 'text-transparent before:absolute before:inset-0 before:text-center before:text-accent before:content-[attr(data-flap)]' : ''
               }`}
