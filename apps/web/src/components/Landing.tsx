@@ -84,24 +84,42 @@ export function Landing() {
         <motion.div
           className="mx-auto mb-2 flex w-fit justify-center"
           style={{ transformOrigin: '50% 100%' }}
-          initial={intro ? { y: -120, opacity: 0, scaleX: 0.9, scaleY: 1.12 } : false}
+          initial={intro ? { y: -260, opacity: 0, scaleX: 0.8, scaleY: 1.25 } : false}
           animate={
             intro
               ? {
-                  y: [-120, 0, 0, 0, 0],
-                  opacity: [0, 1, 1, 1, 1],
-                  scaleX: [0.9, 0.9, 1.18, 0.96, 1],
-                  scaleY: [1.12, 1.12, 0.8, 1.05, 1],
+                  // Falls in stretched, splats flat on landing, bounces up once, settles.
+                  y: [-260, 0, 0, -34, 0, 0, 0],
+                  opacity: [0, 1, 1, 1, 1, 1, 1],
+                  scaleX: [0.8, 0.85, 1.35, 0.9, 1.15, 0.97, 1],
+                  scaleY: [1.25, 1.2, 0.65, 1.12, 0.86, 1.03, 1],
                 }
               : undefined
           }
-          transition={{ duration: 0.5, times: [0, 0.4, 0.58, 0.8, 1], ease: 'easeOut' }}
+          transition={{ duration: 0.95, times: [0, 0.3, 0.42, 0.6, 0.76, 0.88, 1], ease: 'easeOut' }}
         >
-          {/* While a room opens, Alibi tips the hat and hops on the spot. */}
+          {/* While a room opens, Alibi tips the hat and hops on the spot. Otherwise it gives a
+              springy hop every few seconds, squashing before and after. */}
           <motion.div
+            style={{ transformOrigin: '50% 100%' }}
             initial={false}
-            animate={busy ? { y: [0, -10, 0] } : { y: 0 }}
-            transition={busy ? { duration: 0.45, repeat: Infinity, repeatDelay: 0.15, ease: 'easeOut' } : { duration: 0.2 }}
+            animate={
+              busy
+                ? { y: [0, -18, 0], scaleX: 1, scaleY: 1 }
+                : { y: [0, 0, -26, 0, 0, 0], scaleX: [1, 1.14, 0.92, 1.12, 0.97, 1], scaleY: [1, 0.86, 1.1, 0.88, 1.03, 1] }
+            }
+            transition={
+              busy
+                ? { duration: 0.45, repeat: Infinity, repeatDelay: 0.1, ease: 'easeOut' }
+                : {
+                    duration: 0.8,
+                    times: [0, 0.15, 0.45, 0.7, 0.85, 1],
+                    ease: 'easeInOut',
+                    repeat: Infinity,
+                    repeatDelay: 2.6,
+                    delay: intro ? 1.8 : 1.2,
+                  }
+            }
           >
             <Alibi size={140} animated tipHat={busy} className="animate-wiggle drop-shadow-[0_8px_24px_rgba(255,90,54,0.25)]" />
           </motion.div>
