@@ -40,7 +40,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
         seq,
         tone: 'good',
         headline: 'Nice! New clue 🔍',
-        detail: `${name(e.by)} showed you ${card(e.card)}.`,
+        detail: `${name(e.by)} showed you ${card(e.card)}.${e.timedOut ? ' (Their timer picked it.)' : ''}`,
         mood: 'triumph',
         sfx: null, // the game already plays "shown" for this
         delayMs: AFTER_SHOWN_MS,
