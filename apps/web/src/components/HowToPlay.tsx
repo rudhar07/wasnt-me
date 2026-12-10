@@ -60,7 +60,8 @@ export function HowToPlayButton({ className = 'btn-ghost', label = '📖 How to 
           markRulesSeen();
           setOpen(true);
         }}
-        aria-label="How to play"
+        // Icon-only labels (❓) need a name; a worded one ("📖 Rules") keeps its visible words.
+        aria-label={/[a-z]/i.test(label) ? undefined : 'How to play'}
         data-testid="how-to-play"
       >
         {label}
