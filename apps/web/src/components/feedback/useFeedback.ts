@@ -73,7 +73,7 @@ export function useFeedback(game: PlayerView, held = false): { item: FeedbackIte
     setQueue((q) => (q.current?.seq === seq ? { current: q.next, next: null } : q));
   }, []);
 
-  // Each item gets its own clock; a tap or swipe can end it sooner.
+  // Each item gets its own clock.
   // While held (a dialog is up), the item waits unseen and its clock doesn't run.
   const current = held ? null : queue.current;
   useEffect(() => {
