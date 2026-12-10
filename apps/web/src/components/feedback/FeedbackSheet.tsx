@@ -22,13 +22,14 @@ const TONE: Record<FeedbackTone, { border: string; tint: string; text: string }>
 
 /** Personal feedback for the player at this screen. Mount once, anywhere in the game screen. */
 export function FeedbackSheet({ game, soundOn, held = false }: { game: PlayerView; soundOn: boolean; held?: boolean }) {
-  const { item, dismiss } = useFeedback(game, held);
+  const { item } = useFeedback(game, held);
   const fewer = useFewerAnimations();
   // On phones it rests on top of the action bar, never over it, so End turn / Show card stay
   // tappable. The clip trims the panel's below-the-edge run-off there; Alibi still leaps out the top.
   const bar = useBottomBarHeight();
   return (
-    // Always mounted so screen readers keep listening; only the sheet itself takes taps.
+    // Always mounted so screen readers keep listening. Taps go straight through to the board:
+    // a sheet that closed on tap ate the first tap or two on the cards under it.
     <div
       role="status"
       aria-live="polite"
@@ -36,7 +37,7 @@ export function FeedbackSheet({ game, soundOn, held = false }: { game: PlayerVie
       className="pointer-events-none fixed inset-x-0 bottom-0 z-[35]"
       style={bar ? { bottom: bar, clipPath: 'inset(-100vh 0 0 0)' } : undefined}
     >
-      <AnimatePresence mode="wait">{item && <Sheet key={item.seq} item={item} soundOn={soundOn} fewer={fewer} onDismiss={() => dismiss(item.seq)} />}</AnimatePresence>
+      <AnimatePresence mode="wait">{item && <Sheet key={item.seq} item={item} soundOn={soundOn} fewer={fewer} />}</AnimatePresence>
     </div>
   );
 }
@@ -54,11 +55,7 @@ const FADE = {
   exit: { opacity: 0, transition: { duration: 0.2 } },
 } as const;
 
-/** A downward swipe this far (px) or this fast (px/s) sends the sheet away. */
-const SWIPE_DISTANCE = 50;
-const SWIPE_SPEED = 400;
-
-function Sheet({ item, soundOn, fewer, onDismiss }: { item: FeedbackItem; soundOn: boolean; fewer: boolean; onDismiss: () => void }) {
+function Sheet({ item, soundOn, fewer }: { item: FeedbackItem; soundOn: boolean; fewer: boolean }) {
   const tone = TONE[item.tone];
   // Once per item, as it lands. soundOn is read at that moment, not watched.
   const sound = useRef(soundOn);
@@ -66,26 +63,13 @@ function Sheet({ item, soundOn, fewer, onDismiss }: { item: FeedbackItem; soundO
     if (sound.current && item.sfx) play(item.sfx);
     buzz(item.tone === 'bad' ? 45 : item.tone === 'good' ? 20 : 12);
   }, [item]);
-  // A swipe ends with a click on the sheet, which would also count as a tap.
-  const dragged = useRef(false);
   const enter = fewer ? FADE : BOUNCE;
   return (
     <motion.div
       initial={enter.initial}
       animate={enter.animate}
       exit={enter.exit}
-      drag="y"
-      dragConstraints={{ top: 0, bottom: 0 }}
-      dragElastic={{ top: 0.08, bottom: 0.9 }}
-      onPointerDown={() => (dragged.current = false)}
-      onDragStart={() => (dragged.current = true)}
-      onDragEnd={(_, info) => {
-        if (info.offset.y > SWIPE_DISTANCE || info.velocity.y > SWIPE_SPEED) onDismiss();
-      }}
-      onClick={() => {
-        if (!dragged.current) onDismiss();
-      }}
-      className={`pointer-events-auto relative w-full cursor-pointer touch-none border-t-4 select-none shadow-[0_-12px_40px_rgb(0_0_0/0.5)] ${tone.border}`}
+      className={`relative w-full border-t-4 select-none shadow-[0_-12px_40px_rgb(0_0_0/0.5)] ${tone.border}`}
     >
       {/* The panel runs on below the screen edge, so the overshoot never shows a gap underneath. */}
       <div aria-hidden className="absolute inset-x-0 top-0 -bottom-16 bg-panel">
