@@ -1,6 +1,7 @@
 'use client';
 
 import { motion, type TargetAndTransition, type Transition } from 'motion/react';
+import { useState } from 'react';
 import type { Mark } from '@/lib/notebook';
 import { useFewerAnimations } from '@/lib/motionPref';
 
@@ -57,20 +58,23 @@ export function MarkStamp({ mark, stamp, children }: { mark: Mark; stamp: boolea
   const fewer = useFewerAnimations();
   const feel = FEEL[mark];
   const ink = INK[mark];
+  // Decided once, at mount: a mark already there when the notebook opened keeps still even after
+  // `stamp` turns on, so flipping it never replays every cell. New marks remount (keyed by mark).
+  const [stampIn] = useState(stamp);
   // Resting pose of the stamp (keeps a ✗ tilted even when it didn't animate in).
   const rest = mark === 'x' ? { rotate: -6 } : {};
   return (
     <>
       <motion.span
         className="relative z-[1] inline-block"
-        initial={stamp ? feel.from : false}
-        animate={stamp ? feel.to : { ...rest, opacity: 1 }}
+        initial={stampIn ? feel.from : false}
+        animate={stampIn ? feel.to : { ...rest, opacity: 1 }}
         transition={feel.transition}
       >
         {children}
       </motion.span>
       {/* Every mark thumps down hard enough to splash a ring of ink (centred on the cell). */}
-      {stamp && ink && !fewer && <InkSplat color={ink} />}
+      {stampIn && ink && !fewer && <InkSplat color={ink} />}
     </>
   );
 }
