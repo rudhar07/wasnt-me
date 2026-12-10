@@ -44,7 +44,7 @@ export const RULES: Rules = {
     'Kuch toh gadbad hui hai, and everyone says “wasn’t me”. One card from each group (**Who**, **How**, **Where**…) is hidden. Find all the hidden cards first and you win.',
   flow: [
     'All the other cards are shared out to the players. **If someone has a card, it is not the answer.** Extra cards lie face-up for everyone. Those are not the answer either. See your cards in 🖐 **Hand & tips**.',
-    'At the start you get one **secret tip**: a true hint only you can see. Use it, bhool mat jaana!',
+    'At the start you get a **secret tip** (two in a 3-player game): a true hint only you can see. Use it, bhool mat jaana!',
     'On your turn, **guess**: pick one card from each group on the board, then tap **Make theory**.',
     `The next player who has one of those cards must **secretly show you one** (${DISPROVE_SECONDS} seconds). Only you see it. Others only see that a card was shown.`,
     'Nobody could show a card? Then those cards are the answer, or they are in your hand or face-up.',
@@ -54,7 +54,7 @@ export const RULES: Rules = {
   scoring: [
     'Accuse right and you win the round!',
     `Accuse wrong and you go on a **PIP**: you miss your next ${PIP_TURNS} turns.`,
-    `After ${MAX_WRONG_ACCUSATIONS} wrong tries you can’t accuse any more, but you still show cards. If everyone runs out, nobody wins.`,
+    `After ${MAX_WRONG_ACCUSATIONS} wrong tries you sit out the rest of the case: no more turns, but you still show cards. If everyone runs out, nobody wins.`,
     `Solve it: **+${POINTS.solved}**. Catch the Leaker in the vote: **+${POINTS.rightVote}**. Leaker fools most players: **+${POINTS.leakerFooledTable}**.`,
     'Points add up over rematches.',
   ],
@@ -69,7 +69,7 @@ export const RULES: Rules = {
   tips: [
     'Use the 📓 **Notebook**, your own checklist. Tap a box to mark **✗** (not the answer), **✓** (has it) or **?** (shak hai).',
     'In **Rookie** mode the game fills in what you already know. In **Detective** mode you do it yourself.',
-    'The card nobody has is the answer.',
+    'A card nobody holds and that isn’t face-up is the answer.',
   ],
   controls: {
     phone: 'Tap cards on the board to build a theory; the buttons at the bottom do the rest.',
