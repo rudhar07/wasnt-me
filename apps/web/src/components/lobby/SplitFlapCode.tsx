@@ -8,6 +8,8 @@ const STEP_MS = 70;
 /** Steps before each tile lands, so they settle left to right like a departures board. */
 const settleAt = (i: number) => 5 + i * 3;
 
+const flapped = new Set<string>();
+
 const randomLetter = () => ALPHABET.charAt(Math.floor(Math.random() * ALPHABET.length));
 
 /**
@@ -33,8 +35,11 @@ export function SplitFlapCode({
   const [scramble, setScramble] = useState<string[]>([]);
 
   // Before the first paint, so the real code doesn't flash up and then start flipping.
+  // Once per code: the invite panel remounts when it moves around the lobby, and the
+  // departures-board clatter shouldn't replay every time.
   useLayoutEffect(() => {
-    if (reduce) return;
+    if (reduce || flapped.has(code)) return;
+    flapped.add(code);
     setScramble(code.split('').map(randomLetter));
     setStep(0);
   }, [code, reduce]);
