@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { buzz } from '@/lib/haptics';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { useBottomBarHeight } from '../useBottomBarHeight';
 import { play } from '@/lib/sound';
 import { Alibi } from '../Mascot';
 import type { FeedbackItem, FeedbackTone } from './feedback';
@@ -20,12 +21,21 @@ const TONE: Record<FeedbackTone, { border: string; tint: string; text: string }>
 };
 
 /** Personal feedback for the player at this screen. Mount once, anywhere in the game screen. */
-export function FeedbackSheet({ game, soundOn }: { game: PlayerView; soundOn: boolean }) {
-  const { item, dismiss } = useFeedback(game);
+export function FeedbackSheet({ game, soundOn, held = false }: { game: PlayerView; soundOn: boolean; held?: boolean }) {
+  const { item, dismiss } = useFeedback(game, held);
   const fewer = useFewerAnimations();
+  // On phones it rests on top of the action bar, never over it, so End turn / Show card stay
+  // tappable. The clip trims the panel's below-the-edge run-off there; Alibi still leaps out the top.
+  const bar = useBottomBarHeight();
   return (
     // Always mounted so screen readers keep listening; only the sheet itself takes taps.
-    <div role="status" aria-live="polite" aria-atomic="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-[35]">
+    <div
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-[35]"
+      style={bar ? { bottom: bar, clipPath: 'inset(-100vh 0 0 0)' } : undefined}
+    >
       <AnimatePresence mode="wait">{item && <Sheet key={item.seq} item={item} soundOn={soundOn} fewer={fewer} onDismiss={() => dismiss(item.seq)} />}</AnimatePresence>
     </div>
   );

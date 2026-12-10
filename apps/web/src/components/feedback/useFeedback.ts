@@ -15,9 +15,10 @@ interface Queue {
 /**
  * The one feedback item to show right now. Only entries that arrive while the page is open
  * count (never old ones on load or reload). One shows at a time with at most one waiting
- * behind it: a newer arrival replaces the waiting one.
+ * behind it: a newer arrival replaces the waiting one. `held` keeps it back while a dialog
+ * covers the bottom of the screen, so it isn't spent unseen.
  */
-export function useFeedback(game: PlayerView): { item: FeedbackItem | null; dismiss: (seq: number) => void } {
+export function useFeedback(game: PlayerView, held = false): { item: FeedbackItem | null; dismiss: (seq: number) => void } {
   const seen = useRef<{ gameId: string; seq: number } | null>(null);
   const [queue, setQueue] = useState<Queue>({ current: null, next: null });
   // Delayed arrivals check this, so nothing pops up over the reveal or in a different game.
@@ -69,7 +70,8 @@ export function useFeedback(game: PlayerView): { item: FeedbackItem | null; dism
   }, []);
 
   // Each item gets its own clock; a tap or swipe can end it sooner.
-  const current = queue.current;
+  // While held (a dialog is up), the item waits unseen and its clock doesn't run.
+  const current = held ? null : queue.current;
   useEffect(() => {
     if (!current) return;
     const t = window.setTimeout(() => dismiss(current.seq), FEEDBACK_MS);
