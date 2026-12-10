@@ -65,13 +65,15 @@ export function Landing() {
     setError(null);
     try {
       const res = await fetch(`${serverConfig().httpOrigin}/api/rooms`, { method: 'POST' });
-      const data = (await res.json()) as { code?: string; error?: string };
+      // A proxy error page isn't JSON: treat it as "no answer" rather than showing a parse error.
+      const data = (await res.json().catch(() => ({}))) as { code?: string; error?: string };
       if (!res.ok || !data.code) throw new Error(data.error ?? 'Could not create a room.');
       setLeaving(true);
       router.push(`/${data.code}`);
     } catch (e) {
       setSoloFlag(false);
-      setError(e instanceof Error && e.message !== 'Failed to fetch' ? e.message : "Can't reach the game server. Is it running?");
+      // fetch() rejects with a TypeError when the network fails ("Failed to fetch", Safari's "Load failed").
+      setError(e instanceof Error && !(e instanceof TypeError) ? e.message : "Can't reach the game server. Is it running?");
       setTries((n) => n + 1);
       setBusy(false);
     }
@@ -79,6 +81,8 @@ export function Landing() {
 
   function join(e: React.FormEvent) {
     e.preventDefault();
+    // A room is already being made: joining now would get yanked into it when it's ready.
+    if (busy) return;
     if (ROOM_CODE_RE.test(code)) {
       setLeaving(true);
       router.push(`/${code}`);
@@ -311,7 +315,7 @@ export function Landing() {
             <button
               type="submit"
               className={`btn-ghost ${code.length === 4 ? 'border-accent! text-accent!' : ''}`}
-              disabled={code.length !== 4}
+              disabled={busy || code.length !== 4}
             >
               Join
             </button>
@@ -351,7 +355,7 @@ export function Landing() {
           tilt={2}
           delay={intro ? 1.2 : 0}
           onClick={() =>
-            document.getElementById('how')?.scrollIntoView({ behavior: fewer ? 'auto' : 'smooth', block: 'start' })
+            document.getElementById('how')?.closest('section')?.scrollIntoView({ behavior: fewer ? 'auto' : 'smooth', block: 'start' })
           }
         />
       </div>
