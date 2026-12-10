@@ -44,7 +44,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
 
   const [tab, setTab] = useState<Tab>('board');
   const [selection, setSelection] = useState<Selection>({});
-  const [notebook, setNotebook] = useState<NotebookData>({ marks: {}, hideRuledOut: false });
+  // Loaded on the first render, not in an effect: a reload must not look like every saved mark
+  // just happened (each one would set off its +1, strike, poof and the cracked banner).
+  const [notebook, setNotebook] = useState<NotebookData>(() => loadNotebook(code, game.gameId));
   const [accuseOpen, setAccuseOpen] = useState(false);
   const [disproveHidden, setDisproveHidden] = useState(false);
   const [shownDismissed, setShownDismissed] = useState<string | null>(null);
