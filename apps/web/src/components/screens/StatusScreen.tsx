@@ -75,15 +75,14 @@ export function StatusScreen({
       >
         {body}
       </motion.p>
-      {/* The way out gives a little hop every couple of seconds, so it's the obvious next tap. */}
+      {/* The way out pops in, then glows (cta-breathe) rather than hopping, so taps land. */}
       <motion.div
         className="mt-2"
         initial={{ opacity: 0, scale: 0.4 }}
-        animate={{ opacity: 1, scale: 1, y: [0, 0, -14, 0, -5, 0] }}
+        animate={{ opacity: 1, scale: 1 }}
         transition={{
           opacity: { duration: 0.2, delay: 0.6 },
           scale: { type: 'spring', stiffness: 520, damping: 11, delay: 0.6 },
-          y: { duration: 0.9, delay: 1.6, repeat: Infinity, repeatDelay: 1.8, times: [0, 0.1, 0.35, 0.6, 0.8, 1] },
         }}
       >
         <Link href={href} className="btn-primary cta-breathe">
