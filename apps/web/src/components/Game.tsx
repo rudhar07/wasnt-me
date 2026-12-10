@@ -99,7 +99,12 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     if (!myTurnNow) return;
     setBanner(game.turn.number);
     const t = window.setTimeout(() => setBanner(null), 1900);
-    return () => window.clearTimeout(t);
+    // A quick Make theory or Accuse ends the turn inside the 1.9s: take the banner down with it,
+    // or it would hang over everyone else's turns until mine comes round again.
+    return () => {
+      window.clearTimeout(t);
+      setBanner(null);
+    };
   }, [myTurnNow, game.turn.number]);
 
   // New game (rematch) → fresh selection and the notebook stored for this game id.
