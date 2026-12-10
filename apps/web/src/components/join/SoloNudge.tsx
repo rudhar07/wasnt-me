@@ -30,11 +30,15 @@ export function SoloNudge({ onPlay, busy, delay = 0 }: { onPlay: () => void; bus
   // Shown on the server render, so the buttons below never jump down; tucked away straight after
   // hydration for anyone who already closed it.
   const [open, setOpen] = useState(true);
+  // Closed on an earlier visit: drop it at once, without the closing slide that would drag
+  // everything below it up on every load.
+  const [gone, setGone] = useState(false);
   const fewer = useFewerAnimations();
   useEffect(() => {
-    if (readHidden()) setOpen(false);
+    if (readHidden()) setGone(true);
   }, []);
 
+  if (gone) return null;
   return (
     <AnimatePresence initial={false}>
       {open && (
