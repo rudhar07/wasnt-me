@@ -4,8 +4,8 @@ import { motion } from 'motion/react';
 import { useFewerAnimations } from '@/lib/motionPref';
 
 /**
- * Wraps the big "what next" button: it bounces up into place, then every couple of seconds gives
- * a little hop and swell to say "press me", and squishes when pressed. The button inside keeps its
+ * Wraps the big "what next" button: it bounces up into place, then every couple of seconds glows
+ * to say "press me", and squishes when pressed. The button inside keeps its
  * own name, focus and clicks. While `active` is off (e.g. it's disabled) it just sits still.
  */
 export function Beckon({ show, replay, active, children }: { show: boolean; replay: boolean; active: boolean; children: React.ReactNode }) {
@@ -19,8 +19,13 @@ export function Beckon({ show, replay, active, children }: { show: boolean; repl
       whileTap={still ? undefined : { scale: 0.94 }}
     >
       <motion.div
-        animate={active && show && !still ? { scale: [1, 1.06, 0.98, 1.02, 1], y: [0, -6, 0, -2, 0] } : { scale: 1, y: 0 }}
-        transition={active && show && !still ? { duration: 0.7, repeat: Infinity, repeatDelay: 2.2, delay: 2, ease: 'easeOut' } : { duration: 0.2 }}
+        // A glow, not a hop: a button that keeps moving makes taps (and test robots) miss.
+        animate={
+          active && show && !still
+            ? { filter: ['drop-shadow(0 0 0 rgb(255 90 54 / 0))', 'drop-shadow(0 0 16px rgb(255 90 54 / 0.75))', 'drop-shadow(0 0 0 rgb(255 90 54 / 0))'] }
+            : { filter: 'drop-shadow(0 0 0 rgb(255 90 54 / 0))' }
+        }
+        transition={active && show && !still ? { duration: 1.4, repeat: Infinity, repeatDelay: 1.5, delay: 2, ease: 'easeInOut' } : { duration: 0.2 }}
       >
         {children}
       </motion.div>
