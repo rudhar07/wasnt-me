@@ -69,7 +69,8 @@ export function Companion({ game, clockOffset, notesSolved }: { game: PlayerView
       style={barHeight !== null ? { bottom: barHeight + GAP } : undefined}
     >
       {/* Always in the page, so screen readers hear each new line as it pops in. */}
-      <div aria-live="polite" className="absolute right-0 bottom-full mb-2 lg:right-auto lg:left-0">
+      {/* Ambient chatter: kept out of screen readers, which already get the game's own status lines. */}
+      <div aria-hidden className="absolute right-0 bottom-full mb-2 lg:right-auto lg:left-0">
         <AnimatePresence>{bubble && <SpeechBubble key={bubble.id} bubble={bubble} still={still} />}</AnimatePresence>
       </div>
       <button type="button" aria-label="Alibi" onClick={poke} className="pointer-events-auto block touch-manipulation rounded-full">

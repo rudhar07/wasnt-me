@@ -195,15 +195,19 @@ export function useCompanion(game: PlayerView, clockOffset: number, notesSolved:
   const accused = useRef(false);
   const canAccuse = useRef(false);
   const accuseNow = availableActions(game).accuse;
+  const meLockedOut = !!game.players.find((p) => p.id === game.me?.id)?.lockedOut;
+  const lockedOut = useRef(meLockedOut);
   useEffect(() => {
     canAccuse.current = accuseNow;
-  }, [accuseNow]);
+    lockedOut.current = meLockedOut;
+  }, [accuseNow, meLockedOut]);
   useEffect(() => {
     if (!notesSolved) {
       accused.current = false;
       return;
     }
-    say('solved', { mood: 'triumph', move: 'jump' });
+    // Out of accusations: no "Accuse karo!" for someone who can't.
+    if (!lockedOut.current) say('solved', { mood: 'triumph', move: 'jump' });
     const id = window.setInterval(() => {
       if (!accused.current && canAccuse.current) say('solved', { mood: 'triumph', move: 'hop', chatter: true });
     }, SOLVED_EVERY_MS);
