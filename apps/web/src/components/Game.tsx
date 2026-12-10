@@ -10,6 +10,7 @@ import { readStorage, writeStorage } from '@/lib/storage';
 import { ANSWER_COL, autoMarks, cellKey, displayMark, loadNotebook, notebookKey, saveNotebook, type NotebookData } from '@/lib/notebook';
 import type { Snapshot } from '@/lib/useRoom';
 import { ActionBar } from './ActionBar';
+import { useBottomBarHeight } from './useBottomBarHeight';
 import { YourTurnBanner } from './YourTurnBanner';
 import { Board } from './Board';
 import { leftIn } from './board/SuspectMeter';
@@ -38,6 +39,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const { room, clockOffset } = snapshot;
   const c = getCase(game.caseId);
   const actions = availableActions(game);
+  const phoneBar = useBottomBarHeight();
   const me = game.me;
 
   const [tab, setTab] = useState<Tab>('board');
@@ -177,10 +179,19 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       </AnimatePresence>
       <PlayersStrip game={game} room={room} clockOffset={clockOffset} />
       <span className="sr-only" aria-live="polite">
-        {notesSolved ? 'Your notes are down to one card in every category. Looks solved, accuse?' : ''}
+        {notesSolved
+          ? game.players.find((p) => p.id === me?.id)?.lockedOut
+            ? 'Your notes are down to one card in every category.'
+            : 'Your notes are down to one card in every category. Looks solved, accuse?'
+          : ''}
       </span>
       <TableMoments game={game} soundOn={soundOn} />
-      <FeedbackSheet game={game} soundOn={soundOn} />
+      {/* Held while a dialog covers the bottom of the screen; it shows once that closes. */}
+      <FeedbackSheet
+        game={game}
+        soundOn={soundOn}
+        held={showShown || !!freshLogResult || (actions.disprove && !disproveHidden) || accuseOpen || logsOpen || inboxOpen}
+      />
       <Companion game={game} clockOffset={clockOffset} notesSolved={notesSolved} />
 
       {/* Mobile tabs */}
@@ -226,7 +237,10 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         ))}
       </nav>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 pb-44 lg:grid-cols-[280px_minmax(0,1fr)_minmax(340px,460px)] lg:grid-rows-[minmax(0,1fr)_200px] lg:pb-3">
+      {/* On phones the content scrolls clear of the action bar and Alibi floating above it. */}
+      <div
+        style={phoneBar ? { paddingBottom: phoneBar + 88 } : undefined}
+        className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 pb-44 lg:grid-cols-[280px_minmax(0,1fr)_minmax(340px,460px)] lg:grid-rows-[minmax(0,1fr)_200px] lg:pb-3">
         <aside className={panel('hand', 'lg:row-span-1 lg:overflow-y-auto')}>
           <HandPanel game={game} />
         </aside>
