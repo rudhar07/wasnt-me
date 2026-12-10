@@ -52,15 +52,19 @@ export function useFeedback(game: PlayerView, held = false): { item: FeedbackIte
     }
     const fresh = game.log.filter((e) => e.seq > prev.seq);
     if (!fresh.length) return;
+    // Within one batch, a later item never jumps ahead of an earlier one still waiting for its
+    // animation (a wrong accusation's "Oops" before the "Still on a PIP" that follows it).
+    let wait = 0;
     for (const item of feedbackFrom(game, fresh)) {
-      if (!item.delayMs) {
+      wait = Math.max(wait, item.delayMs ?? 0);
+      if (!wait) {
         arrive(item, game.gameId);
         continue;
       }
       const t = window.setTimeout(() => {
         timers.current.delete(t);
         arrive(item, game.gameId);
-      }, item.delayMs);
+      }, wait);
       timers.current.add(t);
     }
   }, [game, arrive]);
