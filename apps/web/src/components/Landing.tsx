@@ -27,9 +27,10 @@ const CODE_ERROR = 'Room codes are 4 letters, like KXRT.';
 /** Read by the lobby: when set, a new room auto-adds bots so one person can play right away. */
 const SOLO_KEY = 'wm:solo';
 
-function setSoloFlag(on: boolean) {
+/** Holds the code of the room made for a solo game, so no other room ever picks it up. */
+function setSoloFlag(code: string | null) {
   try {
-    if (on) sessionStorage.setItem(SOLO_KEY, '1');
+    if (code) sessionStorage.setItem(SOLO_KEY, code);
     else sessionStorage.removeItem(SOLO_KEY);
   } catch {
     // Storage blocked: the room still opens, just without bots added for you.
@@ -60,7 +61,7 @@ export function Landing() {
   // With `solo`, the lobby sees the flag and fills the table with bots straight away. Any other
   // room clears it, so a solo start that failed never leaks bots into the next normal room.
   async function createRoom(solo = false) {
-    setSoloFlag(solo);
+    setSoloFlag(null);
     setBusy(true);
     setError(null);
     try {
@@ -68,10 +69,10 @@ export function Landing() {
       // A proxy error page isn't JSON: treat it as "no answer" rather than showing a parse error.
       const data = (await res.json().catch(() => ({}))) as { code?: string; error?: string };
       if (!res.ok || !data.code) throw new Error(data.error ?? 'Could not create a room.');
+      if (solo) setSoloFlag(data.code);
       setLeaving(true);
       router.push(`/${data.code}`);
     } catch (e) {
-      setSoloFlag(false);
       // fetch() rejects with a TypeError when the network fails ("Failed to fetch", Safari's "Load failed").
       setError(e instanceof Error && !(e instanceof TypeError) ? e.message : "Can't reach the game server. Is it running?");
       setTries((n) => n + 1);

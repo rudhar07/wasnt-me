@@ -6,11 +6,12 @@ import { useEffect, useRef, useState } from 'react';
 /** Set by the landing page when a player picks "Play vs bots". */
 export const SOLO_KEY = 'wm:solo';
 
-function readSolo(): boolean {
+/** The code of the room "Play vs bots" made, if any. */
+function readSolo(): string | null {
   try {
-    return sessionStorage.getItem(SOLO_KEY) === '1';
+    return sessionStorage.getItem(SOLO_KEY);
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -23,12 +24,13 @@ function clearSolo(): void {
 }
 
 /**
- * Came here to play against bots? Once the room says you're the host and you're on your own,
- * add two sharp bots so you can start straight away. Runs at most once: the flag is cleared
- * before anything is sent, and a ref guards against React running the effect twice.
+ * Came here to play against bots? Once the room the flag was set for says you're the host and
+ * you're on your own, add two sharp bots so you can start straight away. The flag is only
+ * cleared once both requests went out: a dropped socket leaves it set, and the next room
+ * update tries again. A ref guards against React running the effect twice.
  * Returns true once the bots have been asked for.
  */
-export function useSoloBots(room: RoomView, send: (m: ClientMessage) => void): boolean {
+export function useSoloBots(room: RoomView, send: (m: ClientMessage) => boolean | void): boolean {
   const done = useRef(false);
   const [added, setAdded] = useState(false);
   const known = !!room.you;
@@ -36,14 +38,20 @@ export function useSoloBots(room: RoomView, send: (m: ClientMessage) => void): b
   const alone = room.members.length === 1;
   useEffect(() => {
     // Wait for a snapshot that includes me before deciding anything.
-    if (done.current || !known || !readSolo()) return;
+    if (done.current || !known) return;
+    const flag = readSolo();
+    if (!flag) return;
+    // Made for another room, someone else's room, or friends already here: just drop it.
+    if (flag !== room.code || !isHost || !alone) {
+      done.current = true;
+      clearSolo();
+      return;
+    }
+    if (send({ type: 'addBot', level: 'sharp' }) === false) return;
     done.current = true;
     clearSolo();
-    // Someone else's room, or friends already here: the flag is stale, just drop it.
-    if (!isHost || !alone) return;
-    send({ type: 'addBot', level: 'sharp' });
     send({ type: 'addBot', level: 'sharp' });
     setAdded(true);
-  }, [known, isHost, alone, send]);
+  }, [room, known, isHost, alone, send]);
   return added;
 }
