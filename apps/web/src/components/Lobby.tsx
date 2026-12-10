@@ -3,7 +3,7 @@
 import { findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Settings } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { AnimatePresence, motion, type Variants } from 'motion/react';
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { FeedbackButton } from './Feedback';
 import { Boot, BootFlicker, BootScan, BotLabel, JoinGlow, useArrivals } from './lobby/BotBoot';
 import { ChangeFlash, useChangeFlash } from './lobby/ChangeFlash';
@@ -20,7 +20,7 @@ import { Scoreboard } from './Scoreboard';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { AvatarBadge } from './ui';
 
-export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m: ClientMessage) => void; onEditProfile: () => void }) {
+export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m: ClientMessage) => boolean | void; onEditProfile: () => void }) {
   const isHost = !!room.you?.isHost;
   const players = room.members.filter((m) => m.role === 'player');
   const spectators = room.members.filter((m) => m.role === 'spectator');
@@ -36,7 +36,13 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   const humans = room.members.filter((m) => !m.bot).length;
   const inviteUp = humans < 3;
   const shown = c ?? listCases()[0]!;
-  const start = () => send({ type: 'start' });
+  // One start per tap burst: a second tap before the game screen arrives would get "Only in
+  // the lobby." back from the server.
+  const startedAt = useRef(0);
+  const start = () => {
+    if (Date.now() - startedAt.current < 3000) return;
+    if (send({ type: 'start' }) !== false) startedAt.current = Date.now();
+  };
   // When the big Start button scrolls away (the host is down in the settings), a floating
   // pill offers Start right where they are.
   const [startRef, startOut] = useOutOfView<HTMLDivElement>();
@@ -58,7 +64,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
         onStart={start}
         startRef={startRef}
       >
-        {soloBots && (
+        {soloBots && room.members.some((m) => m.bot) && (
           <motion.p
             role="status"
             className="text-center text-xs font-semibold text-ok"
