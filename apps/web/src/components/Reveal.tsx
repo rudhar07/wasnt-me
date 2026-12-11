@@ -178,7 +178,7 @@ export function Reveal({
         <SlideIn show={settled} instant={replay}>
           <section className="panel p-4 font-mono text-sm">
             <p className="text-[11px] tracking-widest text-muted uppercase">{c.reveal.reportTitle} · status: closed</p>
-            <p className="mt-2 leading-relaxed" data-testid="root-cause">
+            <p className="mt-2 font-sans text-base leading-snug font-semibold" data-testid="root-cause">
               <span className="font-bold text-accent">{c.reveal.causeLabel}:</span> {revealSentence(c, answer)}
             </p>
             {wrong.length > 0 && (
