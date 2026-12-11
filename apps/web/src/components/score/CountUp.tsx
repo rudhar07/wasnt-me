@@ -1,29 +1,50 @@
 'use client';
 
-import { animate, useReducedMotion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import NumberFlow from '@number-flow/react';
+import { useEffect, useState } from 'react';
+import { useFewerAnimations } from '@/lib/motionPref';
 
-/** Rolls a number from where it was to where it is now. With reduced motion it just shows the value. */
+/**
+ * Rolls a score digit by digit from `from` up to `value`, after `delay` seconds, taking about
+ * `duration` seconds. Width is held for the final value so nothing beside it shifts as digits
+ * appear. With fewer animations, or in a hidden tab, it shows the value straight away.
+ */
 export function CountUp({ value, from = 0, delay = 0, duration = 0.35 }: { value: number; from?: number; delay?: number; duration?: number }) {
-  const reduce = useReducedMotion();
-  const [shown, setShown] = useState(reduce ? value : from);
-  const current = useRef(shown);
+  const fewer = useFewerAnimations();
+  const [shown, setShown] = useState(from);
+
   useEffect(() => {
-    if (reduce) {
-      current.current = value;
+    // No roll wanted, or nobody watching (a hidden tab would only throttle the timer): land now.
+    if (fewer || document.visibilityState !== 'visible') {
       setShown(value);
       return;
     }
-    const controls = animate(current.current, value, {
-      duration,
-      delay,
-      ease: 'easeOut',
-      onUpdate: (v) => {
-        current.current = v;
-        setShown(Math.round(v));
-      },
-    });
-    return () => controls.stop();
-  }, [value, reduce, delay, duration]);
-  return <span className="tabular-nums">{shown}</span>;
+    const land = () => setShown(value);
+    const timer = window.setTimeout(land, delay * 1000);
+    // Tab hidden while waiting: don't leave the old number up behind a throttled timer.
+    const onHide = () => {
+      if (document.visibilityState !== 'visible') land();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onHide);
+    };
+  }, [value, delay, fewer]);
+
+  const ms = Math.round(duration * 1000);
+  return (
+    <span className="inline-flex justify-end" style={{ minWidth: `${String(value).length}ch` }}>
+      <NumberFlow
+        // With fewer animations show the real value even before the effect runs.
+        value={fewer ? value : shown}
+        trend={1}
+        animated={!fewer}
+        transformTiming={{ duration: ms, easing: 'ease-out' }}
+        spinTiming={{ duration: ms, easing: 'ease-out' }}
+        className="tabular-nums"
+        style={{ lineHeight: 'inherit' }}
+      />
+    </span>
+  );
 }
