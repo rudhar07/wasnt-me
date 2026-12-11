@@ -3,6 +3,7 @@
 import type { AvailableActions, PlayerView, Selection } from '@wasnt-me/engine';
 import type { ClientMessage } from '@wasnt-me/server/protocol';
 import { motion } from 'motion/react';
+import { useRef } from 'react';
 import { nameOf } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { Alibi } from './Mascot';
@@ -22,7 +23,7 @@ type Props = {
   game: PlayerView;
   actions: AvailableActions;
   selection: Selection;
-  send: (m: ClientMessage) => void;
+  send: (m: ClientMessage) => boolean | void;
   onAccuse: () => void;
   onRunLogs: () => void;
   onShowDisprove: () => void;
@@ -49,6 +50,15 @@ export function ActionBar(props: Props) {
 function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, onShowDisprove, clockOffset }: Props) {
   const me = game.me;
   const meP = me ? game.players.find((p) => p.id === me.id) : undefined;
+  // One Make theory / End turn per step: a quick second tap would reach the server after the
+  // turn moved on and come back as a red "It's not your turn".
+  const sentFor = useRef<string | null>(null);
+  const once = (m: ClientMessage) => {
+    const step = `${game.turn.number}:${game.phase}:${m.type}`;
+    if (sentFor.current === step) return;
+    // Dropped (socket down): leave it open for another try.
+    if (send(m) !== false) sentFor.current = step;
+  };
   const complete = game.categories.every((cat) => selection[cat]);
   const picked = game.categories.filter((cat) => selection[cat]).length;
   const picks = game.categories.map((cat) => selection[cat] ?? '').join('|');
@@ -140,7 +150,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                   className={`btn-primary flex-1 whitespace-nowrap px-3 ${SQUASH}`}
                   disabled={!complete}
                   aria-label="Make theory"
-                  onClick={() => send({ type: 'makeTheory', theory: pick(selection, game.categories) })}
+                  onClick={() => once({ type: 'makeTheory', theory: pick(selection, game.categories) })}
                 >
                   {/* One flex item, so the button's gap doesn't split the words apart. Once it's
                       ready, the label (never the button itself) breathes in and out. */}
@@ -170,7 +180,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
               // Theory done: End turn springs up first, with a sparkle that says you can wrap up.
               <HopIn className="flex-1" delay={0.06}>
                 <DoneSparkle className="flex-1">
-                  <button className={`btn-ghost flex-1 ${SQUASH}`} onClick={() => send({ type: 'endTurn' })}>
+                  <button className={`btn-ghost flex-1 ${SQUASH}`} onClick={() => once({ type: 'endTurn' })}>
                     ⏭ End turn
                   </button>
                 </DoneSparkle>
