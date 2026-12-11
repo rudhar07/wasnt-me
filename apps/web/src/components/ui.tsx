@@ -76,7 +76,9 @@ export function Modal({
     if (!open) return;
     const opener = openerRef.current;
     // Respect a child's autoFocus; otherwise focus the dialog itself.
-    if (!ref.current?.contains(document.activeElement)) ref.current?.focus();
+    // preventScroll: the dialog floats over the page, so focusing it must never scroll what's
+    // behind (in phone landscape that pushed the game's header and timer off screen).
+    if (!ref.current?.contains(document.activeElement)) ref.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       // With two dialogs open, only the one on top handles keys.
       if (!ref.current || !isTopDialog(ref.current)) return;
@@ -87,8 +89,8 @@ export function Modal({
     return () => {
       window.removeEventListener('keydown', onKey);
       // Put focus back where it was when the dialog opened, or into a dialog still open.
-      if (opener?.isConnected && opener !== document.body) opener.focus();
-      else if (topDialog()) topDialog()!.focus();
+      if (opener?.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
+      else if (topDialog()) topDialog()!.focus({ preventScroll: true });
       else focusActionArea();
     };
   }, [open]);
