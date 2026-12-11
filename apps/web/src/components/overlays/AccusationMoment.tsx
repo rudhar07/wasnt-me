@@ -4,6 +4,7 @@ import type { CardId, PlayerView } from '@wasnt-me/engine';
 import { motion } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { puffFrom } from '@/lib/confetti';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { Burst, Sparkles } from '../moments/Burst';
 import { MiniCard } from './MiniCard';
 
@@ -56,6 +57,16 @@ function quake(b: ReturnType<typeof accusationBeats>, cards: number, wrong: bool
   return { x, y, times: at };
 }
 
+/**
+ * Animate.css's headShake, as motion keyframes: a "no no" wag with a little turn, all done in the
+ * first half of the run and then still.
+ */
+const HEAD_SHAKE = {
+  x: [0, -6, 5, -3, 2, 0, 0],
+  rotateY: [0, -9, 7, -5, 3, 0, 0],
+  times: [0, 0.065, 0.185, 0.315, 0.435, 0.5, 1],
+};
+
 /** An accusation: a drumroll, the accused cards slam down one by one, then the verdict stamp SLAMS. */
 export function AccusationMoment({ game, cards, outcome, quick }: { game: PlayerView; cards: CardId[]; outcome: Outcome; quick: boolean }) {
   const beats = accusationBeats(quick, cards.length);
@@ -66,6 +77,10 @@ export function AccusationMoment({ game, cards, outcome, quick }: { game: Player
   // The moment the stamp hits the table.
   const hit = stamp + STAMP_FALL;
   const stampRef = useRef<HTMLDivElement>(null);
+  const fewer = useFewerAnimations();
+  // A wrong one: the accused cards shake their heads once the stamp lands, done before the moment ends.
+  const shakeHead = wrong && !fewer;
+  const headShake = quick ? 0.55 : 1;
   // A right accusation: a puff of confetti flies off the stamp as it lands.
   useEffect(() => {
     if (wrong) return;
@@ -96,7 +111,13 @@ export function AccusationMoment({ game, cards, outcome, quick }: { game: Player
             animate={{ opacity: 1, scale: 1, y: 0, rotate: (i - (cards.length - 1) / 2) * 2 }}
             transition={{ delay: roll + i * gap, duration: CARD_FALL, ease: [0.5, 0, 0.75, 0] }}
           >
-            <MiniCard caseId={game.caseId} id={id} />
+            <motion.div
+              style={{ transformPerspective: 600 }}
+              animate={shakeHead ? { x: HEAD_SHAKE.x, rotateY: HEAD_SHAKE.rotateY } : undefined}
+              transition={{ delay: hit, duration: headShake, times: HEAD_SHAKE.times, ease: 'easeInOut' }}
+            >
+              <MiniCard caseId={game.caseId} id={id} />
+            </motion.div>
           </motion.div>
         ))}
         {/* The verdict, stamped across the cards: a shockwave and a spray of ink as it hits. */}
