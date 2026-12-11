@@ -89,8 +89,9 @@ export function Reveal({
 
   return (
     <div ref={ref} tabIndex={-1} className="fixed inset-0 z-50 overflow-x-hidden overflow-y-auto bg-bg/97 outline-none backdrop-blur" role="dialog" aria-modal="true" aria-labelledby="reveal-title" data-testid="reveal">
-      {/* Once per game, like the rest of the reveal: coming back to it (reload, View board) doesn't rain it again. */}
-      {result?.reason === 'solved' && reached('verdict') && !replay && <Confetti />}
+      {/* Only for the one who cracked it (or a spectator watching it get cracked), never over a loss.
+          Once per game, like the rest of the reveal: coming back to it (reload, View board) doesn't rain it again. */}
+      {(outcome === 'win' || (result?.reason === 'solved' && !meId)) && reached('verdict') && !replay && <Confetti />}
       <SkipHint show={!settled} />
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
         <div className="flex justify-end gap-2">
