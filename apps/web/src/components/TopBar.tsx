@@ -89,7 +89,7 @@ export function TopBar({
   return (
     <header className="relative border-b border-line bg-panel pt-[env(safe-area-inset-top)]">
       <TimeUpFlash secs={secs} />
-      <div className="flex items-center gap-2 px-3 py-2 sm:gap-3">
+      <div className="flex items-center gap-2 px-3 py-2 sm:gap-3 short:py-1">
         <span className="flex items-center gap-1.5 font-mono text-xs text-muted" title="Room code">
           <span className="hidden sm:inline-flex">
             <SweatingAlibi size={24} mood={myClockPanic ? 'panic' : 'shrug'} sweating={myClockPanic && secs !== null && secs > 0 && secs <= 5} />
@@ -161,10 +161,10 @@ export function TopBar({
               </>
             )}
           </span>
-          <HowToPlayButton className="-my-1 flex size-11 shrink-0 items-center justify-center rounded-lg text-lg hover:bg-panel-2" label="❓" />
+          <HowToPlayButton className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-lg text-lg hover:bg-panel-2" label="❓" />
           <FeedbackButton
             room={code}
-            className="-my-1 flex size-11 shrink-0 items-center justify-center rounded-lg text-lg hover:bg-panel-2"
+            className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-lg text-lg hover:bg-panel-2"
             label="💬"
             // The form covers this bar: keep my own clock in view inside it, or the turn runs out unseen.
             notice={
@@ -179,7 +179,7 @@ export function TopBar({
             }
           />
           <button
-            className="-my-1 flex size-11 shrink-0 items-center justify-center rounded-lg text-lg hover:bg-panel-2"
+            className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-lg text-lg hover:bg-panel-2"
             onClick={onToggleSound}
             aria-pressed={soundOn}
             aria-label={soundOn ? 'Sound on. Tap to mute.' : 'Sound off. Tap to turn on.'}

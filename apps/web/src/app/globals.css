@@ -17,6 +17,14 @@
   }
 }
 
+/* short: a phone turned sideways. Height is what runs out there, so the table's chrome
+   (top bar, players, tabs, action bar) tightens up and leaves the board real room. */
+@custom-variant short {
+  @media (orientation: landscape) and (max-height: 500px) {
+    @slot;
+  }
+}
+
 /* Incident-dashboard palette: near-black panels, one strong accent (alert coral). */
 @theme {
   --color-bg: #0a0e13;
