@@ -1,7 +1,7 @@
 'use client';
 
 import { findCase } from '@wasnt-me/engine';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { serverConfig } from '@/lib/config';
 import { Alibi } from '../Mascot';
 
@@ -396,6 +396,52 @@ function ago(ms: number): string {
   return `${Math.round(s / 86400)}d ago`;
 }
 
+/**
+ * Loading and updating one admin list. Only the newest load lands (switching filters fast
+ * can't leave the old filter's rows on screen), failures are shown rather than passed off as
+ * an empty list, and a row's buttons stay disabled while its change is on its way.
+ */
+function useList<T>(api: Api, path: string, setItems: (items: T[]) => void) {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState<ReadonlySet<number>>(new Set());
+  const seq = useRef(0);
+  const load = useCallback(async () => {
+    const n = ++seq.current;
+    try {
+      const { items } = await api<{ items: T[] }>(path);
+      if (n !== seq.current) return;
+      setItems(items);
+      setError('');
+    } catch (e) {
+      if (n === seq.current) setError(e instanceof Error ? e.message : 'Failed to load.');
+    }
+  }, [api, path, setItems]);
+  const run = async (id: number, task: () => Promise<void>) => {
+    setBusy((b) => new Set(b).add(id));
+    try {
+      await task();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'That didn’t save.');
+    } finally {
+      setBusy((b) => {
+        const next = new Set(b);
+        next.delete(id);
+        return next;
+      });
+    }
+  };
+  return { load, error, busy, run };
+}
+
+function ListError({ error }: { error: string }) {
+  if (!error) return null;
+  return (
+    <p role="alert" className="rounded-lg border border-bad/60 bg-bad/10 p-3 text-sm text-bad">
+      ⚠️ {error}
+    </p>
+  );
+}
+
 function Filter<T extends string>({ value, options, onChange }: { value: T; options: Array<[T, string]>; onChange: (v: T) => void }) {
   return (
     <div role="radiogroup" className="flex w-fit overflow-hidden rounded-lg border border-line">
@@ -418,22 +464,24 @@ function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onCha
   const [status, setStatus] = useState<'open' | 'resolved' | 'all'>('open');
   const [items, setItems] = useState<ErrorRow[] | null>(null);
   const [open, setOpen] = useState<number | null>(null);
-  const load = useCallback(async () => setItems((await api<{ items: ErrorRow[] }>(`errors?status=${status}`)).items), [api, status]);
+  const { load, error, busy, run } = useList(api, `errors?status=${status}`, setItems);
   useEffect(() => {
-    void load().catch(() => setItems([]));
+    void load();
   }, [load, reloadKey]);
 
-  async function toggle(row: ErrorRow) {
-    await api(`errors/${row.id}`, { method: 'PATCH', body: JSON.stringify({ resolved: !row.resolved }) });
-    await load();
-    onChange();
-  }
+  const toggle = (row: ErrorRow) =>
+    run(row.id, async () => {
+      await api(`errors/${row.id}`, { method: 'PATCH', body: JSON.stringify({ resolved: !row.resolved }) });
+      await load();
+      onChange();
+    });
 
   return (
     <section className="flex flex-col gap-3" data-testid="admin-bugs">
       <Filter value={status} onChange={setStatus} options={[['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All']]} />
-      {items === null && <p className="text-muted">Loading…</p>}
-      {items?.length === 0 && <p className="text-muted">No bugs here. 🎉</p>}
+      <ListError error={error} />
+      {items === null && !error && <p className="text-muted">Loading…</p>}
+      {items?.length === 0 && !error && <p className="text-muted">No bugs here. 🎉</p>}
       <ul className="flex flex-col gap-2">
         {items?.map((e) => (
           <li key={e.id} className="panel p-3">
@@ -450,7 +498,7 @@ function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onCha
               {[e.path && `path ${e.path}`, e.room && `room ${e.room}`].filter(Boolean).join(' · ')}
             </div>
             <div className="mt-2 flex gap-2">
-              <button className="btn-ghost min-h-11 px-3 text-xs" onClick={() => void toggle(e)}>
+              <button className="btn-ghost min-h-11 px-3 text-xs" disabled={busy.has(e.id)} onClick={() => void toggle(e)}>
                 {e.resolved ? '↺ Reopen' : '✓ Mark resolved'}
               </button>
               {(e.stack || e.ua) && (
@@ -477,32 +525,34 @@ const CATEGORY_LABEL: Record<string, string> = { bug: '🐞 Bug', idea: '💡 Id
 function Feedback({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onChange: () => void }) {
   const [status, setStatus] = useState<'new' | 'read' | 'done' | 'all'>('new');
   const [items, setItems] = useState<FeedbackRow[] | null>(null);
-  const load = useCallback(async () => setItems((await api<{ items: FeedbackRow[] }>(`feedback?status=${status}`)).items), [api, status]);
+  const { load, error, busy, run } = useList(api, `feedback?status=${status}`, setItems);
   useEffect(() => {
-    void load().catch(() => setItems([]));
+    void load();
   }, [load, reloadKey]);
 
-  async function patch(id: number, body: { status?: string; note?: string }) {
-    await api(`feedback/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
-    await load();
-    onChange();
-  }
+  const patch = (id: number, body: { status?: string; note?: string }) =>
+    run(id, async () => {
+      await api(`feedback/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+      await load();
+      onChange();
+    });
 
   return (
     <section className="flex flex-col gap-3" data-testid="admin-feedback">
       <Filter value={status} onChange={setStatus} options={[['new', 'New'], ['read', 'Read'], ['done', 'Done'], ['all', 'All']]} />
-      {items === null && <p className="text-muted">Loading…</p>}
-      {items?.length === 0 && <p className="text-muted">Nothing here yet.</p>}
+      <ListError error={error} />
+      {items === null && !error && <p className="text-muted">Loading…</p>}
+      {items?.length === 0 && !error && <p className="text-muted">Nothing here yet.</p>}
       <ul className="flex flex-col gap-2">
         {items?.map((f) => (
-          <FeedbackItem key={f.id} f={f} onPatch={(b) => void patch(f.id, b)} />
+          <FeedbackItem key={f.id} f={f} busy={busy.has(f.id)} onPatch={(b) => void patch(f.id, b)} />
         ))}
       </ul>
     </section>
   );
 }
 
-function FeedbackItem({ f, onPatch }: { f: FeedbackRow; onPatch: (b: { status?: string; note?: string }) => void }) {
+function FeedbackItem({ f, busy, onPatch }: { f: FeedbackRow; busy: boolean; onPatch: (b: { status?: string; note?: string }) => void }) {
   const [note, setNote] = useState(f.note ?? '');
   return (
     <li className="panel min-w-0 p-3" data-testid="admin-feedback-item">
@@ -521,7 +571,7 @@ function FeedbackItem({ f, onPatch }: { f: FeedbackRow; onPatch: (b: { status?: 
         {(['new', 'read', 'done'] as const)
           .filter((s) => s !== f.status)
           .map((s) => (
-            <button key={s} className="btn-ghost min-h-11 px-3 text-xs" onClick={() => onPatch({ status: s })}>
+            <button key={s} className="btn-ghost min-h-11 px-3 text-xs" disabled={busy} onClick={() => onPatch({ status: s })}>
               Mark {s}
             </button>
           ))}
@@ -532,7 +582,7 @@ function FeedbackItem({ f, onPatch }: { f: FeedbackRow; onPatch: (b: { status?: 
           maxLength={1000}
           className="min-h-11 min-w-[12rem] flex-1 rounded-lg border border-line bg-panel-2 px-2 text-sm"
         />
-        <button className="btn-ghost min-h-11 px-3 text-xs" disabled={note === (f.note ?? '')} onClick={() => onPatch({ note })}>
+        <button className="btn-ghost min-h-11 px-3 text-xs" disabled={busy || note === (f.note ?? '')} onClick={() => onPatch({ note })}>
           Save note
         </button>
       </div>
