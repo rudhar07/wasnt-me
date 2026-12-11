@@ -1,7 +1,11 @@
 // localStorage that never throws (private mode, blocked storage) and falls back to memory.
 const memory = new Map<string, string>();
+// Keys whose last write didn't reach localStorage (full, or writes blocked while reads work):
+// read them from memory, or the stored copy would quietly undo what this page just saved.
+const unsaved = new Set<string>();
 
 export function readStorage(key: string): string | null {
+  if (unsaved.has(key)) return memory.get(key) ?? null;
   try {
     return window.localStorage.getItem(key);
   } catch {
@@ -13,8 +17,10 @@ export function writeStorage(key: string, value: string): void {
   memory.set(key, value);
   try {
     window.localStorage.setItem(key, value);
+    unsaved.delete(key);
   } catch {
     // Memory fallback only.
+    unsaved.add(key);
   }
 }
 
