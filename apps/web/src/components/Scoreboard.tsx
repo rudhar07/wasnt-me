@@ -93,15 +93,18 @@ export function Scoreboard({
                 {/* A fresh key when it grows, so it bounces in again. */}
                 <Streak key={streak === 'grew' ? `streak-${burst?.key}` : 'steady'} count={row.streak} grew={streak === 'grew'} />
                 {streak === 'ended' && <StreakEnded key={`ended-${burst?.key}`} />}
-                <span className="relative font-mono text-sm font-bold">
-                  <PointChips key={burst?.key} chips={chips} />
-                  {/* The chip rises first, then the total catches up. */}
-                  {/* …and gives a big bounce, in the scoring green, when it lands. */}
-                  <Pop beat={burst?.key} on={!!chips} delay={0.75}>
-                    <CountUp value={row.points} from={fresh ? 0 : row.points} delay={chips ? 0.25 : 0} duration={0.6} />
-                  </Pop>{' '}
-                  <span className="font-normal text-muted">pts</span>
-                  <span className="ml-2 font-normal text-muted">
+                {/* Points lead, big; wins sit quietly under them. */}
+                <span className="relative flex shrink-0 flex-col items-end py-1.5 font-mono leading-tight">
+                  <span className="relative text-base font-bold">
+                    <PointChips key={burst?.key} chips={chips} />
+                    {/* The chip rises first, then the total catches up. */}
+                    {/* …and gives a big bounce, in the scoring green, when it lands. */}
+                    <Pop beat={burst?.key} on={!!chips} delay={0.75}>
+                      <CountUp value={row.points} from={fresh ? 0 : row.points} delay={chips ? 0.25 : 0} duration={0.6} />
+                    </Pop>{' '}
+                    <span className="text-xs font-normal text-muted">pts</span>
+                  </span>
+                  <span className="text-[10px] text-muted">
                     {row.wins} win{row.wins === 1 ? '' : 's'}
                   </span>
                 </span>
