@@ -1,7 +1,7 @@
 'use client';
 
 import { activeCategories, getCase, type PlayerView } from '@wasnt-me/engine';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { nameOf } from '@/lib/events';
 import {
   ANSWER_COL,
@@ -71,33 +71,79 @@ export function Notebook({
   const progressDone = cats.reduce((n, cat) => n + Math.min(cat.cards.filter((k) => isOut(k.id)).length, Math.max(0, cat.cards.length - 1)), 0);
 
   // Marks present when the notebook opens just sit there; only later ones stamp in.
+  const headingId = useId();
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
 
   // The last ✓ the player put in the Answer? column, for its star burst (n re-keys repeats).
   const [burst, setBurst] = useState<{ key: string; n: number } | null>(null);
 
+  // Focus follows the grid: a cell whose row disappears (ruled out while ruled-out rows are
+  // hidden, by your tap or by a card shown to you) hands focus to the same column in the
+  // nearest row still showing, rather than dropping it to the page.
+  const table = useRef<HTMLTableElement>(null);
+  const focused = useRef<string | null>(null);
+  const order = cats.flatMap((cat) => cat.cards.map((k) => k.id));
+  const showing = new Set(order.filter((id) => !(data.hideRuledOut && isOut(id))));
+  useEffect(() => {
+    const key = focused.current;
+    const t = table.current;
+    if (!key || !t) return;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    if (cellButton(t, key)) return;
+    const [card, col] = splitKey(key);
+    const i = order.indexOf(card);
+    const near = order.slice(i + 1).find((id) => showing.has(id)) ?? order.slice(0, Math.max(0, i)).reverse().find((id) => showing.has(id));
+    const target = near ? cellButton(t, cellKey(near, col)) : null;
+    if (target) target.focus();
+    else focused.current = null;
+  });
+  const onFocus = (e: React.FocusEvent) => {
+    if (e.target instanceof HTMLElement && e.target.dataset.cell) focused.current = e.target.dataset.cell;
+  };
+  const onBlur = (e: React.FocusEvent) => {
+    const el = e.target;
+    if (e.relatedTarget) {
+      if (!table.current?.contains(e.relatedTarget)) focused.current = null;
+      return;
+    }
+    // Nowhere new: a real blur if the cell is still there, its row vanishing if not.
+    requestAnimationFrame(() => {
+      if (el.isConnected && document.activeElement !== el && focused.current === (el as HTMLElement).dataset.cell) focused.current = null;
+    });
+  };
+  // Arrow keys walk the grid (Home/End: first/last cell in the row), so a keyboard user
+  // doesn't have to Tab through every cell to reach the one they want.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const t = table.current;
+    const btn = e.target instanceof HTMLElement ? e.target.closest<HTMLElement>('[data-cell]') : null;
+    if (!t || !btn) return;
+    const rows = Array.from(t.querySelectorAll('tbody tr'))
+      .map((r) => Array.from(r.querySelectorAll<HTMLElement>('[data-cell]')))
+      .filter((r) => r.length > 0);
+    const r = rows.findIndex((row) => row.includes(btn));
+    if (r < 0) return;
+    const c = rows[r]!.indexOf(btn);
+    const moves: Record<string, [number, number]> = {
+      ArrowUp: [r - 1, c],
+      ArrowDown: [r + 1, c],
+      ArrowLeft: [r, c - 1],
+      ArrowRight: [r, c + 1],
+      Home: [r, 0],
+      End: [r, rows[r]!.length - 1],
+    };
+    const to = moves[e.key];
+    if (!to) return;
+    e.preventDefault();
+    rows[to[0]]?.[to[1]]?.focus();
+  };
+
   const cycle = (card: string, col: string) => {
     const key = cellKey(card, col);
     const next = nextMark(mark(card, col));
     if (col === ANSWER_COL && next === 'check') setBurst((b) => ({ key, n: (b?.n ?? 0) + 1 }));
-    // With ruled-out rows hidden, this mark can make the row (and the focused cell) vanish:
-    // move focus to the same column in a neighbouring row rather than dropping it to the page.
-    const btn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const tr = btn?.closest('tr');
-    if (btn && tr && data.hideRuledOut) {
-      const at = Array.from(tr.querySelectorAll('button')).indexOf(btn as HTMLButtonElement);
-      const near = [tr.nextElementSibling, tr.previousElementSibling].filter((r): r is Element => !!r);
-      requestAnimationFrame(() => {
-        if (btn.isConnected) return;
-        for (const r of near) {
-          if (!r.isConnected) continue;
-          const buttons = r.querySelectorAll<HTMLElement>('button');
-          const target = buttons[at] ?? buttons[0];
-          if (target) return target.focus();
-        }
-      });
-    }
     // Back to blank on a cell with no automatic mark: forget the cell rather than store a blank,
     // or that blank would hide an automatic mark that arrives later (a card shown to you).
     const marks = { ...data.marks };
@@ -111,7 +157,9 @@ export function Notebook({
       <CrackedBanner solved={solved} gameId={game.gameId} />
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-3">
         <div>
-          <h2 className="panel-title">Detective notebook</h2>
+          <h2 id={headingId} className="panel-title">
+            Detective notebook
+          </h2>
           <p className="mt-0.5 text-[11px] text-muted">
             {game.settings.notebookMode === 'rookie' ? 'Rookie: auto-marks what you’ve been shown.' : 'Detective: only your hand is auto-marked.'} Tap: ✗ → ✓ → ? → blank
           </p>
@@ -134,7 +182,14 @@ export function Notebook({
       {/* On phones the box gets its own height so it scrolls itself and the sticky
           column headers stay in view (on desktop the grid row bounds it). */}
       <div className="max-h-[calc(100dvh-14rem)] min-h-0 flex-1 overflow-auto lg:max-h-none">
-        <table className="w-full border-separate border-spacing-0 text-sm">
+        <table
+          ref={table}
+          aria-labelledby={headingId}
+          className="w-full border-separate border-spacing-0 text-sm"
+          onFocus={onFocus}
+          onBlur={onBlur}
+          onKeyDown={onKeyDown}
+        >
           <thead className="sticky top-0 z-10 bg-panel">
             <tr>
               <th scope="col" className="sticky left-0 z-20 min-w-28 border-b border-line bg-panel p-2 text-left font-mono text-[10px] text-muted uppercase">
@@ -216,7 +271,8 @@ export function Notebook({
                             return (
                               <td key={col.id} className={`border-b border-line/60 p-0 text-center ${col.id === ANSWER_COL ? STICKY_ANSWER_CELL : ''}`}>
                                 <button
-                                  className={`press relative size-11 text-lg ${MARK_STYLE[m]} hover:bg-panel-2 ${col.id === ANSWER_COL ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-accent/5') : ''}`}
+                                  className={`press relative size-11 scroll-mt-14 scroll-ml-28 text-lg ${col.id === ANSWER_COL ? '' : 'scroll-mr-11'} ${MARK_STYLE[m]} hover:bg-panel-2 ${col.id === ANSWER_COL ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-accent/5') : ''}`}
+                                  data-cell={cellKey(card.id, col.id)}
                                   onClick={() => cycle(card.id, col.id)}
                                   aria-label={`${card.name}, ${col.id === ANSWER_COL ? 'answer' : col.me ? 'you' : col.label}: ${MARK_LABEL[m]}`}
                                 >
@@ -250,3 +306,14 @@ const LONE_ROW = 'bg-[color-mix(in_srgb,var(--color-ok)_12%,var(--color-panel))]
 // The lone card's Answer? cell hints "this one?" with a soft green ring until it's ticked.
 const LONE_ANSWER = 'bg-ok/10 shadow-[inset_0_0_0_1px_var(--color-ok)]';
 const STICKY_ANSWER_CELL = 'sticky right-0 z-[5] border-l border-line/60 bg-panel';
+
+/** The notebook button for one cell, if it's showing. */
+function cellButton(table: HTMLTableElement, key: string): HTMLElement | null {
+  return Array.from(table.querySelectorAll<HTMLElement>('[data-cell]')).find((b) => b.dataset.cell === key) ?? null;
+}
+
+/** cellKey's two halves (card ids never contain "|"). */
+function splitKey(key: string): [string, string] {
+  const at = key.indexOf('|');
+  return [key.slice(0, at), key.slice(at + 1)];
+}
