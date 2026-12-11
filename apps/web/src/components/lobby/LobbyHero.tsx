@@ -11,11 +11,18 @@ import { StartButton } from './StartButton';
 import { TypingDots } from './TypingDots';
 import { WaitBubble } from './WaitBubble';
 
-/** What the Start area says under the button: why you can't start yet, or who's in. */
-export function startStatus(players: number): string {
-  return players < MIN_PLAYERS
-    ? `Needs ${MIN_PLAYERS}+ players: invite friends or add a bot`
-    : `${players} ready · ${MIN_PLAYERS}–${MAX_PLAYERS} players`;
+/**
+ * What the Start area says under the button: why you can't start yet, or who's in. `here` counts
+ * players who are connected (and bots); the `away` ones sit the game out, as the server deals
+ * them no cards.
+ */
+export function startStatus(here: number, away = 0): string {
+  if (here < MIN_PLAYERS) {
+    return away > 0
+      ? `${away} away: needs ${MIN_PLAYERS}+ players here to start`
+      : `Needs ${MIN_PLAYERS}+ players: invite friends or add a bot`;
+  }
+  return away > 0 ? `${here} ready · ${away} away sits out` : `${here} ready · ${MIN_PLAYERS}–${MAX_PLAYERS} players`;
 }
 
 /**
@@ -30,6 +37,7 @@ export function LobbyHero({
   hostName,
   spectating,
   players,
+  away = 0,
   ready,
   startLabel,
   onStart,
@@ -41,7 +49,10 @@ export function LobbyHero({
   isHost: boolean;
   hostName: string;
   spectating: boolean;
+  /** Players who are here (connected, or bots). */
   players: number;
+  /** Seated players who are away and would sit the game out. */
+  away?: number;
   ready: boolean;
   startLabel: string;
   onStart: () => void;
@@ -103,7 +114,7 @@ export function LobbyHero({
         {isHost ? (
           <div ref={startRef} className="flex flex-col gap-2">
             <StartButton ready={ready} label={startLabel} onStart={onStart} />
-            <p className={`text-center text-xs font-semibold ${ready ? 'text-ok' : 'text-muted'}`}>{startStatus(players)}</p>
+            <p className={`text-center text-xs font-semibold ${ready ? 'text-ok' : 'text-muted'}`}>{startStatus(players, away)}</p>
           </div>
         ) : (
           <>

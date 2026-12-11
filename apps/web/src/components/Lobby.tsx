@@ -28,9 +28,18 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   const host = room.members.find((m) => m.isHost);
   const c = findCase(room.settings.caseId);
   const update = (s: Partial<Settings>) => send({ type: 'updateSettings', settings: s });
-  const need = Math.max(0, MIN_PLAYERS - players.length);
-  const ready = players.length >= MIN_PLAYERS && players.length <= MAX_PLAYERS;
-  const startLabel = need > 0 ? `Need ${need} more player${need > 1 ? 's' : ''}` : room.gamesPlayed > 0 ? '🔁 Start rematch' : '🚨 Start the investigation';
+  // The server leaves anyone who's away out of the game, so only players who are here (and
+  // bots) count towards starting. Otherwise Start lights up and the server just refuses it.
+  const here = players.filter((m) => m.bot || m.connected).length;
+  const away = players.length - here;
+  const need = Math.max(0, MIN_PLAYERS - here);
+  const ready = here >= MIN_PLAYERS && here <= MAX_PLAYERS;
+  const startLabel =
+    need > 0
+      ? `Need ${need} more player${need > 1 ? 's' : ''}${away > 0 ? ' here' : ''}`
+      : room.gamesPlayed > 0
+        ? '🔁 Start rematch'
+        : '🚨 Start the investigation';
   const alone = room.members.length === 1;
   const nudge = useLonelyNudge(alone);
   const isArrival = useArrivals(room.members.map((m) => m.id));
@@ -64,7 +73,8 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
         isHost={isHost}
         hostName={host?.name ?? 'the host'}
         spectating={room.you?.role === 'spectator'}
-        players={players.length}
+        players={here}
+        away={away}
         ready={ready}
         startLabel={startLabel}
         onStart={start}
@@ -304,7 +314,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
         <FewerAnimationsButton />
       </div>
 
-      {isHost && <StartPill show={startOut} c={shown} ready={ready} status={startStatus(players.length)} onStart={start} />}
+      {isHost && <StartPill show={startOut} c={shown} ready={ready} status={startStatus(here, away)} onStart={start} />}
     </main>
   );
 }
