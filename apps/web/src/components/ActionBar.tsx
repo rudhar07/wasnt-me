@@ -163,7 +163,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                     animate={complete && !fewer ? { scale: [1, 1.08, 1] } : { scale: 1 }}
                     transition={complete && !fewer ? { duration: 1.4, repeat: Infinity, ease: 'easeInOut', delay: 0.55 } : { duration: 0.2 }}
                   >
-                    🔎 <span className="hidden min-[400px]:inline">Make </span>theory
+                    🔎 <span className="hidden min-[380px]:inline">Make </span>theory
                   </motion.span>
                 </button>
               </ReadyNudge>
