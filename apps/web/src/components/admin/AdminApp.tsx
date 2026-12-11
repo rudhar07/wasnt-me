@@ -443,13 +443,24 @@ function ListError({ error }: { error: string }) {
 }
 
 function Filter<T extends string>({ value, options, onChange }: { value: T; options: Array<[T, string]>; onChange: (v: T) => void }) {
+  // A radio group is one Tab stop: arrow keys move between the choices (and pick them).
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    const at = options.findIndex(([v]) => v === value);
+    const to = e.key === 'Home' ? 0 : e.key === 'End' ? options.length - 1 : step ? (at + step + options.length) % options.length : -1;
+    if (to < 0) return;
+    e.preventDefault();
+    onChange(options[to]![0]);
+    e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[to]?.focus();
+  };
   return (
-    <div role="radiogroup" className="flex w-fit overflow-hidden rounded-lg border border-line">
+    <div role="radiogroup" aria-label="Show" className="flex w-fit overflow-hidden rounded-lg border border-line" onKeyDown={onKeyDown}>
       {options.map(([v, label]) => (
         <button
           key={v}
           role="radio"
           aria-checked={v === value}
+          tabIndex={v === value ? 0 : -1}
           onClick={() => onChange(v)}
           className={`min-h-11 px-3 font-mono text-xs font-semibold ${v === value ? 'bg-accent text-accent-ink' : 'bg-panel-2 text-muted'}`}
         >
