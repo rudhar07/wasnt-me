@@ -200,14 +200,17 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
               exit={{ height: 0, opacity: 0, pointerEvents: 'none' }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
             >
-              <div className="flex flex-wrap items-center gap-2 pt-3 pb-1" data-testid="add-bots">
-                <span className="text-xs text-muted">Short on detectives?</span>
-                <button className="btn-ghost px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'easy' })}>
-                  + 🤖 Easy bot
-                </button>
-                <button className="btn-ghost px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'sharp' })}>
-                  + 🤖 Sharp bot
-                </button>
+              {/* The question on its own line, then two equal buttons, so nothing wraps on a phone. */}
+              <div className="flex flex-col gap-2 pt-3 pb-1 sm:flex-row sm:items-center" data-testid="add-bots">
+                <span className="text-xs text-muted sm:mr-auto">Short on detectives?</span>
+                <div className="grid grid-cols-2 gap-2 sm:flex">
+                  <button className="btn-ghost px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'easy' })}>
+                    + 🤖 Easy bot
+                  </button>
+                  <button className="btn-ghost px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'sharp' })}>
+                    + 🤖 Sharp bot
+                  </button>
+                </div>
               </div>
             </motion.div>
           )}
