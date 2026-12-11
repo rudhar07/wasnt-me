@@ -83,7 +83,7 @@ export function Landing() {
 
   return (
     <motion.main
-      className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-8 overflow-x-clip px-4 pt-4 pb-10 sm:max-w-2xl lg:max-w-5xl lg:px-8"
+      className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-8 [@media(max-height:500px)]:gap-6 overflow-x-clip px-4 pt-4 pb-10 sm:max-w-2xl lg:max-w-5xl lg:px-8"
       initial={false}
       animate={leaving ? { opacity: 0.35, scale: 0.97 } : { opacity: 1, scale: 1 }}
       transition={{ duration: 0.25, ease: 'easeIn' }}
@@ -147,7 +147,7 @@ export function Landing() {
                   }
             }
           >
-            <Alibi size={140} animated tipHat={busy} className="pointer-events-auto size-28 animate-wiggle drop-shadow-[0_8px_24px_rgba(255,90,54,0.25)] sm:size-40 lg:size-72" />
+            <Alibi size={140} animated tipHat={busy} className="pointer-events-auto size-28 animate-wiggle drop-shadow-[0_8px_24px_rgba(255,90,54,0.25)] sm:size-40 lg:size-72 [@media(max-height:500px)]:size-28" />
           </motion.div>
         </motion.div>
         {/* The kicker, scrawled on like a note on a case file. Stamped on: lands big and
@@ -162,7 +162,7 @@ export function Landing() {
         </motion.p>
         {/* The page's heading reads "Wasn’t Me" to screen readers; the big two-line joke is
             just for the eyes. */}
-        <h1 className="relative z-10 text-[2.75rem] leading-[0.95] font-black tracking-tight sm:text-6xl lg:text-[4.25rem]">
+        <h1 className="relative z-10 text-[2.75rem] leading-[0.95] font-black tracking-tight sm:text-6xl lg:text-[4.25rem] [@media(max-height:500px)]:text-5xl">
           <span className="sr-only">Wasn’t Me</span>
           <span aria-hidden className="block">
             {HEADLINE_TOP.map((word, i) => (
