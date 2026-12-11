@@ -282,7 +282,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           <Notebook game={game} auto={auto} data={notebook} onChange={updateNotebook} />
         </aside>
 
-        <section className={panel('log', 'lg:col-span-2 lg:overflow-hidden')}>
+        {/* On wide screens the log stops short of the notebook, leaving Alibi a strip of his own
+            (he used to float over the bottom of the hand column and hide its last card). */}
+        <section className={panel('log', 'lg:col-span-2 lg:overflow-hidden lg:pr-[76px]')}>
           <EventLog game={game} />
         </section>
       </div>

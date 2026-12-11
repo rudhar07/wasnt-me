@@ -41,7 +41,8 @@ const GAP = 10;
 
 /**
  * Alibi, always on the game screen: a little companion floating bottom-right on phones (just
- * above the action bar) and bottom-left on wide screens (above the log, clear of the notebook).
+ * above the action bar) and, on wide screens, in the strip Game keeps free at the right end of
+ * the log row (left of the 460px notebook), where he covers no card, line or button.
  */
 export function Companion({ game, clockOffset, notesSolved }: { game: PlayerView; clockOffset: number; notesSolved: boolean }) {
   const barHeight = useBottomBarHeight();
@@ -65,12 +66,12 @@ export function Companion({ game, clockOffset, notesSolved }: { game: PlayerView
   return (
     <div
       // Until the bar is measured (and on wide screens) the classes place it: ~150px bar on phones.
-      className="pointer-events-none fixed right-3 bottom-[calc(10rem+env(safe-area-inset-bottom))] z-30 lg:right-auto lg:bottom-[228px] lg:left-4"
+      className="pointer-events-none fixed right-3 bottom-[calc(10rem+env(safe-area-inset-bottom))] z-30 lg:right-[490px] lg:bottom-5"
       style={barHeight !== null ? { bottom: barHeight + GAP } : undefined}
     >
       {/* Always in the page, so screen readers hear each new line as it pops in. */}
       {/* Ambient chatter: kept out of screen readers, which already get the game's own status lines. */}
-      <div aria-hidden className="absolute right-0 bottom-full mb-2 lg:right-auto lg:left-0">
+      <div aria-hidden className="absolute right-0 bottom-full mb-2">
         <AnimatePresence>{bubble && <SpeechBubble key={bubble.id} bubble={bubble} still={still} />}</AnimatePresence>
       </div>
       <button type="button" aria-label="Alibi" onClick={poke} className="pointer-events-auto block touch-manipulation rounded-full">
@@ -131,12 +132,12 @@ function SpeechBubble({ bubble, still }: { bubble: Bubble; still: boolean }) {
   return (
     <motion.p
       {...pop}
-      className="absolute right-0 bottom-0 w-max max-w-[min(15rem,calc(100vw-2rem))] origin-bottom-right rounded-2xl border-2 border-accent bg-ink px-3 py-2 text-sm leading-snug font-extrabold text-bg shadow-xl lg:right-auto lg:left-0 lg:origin-bottom-left"
+      className="absolute right-0 bottom-0 w-max max-w-[min(15rem,calc(100vw-2rem))] origin-bottom-right rounded-2xl border-2 border-accent bg-ink px-3 py-2 text-sm leading-snug font-extrabold text-bg shadow-xl"
     >
       {bubble.text}
       <span
         aria-hidden
-        className="absolute -bottom-[7px] right-6 size-3 rotate-45 border-r-2 border-b-2 border-accent bg-ink lg:right-auto lg:left-6"
+        className="absolute -bottom-[7px] right-6 size-3 rotate-45 border-r-2 border-b-2 border-accent bg-ink"
       />
     </motion.p>
   );
