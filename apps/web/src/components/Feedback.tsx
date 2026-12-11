@@ -92,12 +92,14 @@ function FeedbackForm({ room, notice, onClose }: { room?: string | undefined; no
       ) : (
         <form className="flex flex-col gap-4" onSubmit={submit} data-testid="feedback-form">
           <div role="radiogroup" aria-label="Type" className="grid grid-cols-3 gap-2">
-            {CATEGORIES.map(([id, label]) => (
+            {CATEGORIES.map(([id, label], i) => (
               <button
                 type="button"
                 key={id}
                 role="radio"
                 aria-checked={category === id}
+                tabIndex={category === id ? 0 : -1}
+                onKeyDown={(e) => radioKey(e, i, CATEGORIES.length, (j) => setCategory(CATEGORIES[j]![0]))}
                 onClick={() => setCategory(id)}
                 className={`press min-h-11 rounded-lg border text-sm ${category === id ? 'border-accent bg-accent/15' : 'border-line bg-panel-2'}`}
               >
@@ -115,6 +117,9 @@ function FeedbackForm({ room, notice, onClose }: { room?: string | undefined; no
                   role="radio"
                   aria-checked={rating === n}
                   aria-label={`${n} out of 5`}
+                  // Roving focus: only the chosen star (or the first, before any) is a Tab stop.
+                  tabIndex={(rating ?? 1) === n ? 0 : -1}
+                  onKeyDown={(e) => radioKey(e, n - 1, 5, (j) => setRating(j + 1))}
                   onClick={() => setRating(rating === n ? null : n)}
                   className={`press size-11 rounded-lg border text-lg ${rating !== null && n <= rating ? 'border-warn bg-warn/15' : 'border-line bg-panel-2 grayscale'}`}
                 >
@@ -151,6 +156,22 @@ function FeedbackForm({ room, notice, onClose }: { room?: string | undefined; no
       )}
     </Modal>
   );
+}
+
+/**
+ * Arrow keys, Home and End inside a radio group: move to the next option and choose it, as
+ * native radios do. The group's options must be its direct children.
+ */
+function radioKey(e: React.KeyboardEvent<HTMLElement>, i: number, count: number, choose: (j: number) => void) {
+  let j: number;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % count;
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + count) % count;
+  else if (e.key === 'Home') j = 0;
+  else if (e.key === 'End') j = count - 1;
+  else return;
+  e.preventDefault();
+  choose(j);
+  e.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role="radio"]')[j]?.focus();
 }
 
 /** Gives its content a quick bounce when it becomes selected. Lives inside the button so the button's own squish still works. */
