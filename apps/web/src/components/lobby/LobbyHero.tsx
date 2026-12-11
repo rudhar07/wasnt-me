@@ -119,7 +119,7 @@ export function LobbyHero({
         ) : (
           <>
             <WaitBubble host={hostName} />
-            <p className="text-center font-mono text-xs text-muted">
+            <p className="rounded-lg bg-panel-2/70 px-3 py-2 text-center font-mono text-sm font-semibold text-ink">
               {spectating ? '👀 Spectating. ' : ''}Waiting for {hostName} to start
               <TypingDots />
             </p>
