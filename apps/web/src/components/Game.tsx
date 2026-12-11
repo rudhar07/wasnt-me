@@ -24,6 +24,7 @@ import { PlayersStrip } from './PlayersStrip';
 import { TableMoments } from './overlays/TableMoments';
 import { Reveal } from './Reveal';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
+import { LeaveButton } from './LeaveButton';
 import { TopBar } from './TopBar';
 import { focusActionArea } from './ui';
 
@@ -267,8 +268,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         <aside className={panel('hand', 'lg:row-span-1 lg:overflow-y-auto')}>
           <HandPanel game={game} />
           {/* The landing and lobby have this too, but a game can't be left to reach them. */}
-          <div className="mt-3 flex justify-center">
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
             <FewerAnimationsButton />
+            <LeaveButton send={send} isHost={!!snapshot.room.you?.isHost} inGame={!!game.me && game.phase !== 'GAME_OVER'} />
           </div>
         </aside>
 
