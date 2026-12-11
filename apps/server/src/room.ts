@@ -378,6 +378,18 @@ export class RoomCore {
         this.s.settings = next;
         return true;
       }
+      case 'leave': {
+        // Every tab of theirs is told, so none of them quietly rejoins.
+        for (const [id, c] of this.conns) {
+          if (c.memberId === me.id) {
+            this.sendError(id, 'LEFT', 'You left the room.');
+            c.memberId = null;
+            this.transport.close(id, 4005, 'Left');
+          }
+        }
+        this.depart(me, now);
+        return true;
+      }
       case 'kick': {
         if (!hostOnly() || !lobbyOnly()) return false;
         const target = this.member(msg.playerId);
@@ -705,6 +717,12 @@ export class RoomCore {
   private processDepartures(now: number): boolean {
     const gone = this.s.members.find((m) => m.disconnectedAt !== null && now - m.disconnectedAt >= RECONNECT_GRACE_MS);
     if (!gone) return false;
+    this.depart(gone, now);
+    return true;
+  }
+
+  /** Take someone out of the room for good: their cards go face-up mid-game, and host passes on at once. */
+  private depart(gone: Member, now: number): void {
     const g = this.s.game;
     const inLiveGame = g && g.phase !== 'GAME_OVER' && g.players.some((p) => p.id === gone.id && !p.left);
     if (inLiveGame) {
@@ -718,7 +736,6 @@ export class RoomCore {
       this.s.departed = departed.slice(-MAX_DEPARTED);
     }
     if (!this.s.game) this.fillSeats();
-    return true;
   }
 
   private processHostHandover(now: number): boolean {

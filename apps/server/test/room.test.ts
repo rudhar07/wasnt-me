@@ -112,6 +112,39 @@ describe('lobby', () => {
     expect(t.errors('c9')).toContain('KICKED');
   });
 
+  it('a host who leaves hands host to the next player at once, and is gone from the room', () => {
+    const { t, send, join, id } = setup();
+    send('c1', { type: 'leave' });
+    expect(t.errors('c1')).toContain('LEFT');
+    expect(t.closed.get('c1')).toBe(4005);
+    const room2 = t.last('c2').room;
+    expect(room2.members.map((m) => m.name)).toEqual(['Priya', 'Rahul']);
+    expect(room2.hostId).toBe(id('c2'));
+    // Not kicked: they can come back, as an ordinary player.
+    join('c9', 'Arjun');
+    expect(t.errors('c9')).not.toContain('KICKED');
+    expect(t.last('c9').room.you?.isHost).toBe(false);
+  });
+
+  it('when the last one here leaves, whoever joins next is host straight away', () => {
+    const { t, send, room, join } = setup();
+    room.disconnect('c2', 1_000);
+    room.disconnect('c3', 1_000);
+    send('c1', { type: 'leave' }, 2_000);
+    join('c9', 'Meera', 3_000);
+    expect(t.last('c9').room.you?.isHost).toBe(true);
+  });
+
+  it('leaving mid-game puts your cards face-up and the game goes on', () => {
+    const { t, send, id } = setup(['Arjun', 'Priya', 'Rahul', 'Meera']);
+    send('c1', { type: 'start' });
+    const meera = id('c4');
+    send('c4', { type: 'leave' });
+    const g = t.last('c1').game!;
+    expect(g.players.find((p) => p.id === meera)?.left).toBe(true);
+    expect(t.last('c1').room.members.map((m) => m.name)).not.toContain('Meera');
+  });
+
   it('starting deals in a waiting spectator in place of a seated player who is away', () => {
     const { t, send, room, join, id } = setup(['A1', 'A2', 'A3', 'A4', 'A5', 'A6']);
     join('c7', 'Late');

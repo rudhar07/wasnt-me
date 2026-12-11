@@ -48,7 +48,8 @@ export type ClientMessage =
   /** Host, lobby only: fill a seat with a computer player. */
   | { type: 'addBot'; level: BotLevel }
   /** Leaker only, when asked to disprove: pretend you can't. */
-  | { type: 'lie' };
+  | { type: 'lie' }
+  | { type: 'leave' };
 
 export type ClientMessageType = ClientMessage['type'];
 
@@ -61,6 +62,7 @@ export type ErrorCode =
   | 'ROOM_NOT_FOUND'
   | 'ROOM_FULL'
   | 'KICKED'
+  | 'LEFT'
   | 'NOT_HOST'
   | 'BAD_NAME'
   | 'NOT_IN_LOBBY'
@@ -182,6 +184,7 @@ export function parseClientMessage(raw: unknown): Parsed {
     case 'endTurn':
     case 'rematch':
     case 'lie':
+    case 'leave':
       return { ok: true, msg: { type: raw.type } };
     case 'addBot':
       return raw.level === 'easy' || raw.level === 'sharp' ? { ok: true, msg: { type: 'addBot', level: raw.level } } : bad('Bad bot level.');
