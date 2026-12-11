@@ -17,6 +17,8 @@ export function Beckon({ show, replay, active, children }: { show: boolean; repl
       animate={show ? { scale: 1, y: 0 } : undefined}
       transition={{ type: 'spring', stiffness: 380, damping: 11, delay: replay ? 0 : 0.3 }}
       whileTap={still ? undefined : { scale: 0.94 }}
+      // whileTap makes motion add tabIndex=0 to the wrapper: an extra, unnamed Tab stop.
+      tabIndex={-1}
     >
       <motion.div
         // A glow, not a hop: a button that keeps moving makes taps (and test robots) miss.
