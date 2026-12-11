@@ -5,7 +5,7 @@
 import type { PlayerView } from '@wasnt-me/engine';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef } from 'react';
-import { buzz } from '@/lib/haptics';
+import { haptic } from '@/lib/haptics';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { useBottomBarHeight } from '../useBottomBarHeight';
 import { play } from '@/lib/sound';
@@ -61,7 +61,7 @@ function Sheet({ item, soundOn, fewer }: { item: FeedbackItem; soundOn: boolean;
   const sound = useRef(soundOn);
   useEffect(() => {
     if (sound.current && item.sfx) play(item.sfx);
-    buzz(item.tone === 'bad' ? 45 : item.tone === 'good' ? 20 : 12);
+    haptic(item.tone === 'bad' ? 'wrong' : item.tone === 'good' ? 'shown' : 'tap');
   }, [item]);
   const enter = fewer ? FADE : BOUNCE;
   return (
