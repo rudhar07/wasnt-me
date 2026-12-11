@@ -441,13 +441,44 @@ function Segmented<T extends string | number>({
   onChange: (v: T) => void;
 }) {
   const group = useId();
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  // One Tab stop for the whole group (the picked option); arrows, Home and End move and pick,
+  // like a native radio group.
+  const current = Math.max(
+    0,
+    options.findIndex(([v]) => v === value),
+  );
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const n = options.length;
+    // Step from the focused option: the server's answer to the last press may not be back yet.
+    const focused = buttons.current.findIndex((b) => b === document.activeElement);
+    const from = focused >= 0 ? focused : current;
+    const next =
+      e.key === 'ArrowRight' || e.key === 'ArrowDown'
+        ? (from + 1) % n
+        : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+          ? (from - 1 + n) % n
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? n - 1
+              : null;
+    if (next === null || disabled) return;
+    e.preventDefault();
+    buttons.current[next]?.focus();
+    if (next !== from) onChange(options[next]![0]);
+  };
   return (
-    <div role="radiogroup" aria-label={label} className="flex overflow-hidden rounded-lg border border-line bg-panel-2">
-      {options.map(([v, label]) => (
+    <div role="radiogroup" aria-label={label} className="flex overflow-hidden rounded-lg border border-line bg-panel-2" onKeyDown={onKeyDown}>
+      {options.map(([v, label], i) => (
         <button
           key={String(v)}
+          ref={(el) => {
+            buttons.current[i] = el;
+          }}
           role="radio"
           aria-checked={v === value}
+          tabIndex={i === current ? 0 : -1}
           disabled={disabled}
           onClick={() => onChange(v)}
           className={`relative min-h-11 min-w-12 px-3 font-mono text-xs font-semibold transition-colors disabled:cursor-not-allowed ${
