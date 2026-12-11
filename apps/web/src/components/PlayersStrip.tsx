@@ -56,7 +56,7 @@ export function PlayersStrip({
       {/* layoutScroll: scrolling the strip sideways isn't mistaken for chips moving. */}
       {/* Namespaced so the baton's layoutId can't pair up with anything outside the strip. */}
       <LayoutGroup id="players-strip">
-        <motion.ul ref={list} layoutScroll className="relative flex gap-2 overflow-x-auto px-3 py-2" aria-label="Players">
+        <motion.ul ref={list} layoutScroll className="relative flex gap-2 overflow-x-auto px-3 py-2 short:py-1.5" aria-label="Players">
           {game.players.map((p) => {
             const active = p.id === game.turn.playerId && !over;
             const disproving = game.pending?.disprover === p.id;
@@ -83,7 +83,7 @@ export function PlayersStrip({
                 data-testid={`player-${p.name}`}
                 data-turn-active={active || undefined}
                 // isolate: the turn pill sits under the chip's content but over its background.
-                className={`relative isolate flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-2 py-1 ${p.wrongAccusations ? 'animate-shake' : ''} ${
+                className={`relative isolate flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-2 py-1 short:min-h-9 short:py-0.5 ${p.wrongAccusations ? 'animate-shake' : ''} ${
                   disproving && !active ? 'border-warn bg-warn/10' : 'border-line bg-panel-2'
                 }`}
               >
@@ -103,7 +103,7 @@ export function PlayersStrip({
                   </AvatarMoves>
                   {active && turnClock !== null && <CountdownRing deadline={turnClock} totalSeconds={game.settings.turnSeconds} clockOffset={clockOffset} />}
                 </span>
-                <div className="flex flex-col leading-tight">
+                <div className="flex flex-col leading-tight short:flex-row short:items-center short:gap-1.5">
                   <span className="max-w-24 truncate text-xs font-semibold">
                     {active && <span aria-label="Current turn">▶ </span>}
                     {p.name}
