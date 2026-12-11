@@ -10,7 +10,6 @@ import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
 import { CodeSlots } from './join/CodeSlots';
 import { LoadingDots } from './join/LoadingDots';
-import { SoloNudge } from './join/SoloNudge';
 import { StickerCard } from './join/StickerCards';
 import { Alibi } from './Mascot';
 import { setSoloFlag } from './lobby/useSoloBots';
@@ -232,7 +231,6 @@ export function Landing() {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: 'spring', bounce: 0.45, duration: 0.65, delay: 0.75, opacity: { duration: 0.2, delay: 0.75 } }}
       >
-        <SoloNudge onPlay={() => createRoom(true)} busy={busy} delay={intro ? 0.95 : 0} />
         {/* A soft squeeze on press, on top of the button's own push-down. tabIndex -1 stops Motion
             making this wrapper an unnamed tab stop of its own (it adds tabindex=0 for whileTap). */}
         <motion.div
