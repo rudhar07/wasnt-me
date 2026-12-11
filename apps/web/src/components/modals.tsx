@@ -156,13 +156,13 @@ export function ShownModal({ open, game, onClose }: { open: boolean; game: Playe
             >
               {card.emoji}
             </motion.span>
-            <span className="text-xl font-bold" data-testid="shown-card">
+            <span id="shown-what" className="text-xl font-bold" data-testid="shown-card">
               {card.name}
             </span>
           </FlipReveal>
         ) : (
           <NobodyMoment cards={game.categories.flatMap((cat) => findCard(c, lt.theory[cat] ?? '') ?? [])}>
-            <p className="text-sm text-muted">
+            <p id="shown-what" className="text-sm text-muted">
               {game.leakerMode && !game.me?.isLeaker ? (
                 <>
                   Nobody said they could disprove {selectionText(c, game.categories, lt.theory)}. The Leaker may be lying, so either it’s the
@@ -179,7 +179,8 @@ export function ShownModal({ open, game, onClose }: { open: boolean; game: Playe
         )}
         {card && game.settings.notebookMode === 'rookie' && <p className="text-xs text-muted">Marked in your notebook.</p>}
         {card && game.settings.notebookMode === 'detective' && <p className="text-xs text-muted">Detective mode: write it down in your notebook!</p>}
-        <button className="btn-primary" onClick={onClose} autoFocus>
+        {/* Focus lands here, so the card (or the nobody note) is read out as its description. */}
+        <button className="btn-primary" onClick={onClose} autoFocus aria-describedby="shown-what">
           Got it
         </button>
       </div>
