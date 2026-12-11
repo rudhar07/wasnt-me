@@ -197,6 +197,10 @@ export class RoomCore {
       this.transport.close(connId, 4004, 'Room expired');
       return;
     }
+    // A reconnect can reuse the connection id. Let go of whoever the old socket was first, or a
+    // new socket that drops before its join would leave them "connected" for good: never
+    // skipped as away, never removed, and still host.
+    if (this.conns.get(connId)?.memberId) this.disconnect(connId, now);
     this.conns.set(connId, { memberId: null, tokens: RATE_CAPACITY, lastRefill: now, strikes: 0, lastRateError: Number.NEGATIVE_INFINITY });
     this.touch(now);
     // Anonymous connections get the public view so the page can show the room before joining.
