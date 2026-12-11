@@ -26,7 +26,8 @@ import { Reveal } from './Reveal';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { LeaveButton } from './LeaveButton';
 import { LogGrip } from './log/LogGrip';
-import { useLogSize } from './log/useLogSize';
+import { logMax, useLogSize } from './log/useLogSize';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { TopBar } from './TopBar';
 import { focusActionArea } from './ui';
 
@@ -193,6 +194,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const [logDrag, setLogDrag] = useState(false);
   const logRef = useRef<HTMLElement>(null);
   const logNow = () => logRef.current?.getBoundingClientRect().height ?? 200;
+  const logOpen = logH !== null && logH > 260;
+  const fewer = useFewerAnimations();
   const gridStyle = {
     ...(phoneBar ? { paddingBottom: phoneBar + 88 } : {}),
     // Never squeezes the board out, even if the window gets shorter after resizing.
@@ -277,7 +280,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           it shows barely one row of cards and the hand column runs out after three. */}
       <div
         style={gridStyle}
-        className={`grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 short:px-2 short:pt-2 pb-44 lg:grid-cols-[280px_minmax(0,1fr)_minmax(340px,460px)] lg:grid-rows-[minmax(0,1fr)_var(--log-h)] lg:pb-3 lg:[--log-h:200px] lg:[@media(max-height:900px)]:[--log-h:132px] ${logDrag ? 'cursor-row-resize select-none' : ''}`}>
+        className={`grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 short:px-2 short:pt-2 pb-44 lg:grid-cols-[280px_minmax(0,1fr)_minmax(340px,460px)] lg:grid-rows-[minmax(0,1fr)_var(--log-h)] lg:pb-3 lg:[--log-h:200px] lg:[@media(max-height:900px)]:[--log-h:132px] ${logDrag ? 'cursor-row-resize select-none' : fewer ? '' : 'lg:transition-[grid-template-rows] lg:duration-300 lg:ease-out'}`}>
         <aside className={panel('hand', 'lg:row-span-1 lg:overflow-y-auto')}>
           <HandPanel game={game} />
           {/* The landing and lobby have this too, but a game can't be left to reach them. */}
@@ -311,7 +314,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             (he used to float over the bottom of the hand column and hide its last card). */}
         <section ref={logRef} className={panel('log', 'lg:relative lg:col-span-2 lg:overflow-visible lg:pr-[76px]')}>
           <LogGrip height={logH} current={logNow} onResize={setLogH} onDragging={setLogDrag} />
-          <EventLog game={game} />
+          <EventLog game={game} expand={{ open: logOpen, onToggle: () => setLogH(logOpen ? null : logMax()) }} />
         </section>
       </div>
 

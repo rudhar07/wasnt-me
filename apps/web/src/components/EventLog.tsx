@@ -14,7 +14,7 @@ const TONE: Record<EventLine['tone'], string> = {
   private: 'text-ink bg-accent/10 border-l-2 border-accent',
 };
 
-export function EventLog({ game }: { game: PlayerView }) {
+export function EventLog({ game, expand }: { game: PlayerView; expand?: { open: boolean; onToggle: () => void } }) {
   const lines = useMemo(() => game.log.map((e) => describe(game, e)).filter((l): l is EventLine => !!l), [game]);
   const list = useRef<HTMLOListElement>(null);
   const fewer = useFewerAnimations();
@@ -28,7 +28,20 @@ export function EventLog({ game }: { game: PlayerView }) {
 
   return (
     <div className="panel flex min-h-0 flex-1 flex-col">
-      <h2 className="panel-title border-b border-line p-3">Incident log</h2>
+      <div className="flex items-center justify-between gap-2 border-b border-line p-3 lg:py-2">
+        <h2 className="panel-title">Incident log</h2>
+        {expand && (
+          <button
+            type="button"
+            className="btn-ghost hidden px-2.5 py-1 text-xs lg:inline-flex"
+            aria-expanded={expand.open}
+            onClick={expand.onToggle}
+          >
+            <span aria-hidden>{expand.open ? '▾' : '▴'}</span>
+            {expand.open ? 'Shrink' : 'Expand'}
+          </button>
+        )}
+      </div>
       <ol ref={list} className="relative min-h-0 flex-1 overflow-y-auto p-2 font-mono text-xs leading-relaxed" aria-live="polite" data-testid="event-log">
         {lines.map((l) =>
           // "Turn 3 · Arjun" is a chapter break, not an event: a thin rule that splits the log into turns.
