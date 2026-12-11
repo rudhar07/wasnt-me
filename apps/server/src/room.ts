@@ -400,19 +400,26 @@ export class RoomCore {
         if (!hostOnly() || !lobbyOnly()) return false;
         // Someone who's away (tab closed, phone asleep) sits this game out: dealt in, every turn
         // and every disprove of theirs would stall the table until the timers ran out.
+        const here = (m: Member): boolean => !!m.bot || this.isConnected(m.id);
         const seated = this.players();
-        const players = seated.filter((p) => p.bot || this.isConnected(p.id));
+        // Their seats go to spectators who are here and waiting (in the order they arrived).
+        const away = seated.filter((p) => !here(p));
+        const waiting = this.s.members.filter((m) => m.role === 'spectator' && here(m)).slice(0, away.length);
+        const players = this.s.members.filter((m) => (m.role === 'player' && here(m)) || waiting.includes(m));
         if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) {
-          const away = seated.length - players.length;
+          const missing = away.length - waiting.length;
           this.sendError(
             connId,
             'NEED_PLAYERS',
-            away > 0
-              ? `You need ${MIN_PLAYERS}–${MAX_PLAYERS} players here to start (${away} away).`
+            missing > 0
+              ? `You need ${MIN_PLAYERS}–${MAX_PLAYERS} players here to start (${missing} away).`
               : `You need ${MIN_PLAYERS}–${MAX_PLAYERS} players to start.`,
           );
           return false;
         }
+        // Those who gave up a seat are first in line for one at the rematch (fillSeats goes by arrival).
+        away.slice(0, waiting.length).forEach((m) => (m.role = 'spectator'));
+        waiting.forEach((m) => (m.role = 'player'));
         this.s.game = createGame(
           this.s.settings,
           players.map((p) => ({ id: p.id, name: p.name, avatar: { ...p.avatar }, bot: p.bot ?? null })),

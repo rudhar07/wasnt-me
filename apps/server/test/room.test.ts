@@ -112,6 +112,20 @@ describe('lobby', () => {
     expect(t.errors('c9')).toContain('KICKED');
   });
 
+  it('starting deals in a waiting spectator in place of a seated player who is away', () => {
+    const { t, send, room, join, id } = setup(['A1', 'A2', 'A3', 'A4', 'A5', 'A6']);
+    join('c7', 'Late');
+    expect(t.last('c7').room.you!.role).toBe('spectator');
+    room.disconnect('c5', 1_000);
+    send('c1', { type: 'start' });
+    const g = t.last('c7').game!;
+    expect(g.players.map((p) => p.id)).not.toContain(id('c5'));
+    expect(g.me?.id).toBe(id('c7'));
+    expect(g.players).toHaveLength(6);
+    // The one who was away watches this game and is first in line for a seat at the rematch.
+    expect(t.last('c1').room.members.find((m) => m.id === id('c5'))?.role).toBe('spectator');
+  });
+
   it('seats at most 6; the rest spectate and get a seat when one frees up', () => {
     const { t, send, id } = setup(['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7']);
     expect(t.last('c7').room.you?.role).toBe('spectator');
