@@ -1,5 +1,7 @@
 import { findCard, getCase, type CardId, type PlayerView } from '@wasnt-me/engine';
-import { motion } from 'motion/react';
+import { motion, stagger, type Variants } from 'motion/react';
+import { useState } from 'react';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { CluesFeed } from './CluesFeed';
 import { CardFace } from './ui';
 
@@ -12,7 +14,7 @@ export function HandPanel({ game }: { game: PlayerView }) {
       <section className="panel p-3">
         <h2 className="panel-title mb-2">{game.me ? `Your hand · ${game.me.hand.length}` : 'Spectating'}</h2>
         {game.me ? (
-          <CardList ids={game.me.hand} caseId={c.id} testId="my-hand" />
+          <DealtHand key={game.gameId} gameId={game.gameId} ids={game.me.hand} caseId={c.id} />
         ) : (
           <p className="text-sm text-muted">Spectators never see anyone’s hand. You’ll get a seat at the next rematch if one is free.</p>
         )}
@@ -36,22 +38,95 @@ export function HandPanel({ game }: { game: PlayerView }) {
   );
 }
 
-function CardList({ ids, caseId, testId }: { ids: CardId[]; caseId: string; testId?: string }) {
+// The deal plays once per game: not again on a tab switch, a re-render or a reload.
+// sessionStorage covers reloads; the Set covers browsers where it throws.
+const dealtGames = new Set<string>();
+const dealtKey = (gameId: string) => `dealt:${gameId}`;
+
+function alreadyDealt(gameId: string): boolean {
+  if (dealtGames.has(gameId)) return true;
+  try {
+    return window.sessionStorage.getItem(dealtKey(gameId)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markDealt(gameId: string): void {
+  dealtGames.add(gameId);
+  try {
+    window.sessionStorage.setItem(dealtKey(gameId), '1');
+  } catch {
+    // The in-memory Set still holds it for this page.
+  }
+}
+
+const HAND: Variants = { hidden: {}, show: { transition: { delayChildren: stagger(0.07) } } };
+
+/** Each card drops in from above, fanned out around the middle of the hand, and springs flat on landing. */
+const DEALT_CARD: Variants = {
+  hidden: (fan: number) => ({ y: -220, rotate: fan, opacity: 0 }),
+  show: {
+    y: 0,
+    rotate: 0,
+    opacity: 1,
+    transition: { type: 'spring', stiffness: 420, damping: 24, opacity: { duration: 0.12 } },
+  },
+};
+
+/**
+ * Your hand. At the start of a game the cards are dealt in; the phone keeps this tab hidden
+ * until it is opened, so the deal waits until the list is actually on screen.
+ */
+function DealtHand({ gameId, ids, caseId }: { gameId: string; ids: CardId[]; caseId: string }) {
+  const fewer = useFewerAnimations();
+  // Decided once when the hand mounts; a new game remounts it (keyed on gameId).
+  const [deal] = useState(() => typeof window !== 'undefined' && !alreadyDealt(gameId));
+  if (!deal || fewer) return <CardList ids={ids} caseId={caseId} testId="my-hand" />;
+  const mid = (ids.length - 1) / 2;
+  return (
+    <CardList
+      ids={ids}
+      caseId={caseId}
+      testId="my-hand"
+      list={{
+        variants: HAND,
+        initial: 'hidden',
+        whileInView: 'show',
+        viewport: { once: true, amount: 0.2 },
+        onViewportEnter: () => markDealt(gameId),
+      }}
+      item={(i) => ({ variants: DEALT_CARD, custom: (i - mid) * 6 })}
+    />
+  );
+}
+
+type ListMotion = React.ComponentProps<typeof motion.ul>;
+type ItemMotion = React.ComponentProps<typeof motion.li>;
+
+function CardList({
+  ids,
+  caseId,
+  testId,
+  list,
+  item,
+}: {
+  ids: CardId[];
+  caseId: string;
+  testId?: string;
+  list?: ListMotion;
+  item?: (i: number) => ItemMotion;
+}) {
   const c = getCase(caseId);
   return (
-    <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-1" data-testid={testId}>
+    <motion.ul {...list} className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-1" data-testid={testId}>
       {ids.map((id, i) => {
         const card = findCard(c, id);
         const cat = c.categories.find((k) => k.cards.some((x) => x.id === id));
         return (
           <motion.li
             key={id}
-            // Dealt in one after another, each flipping up from below with a wobble. It plays
-            // whenever the list comes into view, so opening the Hand tab deals them again.
-            initial={{ opacity: 0, y: 34, x: -10, rotate: i % 2 ? 9 : -9, scale: 0.7 }}
-            whileInView={{ opacity: 1, y: 0, x: 0, rotate: 0, scale: 1 }}
-            viewport={{ amount: 0.2 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 11, delay: Math.min(i, 8) * 0.07, opacity: { duration: 0.15, delay: Math.min(i, 8) * 0.07 } }}
+            {...item?.(i)}
             className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-line bg-panel-2 px-3 py-1.5"
             data-card={id}
           >
@@ -60,6 +135,6 @@ function CardList({ ids, caseId, testId }: { ids: CardId[]; caseId: string; test
           </motion.li>
         );
       })}
-    </ul>
+    </motion.ul>
   );
 }
