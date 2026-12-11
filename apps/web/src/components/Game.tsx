@@ -127,6 +127,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     setSelection({});
     setNotebook(loadNotebook(code, game.gameId));
     setRevealOpen(true);
+    // The lobby (or the last game's report) was scrolled down to its Start button: without this,
+    // a phone in landscape opens the game with the header and timer already scrolled away.
+    window.scrollTo(0, 0);
   }, [code, game.gameId]);
 
   // Two tabs of the same player share one notebook: apply only what this tab changed on
