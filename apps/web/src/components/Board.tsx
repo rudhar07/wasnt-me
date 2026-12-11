@@ -1,6 +1,7 @@
 'use client';
 
 import { activeCategories, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
+import { useRef } from 'react';
 import { nameOf } from '@/lib/events';
 import { CategoryRow } from './board/CategoryRow';
 import { ReadyPill } from './board/ReadyPill';
@@ -19,6 +20,7 @@ export function Board({
   onSelect: (update: (prev: Selection) => Selection) => void;
   ruledOut: Set<string>;
 }) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const c = getCase(game.caseId);
   const cats = activeCategories(c, game.settings);
   const meId = game.me?.id ?? null;
@@ -57,11 +59,18 @@ export function Board({
     <div className="panel flex flex-col gap-4 p-3" data-testid="board">
       <div className="flex items-center justify-between">
         <div className="flex min-w-0 items-center gap-2">
-          <h2 className="panel-title">Case board</h2>
+          <h2 ref={titleRef} tabIndex={-1} className="panel-title outline-none">
+            Case board
+          </h2>
           <ReadyPill on={ready && game.phase !== 'GAME_OVER'} />
         </div>
         {Object.keys(selection).length > 0 && (
-          <button className="press -my-3 -mr-2 min-h-11 min-w-11 px-2 font-mono text-xs text-muted underline-offset-2 hover:underline" onClick={() => onSelect(() => ({}))}>
+          <button className="press -my-3 -mr-2 min-h-11 min-w-11 px-2 font-mono text-xs text-muted underline-offset-2 hover:underline" onClick={() => {
+              onSelect(() => ({}));
+              // The button goes away once nothing's picked: keep focus on the board, not the page.
+              titleRef.current?.focus();
+            }}
+          >
             clear
           </button>
         )}
