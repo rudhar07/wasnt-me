@@ -98,7 +98,12 @@ export function Notebook({
         }
       });
     }
-    onChange({ ...data, marks: { ...data.marks, [key]: next } });
+    // Back to blank on a cell with no automatic mark: forget the cell rather than store a blank,
+    // or that blank would hide an automatic mark that arrives later (a card shown to you).
+    const marks = { ...data.marks };
+    if (next === '' && !auto[key]) delete marks[key];
+    else marks[key] = next;
+    onChange({ ...data, marks });
   };
 
   return (
