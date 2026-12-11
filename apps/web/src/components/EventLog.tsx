@@ -1,8 +1,10 @@
 'use client';
 
 import type { PlayerView } from '@wasnt-me/engine';
-import { useEffect, useMemo, useRef } from 'react';
+import { motion } from 'motion/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { describe, type EventLine } from '@/lib/events';
+import { useFewerAnimations } from '@/lib/motionPref';
 
 const TONE: Record<EventLine['tone'], string> = {
   normal: '',
@@ -15,6 +17,9 @@ const TONE: Record<EventLine['tone'], string> = {
 export function EventLog({ game }: { game: PlayerView }) {
   const lines = useMemo(() => game.log.map((e) => describe(game, e)).filter((l): l is EventLine => !!l), [game]);
   const list = useRef<HTMLOListElement>(null);
+  const fewer = useFewerAnimations();
+  // Only lines logged while you're watching slide in; the history you load into just sits there.
+  const [seenAtMount] = useState(() => (game.log.length ? game.log[game.log.length - 1]!.seq : 0));
   useEffect(() => {
     // Scroll only the log itself (scrollIntoView would also scroll the whole page).
     const el = list.current;
@@ -26,7 +31,15 @@ export function EventLog({ game }: { game: PlayerView }) {
       <h2 className="panel-title border-b border-line p-3">Incident log</h2>
       <ol ref={list} className="relative min-h-0 flex-1 overflow-y-auto p-2 font-mono text-xs leading-relaxed" aria-live="polite" data-testid="event-log">
         {lines.map((l) => (
-          <li key={l.seq} className={`flex gap-2 rounded px-2 py-1 ${TONE[l.tone]}`}>
+          <motion.li
+            key={l.seq}
+            // A new line slides in from the left and fades up. Opacity and transform only, so
+            // the list's height (and the scroll to the newest line) is right from the first frame.
+            initial={fewer || l.seq <= seenAtMount ? false : { opacity: 0, x: -12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+            className={`flex gap-2 rounded px-2 py-1 ${TONE[l.tone]}`}
+          >
             <span aria-hidden className="w-5 shrink-0 text-center">
               {l.icon}
             </span>
@@ -35,7 +48,7 @@ export function EventLog({ game }: { game: PlayerView }) {
               {l.text}
               {l.tone === 'private' && <span className="ml-1 text-[10px] text-accent">🔒 private</span>}
             </span>
-          </li>
+          </motion.li>
         ))}
       </ol>
     </div>
