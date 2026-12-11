@@ -137,7 +137,9 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                 animate="land"
                 exit={fewer ? SNAP_OUT : 'gone'}
                 transition={{ layout: fewer ? { duration: 0 } : ROW_SLIDE }}
-                className="relative flex min-h-12 origin-bottom items-center gap-3 rounded-lg bg-panel-2 px-3 py-2"
+                className={`relative flex min-h-12 origin-bottom items-center gap-3 rounded-lg px-3 py-2 ${
+                  m.connected ? 'bg-panel-2' : 'border border-dashed border-line bg-panel-2/40'
+                }`}
               >
                 {/* A bot added just now boots up: scanline, flickering eyes, "booting…", then its level. */}
                 <Boot boot={!!m.bot && isArrival(m.id)}>
@@ -149,7 +151,8 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                         <AvatarBadge avatar={m.avatar} dim={!m.connected} />
                       </BootFlicker>
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate font-medium">
+                        {/* Someone away fades back, so the row reads as an empty-ish seat at a glance. */}
+                        <span className={`truncate font-medium ${m.connected ? '' : 'text-muted'}`}>
                           {m.name}
                           {m.id === room.you?.id && <span className="text-muted"> (you)</span>}
                         </span>
