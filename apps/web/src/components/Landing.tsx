@@ -215,7 +215,7 @@ export function Landing() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ type: 'spring', bounce: 0.5, duration: 0.6, delay: 0.8, opacity: { duration: 0.2, delay: 0.8 } }}
         >
-          <p className="mt-4 max-w-md leading-relaxed text-muted sm:text-lg">
+          <p className="mt-4 max-w-lg leading-relaxed text-muted sm:text-lg">
             A whodunit for the group chat. Share a code, find who did it before the blame lands on you. No app, no
             login.
           </p>
