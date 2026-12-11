@@ -29,7 +29,7 @@ import { StarBurst } from './notebook/StarBurst';
 import { StrikeLine } from './notebook/StrikeLine';
 
 const MARK_STYLE: Record<Mark, string> = {
-  '': 'text-line',
+  '': 'text-muted/40',
   x: 'text-muted',
   check: 'text-ok font-bold',
   maybe: 'text-warn font-bold',
