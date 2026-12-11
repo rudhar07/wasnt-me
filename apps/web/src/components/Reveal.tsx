@@ -56,6 +56,7 @@ export function Reveal({
       : result?.reason === 'cold'
         ? '🧊 Everyone ran out of accusations. Nobody wins this one.'
         : '🏚️ The game ended early.';
+  const winner = result?.reason === 'solved' ? game.players.find((p) => p.id === result.winner) : undefined;
   // The sealed case file opens, the answer cards come out, then the rest of the report slides in.
   const { reached, instant, replay } = useRevealSequence(game.gameId, game.categories.length);
   // Once skipped, everything jumps straight to where it ends up.
@@ -124,13 +125,16 @@ export function Reveal({
             {headline}
           </motion.h1>
           <motion.p
-            className="mt-2 text-muted"
+            className={`mt-3 inline-flex max-w-full items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold ${
+              result?.reason === 'solved' ? 'border-warn/50 bg-warn/10 text-ink' : 'border-line bg-panel-2 text-muted'
+            }`}
             data-testid="winner-line"
             initial={replay ? false : { opacity: 0, y: 24, scale: 0.8 }}
             animate={reached('verdict') ? { opacity: 1, y: 0, scale: 1 } : undefined}
             transition={snap ?? { type: 'spring', stiffness: 420, damping: 16, delay: 0.25 }}
           >
-            {winnerLine}
+            {winner && <AvatarBadge avatar={winner.avatar} size="sm" />}
+            <span className="min-w-0">{winnerLine}</span>
           </motion.p>
         </div>
 
