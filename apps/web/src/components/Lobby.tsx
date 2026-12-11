@@ -246,7 +246,9 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
 
       <section className="panel p-4">
         <h2 className="panel-title mb-3">Settings {!isHost && <span className="normal-case">· host only</span>}</h2>
-        <div className="flex flex-col gap-4">
+        {/* Thin rules between settings, and every control lines up on the right, even when it
+            drops under a long hint. */}
+        <div className="flex flex-col divide-y divide-line/60">
           <Setting flash={!isHost} watch={room.settings.caseId} label="Case">
             {/* appearance-none: iOS Safari ignores min-height on a natively drawn select. */}
             <div className="relative">
@@ -378,7 +380,7 @@ function Setting({
 }) {
   const changed = useChangeFlash(watch, flash);
   return (
-    <div className="relative isolate flex flex-wrap items-center justify-between gap-2">
+    <div className="relative isolate flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0 [&>*:last-child]:ml-auto">
       <ChangeFlash n={changed} />
       <div className="min-w-0">
         <div className="text-sm font-medium">{label}</div>
