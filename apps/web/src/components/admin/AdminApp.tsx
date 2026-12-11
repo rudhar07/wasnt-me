@@ -69,6 +69,8 @@ function useAdminApi(password: string | null, onUnauthorized: () => void) {
 export function AdminApp() {
   const [password, setPassword] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  // Why the dashboard sent us back to sign in (the saved password stopped working).
+  const [notice, setNotice] = useState('');
   useEffect(() => {
     try {
       setPassword(sessionStorage.getItem(KEY));
@@ -85,12 +87,18 @@ export function AdminApp() {
     }
     setPassword(null);
   }, []);
+  const rejected = useCallback(() => {
+    setNotice('That password no longer works. Sign in again.');
+    logout();
+  }, [logout]);
 
   if (!ready) return null;
   if (!password) {
     return (
       <Login
+        notice={notice}
         onLogin={(p) => {
+          setNotice('');
           try {
             sessionStorage.setItem(KEY, p);
           } catch {
@@ -101,12 +109,12 @@ export function AdminApp() {
       />
     );
   }
-  return <Dashboard password={password} onLogout={logout} />;
+  return <Dashboard password={password} onLogout={logout} onRejected={rejected} />;
 }
 
-function Login({ onLogin }: { onLogin: (p: string) => void }) {
+function Login({ notice, onLogin }: { notice: string; onLogin: (p: string) => void }) {
   const [value, setValue] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(notice);
   const [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -150,8 +158,8 @@ function Login({ onLogin }: { onLogin: (p: string) => void }) {
   );
 }
 
-function Dashboard({ password, onLogout }: { password: string; onLogout: () => void }) {
-  const api = useAdminApi(password, onLogout);
+function Dashboard({ password, onLogout, onRejected }: { password: string; onLogout: () => void; onRejected: () => void }) {
+  const api = useAdminApi(password, onRejected);
   const [tab, setTab] = useState<Tab>('overview');
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState('');
