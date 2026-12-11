@@ -166,12 +166,16 @@ export function Notebook({
         </div>
         <button
           className="btn-ghost px-3 text-xs"
-          aria-pressed={data.hideRuledOut}
+          // No aria-pressed: the label already flips between Show and Hide, and "Show ruled-out,
+          // pressed" would read as the opposite of what's on screen.
           onClick={() => onChange({ ...data, hideRuledOut: !data.hideRuledOut })}
         >
           {/* One flex child, so the button's gap doesn't split the label around the count. */}
           <span className="inline-flex items-center">
-            {data.hideRuledOut ? '▸ Show ruled-out (' : '▾ Hide ruled-out ('}
+            <span aria-hidden className="mr-1">
+              {data.hideRuledOut ? '▸' : '▾'}
+            </span>
+            {data.hideRuledOut ? 'Show ruled-out (' : 'Hide ruled-out ('}
             <RollingNumber value={outCount} />)
           </span>
         </button>
