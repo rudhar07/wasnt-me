@@ -90,6 +90,8 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
           {/* Where focus lands when the auto-opened Disprove dialog is closed (it had no opener). */}
           <button
             data-focus-fallback
+            // A fixed name: the ticking seconds would otherwise be read out every second.
+            aria-label={`Show ${nameOf(game, game.pending!.theorist)} a card`}
             className={`btn-primary relative w-full ${urgent ? 'outline-2 outline-offset-1 outline-bad' : 'animate-pulse-ring'} ${SQUASH}`}
             onClick={onShowDisprove}
           >
