@@ -120,7 +120,8 @@ function FeedbackForm({ room, notice, onClose }: { room?: string | undefined; no
                   // Roving focus: only the chosen star (or the first, before any) is a Tab stop.
                   tabIndex={(rating ?? 1) === n ? 0 : -1}
                   onKeyDown={(e) => radioKey(e, n - 1, 5, (j) => setRating(j + 1))}
-                  onClick={() => setRating(rating === n ? null : n)}
+                  // A radio stays chosen when tapped again (it used to clear the rating).
+                  onClick={() => setRating(n)}
                   className={`press size-11 rounded-lg border text-lg ${rating !== null && n <= rating ? 'border-warn bg-warn/15' : 'border-line bg-panel-2 grayscale'}`}
                 >
                   <Pop on={rating !== null && n <= rating} delay={(n - 1) * 0.03}>
