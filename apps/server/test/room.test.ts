@@ -231,6 +231,12 @@ describe('reconnecting and leaving', () => {
     expect(p.revealedHand).toEqual(hand);
     expect(v.room.members.some((m) => m.id === gone)).toBe(false);
     expect(t.toasts('c1').some((m) => m.includes('left'))).toBe(true);
+    // Back before the game ends: they watch, their old seat stays gone.
+    room.connect('c4b', 20 + RECONNECT_GRACE_MS);
+    room.receive('c4b', JSON.stringify({ type: 'join', token: tok('Meera'), name: 'Meera', avatar: AV }), 20 + RECONNECT_GRACE_MS);
+    expect(t.last('c4b').room.you!.id).not.toBe(gone);
+    expect(t.last('c4b').room.you!.role).toBe('spectator');
+    expect(t.last('c4b').game!.me).toBeNull();
   });
 
   it('skips the active player after 30 s away, even with the timer off', () => {
@@ -255,6 +261,35 @@ describe('reconnecting and leaving', () => {
     const members = t.last('c1').room.members;
     expect(members.find((m) => m.id === first)?.connected).toBe(false);
     expect(members.find((m) => m.name === 'Fill1')?.connected).toBe(true);
+  });
+
+  it('someone who was away long enough to be removed gets their scoreboard row back when they return', () => {
+    const { t, send, room, join, id } = setup(['Arjun', 'Priya', 'Rahul'], 0);
+    const priya = id('c2');
+    send('c1', { type: 'start' }, 0);
+    // Priya solves it.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const g = (room as any).s.game as GameState;
+    while (t.last('c1').game!.turn.playerId !== priya) {
+      const conn = ['c1', 'c2', 'c3'].find((c) => id(c) === t.last('c1').game!.turn.playerId)!;
+      send(conn, { type: 'runLogs', category: g.categories[0], attr: getCase(g.caseId).categories[0]!.attributes[0]!.id }, 0);
+    }
+    send('c2', { type: 'accuse', accusation: g.answer }, 0);
+    expect(t.last('c1').game!.result?.winner).toBe(priya);
+    send('c1', { type: 'rematch' }, 0);
+
+    // Her phone sleeps in the lobby for longer than the grace period.
+    room.disconnect('c2', 10);
+    room.tick(10 + RECONNECT_GRACE_MS);
+    expect(t.last('c1').room.members.some((m) => m.id === priya)).toBe(false);
+
+    join('c2b', 'Priya', 20 + RECONNECT_GRACE_MS);
+    const view = t.last('c2b').room;
+    const rows = view.scoreboard.filter((e) => e.name.startsWith('Priya'));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.wins).toBe(1);
+    expect(rows[0]!.id).toBe(view.you!.id);
+    expect(view.you!.role).toBe('player');
   });
 
   it('hands hosting to the next connected player after 30 s', () => {

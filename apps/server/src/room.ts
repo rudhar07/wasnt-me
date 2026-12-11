@@ -100,10 +100,15 @@ export interface RoomSnapshot {
   hindsight: { gameId: string; results: HindsightResult[]; pending: PlayerId[] } | null;
   /** When the current game was dealt (for game-length stats). */
   gameStartedAt?: number | null;
+  /** Humans removed after the reconnect grace, so coming back later keeps their id (and scoreboard row). */
+  departed?: Array<{ token: string; id: PlayerId }>;
 }
 
 /** Kicked tokens remembered per room. */
 const MAX_KICKED = 100;
+
+/** Departed players remembered per room (see RoomSnapshot.departed). */
+const MAX_DEPARTED = 50;
 
 /** New identities one socket may take after its first (see join). */
 const MAX_IDENTITY_SWITCHES = 2;
@@ -554,7 +559,7 @@ export class RoomCore {
     }
     const seated = !this.s.game && this.players().length < MAX_PLAYERS;
     m = {
-      id: this.newMemberId(),
+      id: this.returningId(token) ?? this.newMemberId(),
       token,
       name: this.uniqueName(name, null),
       avatar: { ...avatar },
@@ -692,6 +697,11 @@ export class RoomCore {
       this.toastAll(`${gone.name} left. Their cards are now face-up.`, 'warn');
     }
     this.removeMember(gone.id);
+    if (!gone.bot) {
+      const departed = (this.s.departed ?? []).filter((d) => d.token !== gone.token);
+      departed.push({ token: gone.token, id: gone.id });
+      this.s.departed = departed.slice(-MAX_DEPARTED);
+    }
     if (!this.s.game) this.fillSeats();
     return true;
   }
@@ -937,6 +947,20 @@ export class RoomCore {
       const candidate = `${trimmed}${suffix}`;
       if (!taken.has(candidate.toLowerCase())) return candidate;
     }
+  }
+
+  /**
+   * Someone removed after the grace period is back: give them their old id so their scoreboard
+   * row (and a finished game they were in) is theirs again, instead of a second row with their name.
+   * Not while a live game has them as a player who left: that seat is gone for this game.
+   */
+  private returningId(token: string): PlayerId | null {
+    const back = this.s.departed?.find((d) => d.token === token);
+    if (!back) return null;
+    this.s.departed = this.s.departed!.filter((d) => d !== back);
+    if (this.member(back.id)) return null;
+    if (this.s.game?.players.some((p) => p.id === back.id && p.left)) return null;
+    return back.id;
   }
 
   private newMemberId(): PlayerId {
