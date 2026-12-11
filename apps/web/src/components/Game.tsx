@@ -202,7 +202,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       <FeedbackSheet
         game={game}
         soundOn={soundOn}
-        held={showShown || !!freshLogResult || (actions.disprove && !disproveHidden) || accuseOpen || logsOpen || inboxOpen}
+        held={showShown || !!freshLogResult || (actions.disprove && !disproveHidden) || (accuseOpen && actions.accuse) || (logsOpen && actions.runLogs) || inboxOpen}
       />
       <Companion game={game} clockOffset={clockOffset} notesSolved={notesSolved} />
 
