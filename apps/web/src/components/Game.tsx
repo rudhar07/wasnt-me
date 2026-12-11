@@ -300,7 +300,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       </div>
 
       {/* Mobile: action bar pinned to the bottom */}
-      <div data-phone-action-bar className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+      <div data-phone-action-bar className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden short:py-2 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <ActionBar
           game={game}
           actions={actions}

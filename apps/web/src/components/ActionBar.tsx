@@ -121,7 +121,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   if (actions.makeTheory || actions.endTurn || actions.accuse) {
     return (
       <Swap id={actions.makeTheory ? 'theory' : 'after-theory'}>
-        <div className="relative flex flex-col gap-2" data-testid="action-bar">
+        <div className="relative flex flex-col gap-2 short:flex-row short:items-center short:gap-3" data-testid="action-bar">
           <TurnClockAlarm secs={turnSecs} />
           {/* The alarm's "⏰ 7s" tag sits on the bar's top edge. With no hint line up there, hold a
               little room for it, or it lands on top of Accuse. */}
@@ -129,7 +129,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
           {/* Stuck? After a quiet spell on my turn, a one-off reminder of what to do. Any pick restarts the wait. */}
           {actions.makeTheory && <IdleHint key={`${game.turn.number}:${picks}`} text="Pick one card per row, then Make theory" />}
           {actions.makeTheory && !complete && (
-            <p className="text-center font-mono text-xs text-muted">
+            <p className="text-center font-mono text-xs text-muted short:max-w-44 short:shrink-0 short:text-left">
               Pick one card per row on the board (
               {/* The count bumps up each time another row is filled. */}
               <motion.span
@@ -144,7 +144,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
               /{game.categories.length})
             </p>
           )}
-          <div className="flex gap-2">
+          <div className="flex gap-2 short:flex-1">
             {actions.makeTheory && (
               // One hop and glow the moment the last row is picked: "you can go now".
               <ReadyNudge ready={complete} className="flex-1">
