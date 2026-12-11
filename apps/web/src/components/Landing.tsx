@@ -261,6 +261,12 @@ export function Landing() {
             )}
           </button>
         </motion.div>
+        {/* A quiet divider, so the code tiles read as "join a friend" and not as a dead input. */}
+        <p aria-hidden className="mt-1 flex items-center gap-3 text-xs font-bold tracking-wide text-muted uppercase">
+          <span className="h-px flex-1 bg-line" />
+          or join a friend’s room
+          <span className="h-px flex-1 bg-line" />
+        </p>
         <form onSubmit={join} className="flex gap-2">
           <label htmlFor="code" className="sr-only">
             Room code
