@@ -425,7 +425,10 @@ describe('bots', () => {
         } else if (g.turn.playerId === me && g.phase === 'POST_THEORY') send({ type: 'endTurn' }, now);
         else {
           now = room.nextWakeAt()!;
+          const msgs = t.sent.get('c1')!.length;
           room.tick(now);
+          // A bot's lie that hasn't landed yet must not reach anyone (not even as an empty update).
+          if (!pending?.lied && state().pending?.lied && state().log.length === seen) expect(t.sent.get('c1')!.length).toBe(msgs);
         }
         for (const e of state().log.slice(seen)) {
           if (e.event.type !== 'couldNotDisprove' || !pending || e.event.player !== pending.disprover) continue;
@@ -602,5 +605,53 @@ describe('expiry, limits and validation', () => {
     }
     expect(isBlockedCode('FUCK')).toBe(true);
     expect(isBlockedCode('XASS')).toBe(true);
+  });
+});
+
+describe('hidden information through the room', () => {
+  it("a Leaker's lie sends nothing to anyone else until it goes public", () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 30 && checked < 3; seed++) {
+      const t = new FakeTransport();
+      const room = RoomCore.create('KXRT', 0, t, seededRng(seed));
+      const conns = ['c1', 'c2', 'c3', 'c4'];
+      const names = ['Arjun', 'Priya', 'Rahul', 'Meera'];
+      conns.forEach((c, i) => {
+        room.connect(c, 0);
+        room.receive(c, JSON.stringify({ type: 'join', token: tok(names[i]!), name: names[i], avatar: AV }), 0);
+      });
+      const send = (c: string, msg: object, at: number) => room.receive(c, JSON.stringify(msg), at);
+      send('c1', { type: 'updateSettings', settings: { leakerMode: true, turnSeconds: 0 } }, 0);
+      send('c1', { type: 'start' }, 0);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const state = () => (room as any).s.game as GameState;
+      const g = state();
+      const leaker = g.leaker!;
+      if (g.turn.playerId === leaker) continue;
+      const connOf = (pid: string) => conns.find((c) => t.last(c).room.you!.id === pid)!;
+      const theorist = g.players.find((p) => p.id === g.turn.playerId)!;
+      const lk = g.players.find((p) => p.id === leaker)!;
+      const c = getCase(g.caseId);
+      const theory: Record<string, string> = {};
+      for (const cat of g.categories) {
+        const inCat = (id: string) => c.categories.find((k) => k.id === cat)!.cards.some((x) => x.id === id);
+        theory[cat] = lk.hand.find(inCat) ?? theorist.hand.find(inCat) ?? g.faceUp.find(inCat) ?? g.answer[cat]!;
+      }
+      send(connOf(theorist.id), { type: 'makeTheory', theory }, 10);
+      const p = state().pending;
+      if (p?.disprover !== leaker || !p.canLie || p.passAt === undefined || p.passAt <= 20) continue;
+      const others = conns.filter((cn) => cn !== connOf(leaker));
+      const before = others.map((cn) => t.sent.get(cn)!.length);
+      send(connOf(leaker), { type: 'lie' }, 20);
+      expect(state().pending?.lied).toBe(true);
+      // The Leaker's own screen knows; nobody else gets so much as a message.
+      expect(t.last(connOf(leaker)).game!.pending!.lied).toBe(true);
+      expect(others.map((cn) => t.sent.get(cn)!.length)).toEqual(before);
+      // At the drawn time it goes public like any honest pass.
+      room.tick(p.passAt);
+      expect(t.last(others[0]!).game!.log.some((e) => e.event.type === 'couldNotDisprove' && e.event.player === leaker)).toBe(true);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(0);
   });
 });

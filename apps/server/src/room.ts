@@ -447,8 +447,17 @@ export class RoomCore {
       }
       case 'vote':
         return this.gameAction(connId, me.id, { type: 'vote', playerId: msg.playerId }, now);
-      case 'lie':
-        return this.gameAction(connId, me.id, { type: 'lie' }, now);
+      case 'lie': {
+        if (!this.gameAction(connId, me.id, { type: 'lie' }, now)) return false;
+        if (this.lieStillHidden()) {
+          // Until it lands, only the Leaker's own screens may hear about it: a view arriving
+          // for everyone mid-"deciding" (with nothing visibly changed) would give the lie away.
+          this.dirty = true;
+          for (const [id, c] of this.conns) if (c.memberId === me.id) this.sendView(id, now);
+          return false;
+        }
+        return true;
+      }
       case 'addBot': {
         if (!hostOnly() || !lobbyOnly()) return false;
         if (this.players().length >= MAX_PLAYERS) {
@@ -782,7 +791,18 @@ export class RoomCore {
       return false;
     }
     this.setGame(r.state, now);
+    if (action?.type === 'lie' && this.lieStillHidden()) {
+      // A bot has no screen to update, and a broadcast now would give the lie away.
+      this.dirty = true;
+      return false;
+    }
     return true;
+  }
+
+  /** A lie has been told but hasn't gone public yet. */
+  private lieStillHidden(): boolean {
+    const g = this.s.game;
+    return g?.phase === 'AWAITING_DISPROVE' && !!g.pending?.lied;
   }
 
   /** When the active player's turn should be skipped because they're disconnected. */
