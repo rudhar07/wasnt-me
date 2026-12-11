@@ -190,6 +190,11 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         {banner !== null && !inboxOpen && <YourTurnBanner key={banner} />}
       </AnimatePresence>
       <PlayersStrip game={game} room={room} clockOffset={clockOffset} />
+      {/* The banner is visual only, and on phones the log (the other live region) is usually on
+          another tab: say it here so a screen-reader player knows their turn has started. */}
+      <span className="sr-only" aria-live="polite">
+        {myTurnNow ? `Your turn. Turn ${game.turn.number}.` : ''}
+      </span>
       <span className="sr-only" aria-live="polite">
         {notesSolved
           ? game.players.find((p) => p.id === me?.id)?.lockedOut
