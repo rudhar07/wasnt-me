@@ -35,10 +35,14 @@ export function saveProfile(p: Profile): void {
   writeJson(PROFILE_KEY, p);
 }
 
-export function randomAvatar(): Avatar {
+/** A random avatar, preferring an emoji nobody in `taken` has yet (when one is left). */
+export function randomAvatar(taken: readonly Avatar[] = []): Avatar {
+  const used = new Set(taken.map((a) => a.emoji));
+  const free = AVATAR_EMOJIS.filter((e) => !used.has(e));
+  const pool = free.length ? free : AVATAR_EMOJIS;
   const r = crypto.getRandomValues(new Uint8Array(2));
   return {
-    emoji: AVATAR_EMOJIS[r[0]! % AVATAR_EMOJIS.length]!,
+    emoji: pool[r[0]! % pool.length]!,
     color: AVATAR_COLORS[r[1]! % AVATAR_COLORS.length]!,
   };
 }

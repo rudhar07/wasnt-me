@@ -85,6 +85,7 @@ export function RoomScreen({ code }: { code: string }) {
         <ProfileForm
           code={code}
           initial={profile}
+          taken={snapshot?.room.members.filter((m) => m.id !== snapshot.room.you?.id && !m.bot).map((m) => m.avatar)}
           onCancel={profile ? () => setEditing(false) : undefined}
           onSubmit={(p) => {
             saveProfile(p);

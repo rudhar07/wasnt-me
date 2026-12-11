@@ -20,18 +20,26 @@ export function ProfileForm({
   initial,
   onSubmit,
   onCancel,
+  taken = [],
 }: {
   code: string;
   initial: Profile | null;
+  /** Avatars already in the room, so a new player's random one doesn't copy someone else's. */
+  taken?: readonly Avatar[];
   onSubmit: (p: Profile) => void;
   onCancel?: () => void;
 }) {
   const [name, setName] = useState(initial?.name ?? '');
-  const [avatar, setAvatar] = useState<Avatar>(() => initial?.avatar ?? randomAvatar());
+  const [avatar, setAvatar] = useState<Avatar>(() => initial?.avatar ?? randomAvatar(taken));
   const clean = sanitizeName(name);
   const tooLong = Array.from(name.trim()).length > NAME_MAX;
   // No pop for the avatar you start with, only for ones you pick.
   const [first, setFirst] = useState(true);
+  // The room's line-up usually lands a moment after the form opens. If the avatar we rolled
+  // for you turns out to be someone else's, and you haven't picked one yourself, roll again.
+  if (!initial && first && taken.some((a) => a.emoji === avatar.emoji) && taken.length < AVATAR_EMOJIS.length) {
+    setAvatar(randomAvatar(taken));
+  }
   // The preview gives a small hop as you type, at most a few times a second.
   const [hopper, hop] = useAnimate<HTMLDivElement>();
   const reduce = useReducedMotion();
