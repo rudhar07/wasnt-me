@@ -23,6 +23,7 @@ import { Notebook } from './Notebook';
 import { PlayersStrip } from './PlayersStrip';
 import { TableMoments } from './overlays/TableMoments';
 import { Reveal } from './Reveal';
+import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { TopBar } from './TopBar';
 import { focusActionArea } from './ui';
 
@@ -262,6 +263,10 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 pb-44 lg:grid-cols-[280px_minmax(0,1fr)_minmax(340px,460px)] lg:grid-rows-[minmax(0,1fr)_200px] lg:pb-3 lg:[@media(max-height:900px)]:grid-rows-[minmax(0,1fr)_132px]">
         <aside className={panel('hand', 'lg:row-span-1 lg:overflow-y-auto')}>
           <HandPanel game={game} />
+          {/* The landing and lobby have this too, but a game can't be left to reach them. */}
+          <div className="mt-3 flex justify-center">
+            <FewerAnimationsButton />
+          </div>
         </aside>
 
         <section className={panel('board', 'gap-3 lg:overflow-y-auto')}>
