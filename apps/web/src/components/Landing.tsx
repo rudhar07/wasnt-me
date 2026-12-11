@@ -332,7 +332,7 @@ export function Landing() {
       </motion.section>
 
       {/* Two stickers slapped under the actions: a quick bot game, and the rules below. */}
-      <div className="-mt-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
+      <div className="-mt-2 grid grid-cols-2 gap-3 sm:gap-4 lg:max-w-xl">
         <StickerCard
           icon="🤖"
           title="Play vs bots"
