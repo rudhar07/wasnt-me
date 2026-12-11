@@ -3,7 +3,7 @@
 import { activeCategories, availableActions, getCase, type Selection } from '@wasnt-me/engine';
 import type { ClientMessage } from '@wasnt-me/server/protocol';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { myLogResults } from '@/lib/clues';
 import { useGameSounds, useSoundSetting } from '@/lib/sound';
 import { readStorage, writeStorage } from '@/lib/storage';
@@ -25,6 +25,8 @@ import { TableMoments } from './overlays/TableMoments';
 import { Reveal } from './Reveal';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { LeaveButton } from './LeaveButton';
+import { LogGrip } from './log/LogGrip';
+import { useLogSize } from './log/useLogSize';
 import { TopBar } from './TopBar';
 import { focusActionArea } from './ui';
 
@@ -186,6 +188,17 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
 
   const over = game.phase === 'GAME_OVER';
 
+  // Desktop: the incident log can be dragged taller from its top edge (remembered per browser).
+  const [logH, setLogH] = useLogSize();
+  const [logDrag, setLogDrag] = useState(false);
+  const logRef = useRef<HTMLElement>(null);
+  const logNow = () => logRef.current?.getBoundingClientRect().height ?? 200;
+  const gridStyle = {
+    ...(phoneBar ? { paddingBottom: phoneBar + 88 } : {}),
+    // Never squeezes the board out, even if the window gets shorter after resizing.
+    ...(logH ? { '--log-h': `clamp(96px, ${logH}px, calc(100dvh - 340px))` } : {}),
+  } as React.CSSProperties;
+
   const panel = (t: Tab, extra = '') => `${tab === t ? 'flex' : 'hidden'} lg:flex flex-col min-h-0 min-w-0 ${extra}`;
 
   return (
@@ -263,8 +276,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           Short desktop windows (a 1280x800 laptop) give the log less height, or the board above
           it shows barely one row of cards and the hand column runs out after three. */}
       <div
-        style={phoneBar ? { paddingBottom: phoneBar + 88 } : undefined}
-        className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 short:px-2 short:pt-2 pb-44 lg:grid-cols-[280px_minmax(0,1fr)_minmax(340px,460px)] lg:grid-rows-[minmax(0,1fr)_200px] lg:pb-3 lg:[@media(max-height:900px)]:grid-rows-[minmax(0,1fr)_132px]">
+        style={gridStyle}
+        className={`grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 short:px-2 short:pt-2 pb-44 lg:grid-cols-[280px_minmax(0,1fr)_minmax(340px,460px)] lg:grid-rows-[minmax(0,1fr)_var(--log-h)] lg:pb-3 lg:[--log-h:200px] lg:[@media(max-height:900px)]:[--log-h:132px] ${logDrag ? 'cursor-row-resize select-none' : ''}`}>
         <aside className={panel('hand', 'lg:row-span-1 lg:overflow-y-auto')}>
           <HandPanel game={game} />
           {/* The landing and lobby have this too, but a game can't be left to reach them. */}
@@ -296,7 +309,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
 
         {/* On wide screens the log stops short of the notebook, leaving Alibi a strip of his own
             (he used to float over the bottom of the hand column and hide its last card). */}
-        <section className={panel('log', 'lg:col-span-2 lg:overflow-hidden lg:pr-[76px]')}>
+        <section ref={logRef} className={panel('log', 'lg:relative lg:col-span-2 lg:overflow-visible lg:pr-[76px]')}>
+          <LogGrip height={logH} current={logNow} onResize={setLogH} onDragging={setLogDrag} />
           <EventLog game={game} />
         </section>
       </div>
