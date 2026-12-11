@@ -68,6 +68,9 @@ export function useRoom(code: string, profile: Profile | null) {
     let terminal = false;
     // Once a view names us, we're in: a later ROOM_FULL can only be a refused bot, not our seat.
     let joined = false;
+    // We've been seated on some socket before: the anonymous view a new socket gets before our
+    // rejoin lands would flash the splash screen and remount the game, so it's skipped.
+    let wasIn = false;
     // A late-delivered message only ever makes the offset sample too small, so keep the
     // largest recent sample. It expires after a minute so a real clock change still lands.
     let best: { offset: number; at: number } | null = null;
@@ -94,7 +97,8 @@ export function useRoom(code: string, profile: Profile | null) {
         const at = Date.now();
         const sample = msg.serverNow - at;
         if (!best || sample > best.offset || at - best.at > 60_000) best = { offset: sample, at };
-        if (msg.room.you) joined = true;
+        if (msg.room.you) joined = wasIn = true;
+        else if (wasIn) return;
         setSnapshot({ room: msg.room, game: msg.game, clockOffset: best.offset, connection });
       } else if (msg.type === 'toast') {
         pushToast(msg.message, msg.tone);
