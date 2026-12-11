@@ -552,6 +552,8 @@ function playerLeft(s: GameState, out: LogEntry[], actor: PlayerId, playerId: un
 
   if (s.phase === 'AWAITING_DISPROVE' && s.pending) {
     if (s.pending.theorist === p.id) {
+      // A lie still waiting to land is never told now: give the Leaker it back.
+      if (s.pending.lied) s.leaksLeft += 1;
       s.pending = null;
       log(s, out, { type: 'turnEnded', player: p.id, reason: 'away' });
       advanceTurn(s, out, ctx.now);
