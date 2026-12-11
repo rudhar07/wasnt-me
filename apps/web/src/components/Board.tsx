@@ -58,7 +58,7 @@ export function Board({
   }
 
   return (
-    <div className="panel flex flex-col gap-4 p-3" data-testid="board">
+    <div className="panel flex flex-col gap-4 p-3 short:gap-2.5" data-testid="board">
       <div className="flex items-center justify-between">
         <div className="flex min-w-0 items-center gap-2">
           <h2 ref={titleRef} tabIndex={-1} className="panel-title outline-none">

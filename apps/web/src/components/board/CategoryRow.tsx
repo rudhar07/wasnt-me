@@ -38,7 +38,7 @@ export function CategoryRow({
   const pickedCard = picked ? cat.cards.find((card) => card.id === picked) : undefined;
   return (
     <fieldset>
-      <legend className="panel-title mb-2">
+      <legend className="panel-title mb-2 short:mb-1.5">
         {cat.label}
         <LeftCount left={left} />
         <SolvedBadge on={left === 1} />

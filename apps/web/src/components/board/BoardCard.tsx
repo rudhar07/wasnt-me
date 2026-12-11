@@ -144,7 +144,7 @@ export function BoardCard({
             if (selected) jump();
             onPick();
           }}
-          className={`press relative flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-lg border px-1 py-2 text-center ${
+          className={`press relative flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-lg border px-1 py-2 text-center short:min-h-14 short:py-1.5 ${
             selected
               ? 'border-accent bg-accent/15 shadow-[0_0_18px_-4px_var(--color-accent)] ring-1 ring-accent'
               : dim
