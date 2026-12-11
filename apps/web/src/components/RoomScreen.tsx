@@ -33,6 +33,16 @@ export function RoomScreen({ code }: { code: string }) {
 
   const { snapshot, status, send, toasts, dismissToast } = useRoom(code, mounted ? profile : null);
 
+  // The host can start while you're editing your profile in the lobby. Names are fixed once a
+  // game is on, so close the editor and take you to the table instead of leaving you on the
+  // form while your turns time out.
+  const stage = snapshot?.room.you ? snapshot.room.stage : null;
+  const [prevStage, setPrevStage] = useState(stage);
+  if (stage !== prevStage) {
+    setPrevStage(stage);
+    if (editing && prevStage === 'lobby' && stage === 'game') setEditing(false);
+  }
+
   const [screen, body] = pickScreen();
   const inRoom = screen !== 'profile' && screen !== 'gone' && mounted;
 
