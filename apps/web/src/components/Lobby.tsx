@@ -30,8 +30,12 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   const update = (s: Partial<Settings>) => send({ type: 'updateSettings', settings: s });
   // The server leaves anyone who's away out of the game, so only players who are here (and
   // bots) count towards starting. Otherwise Start lights up and the server just refuses it.
-  const here = players.filter((m) => m.bot || m.connected).length;
-  const away = players.length - here;
+  // A spectator who's here takes an away player's seat at start, as the server does.
+  const seatedHere = players.filter((m) => m.bot || m.connected).length;
+  const awaySeats = players.length - seatedHere;
+  const stepIn = Math.min(awaySeats, room.members.filter((m) => m.role === 'spectator' && (m.bot || m.connected)).length);
+  const here = seatedHere + stepIn;
+  const away = awaySeats - stepIn;
   const need = Math.max(0, MIN_PLAYERS - here);
   const ready = here >= MIN_PLAYERS && here <= MAX_PLAYERS;
   const startLabel =
