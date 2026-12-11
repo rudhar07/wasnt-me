@@ -1,6 +1,7 @@
 'use client';
 
 import { motion } from 'motion/react';
+import { useFewerAnimations } from '@/lib/motionPref';
 
 /** Where each spark flies to, from the middle of the button (px). */
 const SPARKS = [
@@ -17,9 +18,12 @@ const SPARKS = [
 /**
  * A "you're done" sparkle around a button: a flash ring and a big burst of stars when it
  * appears, then one star in the corner that twinkles now and then. Only these decorations
- * move; the button inside stays put and keeps every click.
+ * move; the button inside stays put and keeps every click. With fewer animations there are no
+ * decorations at all (motion's reduced motion would still loop the star's opacity forever).
  */
 export function DoneSparkle({ className = '', children }: { className?: string; children: React.ReactNode }) {
+  const fewer = useFewerAnimations();
+  if (fewer) return <div className={`relative flex ${className}`}>{children}</div>;
   return (
     <div className={`relative flex ${className}`}>
       {children}

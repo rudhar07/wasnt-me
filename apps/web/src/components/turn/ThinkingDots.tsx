@@ -2,6 +2,7 @@
 
 import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { useFewerAnimations } from '@/lib/motionPref';
 
 /** True once `key` has stayed the same for `ms`. Resets the moment it changes. */
 export function useQuietFor(key: unknown, ms: number): boolean {
@@ -15,9 +16,11 @@ export function useQuietFor(key: unknown, ms: number): boolean {
 
 /**
  * A little "…" speech bubble on the corner of a chip, for a player who's been quiet a while on
- * their turn. Absolutely positioned so it never nudges the chip's size.
+ * their turn. Absolutely positioned so it never nudges the chip's size. With fewer animations
+ * the dots sit still rather than blinking for as long as the player thinks.
  */
 export function ThinkingDots() {
+  const fewer = useFewerAnimations();
   return (
     <motion.span
       aria-hidden
@@ -31,7 +34,7 @@ export function ThinkingDots() {
         <motion.span
           key={i}
           className="block size-1 rounded-full bg-ink"
-          animate={{ y: [0, -2, 0], opacity: [0.4, 1, 0.4] }}
+          animate={fewer ? undefined : { y: [0, -2, 0], opacity: [0.4, 1, 0.4] }}
           transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut', delay: i * 0.15 }}
         />
       ))}
