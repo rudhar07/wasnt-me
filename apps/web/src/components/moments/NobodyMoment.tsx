@@ -3,12 +3,14 @@
 import type { Card } from '@wasnt-me/engine';
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { HyperText } from '../fx/HyperText';
 import { Alibi } from '../Mascot';
 
 /** Beat timings (seconds): the spotlight sweeps, then the cards shiver, then the text. */
 const SWEEP_AT = 0.2;
 const SHIVER_AT = SWEEP_AT + 0.4;
 const TEXT_AT = SHIVER_AT + 0.25;
+const HEADLINE_AT = SHIVER_AT + 0.1;
 
 /**
  * The "nobody could disprove it" beat: the named cards lined up under a spotlight, then the
@@ -71,6 +73,23 @@ export function NobodyMoment({ cards, children }: { cards: Card[]; children: Rea
           )}
         </motion.ul>
       </div>
+      {/* The verdict scrambles in once the spotlight has passed, then settles. Monospace, so it never changes width. */}
+      <motion.div
+        className="text-center"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.15, delay: reduce ? 0 : HEADLINE_AT }}
+      >
+        <HyperText
+          as="p"
+          animateOnHover={false}
+          delay={HEADLINE_AT * 1000}
+          duration={700}
+          className="font-mono text-sm font-black tracking-[0.2em] text-warn uppercase"
+        >
+          No one showed a card
+        </HyperText>
+      </motion.div>
       {/* The explanation lands last, once the drama is over. It's in the layout from the start. */}
       <motion.div
         initial={{ opacity: 0, y: 4 }}
