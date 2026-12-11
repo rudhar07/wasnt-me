@@ -8,7 +8,7 @@ import { nameOf } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { Alibi } from './Mascot';
 import { TurnJump } from './turn/TurnJump';
-import { useCountdown } from './ui';
+import { AvatarBadge, useCountdown } from './ui';
 import { AlarmClock } from './urgency/AlarmClock';
 import { CaseFiledStamp } from './urgency/CaseFiledStamp';
 import { DoneSparkle } from './urgency/DoneSparkle';
@@ -214,18 +214,26 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
           : `${nameOf(game, game.pending.disprover)} is showing ${nameOf(game, game.pending.theorist)} a card…`;
   }
   const bare = withoutEllipsis(line);
+  // Whoever the table is waiting on: their face sits by the line, so it's clear at a glance.
+  const holderId = game.phase === 'AWAITING_DISPROVE' && game.pending ? game.pending.disprover : game.turn.playerId;
+  const holder = holderId !== me.id ? game.players.find((p) => p.id === holderId) : undefined;
   return (
     <Swap id={`wait:${line}`}>
       <Note>
-        {/* A trailing "…" becomes hopping dots (screen readers still hear the ellipsis). */}
-        {bare === null ? (
-          line
-        ) : (
-          <>
-            {bare}
-            <WaitingDots />
-          </>
-        )}
+        <span className="inline-flex items-center gap-2 align-middle">
+          {holder && <AvatarBadge avatar={holder.avatar} size="sm" />}
+          <span>
+            {/* A trailing "…" becomes hopping dots (screen readers still hear the ellipsis). */}
+            {bare === null ? (
+              line
+            ) : (
+              <>
+                {bare}
+                <WaitingDots />
+              </>
+            )}
+          </span>
+        </span>
         {meP && meP.pipTurns > 0 && (
           <span className="mt-1 flex items-center justify-center gap-2 text-bad">
             <Alibi size={32} mood="caught" title={null} />
