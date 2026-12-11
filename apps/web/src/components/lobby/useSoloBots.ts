@@ -6,21 +6,32 @@ import { useEffect, useRef, useState } from 'react';
 /** Set by the landing page when a player picks "Play vs bots". */
 export const SOLO_KEY = 'wm:solo';
 
+// The landing page hands over to the room with a client-side navigation, so this copy survives
+// the trip even when sessionStorage is blocked (private mode, storage turned off).
+let memoryFlag: string | null = null;
+
+/** Remember the code of the room made for a solo game (or forget it, with null). */
+export function setSoloFlag(code: string | null): void {
+  memoryFlag = code;
+  try {
+    if (code) sessionStorage.setItem(SOLO_KEY, code);
+    else sessionStorage.removeItem(SOLO_KEY);
+  } catch {
+    // Storage blocked: the copy in memory still carries it to the room.
+  }
+}
+
 /** The code of the room "Play vs bots" made, if any. */
 function readSolo(): string | null {
   try {
-    return sessionStorage.getItem(SOLO_KEY);
+    return sessionStorage.getItem(SOLO_KEY) ?? memoryFlag;
   } catch {
-    return null;
+    return memoryFlag;
   }
 }
 
 function clearSolo(): void {
-  try {
-    sessionStorage.removeItem(SOLO_KEY);
-  } catch {
-    // Storage blocked: nothing to clear.
-  }
+  setSoloFlag(null);
 }
 
 /**

@@ -13,6 +13,7 @@ import { LoadingDots } from './join/LoadingDots';
 import { SoloNudge } from './join/SoloNudge';
 import { StickerCard } from './join/StickerCards';
 import { Alibi } from './Mascot';
+import { setSoloFlag } from './lobby/useSoloBots';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { RulesDetails, RulesQuick } from './rules';
 import { GameInfoChips } from './tags';
@@ -23,19 +24,6 @@ const HEADLINE_TOP = ['Someone', 'did it.'];
 const HEADLINE_BOTTOM = Array.from('Wasn’t me.');
 
 const CODE_ERROR = 'Room codes are 4 letters, like KXRT.';
-
-/** Read by the lobby: when set, a new room auto-adds bots so one person can play right away. */
-const SOLO_KEY = 'wm:solo';
-
-/** Holds the code of the room made for a solo game, so no other room ever picks it up. */
-function setSoloFlag(code: string | null) {
-  try {
-    if (code) sessionStorage.setItem(SOLO_KEY, code);
-    else sessionStorage.removeItem(SOLO_KEY);
-  } catch {
-    // Storage blocked: the room still opens, just without bots added for you.
-  }
-}
 
 // The hero plays its entrance once per page load, not on every client-side visit back.
 let heroPlayed = false;
