@@ -70,6 +70,21 @@ export function Notebook({
   // ruled out entirely, which is a contradiction) can't make up for a card missing in another.
   const progressDone = cats.reduce((n, cat) => n + Math.min(cat.cards.filter((k) => isOut(k.id)).length, Math.max(0, cat.cards.length - 1)), 0);
 
+  // A fact that arrives now (a card shown to you, a hand laid open) beats the guess you'd
+  // pencilled into that cell before: drop the guess so the cell shows what you were shown,
+  // or a "?" in the Answer? column would keep a card in play that you've just seen.
+  const prevAuto = useRef(auto);
+  useEffect(() => {
+    const before = prevAuto.current;
+    prevAuto.current = auto;
+    const stale = Object.keys(auto).filter((k) => auto[k] !== before[k] && k in data.marks && data.marks[k] !== auto[k]);
+    if (!stale.length) return;
+    const marks = { ...data.marks };
+    for (const k of stale) delete marks[k];
+    onChange({ ...data, marks });
+    // Only a change in the automatic marks matters here, not every edit of your own.
+  }, [auto]);
+
   // Marks present when the notebook opens just sit there; only later ones stamp in.
   const headingId = useId();
   const [ready, setReady] = useState(false);
