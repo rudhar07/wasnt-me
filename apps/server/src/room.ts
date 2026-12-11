@@ -393,9 +393,19 @@ export class RoomCore {
       }
       case 'start': {
         if (!hostOnly() || !lobbyOnly()) return false;
-        const players = this.players();
+        // Someone who's away (tab closed, phone asleep) sits this game out: dealt in, every turn
+        // and every disprove of theirs would stall the table until the timers ran out.
+        const seated = this.players();
+        const players = seated.filter((p) => p.bot || this.isConnected(p.id));
         if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) {
-          this.sendError(connId, 'NEED_PLAYERS', `You need ${MIN_PLAYERS}–${MAX_PLAYERS} players to start.`);
+          const away = seated.length - players.length;
+          this.sendError(
+            connId,
+            'NEED_PLAYERS',
+            away > 0
+              ? `You need ${MIN_PLAYERS}–${MAX_PLAYERS} players here to start (${away} away).`
+              : `You need ${MIN_PLAYERS}–${MAX_PLAYERS} players to start.`,
+          );
           return false;
         }
         this.s.game = createGame(
