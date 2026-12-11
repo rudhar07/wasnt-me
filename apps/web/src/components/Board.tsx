@@ -42,7 +42,9 @@ export function Board({
         ? '🤫 You pretended you can’t. Passing…'
         : game.pending.disprover === meId && game.pending.validCards?.length === 0
           ? 'You have none of those cards. Passing…'
-          : `Waiting for ${nameOf(game, game.pending.disprover, meId)} to show a card…`;
+          : game.pending.disprover === meId
+            ? 'Your move: show a card…'
+            : `Waiting for ${nameOf(game, game.pending.disprover, meId)} to show a card…`;
   } else if (game.lastTheory) {
     const lt = game.lastTheory;
     if (!lt.disprover) theoryStatus = '🤐 Nobody could disprove it.';
