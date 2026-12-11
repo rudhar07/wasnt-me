@@ -3,6 +3,8 @@
 import type { PlayerId, PlayerView } from '@wasnt-me/engine';
 import { motion } from 'motion/react';
 import { useState } from 'react';
+import { nameOf } from '@/lib/events';
+import { TextEffect } from '../fx/TextEffect';
 import { seatOffset } from './anchors';
 import { CardBack } from './MiniCard';
 
@@ -25,23 +27,38 @@ export function ShownCardMoment({ game, by, to }: { game: PlayerView; by: Player
   });
   const { from, mid, to: end } = path;
   const dir = end.x >= from.x ? 1 : -1;
+  const meId = game.me?.id ?? null;
+  const line = `${nameOf(game, by, meId)} showed ${to === meId ? 'you' : nameOf(game, to, meId)} a card`;
   return (
-    <motion.div
-      style={{ transformPerspective: 700 }}
-      initial={{ opacity: 0, scale: 0.4 }}
-      animate={{
-        opacity: [0, 1, 1, 1, 1, 1, 0],
-        scale: [0.4, 1.25, 1.35, 0.85, 1.1, 0.95, 0.8],
-        x: [from.x, from.x, mid.x, end.x, end.x, end.x, end.x],
-        y: [from.y, from.y - 20, mid.y, end.y, end.y - 8, end.y, end.y],
-        // Turns a full somersault on the way…
-        rotateY: [0, 0, 180 * dir, 360 * dir, 360 * dir, 360 * dir, 360 * dir],
-        // …then wobbles side to side as it lands.
-        rotate: [-10 * dir, -14 * dir, 10 * dir, -16 * dir, 12 * dir, -6 * dir, 0],
-      }}
-      transition={{ duration: SHOWN_MS / 1000, times: TIMES, ease: 'easeInOut' }}
-    >
-      <CardBack />
-    </motion.div>
+    <div className="relative">
+      {/* Who showed whom, word by word, just under the card's path. Never which card. */}
+      <motion.div
+        className="absolute top-1/2 left-1/2 w-64 -translate-x-1/2 text-center"
+        style={{ marginLeft: mid.x, marginTop: Math.max(from.y, end.y) + 80 }}
+        animate={{ opacity: [1, 1, 0] }}
+        transition={{ duration: SHOWN_MS / 1000, times: [0, 0.85, 1] }}
+      >
+        <TextEffect as="p" per="word" preset="slide" delay={0.1} className="text-base font-bold text-ink [text-shadow:0_2px_8px_rgb(0_0_0/0.8)]">
+          {line}
+        </TextEffect>
+      </motion.div>
+      <motion.div
+        style={{ transformPerspective: 700 }}
+        initial={{ opacity: 0, scale: 0.4 }}
+        animate={{
+          opacity: [0, 1, 1, 1, 1, 1, 0],
+          scale: [0.4, 1.25, 1.35, 0.85, 1.1, 0.95, 0.8],
+          x: [from.x, from.x, mid.x, end.x, end.x, end.x, end.x],
+          y: [from.y, from.y - 20, mid.y, end.y, end.y - 8, end.y, end.y],
+          // Turns a full somersault on the way…
+          rotateY: [0, 0, 180 * dir, 360 * dir, 360 * dir, 360 * dir, 360 * dir],
+          // …then wobbles side to side as it lands.
+          rotate: [-10 * dir, -14 * dir, 10 * dir, -16 * dir, 12 * dir, -6 * dir, 0],
+        }}
+        transition={{ duration: SHOWN_MS / 1000, times: TIMES, ease: 'easeInOut' }}
+      >
+        <CardBack />
+      </motion.div>
+    </div>
   );
 }
