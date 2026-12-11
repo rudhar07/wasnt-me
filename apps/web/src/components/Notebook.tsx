@@ -81,6 +81,23 @@ export function Notebook({
     const key = cellKey(card, col);
     const next = nextMark(mark(card, col));
     if (col === ANSWER_COL && next === 'check') setBurst((b) => ({ key, n: (b?.n ?? 0) + 1 }));
+    // With ruled-out rows hidden, this mark can make the row (and the focused cell) vanish:
+    // move focus to the same column in a neighbouring row rather than dropping it to the page.
+    const btn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const tr = btn?.closest('tr');
+    if (btn && tr && data.hideRuledOut) {
+      const at = Array.from(tr.querySelectorAll('button')).indexOf(btn as HTMLButtonElement);
+      const near = [tr.nextElementSibling, tr.previousElementSibling].filter((r): r is Element => !!r);
+      requestAnimationFrame(() => {
+        if (btn.isConnected) return;
+        for (const r of near) {
+          if (!r.isConnected) continue;
+          const buttons = r.querySelectorAll<HTMLElement>('button');
+          const target = buttons[at] ?? buttons[0];
+          if (target) return target.focus();
+        }
+      });
+    }
     onChange({ ...data, marks: { ...data.marks, [key]: next } });
   };
 
