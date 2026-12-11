@@ -57,11 +57,11 @@ export function ProfileForm({
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-4 py-8">
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-4 py-8 [@media(max-height:500px)]:gap-4 [@media(max-height:500px)]:py-4">
       <div className="text-center">
         {/* Alibi drops in to meet you, lands with a squash, and tips the hat once your name checks out. */}
         <motion.div
-          className="relative mb-2 flex justify-center"
+          className="relative mb-2 flex justify-center [@media(max-height:500px)]:hidden"
           style={{ transformOrigin: '50% 100%' }}
           initial={{ y: -70, opacity: 0, scaleY: 1.2, scaleX: 0.85 }}
           animate={{ y: [-70, 0, -16, 0, 0], opacity: [0, 1, 1, 1, 1], scaleY: [1.2, 0.72, 1.1, 0.95, 1], scaleX: [0.85, 1.2, 0.94, 1.04, 1] }}
