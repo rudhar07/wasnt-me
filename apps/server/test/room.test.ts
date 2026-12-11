@@ -600,6 +600,19 @@ describe('expiry, limits and validation', () => {
     expect(t.closed.get('c1')).toBe(4008);
   });
 
+  it('caps open sockets per room, so idle connections cannot multiply every update', () => {
+    const { t, room } = setup(['Arjun'], 0);
+    for (let i = 0; i < 200; i++) room.connect(`x${i}`, 1);
+    const refused = [...t.closed.entries()].filter(([, code]) => code === 4009).map(([id]) => id);
+    expect(refused.length).toBeGreaterThan(100);
+    expect(t.errors(refused[0]!)).toContain('ROOM_FULL');
+    // The refused sockets get no updates afterwards; a known socket can still reconnect.
+    room.receive('c1', JSON.stringify({ type: 'updateSettings', settings: { turnSeconds: 0 } }), 2);
+    expect(t.sent.get(refused[0]!)!.some((m) => m.type === 'view')).toBe(false);
+    room.connect('c1', 3);
+    expect(t.closed.has('c1')).toBe(false);
+  });
+
   it('binary frames count against the rate limit too', () => {
     const { t, room } = setup(['Arjun'], 0);
     for (let i = 0; i < 100; i++) room.receive('c1', null, 1);

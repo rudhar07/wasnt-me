@@ -46,6 +46,8 @@ export const HOST_HANDOVER_MS = 30_000;
 export const AWAY_SKIP_MS = 30_000;
 export const ROOM_TTL_MS = 30 * 60_000;
 export const MAX_MEMBERS = 16;
+/** Open sockets per room (members, their extra tabs, people looking before they join). */
+export const MAX_CONNECTIONS = 64;
 const RATE_CAPACITY = 20;
 const RATE_REFILL_PER_SEC = 10;
 const RATE_STRIKES_BEFORE_CLOSE = 50;
@@ -208,6 +210,12 @@ export class RoomCore {
     if (this.s.expired) {
       this.sendError(connId, 'ROOM_NOT_FOUND', 'This room has expired.');
       this.transport.close(connId, 4004, 'Room expired');
+      return;
+    }
+    if (!this.conns.has(connId) && this.conns.size >= MAX_CONNECTIONS) {
+      // Every update is rendered and sent once per socket; a flood of idle ones would multiply that.
+      this.sendError(connId, 'ROOM_FULL', 'This room is full.');
+      this.transport.close(connId, 4009, 'Too many connections');
       return;
     }
     // A reconnect can reuse the connection id. Let go of whoever the old socket was first, or a
