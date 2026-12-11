@@ -282,7 +282,7 @@ export function Notebook({
                               {/* Wraps just the name, so the strike is only as long as the words. */}
                               <Knock on={out} className="relative min-w-0 items-center gap-1.5">
                                 <span aria-hidden>{card.emoji}</span>
-                                <span className="truncate text-xs">{card.short}</span>
+                                <span className="truncate text-[13px]">{card.short}</span>
                                 <StrikeLine out={out} />
                               </Knock>
                             </div>
