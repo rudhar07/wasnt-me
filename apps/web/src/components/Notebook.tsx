@@ -170,17 +170,20 @@ export function Notebook({
   return (
     <div className="panel relative flex min-h-0 flex-1 flex-col" data-testid="notebook">
       <CrackedBanner solved={solved} gameId={game.gameId} />
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-3">
-        <div>
+      <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
+        <div className="min-w-0">
           <h2 id={headingId} className="panel-title">
             Detective notebook
           </h2>
-          <p className="mt-0.5 text-[11px] text-muted">
-            {game.settings.notebookMode === 'rookie' ? 'Rookie: auto-marks what you’ve been shown.' : 'Detective: only your hand is auto-marked.'} Tap: ✗ → ✓ → ? → blank
+          <p className="mt-0.5 text-[11px] leading-snug text-muted">
+            {game.settings.notebookMode === 'rookie' ? 'Shown cards mark themselves.' : 'Only your hand marks itself.'}{' '}
+            <span className="whitespace-nowrap">
+              Tap: <span className="text-muted">✗</span> → <span className="text-ok">✓</span> → <span className="text-warn">?</span> → ·
+            </span>
           </p>
         </div>
         <button
-          className="btn-ghost px-3 text-xs"
+          className="btn-ghost min-h-11 shrink-0 px-3 text-xs"
           // No aria-pressed: the label already flips between Show and Hide, and "Show ruled-out,
           // pressed" would read as the opposite of what's on screen.
           onClick={() => onChange({ ...data, hideRuledOut: !data.hideRuledOut })}
