@@ -3,7 +3,7 @@
 import { findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Settings } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { AnimatePresence, motion, type Variants } from 'motion/react';
-import { useId, useRef } from 'react';
+import { useCallback, useId, useRef } from 'react';
 import { FeedbackButton } from './Feedback';
 import { Boot, BootFlicker, BootScan, BotLabel, JoinGlow, useArrivals } from './lobby/BotBoot';
 import { ChangeFlash, useChangeFlash } from './lobby/ChangeFlash';
@@ -48,7 +48,11 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   const [startRef, startOut] = useOutOfView<HTMLDivElement>();
   // Came in through "Play vs bots": two sharp bots join so you can start right away.
   const soloBots = useSoloBots(room, send);
-  const invite = <InvitePanel code={room.code} nudge={nudge} alone={alone} />;
+  // The room code takes focus once per visit here (arriving, back from a game or the profile
+  // form), not each time the invite panel remounts in its new spot.
+  const focusClaimed = useRef(false);
+  const claimFocus = useCallback(() => !focusClaimed.current && (focusClaimed.current = true), []);
+  const invite = <InvitePanel code={room.code} nudge={nudge} alone={alone} claimFocus={claimFocus} />;
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6 pb-28">

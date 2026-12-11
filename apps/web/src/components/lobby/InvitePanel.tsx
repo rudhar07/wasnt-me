@@ -5,10 +5,19 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { LonelyHint, Wiggle } from './InviteNudge';
 import { SplitFlapCode } from './SplitFlapCode';
 
-let focusedFor: string | null = null;
-
 /** The room code, big, with Copy / Share / WhatsApp buttons to pull your crew in. */
-export function InvitePanel({ code, nudge, alone }: { code: string; nudge: boolean; alone: boolean }) {
+export function InvitePanel({
+  code,
+  nudge,
+  alone,
+  claimFocus,
+}: {
+  code: string;
+  nudge: boolean;
+  alone: boolean;
+  /** True the first time it's called per lobby visit. */
+  claimFocus: () => boolean;
+}) {
   const [link, setLink] = useState('');
   const [copied, setCopied] = useState(false);
   const [copies, setCopies] = useState(0);
@@ -25,14 +34,13 @@ export function InvitePanel({ code, nudge, alone }: { code: string; nudge: boole
 
   // Coming in from the profile form or a rematch, the button you pressed is gone and focus
   // has fallen back to the page. Pick it up at the room code, without scrolling anywhere.
-  // Once per room: the panel remounts when it moves above or below the settings as people come
-  // and go, and that must not yank a screen reader's place back up to the code.
+  // Once per visit to the lobby (`claimFocus` says whether this mount may): the panel also
+  // remounts when it moves above or below the settings as people come and go, and that must
+  // not yank a screen reader's place back up to the code.
   useEffect(() => {
-    if (focusedFor === code) return;
-    focusedFor = code;
     const a = document.activeElement;
-    if (!a || a === document.body) codePanel.current?.focus({ preventScroll: true });
-  }, [code]);
+    if (claimFocus() && (!a || a === document.body)) codePanel.current?.focus({ preventScroll: true });
+  }, [claimFocus]);
 
   return (
     <section ref={codePanel} tabIndex={-1} aria-labelledby={codeLabel} className="panel p-4 text-center">
