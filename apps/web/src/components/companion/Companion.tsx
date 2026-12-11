@@ -66,7 +66,8 @@ export function Companion({ game, clockOffset, notesSolved }: { game: PlayerView
   return (
     <div
       // Until the bar is measured (and on wide screens) the classes place it: ~150px bar on phones.
-      className="pointer-events-none fixed right-3 bottom-[calc(10rem+env(safe-area-inset-bottom))] z-30 lg:right-[490px] lg:bottom-5"
+      // A sideways phone has no spare height: he would sit on top of the board's cards, so he sits out.
+      className="pointer-events-none fixed right-3 bottom-[calc(10rem+env(safe-area-inset-bottom))] z-30 lg:right-[490px] lg:bottom-5 short:hidden"
       style={barHeight !== null ? { bottom: barHeight + GAP } : undefined}
     >
       {/* Always in the page, so screen readers hear each new line as it pops in. */}
