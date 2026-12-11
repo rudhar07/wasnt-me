@@ -70,7 +70,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   const invite = <InvitePanel code={room.code} nudge={nudge} alone={alone} claimFocus={claimFocus} />;
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6 pb-28">
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6 pb-28 md:max-w-3xl">
       <LobbyHero
         c={shown}
         settings={room.settings}
