@@ -39,6 +39,13 @@ export function DisproveModal({
   // server is still waiting on us after reconnecting, unlock so the player can pick again
   // (the server ignores a duplicate once the phase has moved on).
   useEffect(() => setSent(null), [p?.theorist, game.turn.number, connection]);
+  // Refused (e.g. "Too late to pretend now"): no new view comes, so unlock after a moment
+  // rather than leave every card disabled until the timer picks one at random.
+  useEffect(() => {
+    if (!sent) return;
+    const t = window.setTimeout(() => setSent(null), 2000);
+    return () => window.clearTimeout(t);
+  }, [sent]);
   if (!open || !p || !game.me) return null;
   const c = getCase(game.caseId);
   const valid = new Set(p.validCards ?? []);
