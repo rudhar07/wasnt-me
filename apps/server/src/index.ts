@@ -29,6 +29,7 @@ export interface Env {
   LOG_LIMITER?: RateLimit;
   FEEDBACK_LIMITER?: RateLimit;
   ADMIN_LIMITER?: RateLimit;
+  ADMIN_GATE?: RateLimit;
   /** Admin dashboard storage (errors, feedback, usage events). */
   DB?: D1Database;
   /** Secret. Unset = admin API disabled. */
@@ -249,6 +250,9 @@ async function readJson(req: Request, max = 4096): Promise<unknown> {
 
 async function handleAdmin(req: Request, env: Env, url: URL): Promise<Response> {
   if (!env.ADMIN_PASSWORD || !env.DB) return json(req, env, { error: 'Admin is not configured on this server.' }, 503);
+  // Every admin request counts here first, right or wrong: checked only after a wrong password,
+  // a guess that happens to be right would sail through however fast the guessing runs.
+  if (await overLimit(env.ADMIN_GATE, `admin-all:${clientKey(req)}`)) return json(req, env, { error: 'Too many requests. Wait a minute.' }, 429);
   const given = bearer(req);
   if (!given || !safeEqual(given, env.ADMIN_PASSWORD)) {
     if (await overLimit(env.ADMIN_LIMITER, `admin:${clientKey(req)}`)) return json(req, env, { error: 'Too many attempts. Wait a minute.' }, 429);
