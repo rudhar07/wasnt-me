@@ -102,12 +102,17 @@ export interface RoomSnapshot {
   gameStartedAt?: number | null;
 }
 
+/** New identities one socket may take after its first (see join). */
+const MAX_IDENTITY_SWITCHES = 2;
+
 interface Conn {
   memberId: PlayerId | null;
   tokens: number;
   lastRefill: number;
   strikes: number;
   lastRateError: number;
+  /** Times this socket has switched to a different identity (see join). */
+  switches: number;
 }
 
 export class RoomCore {
@@ -201,7 +206,7 @@ export class RoomCore {
     // new socket that drops before its join would leave them "connected" for good: never
     // skipped as away, never removed, and still host.
     if (this.conns.get(connId)?.memberId) this.disconnect(connId, now);
-    this.conns.set(connId, { memberId: null, tokens: RATE_CAPACITY, lastRefill: now, strikes: 0, lastRateError: Number.NEGATIVE_INFINITY });
+    this.conns.set(connId, { memberId: null, tokens: RATE_CAPACITY, lastRefill: now, strikes: 0, lastRateError: Number.NEGATIVE_INFINITY, switches: 0 });
     this.touch(now);
     // Anonymous connections get the public view so the page can show the room before joining.
     this.sendView(connId, now);
@@ -470,6 +475,15 @@ export class RoomCore {
 
   private join(connId: string, conn: Conn, token: string, rawName: string, avatar: Avatar, now: number): boolean {
     const prev = conn.memberId;
+    // One socket, many tokens: each new identity is a new member, so a script could fill every
+    // seat from one connection (and dodge kicks). A real page keeps one token; allow a couple.
+    if (prev && this.member(prev)?.token !== token) {
+      if (conn.switches >= MAX_IDENTITY_SWITCHES) {
+        this.sendError(connId, 'BAD_MESSAGE', 'Too many identity changes on one connection.');
+        return false;
+      }
+      conn.switches += 1;
+    }
     const ok = this.joinAs(connId, conn, token, rawName, avatar, now);
     // A socket that switches identity lets go of the old one, or that member would stay
     // "connected" forever and the game would wait on their turns.
