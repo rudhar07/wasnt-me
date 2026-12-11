@@ -40,7 +40,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   // the lobby." back from the server.
   const startedAt = useRef(0);
   const start = () => {
-    if (Date.now() - startedAt.current < 3000) return;
+    if (Date.now() - startedAt.current < 1200) return;
     if (send({ type: 'start' }) !== false) startedAt.current = Date.now();
   };
   // When the big Start button scrolls away (the host is down in the settings), a floating
