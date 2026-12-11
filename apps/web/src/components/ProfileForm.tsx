@@ -174,7 +174,7 @@ export function ProfileForm({
 
         <motion.fieldset variants={FIELD}>
           <legend className="panel-title mb-2">Avatar</legend>
-          <div className="grid grid-cols-8 gap-1">
+          <div className="grid grid-cols-8 gap-1 sm:gap-1.5">
             {AVATAR_EMOJIS.map((emoji) => (
               <button
                 type="button"
@@ -182,7 +182,7 @@ export function ProfileForm({
                 aria-label={`Avatar ${emoji}`}
                 aria-pressed={avatar.emoji === emoji}
                 onClick={() => pick({ emoji })}
-                className={`press flex aspect-square min-h-11 items-center justify-center rounded-lg border text-xl ${
+                className={`press flex h-11 min-w-0 items-center justify-center rounded-lg border text-xl ${
                   avatar.emoji === emoji ? 'border-accent bg-accent/15' : 'border-line bg-panel-2'
                 }`}
               >
@@ -202,7 +202,7 @@ export function ProfileForm({
 
         <motion.fieldset variants={FIELD}>
           <legend className="panel-title mb-2">Colour</legend>
-          <div className="grid grid-cols-8 gap-1">
+          <div className="grid grid-cols-8 gap-1 sm:gap-1.5">
             {AVATAR_COLORS.map((color, i) => (
               <button
                 type="button"
@@ -210,7 +210,7 @@ export function ProfileForm({
                 aria-label={`Colour ${i + 1}`}
                 aria-pressed={avatar.color === color}
                 onClick={() => pick({ color })}
-                className="press flex aspect-square min-h-11 items-center justify-center rounded-lg border border-line"
+                className="press flex h-11 min-w-0 items-center justify-center rounded-lg border border-line"
                 style={{ background: `${color}33` }}
               >
                 <motion.span
