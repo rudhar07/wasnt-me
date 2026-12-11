@@ -177,8 +177,9 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                   )}
                 </AnimatePresence>
                 {isHost && m.id !== room.you?.id && (
+                  // Quiet until you point at it: a red outline button on every row drowned out Start.
                   <button
-                    className="btn-danger px-3 text-xs"
+                    className="btn min-w-0 shrink-0 border border-line/70 px-3 text-xs font-semibold text-bad/90 hover:border-bad/60 hover:bg-bad/10"
                     onClick={() => send({ type: 'kick', playerId: m.id })}
                     aria-label={`${m.bot ? 'Remove' : 'Kick'} ${m.name}`}
                   >
