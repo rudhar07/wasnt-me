@@ -82,10 +82,12 @@ export function PlayersStrip({
                 }}
                 data-testid={`player-${p.name}`}
                 data-turn-active={active || undefined}
-                className={`relative flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-2 py-1 ${p.wrongAccusations ? 'animate-shake' : ''} ${
-                  active ? 'border-accent bg-accent/10' : disproving ? 'border-warn bg-warn/10' : 'border-line bg-panel-2'
+                // isolate: the turn pill sits under the chip's content but over its background.
+                className={`relative isolate flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-2 py-1 ${p.wrongAccusations ? 'animate-shake' : ''} ${
+                  disproving && !active ? 'border-warn bg-warn/10' : 'border-line bg-panel-2'
                 }`}
               >
+                {active && <TurnPill fewer={fewer} />}
                 {baton.holder === p.id && <Baton hop={baton.hopping} />}
                 {active && p.id === meId && freshTurn && <MyTurnPulse key={game.turn.number} />}
                 {p.left && !leftAtMount.current.has(p.id) && <WaveOut />}
@@ -198,6 +200,22 @@ function AvatarMoves({ jump, hop, fewer, children }: { jump: number; hop: number
         {children}
       </span>
     </span>
+  );
+}
+
+/**
+ * The coral outline and wash on whoever's turn it is. Only one exists, and the shared layoutId
+ * makes it spring from the last player's chip to the next, so the whole table sees the turn
+ * pass. It's decoration only: it never takes taps and never moves the chips themselves.
+ */
+function TurnPill({ fewer }: { fewer: boolean }) {
+  return (
+    <motion.span
+      layoutId="turn-pill"
+      aria-hidden
+      className="pointer-events-none absolute -inset-px -z-10 rounded-lg border border-accent bg-accent/10 shadow-[0_0_10px_1px_rgb(255_90_54/0.45)]"
+      transition={fewer ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 32 }}
+    />
   );
 }
 
