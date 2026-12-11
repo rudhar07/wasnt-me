@@ -102,6 +102,9 @@ export interface RoomSnapshot {
   gameStartedAt?: number | null;
 }
 
+/** Kicked tokens remembered per room. */
+const MAX_KICKED = 100;
+
 /** New identities one socket may take after its first (see join). */
 const MAX_IDENTITY_SWITCHES = 2;
 
@@ -369,7 +372,11 @@ export class RoomCore {
           this.sendError(connId, 'BAD_MESSAGE', "Can't kick that player.");
           return false;
         }
-        if (!target.bot) this.s.kicked.push(target.token);
+        if (!target.bot) {
+          this.s.kicked.push(target.token);
+          // Kept bounded so the stored room can't grow without end; the oldest kicks go first.
+          if (this.s.kicked.length > MAX_KICKED) this.s.kicked.splice(0, this.s.kicked.length - MAX_KICKED);
+        }
         this.removeMember(target.id);
         // A removed bot that never scored leaves no trace on the scoreboard. One with points or
         // wins keeps its row, and addBot won't reuse its name, so two rows never look the same.
