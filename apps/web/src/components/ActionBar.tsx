@@ -123,6 +123,9 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
       <Swap id={actions.makeTheory ? 'theory' : 'after-theory'}>
         <div className="relative flex flex-col gap-2" data-testid="action-bar">
           <TurnClockAlarm secs={turnSecs} />
+          {/* The alarm's "⏰ 7s" tag sits on the bar's top edge. With no hint line up there, hold a
+              little room for it, or it lands on top of Accuse. */}
+          {turnSecs !== null && turnSecs > 0 && turnSecs <= 10 && !(actions.makeTheory && !complete) && <div aria-hidden className="h-3" />}
           {/* Stuck? After a quiet spell on my turn, a one-off reminder of what to do. Any pick restarts the wait. */}
           {actions.makeTheory && <IdleHint key={`${game.turn.number}:${picks}`} text="Pick one card per row, then Make theory" />}
           {actions.makeTheory && !complete && (
