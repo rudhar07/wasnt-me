@@ -88,7 +88,8 @@ export function SuspectMeter({
     // Every line is a fixed height, so the card grid below never jumps when it changes.
     <div className="flex flex-col gap-1.5" data-testid="suspect-meter">
       <CrackedBar done={cards - total} max={cards - cats.length} solved={solved} />
-      <div className="flex items-center gap-2">
+      {/* Sideways phones skip the per-row segments: each row's heading already says how many are left. */}
+      <div className="flex items-center gap-2 short:hidden">
         {cats.map((cat) => (
           <CategoryBar key={cat.id} cat={cat} ruledOut={ruledOut} picked={selection[cat.id]} />
         ))}
