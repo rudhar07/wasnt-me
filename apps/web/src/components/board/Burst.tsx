@@ -1,6 +1,8 @@
 'use client';
 
 import { motion } from 'motion/react';
+import { useEffect, useRef } from 'react';
+import { puffFrom } from '@/lib/confetti';
 import { useFewerAnimations } from '@/lib/motionPref';
 
 /** Sparkle colours, cycled round the ring: accent, gold, green. */
@@ -37,35 +39,20 @@ export function Sparkles({ count = 8, reach = 36 }: { count?: number; reach?: nu
   );
 }
 
-const CONFETTI = ['bg-accent', 'bg-warn', 'bg-ok', 'bg-ink'];
-
 /**
- * A mini confetti pop: little paper bits shoot up out of the centre, spin and tumble down as
- * they fade. For a category that's just been narrowed to its last card. Same rules as Sparkles.
+ * A mini confetti pop: a few paper bits shoot up out of the centre of its (relative) parent and
+ * tumble down, drawn on the shared confetti canvas. For a category that's just been narrowed to its
+ * last card. Same rules as Sparkles. `count` is capped at 20; `reach` sets how hard they fly.
  */
 export function Confetti({ count = 14, reach = 44 }: { count?: number; reach?: number }) {
   const fewer = useFewerAnimations();
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (fewer) return;
+    puffFrom(ref.current, { count: Math.min(count, 20), velocity: reach / 4, spread: 140, scalar: 0.7 });
+  }, [fewer, count, reach]);
   if (fewer) return null;
-  return (
-    <span aria-hidden className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
-      {Array.from({ length: count }, (_, i) => {
-        // Fan out across the upper half, then fall back below the start.
-        const a = Math.PI + (i / (count - 1)) * Math.PI;
-        const r = reach * (0.55 + ((i * 7) % 5) / 10);
-        const x = Math.cos(a) * r;
-        const peak = Math.sin(a) * r;
-        return (
-          <motion.span
-            key={i}
-            className={`absolute h-2 w-1 rounded-[1px] ${CONFETTI[i % CONFETTI.length]}`}
-            initial={{ x: 0, y: 0, rotate: 0, opacity: 1, scale: 0.6 }}
-            animate={{ x: [0, x, x * 1.15], y: [0, peak, peak + 34], rotate: i % 2 ? 360 : -300, opacity: [1, 1, 0], scale: 1 }}
-            transition={{ duration: 0.9, ease: 'easeOut', times: [0, 0.4, 1] }}
-          />
-        );
-      })}
-    </span>
-  );
+  return <span ref={ref} aria-hidden className="pointer-events-none absolute inset-0" />;
 }
 
 /**
