@@ -1,15 +1,30 @@
 import { getCase, type PlayerView } from '@wasnt-me/engine';
+import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { motion } from 'motion/react';
+import { useEffect } from 'react';
 import { chatTime, clueMessage, myLogResults, senderIcon } from '@/lib/clues';
+import { useFewerAnimations } from '@/lib/motionPref';
+
+/** auto-animate on a list, switched off with fewer animations (its own check only reads the phone setting). */
+function useSlideIn<T extends HTMLElement>(fewer: boolean) {
+  const [ref, enable] = useAutoAnimate<T>({ duration: 220, easing: 'ease-out' });
+  useEffect(() => enable(!fewer), [enable, fewer]);
+  return ref;
+}
 
 /** Private tips (in-world chat) and this player's own "Run the logs" results. */
 export function CluesFeed({ game }: { game: PlayerView }) {
   const me = game.me;
+  const fewer = useFewerAnimations();
+  // The log-results box sliding in when your first query lands, the Leaker badge going away.
+  const panel = useSlideIn<HTMLElement>(fewer);
+  // Each later query result sliding in under the last.
+  const results = useSlideIn<HTMLUListElement>(fewer);
   if (!me) return null;
   const logs = myLogResults(game);
   const channel = getCase(game.caseId).chatChannel;
   return (
-    <section className="panel overflow-hidden" data-testid="clues">
+    <section ref={panel} className="panel overflow-hidden" data-testid="clues">
       {me.isLeaker && !game.leaker && (
         <div className="border-b border-warn/50 bg-warn/10 px-3 py-2 text-xs text-warn" data-testid="leaker-badge">
           🤫 You’re the Leaker · {me.leaksLeft} lie{me.leaksLeft === 1 ? '' : 's'} left
@@ -29,7 +44,7 @@ export function CluesFeed({ game }: { game: PlayerView }) {
             className="flex origin-bottom-left gap-2.5"
             data-testid="clue"
             // Tips land one after another, like chat messages.
-            initial={{ opacity: 0, y: 10, scale: 0.96 }}
+            initial={fewer ? false : { opacity: 0, y: 10, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: 'spring', stiffness: 500, damping: 30, delay: Math.min(i, 5) * 0.08 }}
           >
@@ -50,21 +65,16 @@ export function CluesFeed({ game }: { game: PlayerView }) {
       {logs.length > 0 && (
         <div className="border-t border-line bg-black/30 p-3 font-mono text-xs" data-testid="log-results">
           <p className="mb-2 text-[10px] tracking-widest text-muted uppercase">Your log queries</p>
-          <ul className="flex flex-col gap-2">
+          <ul ref={results} className="flex flex-col gap-2">
             {logs.map((r) => (
-              <motion.li
-                key={r.seq}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.2, ease: 'easeOut' }}
-              >
+              <li key={r.seq}>
                 <div className="text-muted">
                   $ query <span className="text-ink">“{r.question}”</span>
                 </div>
                 <div className={r.answer ? 'text-ok' : 'text-bad'}>
                   → {r.answer ? 'YES' : 'NO'} <span className="text-muted">· {r.detail}</span>
                 </div>
-              </motion.li>
+              </li>
             ))}
           </ul>
         </div>
