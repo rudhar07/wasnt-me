@@ -53,6 +53,16 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const [revealOpen, setRevealOpen] = useState(true);
   const [seenLog, setSeenLog] = useState(0);
   const [logsOpen, setLogsOpen] = useState(false);
+  // The turn ran out (or passed) with Accuse or Run logs open: forget it, or it would reopen
+  // by itself next turn and hold back feedback the whole round.
+  const canAccuseNow = actions.accuse;
+  const canRunLogsNow = actions.runLogs;
+  useEffect(() => {
+    if (!canAccuseNow) setAccuseOpen(false);
+  }, [canAccuseNow]);
+  useEffect(() => {
+    if (!canRunLogsNow) setLogsOpen(false);
+  }, [canRunLogsNow]);
   const [inboxOpen, setInboxOpen] = useState(false);
   const [banner, setBanner] = useState<number | null>(null);
   const [soundOn, setSoundOn] = useSoundSetting();
