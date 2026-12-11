@@ -162,7 +162,22 @@ export function TopBar({
             )}
           </span>
           <HowToPlayButton className="-my-1 flex size-11 shrink-0 items-center justify-center rounded-lg text-lg hover:bg-panel-2" label="❓" />
-          <FeedbackButton room={code} className="-my-1 flex size-11 shrink-0 items-center justify-center rounded-lg text-lg hover:bg-panel-2" label="💬" />
+          <FeedbackButton
+            room={code}
+            className="-my-1 flex size-11 shrink-0 items-center justify-center rounded-lg text-lg hover:bg-panel-2"
+            label="💬"
+            // The form covers this bar: keep my own clock in view inside it, or the turn runs out unseen.
+            notice={
+              myClock && secs !== null ? (
+                <p
+                  className={`mb-3 rounded-lg px-3 py-2 text-center text-sm font-semibold tabular-nums ${urgent ? 'bg-bad/20 text-bad' : hurry ? 'bg-warn/15 text-warn' : 'bg-panel-2'}`}
+                  data-testid="feedback-clock"
+                >
+                  ⏰ {game.phase === 'AWAITING_DISPROVE' ? 'Show a card' : 'Your turn'}: {secs}s left
+                </p>
+              ) : null
+            }
+          />
           <button
             className="-my-1 flex size-11 shrink-0 items-center justify-center rounded-lg text-lg hover:bg-panel-2"
             onClick={onToggleSound}

@@ -11,20 +11,33 @@ const CATEGORIES = [
   ['other', '💬 Other'],
 ] as const;
 
-/** A "Send feedback" button plus its form. Feedback goes to the admin dashboard; nothing personal is sent. */
-export function FeedbackButton({ room, className = 'btn-ghost', label = '💬 Feedback' }: { room?: string; className?: string; label?: string }) {
+/**
+ * A "Send feedback" button plus its form. Feedback goes to the admin dashboard; nothing personal is sent.
+ * `notice` shows at the top of the open form: in a game, the clock the form's backdrop now covers.
+ */
+export function FeedbackButton({
+  room,
+  className = 'btn-ghost',
+  label = '💬 Feedback',
+  notice,
+}: {
+  room?: string;
+  className?: string;
+  label?: string;
+  notice?: React.ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button className={className} onClick={() => setOpen(true)} aria-label="Send feedback">
         {label}
       </button>
-      {open && <FeedbackForm room={room} onClose={() => setOpen(false)} />}
+      {open && <FeedbackForm room={room} notice={notice} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function FeedbackForm({ room, onClose }: { room?: string | undefined; onClose: () => void }) {
+function FeedbackForm({ room, notice, onClose }: { room?: string | undefined; notice?: React.ReactNode; onClose: () => void }) {
   const [category, setCategory] = useState<(typeof CATEGORIES)[number][0]>('bug');
   const [rating, setRating] = useState<number | null>(null);
   const [message, setMessage] = useState('');
@@ -53,6 +66,7 @@ function FeedbackForm({ room, onClose }: { room?: string | undefined; onClose: (
 
   return (
     <Modal open title="💬 Send feedback" labelledBy="feedback-title" onClose={onClose}>
+      {notice}
       {state === 'sent' ? (
         <motion.div
           className="flex flex-col items-center gap-4 text-center"
