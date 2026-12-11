@@ -1,8 +1,9 @@
 'use client';
 
-import type { CardId, PlayerId, PlayerView } from '@wasnt-me/engine';
+import { findCard, getCase, type CardId, type PlayerId, type PlayerView } from '@wasnt-me/engine';
 import { motion } from 'motion/react';
 import { useState } from 'react';
+import { TextEffect } from '../fx/TextEffect';
 import { seatOffset } from './anchors';
 import { MiniCard } from './MiniCard';
 
@@ -14,6 +15,8 @@ export function CaseFileMoment({ game, cards, next }: { game: PlayerView; cards:
   const [to] = useState(() => seatOffset(game, next));
   const total = CASE_FILE_MS / 1000;
   const side = to.x > 0 ? 1 : -1;
+  const c = getCase(game.caseId);
+  const line = `${cards.map((id) => findCard(c, id)?.short ?? id).join(', ')}?`;
   return (
     <motion.div
       className="relative"
@@ -29,6 +32,17 @@ export function CaseFileMoment({ game, cards, next }: { game: PlayerView; cards:
       }}
       transition={{ duration: total, times: [0, 0.1, 0.16, 0.6, 0.68, 0.84, 1], ease: 'easeInOut' }}
     >
+      {/* The theory itself, word by word, above the folder while the cards drop in. */}
+      <TextEffect
+        as="p"
+        per="word"
+        preset="slide"
+        delay={0.15}
+        speedReveal={0.6}
+        className="absolute inset-x-0 -top-14 text-center text-lg font-black text-ink [text-shadow:0_2px_8px_rgb(0_0_0/0.8)] sm:text-xl"
+      >
+        {line}
+      </TextEffect>
       <div className="case-folder-tab absolute -top-4 left-4 h-5 w-24" />
       <div className="case-folder relative flex h-40 w-[19rem] items-end justify-center gap-2 px-3 pb-4 sm:h-44 sm:w-[22rem]">
         <span className="absolute top-2 left-4 font-mono text-[11px] font-black tracking-[0.2em] text-[#5a3d10]">CASE FILE</span>
