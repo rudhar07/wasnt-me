@@ -950,7 +950,8 @@ export class RoomCore {
     this.s.members = this.s.members.filter((m) => m.id !== id);
     if (this.s.hostId === id) {
       this.s.hostId = null;
-      const next = this.nextHostCandidate() ?? this.s.members.find((m) => !m.bot);
+      // Only someone who's here can take over. With nobody here, whoever arrives next becomes host on join.
+      const next = this.nextHostCandidate();
       if (next) {
         this.s.hostId = next.id;
         this.toastAll(`👑 ${next.name} is now the host.`, 'info');
