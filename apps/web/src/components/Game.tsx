@@ -222,7 +222,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             key={t}
             onClick={() => setTab(t)}
             aria-current={tab === t ? 'page' : undefined}
-            className={`press relative flex min-h-12 flex-col items-center justify-center text-xs font-semibold ${
+            className={`press relative flex min-h-12 flex-col items-center justify-center text-xs font-semibold short:min-h-11 short:flex-row short:gap-1.5 ${
               tab === t ? 'text-ink' : 'text-muted'
             }`}
           >
