@@ -2,6 +2,8 @@
 
 import type { CardId, PlayerView } from '@wasnt-me/engine';
 import { motion } from 'motion/react';
+import { useEffect, useRef } from 'react';
+import { puffFrom } from '@/lib/confetti';
 import { Burst, Sparkles } from '../moments/Burst';
 import { MiniCard } from './MiniCard';
 
@@ -61,6 +63,15 @@ export function AccusationMoment({ game, cards, outcome, quick }: { game: Player
   const verdict = STAMP[outcome];
   const wrong = outcome !== 'closed';
   const shake = quake(beats, cards.length, wrong);
+  // The moment the stamp hits the table.
+  const hit = stamp + STAMP_FALL;
+  const stampRef = useRef<HTMLDivElement>(null);
+  // A right accusation: a puff of confetti flies off the stamp as it lands.
+  useEffect(() => {
+    if (wrong) return;
+    const id = window.setTimeout(() => puffFrom(stampRef.current, { count: 20, velocity: 24 }), hit * 1000);
+    return () => window.clearTimeout(id);
+  }, [wrong, hit]);
   return (
     // The whole overlay quakes with each hit. Only this overlay moves, never the page.
     <motion.div
@@ -93,6 +104,7 @@ export function AccusationMoment({ game, cards, outcome, quick }: { game: Player
           <Burst delay={stamp + STAMP_FALL - 0.02} color={verdict.ink} reach={3.4} />
           <Sparkles delay={stamp + STAMP_FALL - 0.02} color={verdict.ink} reach={180} />
           <motion.div
+            ref={stampRef}
             className={`stamp whitespace-nowrap ${verdict.tone}`}
             initial={{ opacity: 0, scale: 4, rotate: 8 }}
             // Down hard, squashes flat on the table, then a little rebound.
