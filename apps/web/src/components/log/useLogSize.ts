@@ -9,7 +9,7 @@ export const LOG_MIN = 96;
 /** Tallest it gets: the board above always keeps room for its header and a row of cards. */
 export function logMax(): number {
   if (typeof window === 'undefined') return 600;
-  return Math.max(LOG_MIN, window.innerHeight - 340);
+  return Math.max(LOG_MIN, window.innerHeight - 440);
 }
 
 const clamp = (v: number) => Math.min(logMax(), Math.max(LOG_MIN, Math.round(v)));

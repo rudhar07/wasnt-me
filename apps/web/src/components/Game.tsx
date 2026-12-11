@@ -199,7 +199,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const gridStyle = {
     ...(phoneBar ? { paddingBottom: phoneBar + 88 } : {}),
     // Never squeezes the board out, even if the window gets shorter after resizing.
-    ...(logH ? { '--log-h': `clamp(96px, ${logH}px, calc(100dvh - 340px))` } : {}),
+    ...(logH ? { '--log-h': `clamp(96px, ${logH}px, calc(100dvh - 440px))` } : {}),
   } as React.CSSProperties;
 
   const panel = (t: Tab, extra = '') => `${tab === t ? 'flex' : 'hidden'} lg:flex flex-col min-h-0 min-w-0 ${extra}`;
