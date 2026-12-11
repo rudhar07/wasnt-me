@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { serverConfig } from './config';
 import { getToken, loadProfile, type Profile } from './identity';
 
-export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'not-found' | 'kicked' | 'full';
+export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'not-found' | 'kicked' | 'full' | 'left';
 
 export interface Toast {
   id: number;
@@ -103,9 +103,9 @@ export function useRoom(code: string, profile: Profile | null) {
       } else if (msg.type === 'toast') {
         pushToast(msg.message, msg.tone);
       } else if (msg.type === 'error') {
-        if (msg.code === 'ROOM_NOT_FOUND' || msg.code === 'KICKED' || (msg.code === 'ROOM_FULL' && !joined)) {
+        if (msg.code === 'ROOM_NOT_FOUND' || msg.code === 'KICKED' || msg.code === 'LEFT' || (msg.code === 'ROOM_FULL' && !joined)) {
           terminal = true;
-          setStatus(msg.code === 'KICKED' ? 'kicked' : msg.code === 'ROOM_FULL' ? 'full' : 'not-found');
+          setStatus(msg.code === 'KICKED' ? 'kicked' : msg.code === 'LEFT' ? 'left' : msg.code === 'ROOM_FULL' ? 'full' : 'not-found');
           ws.close();
           return;
         }

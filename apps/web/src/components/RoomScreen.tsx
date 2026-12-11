@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { loadProfile, saveProfile, type Profile } from '@/lib/identity';
 import { useRoom } from '@/lib/useRoom';
@@ -32,6 +33,12 @@ export function RoomScreen({ code }: { code: string }) {
   }, []);
 
   const { snapshot, status, send, toasts, dismissToast } = useRoom(code, mounted ? profile : null);
+
+  // Left the room (from this tab or another one of yours): back to the start page.
+  const router = useRouter();
+  useEffect(() => {
+    if (status === 'left') router.replace('/');
+  }, [status, router]);
 
   // The host can start while you're editing your profile in the lobby. Names are fixed once a
   // game is on, so close the editor and take you to the table instead of leaving you on the
@@ -68,6 +75,7 @@ export function RoomScreen({ code }: { code: string }) {
 
   function pickScreen(): [ScreenKey, React.ReactNode] {
     if (!mounted) return ['splash', <Splash text="Loading…" />];
+    if (status === 'left') return ['gone', <Splash text="Leaving…" />];
     if (status === 'not-found' || status === 'kicked' || status === 'full') {
       const [emoji, title, text, mood] = (
         {
