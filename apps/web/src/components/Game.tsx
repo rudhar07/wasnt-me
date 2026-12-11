@@ -263,7 +263,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           it shows barely one row of cards and the hand column runs out after three. */}
       <div
         style={phoneBar ? { paddingBottom: phoneBar + 88 } : undefined}
-        className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 pb-44 lg:grid-cols-[280px_minmax(0,1fr)_minmax(340px,460px)] lg:grid-rows-[minmax(0,1fr)_200px] lg:pb-3 lg:[@media(max-height:900px)]:grid-rows-[minmax(0,1fr)_132px]">
+        className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 short:px-2 short:pt-2 pb-44 lg:grid-cols-[280px_minmax(0,1fr)_minmax(340px,460px)] lg:grid-rows-[minmax(0,1fr)_200px] lg:pb-3 lg:[@media(max-height:900px)]:grid-rows-[minmax(0,1fr)_132px]">
         <aside className={panel('hand', 'lg:row-span-1 lg:overflow-y-auto')}>
           <HandPanel game={game} />
           {/* The landing and lobby have this too, but a game can't be left to reach them. */}

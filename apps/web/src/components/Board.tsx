@@ -58,27 +58,32 @@ export function Board({
   }
 
   return (
-    <div className="panel flex flex-col gap-4 p-3 short:gap-2.5" data-testid="board">
-      <div className="flex items-center justify-between">
-        <div className="flex min-w-0 items-center gap-2">
-          <h2 ref={titleRef} tabIndex={-1} className="panel-title outline-none">
-            Case board
-          </h2>
-          <ReadyPill on={ready && game.phase !== 'GAME_OVER'} />
+    <div className="panel flex flex-col gap-4 p-3 short:gap-2.5 short:px-2.5 short:py-2" data-testid="board">
+      {/* A sideways phone puts the title row beside the meter (and drops the title): one slim line. */}
+      <div className="flex flex-col gap-4 short:flex-row short:items-center short:gap-3">
+        <div className="flex items-center justify-between short:order-last short:shrink-0">
+          <div className="flex min-w-0 items-center gap-2">
+            <h2 ref={titleRef} tabIndex={-1} className="panel-title outline-none short:sr-only">
+              Case board
+            </h2>
+            <ReadyPill on={ready && game.phase !== 'GAME_OVER'} />
+          </div>
+          {Object.keys(selection).length > 0 && (
+            <button className="press -my-3 -mr-2 min-h-11 min-w-11 px-2 font-mono text-xs text-muted underline-offset-2 hover:underline" onClick={() => {
+                onSelect(() => ({}));
+                // The button goes away once nothing's picked: keep focus on the board, not the page.
+                titleRef.current?.focus();
+              }}
+            >
+              clear
+            </button>
+          )}
         </div>
-        {Object.keys(selection).length > 0 && (
-          <button className="press -my-3 -mr-2 min-h-11 min-w-11 px-2 font-mono text-xs text-muted underline-offset-2 hover:underline" onClick={() => {
-              onSelect(() => ({}));
-              // The button goes away once nothing's picked: keep focus on the board, not the page.
-              titleRef.current?.focus();
-            }}
-          >
-            clear
-          </button>
-        )}
-      </div>
 
-      <SuspectMeter cats={cats} ruledOut={ruledOut} solved={solved} selection={selection} />
+        <div className="min-w-0 short:flex-1">
+          <SuspectMeter cats={cats} ruledOut={ruledOut} solved={solved} selection={selection} />
+        </div>
+      </div>
 
       {current && theoryStatus && game.phase !== 'GAME_OVER' && (
         <div className="rounded-lg border border-line bg-panel-2 p-3 text-sm" data-testid="current-theory">
