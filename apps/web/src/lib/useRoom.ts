@@ -75,6 +75,8 @@ export function useRoom(code: string, profile: Profile | null) {
 
     ws.addEventListener('open', () => {
       connection++;
+      // A fresh socket hasn't rejoined yet: ROOM_FULL on this join would mean our seat is gone.
+      joined = false;
       setStatus('open');
       sendJoin();
     });
