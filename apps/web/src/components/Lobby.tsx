@@ -4,6 +4,7 @@ import { findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { AnimatePresence, motion, type Variants } from 'motion/react';
 import { useCallback, useId, useRef } from 'react';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { FeedbackButton } from './Feedback';
 import { Boot, BootFlicker, BootScan, BotLabel, JoinGlow, useArrivals } from './lobby/BotBoot';
 import { ChangeFlash, useChangeFlash } from './lobby/ChangeFlash';
@@ -33,6 +34,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   const alone = room.members.length === 1;
   const nudge = useLonelyNudge(alone);
   const isArrival = useArrivals(room.members.map((m) => m.id));
+  const fewer = useFewerAnimations();
   const humans = room.members.filter((m) => !m.bot).length;
   const inviteUp = humans < 3;
   const shown = c ?? listCases()[0]!;
@@ -106,17 +108,21 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
           </button>
         </div>
         <SeatMeter seats={MAX_PLAYERS} min={MIN_PLAYERS} leakerMin={room.settings.leakerMode ? LEAKER_MIN_PLAYERS : undefined} players={players} />
-        <ul className="flex flex-col gap-2" data-testid="player-list">
-          {/* New players drop in from above and land with a squash, leavers spin away, and the rest slide to close the gap. */}
-          <AnimatePresence initial={false}>
+        {/* relative: popLayout pins a leaving row in place here while it spins away. */}
+        <ul className="relative flex flex-col gap-2" data-testid="player-list">
+          {/* New players drop in from above and land with a squash, leavers spin away, and the rest
+              slide to close the gap. popLayout lifts a leaver out of the flow at once, so the others
+              start moving while it's still twirling. With fewer animations, rows just appear and go. */}
+          <AnimatePresence initial={false} mode="popLayout">
             {players.map((m) => (
               <motion.li
                 key={m.id}
                 layout="position"
                 variants={ROW}
-                initial="drop"
+                initial={fewer ? false : 'drop'}
                 animate="land"
-                exit="gone"
+                exit={fewer ? SNAP_OUT : 'gone'}
+                transition={{ layout: fewer ? { duration: 0 } : ROW_SLIDE }}
                 className="relative flex min-h-12 origin-bottom items-center gap-3 rounded-lg bg-panel-2 px-3 py-2"
               >
                 {/* A bot added just now boots up: scanline, flickering eyes, "booting…", then its level. */}
@@ -307,6 +313,11 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
  * A player's row: drops from above, hits the floor with a squash, bounces once and settles.
  * Keyframes run only for rows that arrive while you watch (the list skips its first render).
  */
+/** How the other rows glide up or down when someone joins or leaves. */
+const ROW_SLIDE = { type: 'spring', stiffness: 520, damping: 40 } as const;
+/** A leaving row with fewer animations: gone at once. */
+const SNAP_OUT = { opacity: 0, transition: { duration: 0 } };
+
 const ROW: Variants = {
   drop: { opacity: 0, y: -56, scaleX: 0.8, scaleY: 1.25 },
   land: {
