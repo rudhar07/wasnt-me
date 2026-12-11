@@ -19,6 +19,7 @@ import { useOutOfView } from './lobby/useOutOfView';
 import { useSoloBots } from './lobby/useSoloBots';
 import { Scoreboard } from './Scoreboard';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
+import { LeaveButton } from './LeaveButton';
 import { AvatarBadge } from './ui';
 
 export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m: ClientMessage) => boolean | void; onEditProfile: () => void }) {
@@ -325,6 +326,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
       <div className="flex flex-wrap justify-center gap-2">
         <FeedbackButton room={room.code} className="btn-ghost px-3 text-xs" label="💬 Send feedback" />
         <FewerAnimationsButton />
+        <LeaveButton send={send} isHost={isHost} inGame={false} />
       </div>
 
       {isHost && <StartPill show={startOut} c={shown} ready={ready} status={startStatus(here, away)} onStart={start} />}
