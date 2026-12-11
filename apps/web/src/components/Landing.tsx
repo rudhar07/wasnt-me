@@ -284,6 +284,8 @@ export function Landing() {
             {/* The real input lies over the tiles; its own text is see-through. */}
             <input
               id="code"
+              aria-describedby={error ? 'join-error' : undefined}
+              aria-invalid={error === CODE_ERROR || undefined}
               inputMode="text"
               autoComplete="off"
               autoCapitalize="characters"
@@ -325,6 +327,7 @@ export function Landing() {
         {error && (
           <motion.p
             key={tries}
+            id="join-error"
             role="alert"
             className="text-sm text-bad"
             initial={{ opacity: 0, x: 0 }}
