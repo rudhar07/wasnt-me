@@ -263,10 +263,22 @@ function LeakerVote({ game, send, clockOffset }: { game: PlayerView; send: (m: C
     const canVote = !!game.me && !game.me.left;
     return (
       <section className="panel border-warn/60 p-4" data-testid="leaker-vote">
-        <h2 className="panel-title mb-1 text-warn">🗳️ Who was the Leaker?</h2>
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <h2 className="panel-title text-warn">🗳️ Who was the Leaker?</h2>
+          {/* The clock is what makes people hurry: a chip they can't miss, red in the last 10s. */}
+          <span
+            className={`shrink-0 rounded-full border px-2.5 py-1 font-mono text-xs font-bold tabular-nums ${
+              (secs ?? 0) <= 10 ? 'border-bad/60 bg-bad/10 text-bad' : 'border-warn/50 bg-warn/10 text-warn'
+            }`}
+          >
+            ⏱ {secs ?? 0}s
+          </span>
+        </div>
         <p className="mb-3 text-sm text-muted">
-          {game.me?.isLeaker ? 'You were. Vote for someone else to blend in. ' : 'Right guess: +1. '}
-          {vote.voted.length}/{eligible.length} voted · {secs ?? 0}s left
+          {game.me?.isLeaker ? 'You were. Vote for someone else to blend in.' : 'Right guess: +1.'}{' '}
+          <span className="whitespace-nowrap font-mono text-xs">
+            {vote.voted.length}/{eligible.length} voted
+          </span>
         </p>
         {canVote ? (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
