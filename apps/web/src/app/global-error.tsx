@@ -22,26 +22,26 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
   useEffect(() => reportError('react-root', error, error.digest), [error]);
   return (
     <html lang="en">
-      <body style={{ background: '#0a0e13', color: '#e6edf3', fontFamily: 'system-ui, sans-serif', textAlign: 'center', padding: '20vh 16px' }}>
+      <body style={{ background: '#0b0907', color: '#ece3d0', fontFamily: 'system-ui, sans-serif', textAlign: 'center', padding: '20vh 16px' }}>
         <style>{CSS}</style>
         <div aria-hidden style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 4 }}>
           <span className="ge-alibi">
             <Alibi size={100} mood="panic" title={null} />
           </span>
-          <span className="ge-ext" style={{ color: '#ff5a36' }}>
+          <span className="ge-ext" style={{ color: '#e07a64' }}>
             <FireExtinguisher size={44} weight="bold" />
           </span>
         </div>
         <h1 className="ge-rise" style={{ animationDelay: '0.1s' }}>
           Something broke.
         </h1>
-        <p className="ge-rise" style={{ color: '#8fa1b3', animationDelay: '0.25s' }}>
+        <p className="ge-rise" style={{ color: '#a89a7c', animationDelay: '0.25s' }}>
           We’ve logged it. Reload to rejoin your room.
         </p>
         <button
           className="ge-rise"
           onClick={() => window.location.reload()}
-          style={{ marginTop: 16, minHeight: 44, padding: '0 20px', borderRadius: 8, border: 0, background: '#ff5a36', fontWeight: 700, animationDelay: '0.4s' }}
+          style={{ marginTop: 16, minHeight: 44, padding: '0 20px', borderRadius: 8, border: 0, background: '#a3322a', color: '#f3ebdd', fontWeight: 700, animationDelay: '0.4s' }}
         >
           Reload
         </button>
