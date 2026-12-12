@@ -176,10 +176,13 @@ function Motif({ card, kind, exhibit, size, portrait }: { card: Card; kind: ArtK
     const time = timeOf(card);
     return (
       // A desk-calendar page header: the red strip with its two ring holes, the hour typed in.
-      <span aria-hidden className={`absolute inset-x-0 top-0 flex items-center justify-between bg-accent ${big ? 'h-6 px-3' : 'h-3.5 px-1.5'}`}>
-        <span className={`rounded-full bg-photo/80 shadow-[inset_0_1px_1px_rgb(0_0_0/0.5)] ${big ? 'size-2' : 'size-1'}`} />
-        {time && <span className={`font-mono leading-none tracking-wider text-accent-ink ${big ? 'text-sm' : 'text-[10px]'}`}>{time}</span>}
-        <span className={`rounded-full bg-photo/80 shadow-[inset_0_1px_1px_rgb(0_0_0/0.5)] ${big ? 'size-2' : 'size-1'}`} />
+      // On a narrow card the ring holes step aside so a long hour ("12:30 AM") stays on one line.
+      <span aria-hidden className={`absolute inset-x-0 top-0 flex items-center justify-between bg-accent ${big ? 'h-6 px-3' : 'h-3.5 px-1.5 @max-[5.5rem]/face:justify-center @max-[5.5rem]/face:px-0.5'}`}>
+        <span className={`rounded-full bg-photo/80 shadow-[inset_0_1px_1px_rgb(0_0_0/0.5)] ${big ? 'size-2' : 'size-1 @max-[5.5rem]/face:hidden'}`} />
+        {time && (
+          <span className={`font-mono leading-none whitespace-nowrap text-accent-ink ${big ? 'text-sm tracking-wider' : 'text-[10px] tracking-wider @max-[5.5rem]/face:tracking-[-0.02em]'}`}>{time}</span>
+        )}
+        <span className={`rounded-full bg-photo/80 shadow-[inset_0_1px_1px_rgb(0_0_0/0.5)] ${big ? 'size-2' : 'size-1 @max-[5.5rem]/face:hidden'}`} />
       </span>
     );
   }
