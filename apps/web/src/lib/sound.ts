@@ -1,7 +1,7 @@
 'use client';
 
 // Tiny synthesized sound effects (Web Audio, no files). Muted by default.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { PlayerView } from '@wasnt-me/engine';
 import { readStorage, writeStorage } from './storage';
 
@@ -132,15 +132,38 @@ export function play(sfx: Sfx): void {
   }
 }
 
-/** Sound on/off, remembered per browser. Off by default. */
+// Every useSoundSetting() in this tab (Game, Reveal…) hears about a change straight away.
+const soundListeners = new Set<() => void>();
+
+function subscribeSound(onChange: () => void): () => void {
+  soundListeners.add(onChange);
+  // Another tab flipped it: follow along here too.
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === KEY || e.key === null) onChange();
+  };
+  window.addEventListener('storage', onStorage);
+  return () => {
+    soundListeners.delete(onChange);
+    window.removeEventListener('storage', onStorage);
+  };
+}
+
+function readSound(): boolean {
+  return readStorage(KEY) === '1';
+}
+
+/**
+ * Sound on/off, remembered per browser. Off by default. Read straight from storage on the first
+ * client render (so a panel that mounts later, like the reveal, doesn't start muted) and kept in
+ * step across every copy of the hook and every open tab.
+ */
 export function useSoundSetting(): [boolean, (on: boolean) => void] {
-  const [on, setOn] = useState(false);
-  useEffect(() => setOn(readStorage(KEY) === '1'), []);
+  const on = useSyncExternalStore(subscribeSound, readSound, () => false);
   return [
     on,
     (next: boolean) => {
-      setOn(next);
       writeStorage(KEY, next ? '1' : '0');
+      soundListeners.forEach((l) => l());
       if (next) play('shown'); // also unlocks audio on iOS (needs a user gesture)
     },
   ];
