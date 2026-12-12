@@ -1,10 +1,12 @@
 'use client';
 
 import type { Card } from '@wasnt-me/engine';
+import { Check } from '@phosphor-icons/react';
 import { AnimatePresence, motion, useAnimate } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
-import { EvidenceArt, MineSticky, Pin, TableTag, tiltFor, type ArtKind } from '../evidence/EvidenceArt';
+import { CardPicture, EvidenceArt, MineSticky, Pin, TableTag, tiltFor, type ArtKind } from '../evidence/EvidenceArt';
+import { CardZoom, useLongPress } from './CardZoom';
 import { Confetti, Poof, Sparkles } from './Burst';
 import { Hop } from './Hop';
 import { LastCardGlow } from './LastCardGlow';
@@ -133,6 +135,8 @@ export function BoardCard({
   }, []);
 
   const tilt = tiltFor(card.id);
+  // Hold a card (about half a second) for a close-up of it.
+  const press = useLongPress();
   return (
     // Bounces up into place the first time it scrolls into view (so a board opened on another
     // tab still gets its entrance when you switch to it), in a quick cascade with the others.
@@ -148,16 +152,17 @@ export function BoardCard({
           data-testid={`board-${card.id}`}
           aria-pressed={selected}
           aria-label={label}
+          {...press.handlers}
           onClick={() => {
+            // A long press opened the close-up: the click that follows its release isn't a pick.
+            if (press.consumeClick()) return;
             // Tapping the card that's already picked still gets a jump, so every tap answers back.
             if (selected) jump();
             onPick();
           }}
           // Pinned evidence: picked lifts it off the cork (bigger shadow) on a red pin.
-          className={`press relative flex min-h-11 w-full flex-col items-stretch pt-1 text-center transition-[translate,filter] duration-200 ${
-            selected
-              ? '-translate-y-1 drop-shadow-[0_12px_10px_rgb(0_0_0/0.45)]'
-              : 'drop-shadow-[0_1px_1px_rgb(0_0_0/0.2)] hover:-translate-y-0.5'
+          className={`press relative flex min-h-11 w-full touch-manipulation flex-col items-stretch pt-1 text-center transition-[translate,filter] duration-200 select-none [-webkit-touch-callout:none] ${
+            selected ? '-translate-y-1 drop-shadow-[0_10px_8px_rgb(0_0_0/0.45)]' : 'hover:-translate-y-0.5'
           }`}
         >
           <LastCardGlow on={last && !out && !selected} />
@@ -180,19 +185,18 @@ export function BoardCard({
               card={card}
               dim={out}
               face={
-                <Hop count={hops} active={!out}>
+                <Hop count={hops} active={!out} className="block size-full">
                   <motion.span
-                    className="inline-block"
-                    aria-hidden
+                    className="block size-full"
                     initial={false}
-                    animate={selected ? { scale: [1, 1.3, 1], rotate: [0, -8, 0] } : { scale: 1, rotate: 0 }}
+                    animate={selected ? { scale: [1, 1.15, 1], rotate: [0, -6, 0] } : { scale: 1, rotate: 0 }}
                     transition={{ duration: 0.3, ease: 'easeOut' }}
                   >
-                    {card.emoji}
+                    <CardPicture card={card} kind={kind} dim={out} />
                   </motion.span>
                 </Hop>
               }
-              caption={<StrikeName name={card.name} struck={out} />}
+              caption={<StrikeName name={card.short} struck={out} />}
             />
             {mark === 'mine' ? <MineSticky /> : mark === 'table' ? <TableTag /> : null}
             {/* A big red marker cross scrawled over ruled-out evidence. */}
@@ -228,10 +232,10 @@ export function BoardCard({
                 initial={{ scale: 0, rotate: -90 }}
                 animate={{ scale: 1, rotate: -8 }}
                 transition={{ type: 'spring', stiffness: 600, damping: 9, delay: 0.12 }}
-                className="absolute -bottom-1 -left-1 z-[3] flex size-6 items-center justify-center rounded-full border-2 border-accent bg-panel text-xs font-black text-accent-text"
+                className="paper-scope absolute -bottom-1 -left-1 z-[3] flex size-6 items-center justify-center rounded-full border-2 border-accent bg-paper text-accent shadow-[1px_2px_3px_rgb(0_0_0/0.35)]"
                 aria-hidden
               >
-                ✓
+                <Check size={14} weight="bold" />
               </motion.span>
             </>
           )}
@@ -240,7 +244,7 @@ export function BoardCard({
         {selected && !fewer && (
           <motion.span
             aria-hidden
-            className="pointer-events-none absolute inset-0 top-1 rounded-sm ring-2 ring-accent/70"
+            className="pointer-events-none absolute inset-0 top-1 rounded-sm ring-2 ring-accent-text/70"
             initial={{ scale: 1, opacity: 0.7 }}
             animate={{ scale: 1.12, opacity: 0 }}
             transition={{ duration: 1.3, ease: 'easeOut', repeat: Infinity, repeatDelay: 0.2, delay: 0.5 }}
@@ -250,6 +254,7 @@ export function BoardCard({
         {poofs > 0 && <Poof key={`poof-${poofs}`} />}
         {confetti > 0 && <Confetti key={`confetti-${confetti}`} />}
       </div>
+      <CardZoom open={press.open} onClose={press.close} card={card} kind={kind} exhibit={exhibit} label={label} out={out} />
     </motion.div>
   );
 }

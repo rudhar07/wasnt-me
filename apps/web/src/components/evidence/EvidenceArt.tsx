@@ -1,18 +1,16 @@
 import type { Card } from '@wasnt-me/engine';
 import type { CSSProperties, ReactNode } from 'react';
+import { cardIcon } from '@/lib/cardIcons';
+import { hasPortrait, SuspectPortrait } from '../suspects/SuspectPortrait';
 
 /**
- * Evidence on the desk: every card is drawn as the physical thing it is. People are polaroids,
- * objects sit in a zip-lock evidence bag, places are a pen floor plan, times a torn calendar page.
+ * Evidence on the desk. Every card is the same aged photo print under the same lamp: a paper
+ * face with grain and a soft vignette, a picture window with the card's ink-line icon (or a
+ * suspect's portrait) big in the middle, and a typed label along the bottom. Each category keeps
+ * a quiet touch of its own inside the window: people are polaroids, objects sit behind an
+ * evidence-bag seal, places have a faint floor plan behind them, times a calendar header.
  * Plain markup and CSS only (no motion), so it can be used anywhere, big or small.
  */
-
-/** Colours with fallbacks, so the art reads right even before the desk tokens are loaded. */
-const C = {
-  photo: 'var(--color-photo, #2A2520)',
-  pen: 'var(--color-pen, #23407A)',
-  tape: 'var(--color-tape, rgb(207 194 165 / 0.4))',
-} as const;
 
 export type ArtKind = 'polaroid' | 'bag' | 'plan' | 'calendar';
 
@@ -36,10 +34,11 @@ function hash(s: string): number {
 }
 
 /** A tilt between -max and +max degrees, fixed per id (never 0, so nothing looks machine-placed). */
-export function tiltFor(id: string, max = 3): number {
+export function tiltFor(id: string, max = 2): number {
   const t = ((hash(id) % 1000) / 1000) * 2 - 1;
   const deg = t * max;
-  return Math.abs(deg) < 0.6 ? (deg < 0 ? -0.8 : 0.8) : Math.round(deg * 10) / 10;
+  const floor = Math.min(0.6, max / 3);
+  return Math.abs(deg) < floor ? (deg < 0 ? -floor : floor) : Math.round(deg * 10) / 10;
 }
 
 /** A push pin, centred on its parent's top edge. Red when it's the one that matters. */
@@ -58,156 +57,214 @@ export function Pin({ red = false, className = '' }: { red?: boolean; className?
   );
 }
 
-/** A strip of tape across a corner of its (relative) parent. */
-export function Tape({ corner = 'tr', className = '' }: { corner?: 'tl' | 'tr'; className?: string }) {
+/** One strip of tape across the top edge of its (relative) parent, set a little off-centre by id. */
+export function Tape({ seed = '', className = '' }: { seed?: string; className?: string }) {
+  const h = hash(seed);
+  const left = 38 + (h % 24); // 38%..61%
+  const rot = ((h >> 5) % 9) - 4; // -4..4deg
   return (
     <span
       aria-hidden
-      className={`pointer-events-none absolute z-[2] block h-3 w-8 ${corner === 'tr' ? '-top-1 -right-2 rotate-[35deg]' : '-top-1 -left-2 -rotate-[35deg]'} ${className}`}
-      style={{ background: C.tape, boxShadow: '0 1px 1px rgb(0 0 0 / 0.3)' }}
+      className={`pointer-events-none absolute -top-1.5 z-[2] block h-3 w-[42%] max-w-12 -translate-x-1/2 ${className}`}
+      style={{
+        left: `${left}%`,
+        rotate: `${rot}deg`,
+        background: 'var(--color-tape, rgb(207 194 165 / 0.4))',
+        boxShadow: '0 1px 1px rgb(0 0 0 / 0.3)',
+        clipPath: 'polygon(0 10%, 5% 0, 95% 8%, 100% 0, 97% 50%, 100% 100%, 4% 92%, 0 100%, 3% 50%)',
+      }}
     />
   );
 }
 
+export type ArtSize = 'board' | 'mini' | 'zoom';
+
+/** The time printed in a "when" card's name ("Lunch (1 PM)", "The 2 AM Deploy"), for its calendar header. */
+export function timeOf(card: Card): string | null {
+  const m = card.name.match(/\d{1,2}(?::\d\d)?\s?[AP]M/i);
+  return m ? m[0].toUpperCase() : null;
+}
+
+/**
+ * The picture itself: the suspect's portrait for a person who has one, otherwise the card's
+ * ink icon. Fills its box; colour comes from the paper's ink.
+ */
+export function CardPicture({ card, kind, dim = false }: { card: Card; kind: ArtKind; dim?: boolean }) {
+  if (kind === 'polaroid' && hasPortrait(card.id))
+    return <SuspectPortrait cardId={card.id} mood={dim ? 'caught' : 'neutral'} className="block size-full" title={null} />;
+  const Icon = cardIcon(card.id);
+  return <Icon aria-hidden size="100%" weight="regular" className="block size-full" />;
+}
+
 type ArtProps = {
   card: Card;
-  /** What goes in the picture; defaults to the card's emoji. */
+  kind: ArtKind;
+  /** Its exhibit letter in its category (A, B, ...), typed small on evidence bags. */
+  exhibit?: string;
+  /** What goes in the picture box; defaults to <CardPicture>. */
   face?: ReactNode;
-  /** The written name; defaults to the card's name. */
+  /** The typed label; defaults to the card's short name. */
   caption?: ReactNode;
-  /** Small (table overlays, mini cards) or the board's size. */
-  size?: 'board' | 'mini';
+  /** A line under the label (the zoomed card shows the case's phrase). */
+  note?: ReactNode;
+  size?: ArtSize;
+  /** Held on with one strip of tape (the board pins its cards instead, so: none). */
+  fixing?: 'tape' | 'none';
   /** Greyed (ruled out). */
   dim?: boolean;
   className?: string;
   style?: CSSProperties;
 };
 
-const faceSize = (size: ArtProps['size']) => (size === 'mini' ? 'text-2xl sm:text-3xl' : 'text-[2.4rem] sm:text-[2.1rem] short:text-2xl');
-const handSize = (size: ArtProps['size']) => (size === 'mini' ? 'text-sm' : 'text-[15px] short:text-sm');
+const PAD: Record<ArtSize, string> = { board: 'p-1 sm:p-1.5', mini: 'p-1', zoom: 'p-3' };
+const LABEL: Record<ArtSize, string> = {
+  board: 'min-h-[2lh] px-0.5 pt-1 pb-1 text-[12px] short:min-h-0',
+  mini: 'px-0.5 pt-1 pb-0.5 text-[12px]',
+  zoom: 'px-1 pt-2.5 pb-1 text-lg',
+};
 
-/** A person: a polaroid with a dark photo square and the name written underneath. */
-export function Polaroid({ card, face, caption, size = 'board', dim, className = '', style }: ArtProps) {
-  return (
-    <span
-      className={`relative flex w-full flex-col bg-paper p-1 pb-0.5 shadow-[0_2px_4px_rgb(0_0_0/0.25),0_6px_12px_-6px_rgb(0_0_0/0.35)] ${className}`}
-      style={style}
-    >
-      <Tape />
-      <span
-        className={`flex w-full items-center justify-center overflow-hidden ${size === 'mini' ? 'aspect-square' : 'aspect-[5/4] short:aspect-[2/1]'} ${dim ? 'grayscale' : ''}`}
-        style={{
-          background: `radial-gradient(circle at 50% 35%, rgb(207 194 165 / 0.08), transparent 65%), ${C.photo}`,
-          opacity: dim ? 0.55 : 1,
-        }}
-      >
-        <span className={`leading-none ${faceSize(size)}`}>{face ?? card.emoji}</span>
-      </span>
-      <span className={`font-hand mt-0.5 block min-h-5 px-0.5 text-center leading-tight text-ink ${handSize(size)}`}>{caption ?? card.name}</span>
-    </span>
-  );
-}
+/** The paper the whole set is printed on: grain, a warm vignette at the edges, the lamp from above. */
+const FACE_BG = [
+  'radial-gradient(ellipse 85% 75% at 50% 38%, transparent 55%, rgb(74 52 26 / 0.28) 100%)',
+  'linear-gradient(180deg, rgb(255 248 230 / 0.12), transparent 40%)',
+  'var(--grain)',
+].join(', ');
 
-/** An object: a see-through zip bag with a red seal strip, and a manila exhibit tag. */
-export function EvidenceBag({ card, face, caption, exhibit, size = 'board', dim, className = '', style }: ArtProps & { exhibit?: string }) {
-  return (
-    <span
-      className={`relative flex w-full flex-col items-stretch paper-scope rounded-[3px] border border-paper/50 shadow-[0_2px_4px_rgb(0_0_0/0.35),inset_0_0_0_3px_rgb(207_194_165/0.2)] ${className}`}
-      style={{
-        background:
-          'linear-gradient(115deg, rgb(207 194 165 / 0.6) 0 18%, rgb(207 194 165 / 0.4) 30% 70%, rgb(207 194 165 / 0.55) 85%), rgb(196 182 151 / 0.45)',
-        ...style,
-      }}
-    >
-      {/* The zip and the red seal under it. */}
-      <span aria-hidden className="block h-[3px] w-full bg-paper/70" />
-      <span aria-hidden className="block h-1.5 w-full bg-accent" />
-      <span aria-hidden className="mt-0.5 text-center font-mono text-[7px] leading-none tracking-[0.2em] text-accent-text">EVIDENCE</span>
-      <span className={`flex items-center justify-center ${size === 'mini' ? 'py-1.5' : 'py-1.5 short:py-0.5'} ${dim ? 'opacity-50 grayscale' : ''}`}>
-        <span className={`inline-block rotate-[-14deg] leading-none drop-shadow-[0_2px_1px_rgb(0_0_0/0.25)] ${faceSize(size)}`}>{face ?? card.emoji}</span>
-      </span>
-      {/* The exhibit tag, tied on at the bottom. */}
-      <span
-        className="relative mx-1 mb-1 flex bg-manila flex-col items-center rounded-[2px] px-1 py-0.5 text-center shadow-[0_1px_2px_rgb(0_0_0/0.25)]"
-       
-      >
-        <span aria-hidden className="absolute top-1/2 left-1 size-1.5 -translate-y-1/2 rounded-full bg-panel/80" />
-        {exhibit && <span className="font-mono text-[7px] leading-none tracking-wider text-ink/80">EXHIBIT {exhibit}</span>}
-        <span className={`font-hand block leading-tight text-ink ${handSize(size)}`}>{caption ?? card.name}</span>
-      </span>
-    </span>
-  );
-}
-
-/** A place: a scrap of paper with a blue-pen floor plan sketched on it. */
-export function FloorPlan({ card, face, caption, size = 'board', dim, className = '', style }: ArtProps) {
-  return (
-    <span
-      className={`relative flex w-full flex-col bg-paper p-1 shadow-[0_2px_4px_rgb(0_0_0/0.22)] ${className}`}
-      style={style}
-    >
-      <Tape corner="tl" />
-      <span
-        className={`relative flex w-full items-center justify-center ${size === 'mini' ? 'aspect-square' : 'aspect-[5/4] short:aspect-[2/1]'} ${dim ? 'opacity-50 grayscale' : ''}`}
-        style={{
-          // Faint graph paper, with the outer walls and two inner walls drawn in pen.
-          backgroundImage: `linear-gradient(${C.pen}, ${C.pen}), linear-gradient(${C.pen}, ${C.pen}), repeating-linear-gradient(0deg, rgb(35 64 122 / 0.12) 0 1px, transparent 1px 8px), repeating-linear-gradient(90deg, rgb(35 64 122 / 0.12) 0 1px, transparent 1px 8px)`,
-          backgroundSize: '1.5px 45%, 40% 1.5px, auto, auto',
-          backgroundPosition: '62% 0, 0 64%, 0 0, 0 0',
-          backgroundRepeat: 'no-repeat, no-repeat, repeat, repeat',
-          outline: `1.5px solid ${C.pen}`,
-          outlineOffset: '-3px',
-        }}
-      >
-        <span className={`leading-none ${faceSize(size)}`}>{face ?? card.emoji}</span>
-      </span>
-      <span className={`font-hand mt-0.5 block min-h-5 px-0.5 text-center leading-tight ${handSize(size)}`} style={{ color: C.pen }}>
-        {caption ?? card.name}
-      </span>
-    </span>
-  );
-}
-
-/** A time: a page torn off a desk calendar, red header and ring holes on top. */
-export function CalendarPage({ card, face, caption, size = 'board', dim, className = '', style }: ArtProps) {
-  return (
-    <span className={`relative flex w-full flex-col bg-paper shadow-[0_2px_4px_rgb(0_0_0/0.22)] ${className}`} style={style}>
-      <span aria-hidden className="flex h-3 items-center justify-center gap-2.5 bg-accent">
-        {[0, 1, 2].map((i) => (
-          <span key={i} className="size-1.5 rounded-full bg-bg/90 shadow-[inset_0_1px_1px_rgb(0_0_0/0.4)]" />
-        ))}
-      </span>
-      <span
-        className={`flex items-center justify-center ${size === 'mini' ? 'py-2' : 'py-2 short:py-0.5'} ${dim ? 'opacity-50 grayscale' : ''}`}
-        style={{ backgroundImage: 'repeating-linear-gradient(0deg, transparent 0 11px, rgb(91 74 54 / 0.12) 11px 12px)' }}
-      >
-        <span className={`leading-none ${faceSize(size)}`}>{face ?? card.emoji}</span>
-      </span>
-      <span className={`font-hand block min-h-5 px-1 pb-1 text-center leading-tight text-ink ${handSize(size)}`}>{caption ?? card.name}</span>
-      {/* The torn bottom edge. */}
+/** Each category's quiet touch inside the picture window, behind the picture. */
+function Motif({ card, kind, exhibit, size, portrait }: { card: Card; kind: ArtKind; exhibit?: string; size: ArtSize; portrait: boolean }) {
+  const big = size === 'zoom';
+  if (kind === 'bag')
+    return (
+      <>
+        {/* The bag's zip and its red seal strip across the top, a sheen across the plastic. */}
+        <span aria-hidden className="absolute inset-x-0 top-0 h-[2px] bg-paper/80" />
+        <span aria-hidden className={`absolute inset-x-0 top-[2px] flex items-center justify-center bg-accent ${big ? 'h-5' : 'h-2'}`}>
+          {big && <span className="font-mono text-[11px] leading-none tracking-[0.3em] text-accent-ink">EVIDENCE</span>}
+        </span>
+        <span
+          aria-hidden
+          className="absolute inset-0"
+          style={{ background: 'linear-gradient(118deg, rgb(255 250 235 / 0.32) 0 12%, transparent 26% 70%, rgb(255 250 235 / 0.2) 84%, transparent)' }}
+        />
+        {exhibit && (
+          <span aria-hidden className={`absolute right-1 bottom-0.5 font-mono leading-none text-muted ${big ? 'text-sm' : 'text-[10px]'}`}>
+            {exhibit}
+          </span>
+        )}
+      </>
+    );
+  if (kind === 'plan')
+    return (
+      // A faint pen floor plan: an outer wall, two inner walls and a door gap.
       <span
         aria-hidden
-        className="absolute inset-x-0 -bottom-1 h-1.5 bg-panel"
-        style={{ clipPath: 'polygon(0 0,100% 0,100% 40%,92% 100%,84% 30%,75% 90%,66% 20%,57% 100%,48% 35%,38% 95%,29% 25%,20% 85%,11% 30%,4% 90%,0 40%)' }}
+        className="absolute inset-[9%]"
+        style={{
+          border: '1.5px solid rgb(35 64 122 / 0.28)',
+          borderTopColor: 'transparent',
+          backgroundImage:
+            'linear-gradient(rgb(35 64 122 / 0.28), rgb(35 64 122 / 0.28)), linear-gradient(rgb(35 64 122 / 0.28), rgb(35 64 122 / 0.28)), linear-gradient(rgb(35 64 122 / 0.28), rgb(35 64 122 / 0.28)), repeating-linear-gradient(0deg, rgb(35 64 122 / 0.07) 0 1px, transparent 1px 7px), repeating-linear-gradient(90deg, rgb(35 64 122 / 0.07) 0 1px, transparent 1px 7px)',
+          backgroundSize: '1.5px 42%, 36% 1.5px, 30% 1.5px, auto, auto',
+          backgroundPosition: '64% 0, 0 62%, 100% 0, 0 0, 0 0',
+          backgroundRepeat: 'no-repeat, no-repeat, no-repeat, repeat, repeat',
+        }}
       />
+    );
+  if (kind === 'calendar') {
+    const time = timeOf(card);
+    return (
+      // A desk-calendar page header: the red strip with its two ring holes, the hour typed in.
+      <span aria-hidden className={`absolute inset-x-0 top-0 flex items-center justify-between bg-accent ${big ? 'h-6 px-3' : 'h-3.5 px-1.5'}`}>
+        <span className={`rounded-full bg-photo/80 shadow-[inset_0_1px_1px_rgb(0_0_0/0.5)] ${big ? 'size-2' : 'size-1'}`} />
+        {time && <span className={`font-mono leading-none tracking-wider text-accent-ink ${big ? 'text-sm' : 'text-[10px]'}`}>{time}</span>}
+        <span className={`rounded-full bg-photo/80 shadow-[inset_0_1px_1px_rgb(0_0_0/0.5)] ${big ? 'size-2' : 'size-1'}`} />
+      </span>
+    );
+  }
+  // A person: a plain print. With a portrait, the photo is the dark studio backdrop.
+  return portrait ? null : (
+    <span aria-hidden className="absolute inset-0" style={{ background: 'radial-gradient(circle at 50% 40%, rgb(255 250 235 / 0.22), transparent 70%)' }} />
+  );
+}
+
+/** A card's evidence face: the one design every card on the desk shares. */
+export function EvidenceArt({
+  card,
+  kind,
+  exhibit,
+  face,
+  caption,
+  note,
+  size = 'board',
+  fixing = 'none',
+  dim = false,
+  className = '',
+  style,
+}: ArtProps) {
+  const portrait = kind === 'polaroid' && hasPortrait(card.id);
+  // Calendar and bag headers sit over the top of the window: push the picture down a touch.
+  const headed = kind === 'calendar' || kind === 'bag';
+  return (
+    <span
+      className={`paper-scope relative flex w-full flex-col rounded-[2px] bg-paper text-paper-ink ${PAD[size]} ${kind === 'polaroid' ? 'pb-0' : ''} ${className}`}
+      style={{ backgroundImage: FACE_BG, boxShadow: 'var(--shadow-paper)', ...style }}
+    >
+      {fixing === 'tape' && <Tape seed={card.id} />}
+      <span
+        className={`relative flex w-full items-center justify-center overflow-hidden rounded-[1px] ${
+          size === 'board' ? 'aspect-square short:aspect-[2/1]' : 'aspect-square'
+        } ${dim ? 'opacity-55 grayscale' : ''}`}
+        style={{
+          background: portrait ? 'var(--color-photo)' : 'var(--color-paper-2)',
+          boxShadow: 'inset 0 0 0 1px rgb(28 26 23 / 0.14), inset 0 0 14px rgb(60 40 20 / 0.3)',
+        }}
+      >
+        <Motif card={card} kind={kind} exhibit={exhibit} size={size} portrait={portrait} />
+        <span
+          className={`relative block text-ink/85 ${portrait ? 'size-full' : `aspect-square ${size === 'zoom' ? 'w-[56%]' : 'w-[60%] short:w-auto short:h-[62%]'}`} ${
+            headed && !portrait ? 'mt-[10%]' : ''
+          }`}
+        >
+          {face ?? <CardPicture card={card} kind={kind} dim={dim} />}
+        </span>
+      </span>
+      <span
+        className={`block text-center font-mono leading-[1.15] tracking-[-0.02em] text-ink uppercase hyphens-auto [overflow-wrap:anywhere] ${LABEL[size]} ${
+          kind === 'polaroid' ? (size === 'zoom' ? 'pb-4' : 'pb-1.5') : ''
+        }`}
+      >
+        {caption ?? card.short}
+      </span>
+      {note}
     </span>
   );
 }
 
-/** The right evidence art for a card, picked by its category. */
-export function EvidenceArt({ kind, exhibit, ...props }: ArtProps & { kind: ArtKind; exhibit?: string }) {
-  if (kind === 'bag') return <EvidenceBag exhibit={exhibit} {...props} />;
-  if (kind === 'plan') return <FloorPlan {...props} />;
-  if (kind === 'calendar') return <CalendarPage {...props} />;
-  return <Polaroid {...props} />;
+/** A small square print of a card's picture (lists and the hand fan): same paper, same ink. */
+export function CardThumb({ card, kind, className = 'size-9' }: { card: Card; kind: ArtKind; className?: string }) {
+  const portrait = kind === 'polaroid' && hasPortrait(card.id);
+  return (
+    <span
+      aria-hidden
+      className={`paper-scope relative flex shrink-0 items-center justify-center overflow-hidden rounded-[2px] text-paper-ink ${className}`}
+      style={{
+        background: portrait ? 'var(--color-photo)' : 'var(--color-paper-2)',
+        boxShadow: 'inset 0 0 0 1px rgb(28 26 23 / 0.16), inset 0 0 8px rgb(60 40 20 / 0.28)',
+      }}
+    >
+      <span className={`block text-ink/85 ${portrait ? 'size-full' : 'size-[64%]'}`}>
+        <CardPicture card={card} kind={kind} />
+      </span>
+    </span>
+  );
 }
 
-/** The yellow "MINE" sticky note stuck on a card's corner (cards in your hand). */
+/** The "MINE" tag on a card's corner (cards in your hand): a strip of red label tape, typed. */
 export function MineSticky({ className = '' }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={`font-marker pointer-events-none absolute -top-1.5 -right-1.5 z-[3] block rotate-[8deg] px-1.5 py-0.5 text-[10px] leading-none bg-sticky text-ink shadow-[1px_2px_3px_rgb(0_0_0/0.3)] ${className}`}
+      className={`pointer-events-none absolute -top-1.5 -right-1.5 z-[3] block rotate-[6deg] rounded-[1px] bg-accent px-1.5 py-[3px] font-mono text-[10px] leading-none tracking-wider text-accent-ink shadow-[1px_2px_3px_rgb(0_0_0/0.35)] ${className}`}
     >
       MINE
     </span>
@@ -219,10 +276,9 @@ export function TableTag({ className = '' }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={`pointer-events-none absolute -top-1.5 -right-1.5 z-[3] block -rotate-[6deg] border bg-paper px-1 py-0.5 font-mono text-[7px] leading-none tracking-wider shadow-[1px_2px_3px_rgb(0_0_0/0.25)] ${className}`}
-      style={{ color: C.pen, borderColor: C.pen }}
+      className={`paper-scope pointer-events-none absolute -top-1.5 -right-1.5 z-[3] block -rotate-[5deg] rounded-[1px] border border-pen bg-paper-2 px-1 py-[3px] font-mono text-[9px] leading-none tracking-wider text-pen shadow-[1px_2px_3px_rgb(0_0_0/0.35)] ${className}`}
     >
-      ON THE TABLE
+      FACE UP
     </span>
   );
 }

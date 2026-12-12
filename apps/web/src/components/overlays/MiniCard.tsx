@@ -19,7 +19,8 @@ export function MiniCard({ caseId, id }: { caseId: string; id: CardId }) {
         card={card}
         caption={card.short}
         size="mini"
-        style={{ rotate: `${tiltFor(id, 2.5)}deg` }}
+        fixing="tape"
+        style={{ rotate: `${tiltFor(id)}deg` }}
       />
     </div>
   );
