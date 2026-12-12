@@ -52,7 +52,9 @@ export function describe(game: PlayerView, entry: LogEntry): EventLine | null {
       }
       return line('🙅', `${n(e.player)} couldn't disprove.`);
     case 'disproved': {
-      const late = e.left ? ' (picked at random: they left)' : e.timedOut ? ' (picked at random: they ran out of time)' : '';
+      // Your own card picked for you reads "you", not "they".
+      const who = e.by === meId ? 'you' : 'they';
+      const late = e.left ? ` (picked at random: ${who} left)` : e.timedOut ? ` (picked at random: ${who} ran out of time)` : '';
       if (e.card && e.to === meId) return line('🃏', `${n(e.by)} showed you ${cardLabel(game.caseId, e.card)}.${late}`, 'private');
       if (e.card && e.by === meId) return line('🃏', `You showed ${n(e.to)} ${cardLabel(game.caseId, e.card)}.${late}`, 'private');
       return line('🃏', `${n(e.by)} showed ${e.to === meId ? 'you' : n(e.to)} a card.${late}`);
