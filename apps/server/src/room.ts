@@ -475,6 +475,7 @@ export class RoomCore {
         this.s.game = null;
         this.s.turnSeen = null;
         this.s.hindsight = null;
+        this.reclaimIds();
         this.fillSeats();
         return true;
       }
@@ -732,8 +733,10 @@ export class RoomCore {
     }
     this.removeMember(gone.id);
     if (!gone.bot) {
+      // Someone who came back to watch the game they'd left keeps the id that game (and the scoreboard) knows.
+      const prior = this.s.departed?.find((d) => d.token === gone.token && !this.member(d.id));
       const departed = (this.s.departed ?? []).filter((d) => d.token !== gone.token);
-      departed.push({ token: gone.token, id: gone.id });
+      departed.push({ token: gone.token, id: prior?.id ?? gone.id });
       this.s.departed = departed.slice(-MAX_DEPARTED);
     }
     if (!this.s.game) this.fillSeats();
@@ -1005,15 +1008,32 @@ export class RoomCore {
   /**
    * Someone removed after the grace period is back: give them their old id so their scoreboard
    * row (and a finished game they were in) is theirs again, instead of a second row with their name.
-   * Not while a live game has them as a player who left: that seat is gone for this game.
+   * Not while a live game has them as a player who left: that seat is gone for this game, so
+   * they watch under a new id and get the old one back at the rematch (see reclaimIds).
    */
   private returningId(token: string): PlayerId | null {
     const back = this.s.departed?.find((d) => d.token === token);
     if (!back) return null;
+    if (this.s.game?.players.some((p) => p.id === back.id && p.left)) return null;
     this.s.departed = this.s.departed!.filter((d) => d !== back);
     if (this.member(back.id)) return null;
-    if (this.s.game?.players.some((p) => p.id === back.id && p.left)) return null;
     return back.id;
+  }
+
+  /** Back in the lobby: anyone who came back while the game they left was running takes their old id again. */
+  private reclaimIds(): void {
+    for (const m of this.s.members) {
+      const back = this.s.departed?.find((d) => d.token === m.token);
+      if (!back) continue;
+      this.s.departed = this.s.departed!.filter((d) => d !== back);
+      if (this.member(back.id)) continue;
+      const old = m.id;
+      m.id = back.id;
+      if (this.s.hostId === old) this.s.hostId = back.id;
+      for (const c of this.conns.values()) if (c.memberId === old) c.memberId = back.id;
+      // They only watched under the new id, so it has no scoreboard row worth keeping.
+      this.s.scoreboard = this.s.scoreboard.filter((e) => e.id !== old);
+    }
   }
 
   private newMemberId(): PlayerId {

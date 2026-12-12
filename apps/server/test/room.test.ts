@@ -790,4 +790,49 @@ describe('leaving', () => {
     send('c4', { type: 'leave' }, 2100);
     expect(t.last('c1').game!.vote?.open).toBe(false);
   });
+
+  it('leaving by mistake and coming straight back mid-game keeps one scoreboard row', () => {
+    const { t, send, join, id } = setup(['Arjun', 'Priya', 'Rahul', 'Meera'], 0);
+    send('c1', { type: 'updateSettings', settings: { turnSeconds: 0 } }, 0);
+    send('c1', { type: 'start' }, 0);
+    const meera = id('c4');
+    send('c4', { type: 'leave' }, 10);
+    join('c4b', 'Meera', 20);
+    expect(t.last('c4b').room.you!.role).toBe('spectator');
+    // The rest play it out (everyone accuses wrongly until the case goes cold).
+    const play = (conns: string[], at: number) => {
+      let guard = 0;
+      while (t.last('c1').game!.phase !== 'GAME_OVER' && guard++ < 50) {
+        const g = t.last('c1').game!;
+        const conn = conns.find((c) => id(c) === g.turn.playerId)!;
+        send(conn, { type: 'accuse', accusation: { who: 'dog', how: 'cable', where: 'pantry', when: 'lunch' } }, at + guard);
+      }
+    };
+    play(['c1', 'c2', 'c3'], 100);
+    send('c1', { type: 'rematch' }, 200);
+    // Back at the table under the id the scoreboard already knows.
+    expect(id('c4b')).toBe(meera);
+    expect(t.last('c4b').room.you!.role).toBe('player');
+    send('c1', { type: 'start' }, 300);
+    play(['c1', 'c2', 'c3', 'c4b'], 400);
+    const rows = t.last('c1').room.scoreboard.filter((e) => e.name === 'Meera');
+    expect(rows).toHaveLength(1);
+  });
+
+  it('coming back to watch, then leaving again, still remembers the id from the game you left', () => {
+    const { t, send, join, id } = setup(['Arjun', 'Priya', 'Rahul', 'Meera'], 0);
+    send('c1', { type: 'start' }, 0);
+    const meera = id('c4');
+    send('c4', { type: 'leave' }, 10);
+    join('c4b', 'Meera', 20);
+    send('c4b', { type: 'leave' }, 30);
+    join('c4c', 'Meera', 40);
+    send('c4c', { type: 'leave' }, 50);
+    // Once the game is over and the table is back in the lobby, the old id is theirs again.
+    send('c2', { type: 'leave' }, 60);
+    send('c3', { type: 'leave' }, 70);
+    send('c1', { type: 'rematch' }, 80);
+    join('c4d', 'Meera', 90);
+    expect(id('c4d')).toBe(meera);
+  });
 });
