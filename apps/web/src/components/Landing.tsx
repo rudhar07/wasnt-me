@@ -67,9 +67,11 @@ export function Landing() {
   useEffect(() => {
     heroPlayed = true;
   }, []);
-  // The WASN'T ME stamp thuds onto the cover as it lands (with sound on).
+  // The WASN'T ME stamp thuds onto the cover as it lands (with sound on). Only once the page has
+  // been tapped: before that the browser keeps audio paused, and the thud would sit queued and
+  // go off out of nowhere with the next sound, a while later.
   useEffect(() => {
-    if (!intro || fewer) return;
+    if (!intro || fewer || !navigator.userActivation?.hasBeenActive) return;
     const t = window.setTimeout(() => playIfOn('stamp'), 300);
     return () => window.clearTimeout(t);
   }, [intro, fewer]);
