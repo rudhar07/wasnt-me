@@ -93,7 +93,7 @@ export function describe(game: PlayerView, entry: LogEntry): EventLine | null {
       if (e.reason === 'cold') return line('cold', 'Everyone is out of accusations. The case went cold.', 'bad');
       return line('emptyRoom', 'Not enough players left. Case closed.', 'bad');
     case 'voteClosed':
-      return line('vote', `Votes are in. The Leaker was ${n(e.leaker)}.`, 'good');
+      return line('vote', e.leaker === meId ? 'Votes are in. You were the Leaker.' : `Votes are in. The Leaker was ${n(e.leaker)}.`, 'good');
   }
 }
 
