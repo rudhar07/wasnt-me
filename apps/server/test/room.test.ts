@@ -750,3 +750,44 @@ describe('hidden information through the room', () => {
     expect(checked).toBeGreaterThan(0);
   });
 });
+
+describe('leaving', () => {
+  /** Four players in Leaker mode, everyone accusing wrongly until the case goes cold and the vote opens. */
+  function toVote() {
+    const r = setup(['Arjun', 'Priya', 'Rahul', 'Meera'], 0);
+    const { t, send, id } = r;
+    send('c1', { type: 'updateSettings', settings: { leakerMode: true, turnSeconds: 0 } }, 0);
+    send('c1', { type: 'start' }, 0);
+    let guard = 0;
+    while (t.last('c1').game!.phase !== 'GAME_OVER' && guard++ < 50) {
+      const g = t.last('c1').game!;
+      const conn = ['c1', 'c2', 'c3', 'c4'].find((c) => id(c) === g.turn.playerId)!;
+      send(conn, { type: 'accuse', accusation: { who: 'dog', how: 'cable', where: 'pantry', when: 'lunch' } }, 1000 + guard);
+    }
+    expect(t.last('c1').game!.vote?.open).toBe(true);
+    return r;
+  }
+
+  it('the Leaker vote closes as soon as everyone still in the room has voted', () => {
+    const { t, send, id } = toVote();
+    send('c4', { type: 'leave' }, 2000);
+    for (const c of ['c1', 'c2', 'c3']) {
+      const other = t.last(c).game!.players.find((p) => p.id !== id(c))!;
+      send(c, { type: 'vote', playerId: other.id }, 2000);
+    }
+    expect(t.last('c1').game!.vote?.open).toBe(false);
+    send('c1', { type: 'rematch' }, 2001);
+    expect(t.last('c1').room.stage).toBe('lobby');
+  });
+
+  it('the Leaker vote closes when the last one yet to vote leaves', () => {
+    const { t, send, id } = toVote();
+    for (const c of ['c1', 'c2', 'c3']) {
+      const other = t.last(c).game!.players.find((p) => p.id !== id(c))!;
+      send(c, { type: 'vote', playerId: other.id }, 2000);
+    }
+    expect(t.last('c1').game!.vote?.open).toBe(true);
+    send('c4', { type: 'leave' }, 2100);
+    expect(t.last('c1').game!.vote?.open).toBe(false);
+  });
+});

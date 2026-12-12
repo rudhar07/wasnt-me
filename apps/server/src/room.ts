@@ -314,6 +314,7 @@ export class RoomCore {
         this.processHostHandover(now) ||
         this.processAwaySkip(now) ||
         this.processGameDeadline(now) ||
+        this.processVoteOfLeavers(now) ||
         this.processBot(now);
       if (!step) break;
       changed = true;
@@ -761,6 +762,25 @@ export class RoomCore {
     const d = nextDeadline(g);
     if (d === null || now < d) return false;
     return this.systemAction({ type: 'timeout' }, now);
+  }
+
+  /**
+   * Close the Leaker vote once the only ones yet to vote have left the room. Someone who leaves
+   * after the game ends isn't marked as left in it (their hand going face-up mid-vote could give
+   * the Leaker away), so the vote would otherwise hold the rematch until its full minute ran out.
+   */
+  private processVoteOfLeavers(now: number): boolean {
+    const g = this.s.game;
+    const v = g?.vote;
+    if (!g || g.phase !== 'GAME_OVER' || !v?.open) return false;
+    const owing = g.players.filter((p) => !p.left && !v.votes[p.id]);
+    if (owing.length === 0 || owing.some((p) => this.member(p.id))) return false;
+    const due = clone(g);
+    due.vote!.deadline = now;
+    const r = applyAction(due, SYSTEM, { type: 'timeout' }, { now, rng: this.rng, timeScale: RoomCore.botDelayScale });
+    if ('error' in r) return false;
+    this.setGame(r.state, now);
+    return true;
   }
 
   /** Which bot (if any) has to move now, and what kind of move it is. */
