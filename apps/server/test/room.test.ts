@@ -131,6 +131,8 @@ describe('lobby', () => {
     expect(room2.members.map((m) => m.name)).toEqual(['Priya', 'Rahul']);
     expect(room2.hostId).toBe(id('c2'));
     expect(t.toasts('c3')).toContain('Priya is now the host.');
+    expect(t.toasts('c2')).toContain("You're now the host.");
+    expect(t.toasts('c2')).not.toContain('Priya is now the host.');
     // Not kicked: they can come back, as an ordinary player.
     join('c9', 'Arjun');
     expect(t.errors('c9')).not.toContain('KICKED');
@@ -371,6 +373,7 @@ describe('reconnecting and leaving', () => {
     room.tick(HOST_HANDOVER_MS);
     expect(t.last('c2').room.hostId).toBe(id('c2'));
     expect(t.toasts('c3')).toContain('Priya is now the host.');
+    expect(t.toasts('c2')).toEqual(["You're now the host."]);
   });
 
   it('never schedules a wake-up in the past', () => {

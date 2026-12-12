@@ -757,7 +757,7 @@ export class RoomCore {
     const next = this.nextHostCandidate();
     if (!next || next.id === this.s.hostId) return false;
     this.s.hostId = next.id;
-    this.toastAll(`${next.name} is now the host.`, 'info');
+    this.announceHost(next);
     return true;
   }
 
@@ -998,7 +998,7 @@ export class RoomCore {
       // Only someone who's here can take over. With nobody here, whoever arrives next becomes host on join.
       if (next) {
         this.s.hostId = next.id;
-        this.toastAll(`${next.name} is now the host.`, 'info');
+        this.announceHost(next);
       }
     }
   }
@@ -1091,6 +1091,11 @@ export class RoomCore {
 
   private toastAll(message: string, tone: 'info' | 'warn' | 'good'): void {
     for (const id of this.conns.keys()) this.toastTo(id, message, tone);
+  }
+
+  /** The new host hears it addressed to them, not their own name in the third person. */
+  private announceHost(host: Member): void {
+    for (const [id, c] of this.conns) this.toastTo(id, c.memberId === host.id ? "You're now the host." : `${host.name} is now the host.`, 'info');
   }
 }
 
