@@ -345,7 +345,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       <TableMoments game={game} soundOn={soundOn} onPlaying={setMomentOn} />
       <FeedbackSheet game={game} soundOn={soundOn} held={feedbackHeld} onShowing={setFeedbackUp} />
       <Companion game={game} clockOffset={clockOffset} notesSolved={notesSolved} hush={momentOn || bannerPending} away={feedbackUp} accusing={accuseOpen && actions.accuse} />
-      <FirstRunTour game={game} held={feedbackHeld || bannerPending || banner !== null || momentOn || (over && revealOpen)} />
+      <FirstRunTour game={game} held={feedbackHeld || feedbackUp || bannerPending || banner !== null || momentOn || (over && revealOpen)} />
 
       {/* Mobile tabs */}
       <nav className="sticky top-0 z-20 grid grid-cols-4 gap-1 border-b-2 border-manila-dark-2 bg-bg/95 px-2 pt-1 backdrop-blur lg:hidden" aria-label="Game sections">
