@@ -311,9 +311,11 @@ export function Landing() {
           </div>
         </motion.section>
 
-        {/* Two tags on the desk: a game against bots, tied on with string, and the case manual. */}
+        {/* Two tags on the desk: a game against bots, tied on with string, and the case manual.
+            Side by side, except where that leaves each too narrow for its title on one line: the
+            smallest phones, and the half-width column of a phone turned sideways. */}
         <motion.div
-          className="grid grid-cols-2 items-start gap-4 px-1 lg:col-start-2 lg:row-start-2 short:col-start-2 short:row-start-2"
+          className="grid grid-cols-1 items-start gap-4 px-1 min-[380px]:grid-cols-2 short:grid-cols-1 lg:col-start-2 lg:row-start-2 short:col-start-2 short:row-start-2"
           initial={play ? { opacity: 0, y: 16 } : false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: 0.85, ease: 'easeOut' }}
