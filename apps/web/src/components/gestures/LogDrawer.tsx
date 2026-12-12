@@ -7,6 +7,7 @@ import { describe, type EventLine } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { Ink } from '@/components/icons/Ink';
 import { CardIcon } from '@/lib/cardIcons';
+import { isTopDialog, trapTab } from '../ui';
 
 /** The newest this many lines go in the drawer; the Log tab keeps the whole history. */
 const SHOWN = 40;
@@ -33,6 +34,8 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
   const [open, setOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const dragged = useRef(false);
+  const tabRef = useRef<HTMLButtonElement>(null);
+  const shutRef = useRef<HTMLButtonElement>(null);
   const height = () => drawer.current?.offsetHeight ?? 400;
 
   // Closed, it waits just above the screen; follow the drawer's size as the window changes.
@@ -46,6 +49,8 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
   }, [open, dragging, y]);
 
   const settle = (to: boolean) => {
+    // Back to the LOG tab on shutting, or Shut would drop focus to the page.
+    if (!to && drawer.current?.contains(document.activeElement)) tabRef.current?.focus({ preventScroll: true });
     setOpen(to);
     if (to) onSeen?.();
     const target = to ? 0 : -height();
@@ -55,10 +60,21 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && settle(false);
+    const onKey = (e: KeyboardEvent) => {
+      // A dialog that opened over the drawer (a disprove request) handles its own keys.
+      if (!drawer.current || !isTopDialog(drawer.current)) return;
+      if (e.key === 'Escape') settle(false);
+      else if (e.key === 'Tab' && drawer.current) trapTab(e, drawer.current);
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+
+  // Keyboard and screen reader users go into the drawer with it; left behind, focus sat on the
+  // board under the dim.
+  useEffect(() => {
+    if (open) shutRef.current?.focus({ preventScroll: true });
+  }, [open]);
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     setDragging(false);
@@ -98,6 +114,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
           notebook's Hide ruled-out button wherever it hung, and the Log tab is right above it. */}
       <div className="pointer-events-none sticky top-12 z-[15] h-0 lg:hidden short:hidden">
         <button
+          ref={tabRef}
           type="button"
           aria-label="Open the incident drawer"
           aria-expanded={open}
@@ -144,6 +161,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
       <motion.div
         ref={drawer}
         role="dialog"
+        aria-modal={open || undefined}
         aria-label="Incident drawer"
         aria-hidden={!shown}
         inert={!shown}
@@ -164,7 +182,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
       >
         <div className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
           <h2 className="font-mono text-sm tracking-[0.25em] uppercase">Incident log</h2>
-          <button type="button" className="press min-h-11 rounded-sm bg-paper text-paper-ink px-3 py-1 font-mono text-xs tracking-widest uppercase shadow-[0_2px_4px_rgba(0,0,0,0.25)]" onClick={() => settle(false)}>
+          <button ref={shutRef} type="button" className="press min-h-11 rounded-sm bg-paper text-paper-ink px-3 py-1 font-mono text-xs tracking-widest uppercase shadow-[0_2px_4px_rgba(0,0,0,0.25)]" onClick={() => settle(false)}>
             Shut
           </button>
         </div>
