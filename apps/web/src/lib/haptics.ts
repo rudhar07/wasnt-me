@@ -1,11 +1,16 @@
 import { prefersFewerAnimations } from './motionPref';
+import { readStorage } from './storage';
 
 /** Named vibration patterns (ms on, off, on…). Android only: iOS Safari has no navigator.vibrate. */
 export const HAPTICS = {
   /** A plain button press. */
   tap: 15,
+  /** Your turn just started. */
+  yourTurn: 30,
   /** A card was shown to you: a soft double knock. */
-  shown: [12, 60, 24],
+  shown: [20, 40, 20],
+  /** The rubber stamp lands on an accusation. */
+  stamp: 70,
   /** A wrong accusation: three short shakes. */
   wrong: [30, 50, 30, 50, 30],
   /** One tick of a running-out timer (play it once a second). */
@@ -24,15 +29,23 @@ function vibrate(pattern: number | readonly number[]): void {
   }
 }
 
-/**
- * A short phone buzz, for physical feedback on taps. Does nothing where vibration isn't
- * supported (iOS Safari, desktops) or when the player asked for reduced motion.
- */
-export function buzz(ms = 8): void {
-  vibrate(ms);
+/** Sound on? Game-moment buzzes follow the sound switch (same key as lib/sound's setting). */
+function soundOn(): boolean {
+  return typeof window !== 'undefined' && readStorage('wm:sound') === '1';
 }
 
-/** Play one of the named patterns. Same rules as buzz(): a no-op without support or with fewer animations. */
-export function haptic(kind: HapticKind): void {
+/**
+ * A phone buzz. With a number: a short press tick of that many ms (taps on buttons).
+ * With a named kind: that game moment's pattern, only while sound is on. Either way a no-op
+ * where vibration isn't supported (iOS Safari, desktops) or with Fewer animations on.
+ */
+export function buzz(kind: number | HapticKind = 8): void {
+  if (typeof kind === 'number') return vibrate(kind);
+  if (!soundOn()) return;
   vibrate(HAPTICS[kind]);
+}
+
+/** Play one of the named patterns. Same rules as buzz(kind). */
+export function haptic(kind: HapticKind): void {
+  buzz(kind);
 }

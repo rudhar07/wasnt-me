@@ -3,6 +3,7 @@
 // Tiny synthesized sound effects (Web Audio, no files). Muted by default.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { PlayerView } from '@wasnt-me/engine';
+import { buzz } from './haptics';
 import { readStorage, writeStorage } from './storage';
 
 export type Sfx = 'yourTurn' | 'mustShow' | 'shown' | 'wrong' | 'win' | 'lose' | 'tick' | 'whoosh' | 'slide' | 'drumroll' | 'stamp' | 'slam';
@@ -189,6 +190,9 @@ export function useGameSounds(game: PlayerView, enabled: boolean): void {
       if (e.type === 'gameOver') sfx = e.winner && e.winner === me ? 'win' : 'lose';
     }
     if (!sfx) return;
+    // Android phones also feel it (lib/haptics: off with sound off or Fewer animations).
+    if (sfx === 'yourTurn') buzz('yourTurn');
+    else if (sfx === 'shown') buzz('shown');
     // Accusation results wait for the table's drumroll and stamp to finish, so they don't clash.
     const accused = fresh.some((x) => x.event.type === 'accused');
     if (!accused || (sfx !== 'wrong' && sfx !== 'win' && sfx !== 'lose')) {
