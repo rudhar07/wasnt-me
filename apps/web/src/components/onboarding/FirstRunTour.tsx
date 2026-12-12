@@ -113,7 +113,9 @@ export function FirstRunTour({ game, held }: { game: PlayerView; held: boolean }
   // Never on my own turn: my clock would keep running while I read. It steps aside when my
   // turn comes round and picks up again on someone else's.
   const myTurn = !!game.me && game.turn.playerId === game.me.id;
-  const busy = held || myTurn;
+  // Asked to show a card: even with the disprove sheet put away, its clock is running.
+  const asked = !!game.me && game.phase === 'AWAITING_DISPROVE' && game.pending?.disprover === game.me.id;
+  const busy = held || myTurn || asked;
   // Start on the first calm moment, once.
   useEffect(() => {
     if (done || step !== null || !playing || busy) return;
