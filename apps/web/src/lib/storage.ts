@@ -24,6 +24,17 @@ export function writeStorage(key: string, value: string): void {
   }
 }
 
+export function removeStorage(key: string): void {
+  memory.delete(key);
+  try {
+    window.localStorage.removeItem(key);
+    unsaved.delete(key);
+  } catch {
+    // Read it from memory (now empty) so a stored copy doesn't come back.
+    unsaved.add(key);
+  }
+}
+
 export function readJson<T>(key: string): T | null {
   const raw = readStorage(key);
   if (!raw) return null;

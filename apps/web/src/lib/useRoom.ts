@@ -6,6 +6,20 @@ import PartySocket from 'partysocket';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { serverConfig } from './config';
 import { getToken, loadProfile, type Profile } from './identity';
+import { readJson, removeStorage, writeJson } from './storage';
+
+/**
+ * The last room you left, and when. The server tells every tab of yours that is connected, but
+ * one whose socket was down at the time (a phone asleep, a blip) would rejoin on reconnect and
+ * put you straight back in the room. This lets it see you left and go home instead.
+ */
+const LEFT_KEY = 'wm:left';
+type LeftMark = { code: string; at: number };
+
+function leftSince(code: string, since: number): boolean {
+  const m = readJson<LeftMark>(LEFT_KEY);
+  return !!m && m.code === code && typeof m.at === 'number' && m.at >= since;
+}
 
 export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'not-found' | 'kicked' | 'full' | 'left';
 
@@ -65,6 +79,8 @@ export function useRoom(code: string, profile: Profile | null) {
       reconnectionDelayGrowFactor: 1.6,
     });
     socketRef.current = ws;
+    // Anything you left before this page opened (coming back by code) doesn't count.
+    const openedAt = Date.now();
     let terminal = false;
     // Once a view names us, we're in: a later ROOM_FULL can only be a refused bot, not our seat.
     let joined = false;
@@ -76,7 +92,15 @@ export function useRoom(code: string, profile: Profile | null) {
     let best: { offset: number; at: number } | null = null;
     let connection = 0;
 
+    const goneHome = () => {
+      terminal = true;
+      setStatus('left');
+      ws.close();
+    };
+
     ws.addEventListener('open', () => {
+      // You left from another tab while this one was offline: don't rejoin.
+      if (leftSince(code, openedAt)) return goneHome();
       connection++;
       // A fresh socket hasn't rejoined yet: ROOM_FULL on this join would mean our seat is gone.
       joined = false;
@@ -97,13 +121,20 @@ export function useRoom(code: string, profile: Profile | null) {
         const at = Date.now();
         const sample = msg.serverNow - at;
         if (!best || sample > best.offset || at - best.at > 60_000) best = { offset: sample, at };
-        if (msg.room.you) joined = wasIn = true;
-        else if (wasIn) return;
+        if (msg.room.you) {
+          if (!joined) {
+            // Back in by choice after leaving: let your other tabs of this room rejoin too.
+            const m = readJson<LeftMark>(LEFT_KEY);
+            if (m?.code === code && m.at < openedAt) removeStorage(LEFT_KEY);
+          }
+          joined = wasIn = true;
+        } else if (wasIn) return;
         setSnapshot({ room: msg.room, game: msg.game, clockOffset: best.offset, connection });
       } else if (msg.type === 'toast') {
         pushToast(msg.message, msg.tone);
       } else if (msg.type === 'error') {
         if (msg.code === 'ROOM_NOT_FOUND' || msg.code === 'KICKED' || msg.code === 'LEFT' || (msg.code === 'ROOM_FULL' && !joined)) {
+          if (msg.code === 'LEFT') writeJson(LEFT_KEY, { code, at: Date.now() } satisfies LeftMark);
           terminal = true;
           setStatus(msg.code === 'KICKED' ? 'kicked' : msg.code === 'LEFT' ? 'left' : msg.code === 'ROOM_FULL' ? 'full' : 'not-found');
           ws.close();
