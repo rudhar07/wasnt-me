@@ -29,7 +29,7 @@ export function StrikeLine({ out }: { out: boolean }) {
           key={whoosh}
           aria-hidden
           className="pointer-events-none absolute top-1/2 left-0 -mt-[3px] h-1.5 w-full rounded-full"
-          style={{ background: 'linear-gradient(90deg, transparent, rgb(255 255 255 / 0.85) 70%, transparent)' }}
+          style={{ background: 'linear-gradient(90deg, transparent, rgb(207 194 165 / 0.5) 70%, transparent)' }}
           initial={{ x: '-100%', opacity: 0 }}
           animate={{ x: ['-100%', '60%'], opacity: [0, 1, 0] }}
           transition={{ duration: 0.36, ease: 'easeOut' }}

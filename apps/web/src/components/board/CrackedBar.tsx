@@ -78,7 +78,7 @@ export function CrackedBar({ done, max, solved }: { done: number; max: number; s
               className={`absolute inset-y-0 right-0 w-[200%] overflow-hidden rounded-full shadow-[inset_0_-3px_0_rgb(0_0_0/0.2)] transition-colors duration-300 ${full ? 'bg-ok' : 'bg-accent'}`}
             >
               {/* The glossy highlight stripe along the top. */}
-              <span className="absolute top-[3px] right-2 h-1 w-[calc(50%-1rem)] rounded-full bg-white/35" />
+              <span className="absolute top-[3px] right-2 h-1 w-[calc(50%-1rem)] rounded-full bg-paper/15" />
               {/* A glint of light sweeps along the fill after each step forward. It covers the
                   track-wide stretch ending at the fill's head and is clipped to the fill. */}
               {gain && !fewer && (

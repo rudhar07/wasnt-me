@@ -184,7 +184,7 @@ export function Reveal({
         {settled && <StatCards game={game} replay={replay} soundOn={soundOn} />}
 
         <SlideIn show={settled} instant={replay}>
-          <section className="folder relative rounded-sm bg-manila p-4 font-mono text-sm shadow-[0_6px_14px_rgb(28_26_23/0.3)]">
+          <section className="folder relative rounded-sm p-4 font-mono text-sm shadow-[0_6px_14px_rgb(28_26_23/0.3)]">
             <p className="text-[11px] tracking-widest text-ink/70 uppercase">{c.reveal.reportTitle} · status: closed</p>
             <p className="mt-2 font-sans text-base leading-snug font-semibold" data-testid="root-cause">
               <span className="font-bold text-accent-text">{c.reveal.causeLabel}:</span> {revealSentence(c, answer)}

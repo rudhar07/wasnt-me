@@ -342,7 +342,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             onClick={() => setTab(t)}
             aria-current={tab === t ? 'page' : undefined}
             className={`press relative flex min-h-12 flex-col items-center justify-center rounded-t-md font-mono text-xs short:min-h-11 short:flex-row short:gap-1.5 ${
-              tab === t ? 'bg-manila text-ink' : 'bg-manila/25 text-[#E9DCC0]'
+              tab === t ? 'bg-manila-dark-2 text-ink' : 'bg-panel-2 text-muted'
             }`}
           >
             <motion.span

@@ -138,8 +138,8 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
               <motion.span
                 key={picked}
                 className="inline-block"
-                initial={picked ? { scale: 2.4, y: -6, rotate: -15, color: '#C8281E' } : false}
-                animate={{ scale: 1, y: 0, rotate: 0, color: '#5B4A36' }}
+                initial={picked ? { scale: 2.4, y: -6, rotate: -15, color: '#E07A64' } : false}
+                animate={{ scale: 1, y: 0, rotate: 0, color: '#A89A7C' }}
                 transition={{ type: 'spring', stiffness: 600, damping: 11, color: { duration: 0.8 } }}
               >
                 {picked}

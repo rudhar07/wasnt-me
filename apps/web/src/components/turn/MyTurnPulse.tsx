@@ -22,9 +22,9 @@ export function MyTurnPulse() {
     <span aria-hidden className="pointer-events-none absolute inset-0">
       <motion.span
         className="absolute inset-0 rounded-lg"
-        initial={{ boxShadow: '0 0 0 0px rgb(200 40 30 / 0.85)' }}
+        initial={{ boxShadow: '0 0 0 0px rgb(163 50 42 / 0.85)' }}
         animate={{
-          boxShadow: ['0 0 0 0px rgb(200 40 30 / 1)', '0 0 0 12px rgb(200 40 30 / 0)', '0 0 0 0px rgb(200 40 30 / 0.9)', '0 0 0 10px rgb(200 40 30 / 0)', '0 0 0 0px rgb(200 40 30 / 0.7)', '0 0 0 8px rgb(200 40 30 / 0)'],
+          boxShadow: ['0 0 0 0px rgb(163 50 42 / 1)', '0 0 0 12px rgb(163 50 42 / 0)', '0 0 0 0px rgb(163 50 42 / 0.9)', '0 0 0 10px rgb(163 50 42 / 0)', '0 0 0 0px rgb(163 50 42 / 0.7)', '0 0 0 8px rgb(163 50 42 / 0)'],
         }}
         transition={{ duration: 1.5, ease: 'easeOut', times: [0, 0.3, 0.33, 0.63, 0.66, 1] }}
       />

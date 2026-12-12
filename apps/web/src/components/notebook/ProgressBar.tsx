@@ -53,7 +53,7 @@ export function ProgressBar({ done, total, solved }: { done: number; total: numb
           transition={{ type: 'spring', stiffness: 320, damping: 14 }}
         >
           {/* Duolingo's shine: a pale stripe along the top of the fill. */}
-          <span aria-hidden className="absolute inset-x-2 top-[3px] h-[3px] rounded-full bg-white/35" />
+          <span aria-hidden className="absolute inset-x-2 top-[3px] h-[3px] rounded-full bg-paper/15" />
           {sweep > 0 && !fewer && (
             <span aria-hidden className="absolute inset-0 overflow-hidden rounded-full">
               <Shimmer key={sweep} delay={0.12} duration={0.55} />

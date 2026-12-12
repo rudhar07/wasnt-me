@@ -83,10 +83,10 @@ export function ProfileForm({
             👋
           </motion.span>
         </motion.div>
-        <p className="font-mono text-xs tracking-widest text-[#CDBB97] uppercase">Room {code} · personnel file</p>
+        <p className="font-mono text-xs tracking-widest text-muted uppercase">Room {code} · personnel file</p>
         {initial && (
           <motion.p
-            className="mt-3 font-hand text-2xl leading-tight text-[#F1E8D4]"
+            className="mt-3 font-hand text-2xl leading-tight text-ink"
             initial={{ opacity: 0, y: 8, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: 'spring', stiffness: 500, damping: 22, delay: 0.1 }}
@@ -104,7 +104,7 @@ export function ProfileForm({
           </motion.p>
         )}
         <motion.h1
-          className="mt-2 font-display text-3xl tracking-wide text-[#F1E8D4] uppercase"
+          className="mt-2 font-display text-3xl tracking-wide text-ink uppercase"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: 0.12, ease: 'easeOut' }}

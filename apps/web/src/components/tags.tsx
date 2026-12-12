@@ -50,7 +50,7 @@ export function Sticker({
     accent: 'bg-accent text-accent-ink',
     ok: 'bg-ok text-panel',
     warn: 'bg-warn text-panel',
-    ink: 'bg-[#1c1a17] text-panel',
+    ink: 'bg-[#0B0907] text-ink',
   } as const;
   return (
     <span

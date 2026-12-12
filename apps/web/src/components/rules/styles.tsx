@@ -3,8 +3,8 @@
 // reduced motion, and never with the in-app "Fewer animations".
 const CSS = `
 @keyframes wm-r-glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(200 40 30 / 0); }
-  50% { box-shadow: 0 0 0 3px rgb(200 40 30 / .45), 0 0 18px 3px rgb(200 40 30 / .3); }
+  0%, 100% { box-shadow: 0 0 0 0 rgb(163 50 42 / 0); }
+  50% { box-shadow: 0 0 0 3px rgb(163 50 42 / .45), 0 0 18px 3px rgb(163 50 42 / .3); }
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-motion='reduced']) .wm-r-glow::before { animation: wm-r-glow 1.8s ease-in-out infinite; }
@@ -18,7 +18,7 @@ const CSS = `
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  box-shadow: 0 0 0 2px rgb(200 40 30 / .45);
+  box-shadow: 0 0 0 2px rgb(163 50 42 / .45);
 }
 `;
 

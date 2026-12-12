@@ -23,7 +23,7 @@ export function ReadyNudge({ ready, className = '', children }: { ready: boolean
     if (ring.current) {
       animate(
         ring.current,
-        { opacity: [0, 1, 0], boxShadow: ['0 0 0 0 rgb(200 40 30 / 0.9)', '0 0 0 8px rgb(200 40 30 / 0.45)', '0 0 0 22px rgb(200 40 30 / 0)'] },
+        { opacity: [0, 1, 0], boxShadow: ['0 0 0 0 rgb(163 50 42 / 0.9)', '0 0 0 8px rgb(163 50 42 / 0.45)', '0 0 0 22px rgb(163 50 42 / 0)'] },
         { duration: 0.8, ease: 'easeOut' },
       );
     }

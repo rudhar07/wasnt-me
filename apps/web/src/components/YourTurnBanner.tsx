@@ -45,7 +45,7 @@ export function YourTurnBanner() {
               cy="40"
               rx="14"
               ry="4"
-              fill="#F5D547"
+              fill="#CFC2A5"
               initial={{ opacity: fewer ? 1 : 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: fewer ? 0 : 0.35, duration: 0.08 }}
@@ -66,8 +66,8 @@ export function YourTurnBanner() {
           animate={{ scale: 1, y: 0, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 520, damping: 15, delay: fewer ? 0 : 0.3 }}
         >
-          <span className="absolute -top-4 left-4 h-5 w-24 rounded-t-md bg-manila" />
-          <div className="relative rounded-sm rounded-tl-none bg-manila px-6 py-4 shadow-[0_18px_40px_rgb(0_0_0/0.55)] sm:px-8">
+          <span className="absolute -top-4 left-4 h-5 w-24 rounded-t-md bg-manila-dark-2" />
+          <div className="relative rounded-sm rounded-tl-none bg-manila-dark-2 px-6 py-4 shadow-[0_18px_40px_rgb(0_0_0/0.55)] sm:px-8">
             {LINES.map((w) => (
               <span key={w} className="block text-center font-display text-4xl leading-[1.05] tracking-wide text-ink uppercase sm:text-5xl short:text-3xl">
                 {[...w].map((ch) => {

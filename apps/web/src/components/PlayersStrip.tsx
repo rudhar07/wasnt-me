@@ -179,7 +179,7 @@ const TILTS = [-2, 1.5, -1, 2.5, -2.5, 1];
 /** Height-chart lines behind a mugshot. */
 const HEIGHT_CHART: React.CSSProperties = {
   backgroundColor: 'var(--color-photo)',
-  backgroundImage: 'repeating-linear-gradient(to bottom, rgb(251 247 238 / 0.35) 0 1px, transparent 1px 6px)',
+  backgroundImage: 'repeating-linear-gradient(to bottom, rgb(236 227 208 / 0.1) 0 1px, transparent 1px 6px)',
 };
 
 /** A strip of tape across the polaroid: this player is out of the case. */
@@ -259,11 +259,11 @@ function TurnRing({ fewer }: { fewer: boolean }) {
     <motion.span
       aria-hidden
       className="pointer-events-none absolute inset-0 rounded-full"
-      initial={{ boxShadow: '0 0 0 0px rgb(200 40 30 / 0.8)' }}
+      initial={{ boxShadow: '0 0 0 0px rgb(163 50 42 / 0.8)' }}
       animate={
         fewer
-          ? { boxShadow: '0 0 0 3px rgb(200 40 30 / 0.6)' }
-          : { boxShadow: ['0 0 0 0px rgb(200 40 30 / 0.85)', '0 0 0 9px rgb(200 40 30 / 0)', '0 0 0 9px rgb(200 40 30 / 0)'] }
+          ? { boxShadow: '0 0 0 3px rgb(163 50 42 / 0.6)' }
+          : { boxShadow: ['0 0 0 0px rgb(163 50 42 / 0.85)', '0 0 0 9px rgb(163 50 42 / 0)', '0 0 0 9px rgb(163 50 42 / 0)'] }
       }
       transition={fewer ? { duration: 0 } : { duration: 1.3, times: [0, 0.7, 1], repeat: Infinity, ease: 'easeOut' }}
     />

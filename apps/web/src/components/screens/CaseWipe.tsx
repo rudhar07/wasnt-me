@@ -15,7 +15,7 @@ export function CaseWipe({ label, reverse = false, onDone }: { label: string; re
   return (
     <motion.div
       aria-hidden
-      className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-manila shadow-2xl"
+      className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-manila-dark shadow-2xl"
       initial={{ x: off }}
       animate={{ x: [off, '0%', '0%', out] }}
       transition={{ duration: 0.46, times: [0, 0.3, 0.72, 1], ease: 'easeInOut' }}

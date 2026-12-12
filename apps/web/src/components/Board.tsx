@@ -192,14 +192,13 @@ function MyTheories({ game }: { game: PlayerView }) {
     // A manila folder pinned to the board, holding a little stack of index cards.
     <details
       className="folder group relative mt-1 rounded-sm rounded-tl-none text-sm shadow-[0_3px_8px_rgb(0_0_0/0.3)]"
-      style={{ background: 'var(--color-manila, #D9B779)' }}
       data-testid="my-theories"
     >
       {/* The folder's tab. */}
       <span
         aria-hidden
         className="folder-tab absolute -top-3 left-0 block h-3 w-28 rounded-t-sm"
-        style={{ background: 'var(--color-manila, #D9B779)' }}
+        style={{ background: 'var(--color-manila-dark-2)' }}
       />
       <summary className="press flex min-h-11 cursor-pointer list-none items-center justify-between px-3 font-mono text-xs tracking-wide text-ink uppercase">
         <span>
