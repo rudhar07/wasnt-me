@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from 'motion/react';
 import { useMotionPref } from '@/lib/motionPref';
+import { Ink } from '../icons/Ink';
 
 /**
  * "Fewer animations" on/off, remembered per browser. A plain pressed/unpressed button (not a
@@ -18,7 +19,7 @@ export function FewerAnimationsButton({ className = 'btn-ghost px-3 text-xs' }: 
       title={fewer ? 'Animations cut down. Tap to follow your phone again.' : 'Animations follow your phone. Tap to cut them down.'}
       onClick={() => setPref(fewer ? 'system' : 'fewer')}
     >
-      <span aria-hidden>🎞️</span>
+      <Ink name="film" />
       <span>Fewer animations</span>
       {/* A tiny track whose dot slides over. Ironically, about the only thing left moving. */}
       <span
