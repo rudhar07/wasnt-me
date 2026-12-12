@@ -18,6 +18,7 @@ import { Companion } from './companion/Companion';
 import { EventLog } from './EventLog';
 import { FeedbackSheet } from './feedback/FeedbackSheet';
 import { HandPanel } from './HandPanel';
+import { HandPeek } from './gestures/HandPeek';
 import { AccuseModal, DisproveModal, InboxModal, LogResultModal, RunLogsModal, ShownModal } from './modals';
 import { Notebook } from './Notebook';
 import { PlayersStrip } from './PlayersStrip';
@@ -437,6 +438,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           clockOffset={clockOffset}
         />
       </div>
+
+      {/* Phones: drag the handle above the action bar to peek at your cards. */}
+      <HandPeek game={game} bottom={phoneBar} hidden={tab === 'hand' || over} />
 
       <DisproveModal
         open={actions.disprove && !disproveHidden}
