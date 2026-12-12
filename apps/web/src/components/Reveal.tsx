@@ -100,6 +100,20 @@ export function Reveal({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // Casting the vote that closes it (or having voted when the last one comes in) swaps the vote
+  // buttons for the result, and focus would fall out to the page: send it on to what's next.
+  const voteOpen = !!game.vote?.open;
+  const wasOpen = useRef(voteOpen);
+  const nextRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const closed = wasOpen.current && !voteOpen;
+    wasOpen.current = voteOpen;
+    if (!closed) return;
+    const at = document.activeElement;
+    if (at && at !== document.body && ref.current?.contains(at)) return;
+    nextRef.current?.focus();
+  }, [voteOpen]);
+
   return (
     <div ref={ref} tabIndex={-1} className="desk fixed inset-0 z-50 overflow-x-hidden overflow-y-auto bg-bg outline-none" role="dialog" aria-modal="true" aria-labelledby="reveal-title" data-testid="reveal">
       {/* Only for the one who cracked it (or a spectator watching it get cracked), never over a loss.
@@ -260,6 +274,9 @@ export function Reveal({
           {room.you?.isHost ? (
             <Beckon show={settled} replay={replay} active={!game.vote?.open}>
               <button
+                ref={(el) => {
+                  nextRef.current = el;
+                }}
                 className="btn-primary w-full py-4 text-lg"
                 disabled={!!game.vote?.open}
                 onClick={() => send({ type: 'rematch' })}
@@ -270,7 +287,15 @@ export function Reveal({
               </button>
             </Beckon>
           ) : (
-            <p className="text-center font-mono text-sm text-muted">Waiting for {host?.name ?? 'the host'} to start a rematch…</p>
+            <p
+              ref={(el) => {
+                nextRef.current = el;
+              }}
+              tabIndex={-1}
+              className="text-center font-mono text-sm text-muted outline-none"
+            >
+              Waiting for {host?.name ?? 'the host'} to start a rematch…
+            </p>
           )}
         </SlideIn>
       </div>
