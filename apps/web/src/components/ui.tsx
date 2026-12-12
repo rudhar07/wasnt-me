@@ -8,6 +8,7 @@ import type { Toast } from '@/lib/useRoom';
 import { Alibi } from './Mascot';
 import { LoadingDots, splitEllipsis } from './screens/LoadingDots';
 import { CardIcon } from '@/lib/cardIcons';
+import { Ink, type InkName } from './icons/Ink';
 
 export function AvatarBadge({ avatar, size = 'md', dim = false }: { avatar: AvatarData; size?: 'sm' | 'md' | 'lg'; dim?: boolean }) {
   const px = size === 'sm' ? 'size-7 text-base' : size === 'lg' ? 'size-14 text-3xl' : 'size-10 text-xl';
@@ -244,7 +245,7 @@ const TOAST_TONE = {
   warn: 'border-l-warn',
   error: 'border-l-bad',
 } as const;
-const TOAST_ICON = { info: 'ℹ️', good: '✅', warn: '⚠️', error: '⛔' } as const;
+const TOAST_ICON = { info: 'info', good: 'check', warn: 'warning', error: 'noDisprove' } as const satisfies Record<string, InkName>;
 
 export function Toasts({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: number) => void }) {
   return (
@@ -315,7 +316,7 @@ function ToastItem({ toast: t, onDismiss }: { toast: Toast; onDismiss: (id: numb
         }}
         className={`torn ruled pointer-events-auto flex min-h-11 w-full -rotate-1 touch-pan-y items-center gap-2 border-l-[6px] px-3 pt-3 pb-2 text-left text-sm text-ink ${TOAST_TONE[t.tone]}`}
       >
-        <span aria-hidden>{TOAST_ICON[t.tone]}</span>
+        <Ink name={TOAST_ICON[t.tone]} size={16} />
         <span>{t.message}</span>
       </motion.button>
     </motion.div>
