@@ -309,8 +309,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     // Clear of the action bar, plus Alibi's spot above it (a sideways phone has no Alibi, and
     // the extra room there only let the page scroll the notebook up under the tabs).
     ...(phoneBar ? { '--bar-h': `${phoneBar}px` } : {}),
-    // Never squeezes the board out, even if the window gets shorter after resizing.
-    ...(logH ? { '--log-h': `clamp(96px, ${logH}px, calc(100dvh - 440px))` } : {}),
+    // Never squeezes the board out, even if the window gets shorter after resizing (the same
+    // 580px of room for the turn note, board header and a row of cards as useLogSize keeps).
+    ...(logH ? { '--log-h': `clamp(96px, ${logH}px, calc(100dvh - 580px))` } : {}),
   } as React.CSSProperties;
 
   // The pinned turn note: one copy only (its test id is unique), above the phone action bar or
