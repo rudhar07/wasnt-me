@@ -379,6 +379,9 @@ export default {
       const path = new URL(req.url).pathname;
       log('error', 'worker.fetch_failed', { path, ...errorFields(err) });
       ctx.waitUntil(recordError(env.DB, { source: 'server', kind: 'worker.fetch_failed', path, ...errorFields(err) }).catch(() => undefined));
+      // API callers are other origins: without CORS headers the page can't read this and tells
+      // the player the server is unreachable instead.
+      if (path.startsWith('/api/')) return json(req, env, { error: 'Something went wrong on the server. Try again.' }, 500);
       return new Response('Something went wrong. Wasn’t us.', { status: 500 });
     }
   },

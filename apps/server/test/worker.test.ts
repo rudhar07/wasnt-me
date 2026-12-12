@@ -1,0 +1,77 @@
+import { describe, expect, it, vi } from 'vitest';
+
+// The Worker entry pulls in partyserver (which needs the Workers runtime); stand in for the routing bits.
+vi.mock('partyserver', () => ({
+  Server: class {},
+  getServerByName: vi.fn(),
+  routePartykitRequest: vi.fn(async () => null),
+}));
+
+const { default: worker } = await import('../src/index');
+import type { Env } from '../src/index';
+import { fakeD1 } from './helpers/d1';
+
+const ctx = { waitUntil: () => undefined, passThroughOnException: () => undefined } as unknown as ExecutionContext;
+const ORIGIN = 'https://wasntme.example';
+
+function call(path: string, init: RequestInit = {}, env: Partial<Env> = {}) {
+  const headers = new Headers(init.headers);
+  if (!headers.has('Origin')) headers.set('Origin', ORIGIN);
+  return worker.fetch(new Request(`https://api.example${path}`, { ...init, headers }), env as Env, ctx);
+}
+
+describe('worker routes', () => {
+  it('answers the health check', async () => {
+    const res = await call('/api/health');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+  });
+
+  it('answers a CORS preflight for every API route', async () => {
+    for (const p of ['/api/rooms', '/api/log', '/api/feedback', '/api/admin/errors', '/api/admin/feedback/3', '/api/health']) {
+      const res = await call(p, { method: 'OPTIONS', headers: { 'Access-Control-Request-Method': 'POST' } }, { ALLOWED_ORIGINS: ORIGIN });
+      expect(res.status, p).toBe(204);
+      expect(res.headers.get('Access-Control-Allow-Origin'), p).toBe(ORIGIN);
+      expect(res.headers.get('Access-Control-Allow-Methods'), p).toContain('PATCH');
+    }
+  });
+
+  it('refuses other origins when a list is set', async () => {
+    const res = await call('/api/rooms', { method: 'POST', headers: { Origin: 'https://evil.example' } }, { ALLOWED_ORIGINS: ORIGIN });
+    expect(res.status).toBe(403);
+  });
+
+  it('a server error on an API route still carries CORS headers, so the page shows it instead of "can\'t reach the server"', async () => {
+    const db = fakeD1();
+    db.raw.exec('DROP TABLE feedback');
+    const res = await call('/api/feedback', { method: 'POST', body: JSON.stringify({ message: 'hello there' }) }, { DB: db });
+    expect(res.status).toBe(500);
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
+    expect(((await res.json()) as { error: string }).error).toBeTruthy();
+  });
+
+  it('serves admin lists with paging', async () => {
+    const db = fakeD1();
+    const env = { DB: db, ADMIN_PASSWORD: 'pw' };
+    for (let i = 0; i < 3; i++) await call('/api/feedback', { method: 'POST', body: JSON.stringify({ message: `note ${i}` }) }, env);
+    const auth = { Authorization: 'Bearer pw' };
+    const a = (await (await call('/api/admin/feedback?limit=2', { headers: auth }, env)).json()) as { items: unknown[]; more: boolean; next: string };
+    expect(a.items).toHaveLength(2);
+    expect(a.more).toBe(true);
+    const b = (await (await call(`/api/admin/feedback?limit=2&before=${a.next}`, { headers: auth }, env)).json()) as { items: unknown[]; more: boolean };
+    expect(b.items).toHaveLength(1);
+    expect(b.more).toBe(false);
+    expect((await call('/api/admin/feedback', { headers: { Authorization: 'Bearer nope' } }, env)).status).toBe(401);
+  });
+
+  it('keys rate limits per client IP and per route', async () => {
+    const keys: string[] = [];
+    const limiter = { limit: async ({ key }: { key: string }) => (keys.push(key), { success: false }) } as RateLimit;
+    const env = { CREATE_LIMITER: limiter, LOG_LIMITER: limiter, FEEDBACK_LIMITER: limiter, DB: fakeD1() };
+    const ip = { 'CF-Connecting-IP': '203.0.113.9' };
+    expect((await call('/api/rooms', { method: 'POST', headers: ip }, env)).status).toBe(429);
+    expect((await call('/api/log', { method: 'POST', headers: ip, body: '{}' }, env)).status).toBe(204);
+    expect((await call('/api/feedback', { method: 'POST', headers: ip, body: '{}' }, env)).status).toBe(429);
+    expect(keys).toEqual(['create:203.0.113.9', 'log:203.0.113.9', 'feedback:203.0.113.9']);
+  });
+});
