@@ -76,13 +76,21 @@ export function Reveal({
 
   // It's a full-screen dialog: take focus when it opens and keep Tab inside it.
   const ref = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  // While the opening plays, a key press only skips it (see useRevealSequence).
+  const settledRef = useRef(settled);
+  settledRef.current = settled;
   useEffect(() => {
     const box = ref.current;
     if (!box) return;
     if (!box.contains(document.activeElement)) box.focus();
     const onKey = (e: KeyboardEvent) => {
-      // A dialog opened on top (e.g. feedback) handles its own Tab.
-      if (e.key === 'Tab' && isTopDialog(box)) trapTab(e, box);
+      // A dialog opened on top (e.g. feedback) handles its own Tab and Escape.
+      if (!isTopDialog(box)) return;
+      if (e.key === 'Tab') trapTab(e, box);
+      // Escape does what View board does, like every other dialog in the game.
+      else if (e.key === 'Escape' && settledRef.current) closeRef.current();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
