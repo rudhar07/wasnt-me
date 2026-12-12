@@ -6,6 +6,7 @@ import { motion } from 'motion/react';
 import { useRef } from 'react';
 import { nameOf } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { earlierTheory, outcomeText } from '@/lib/theories';
 import { Alibi } from './Mascot';
 import { TurnJump } from './turn/TurnJump';
 import { AvatarBadge, useCountdown } from './ui';
@@ -62,6 +63,8 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   const complete = game.categories.every((cat) => selection[cat]);
   const picked = game.categories.filter((cat) => selection[cat]).length;
   const picks = game.categories.map((cat) => selection[cat] ?? '').join('|');
+  // Asked this exact theory before? It would get the same answers again.
+  const repeat = actions.makeTheory && complete ? earlierTheory(game, selection) : null;
   const secs = useCountdown(actions.disprove ? (game.pending?.deadline ?? null) : null, clockOffset);
   const fewer = useFewerAnimations();
   const urgent = secs !== null && secs <= 10;
@@ -142,6 +145,11 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                 {picked}
               </motion.span>
               /{game.categories.length})
+            </p>
+          )}
+          {repeat && (
+            <p className="text-center text-xs text-warn short:max-w-44 short:shrink-0 short:text-left" data-testid="repeat-theory" role="status">
+              ↺ You tried this on turn {repeat.turn}. {outcomeText(game, repeat)}.
             </p>
           )}
           <div className="flex gap-2 short:flex-1">
