@@ -305,10 +305,15 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   // (a 1280x720 screen less the browser's bars leaves under 24px past the default: tallest counts).
   const logOpen = logH !== null && (logH > logDefault() + 24 || logH >= logMax());
   const fewer = useFewerAnimations();
+  // The pinned turn note's height (two or three lines on a narrow phone) as --turn-note-h on the
+  // panels, for anything sized to the window that has to clear it as well as the tabs. On phones
+  // it sits inside the action bar, so --bar-h already counts it.
+  const [noteH, setNoteH] = useState(0);
   const gridStyle = {
     // Clear of the action bar, plus Alibi's spot above it (a sideways phone has no Alibi, and
     // the extra room there only let the page scroll the notebook up under the tabs).
     ...(phoneBar ? { '--bar-h': `${phoneBar}px` } : {}),
+    '--turn-note-h': `${over ? 0 : noteH}px`,
     // Never squeezes the board out, even if the window gets shorter after resizing (the same
     // 580px of room for the turn note, board header and a row of cards as useLogSize keeps).
     ...(logH ? { '--log-h': `clamp(96px, ${logH}px, calc(100dvh - 580px))` } : {}),
@@ -318,7 +323,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   // at the top of the board on wide screens. The board glows warm while it's my move.
   const picked = game.categories.filter((cat) => selection[cat]).length;
   const turnNote = (className: string) => (
-    <TurnNote game={game} clockOffset={clockOffset} picked={picked} rows={game.categories.length} className={className} />
+    <TurnNote game={game} clockOffset={clockOffset} picked={picked} rows={game.categories.length} className={className} onHeight={setNoteH} />
   );
   const myMove = !!me && game.turn.playerId === me.id && (game.phase === 'TURN' || game.phase === 'POST_THEORY');
 

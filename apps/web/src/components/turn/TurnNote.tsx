@@ -3,6 +3,7 @@
 import type { PlayerView } from '@wasnt-me/engine';
 import { Timer } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { AvatarBadge } from '../ui';
 import { RollingNumber } from '../urgency/RollingNumber';
@@ -22,13 +23,17 @@ export function TurnNote({
   picked,
   rows,
   className = '',
+  onHeight,
 }: {
   game: PlayerView;
   clockOffset: number;
   picked: number;
   rows: number;
   className?: string;
+  /** Hears the note's height in px as it changes (0 once it's gone), for layouts that must clear it. */
+  onHeight?: (px: number) => void;
 }) {
+  const ref = useNoteHeight(onHeight);
   const fewer = useFewerAnimations();
   const t = turnStatus(game);
   const secs = useTurnClock(t.mine ? t.deadline : null, clockOffset);
@@ -44,6 +49,7 @@ export function TurnNote({
       <motion.div
         // A fresh note is pinned for each step of my turn: it drops onto the desk and settles.
         key={`${game.turn.number}:${game.phase}`}
+        ref={ref}
         data-testid="turn-status"
         initial={fewer ? false : { y: -14, rotate: -4, opacity: 0 }}
         animate={{ y: 0, rotate: -0.6, opacity: 1 }}
@@ -96,7 +102,7 @@ export function TurnNote({
 
   const bare = withoutEllipsis(t.status);
   return (
-    <div data-testid="turn-status" className={`flex min-h-11 items-center gap-2.5 rounded-sm bg-panel/80 px-3 py-1.5 ${className}`}>
+    <div ref={ref} data-testid="turn-status" className={`flex min-h-11 items-center gap-2.5 rounded-sm bg-panel/80 px-3 py-1.5 ${className}`}>
       {holder && <AvatarBadge avatar={holder.avatar} size="sm" />}
       <motion.p
         key={t.status}
@@ -116,4 +122,24 @@ export function TurnNote({
       </motion.p>
     </div>
   );
+}
+
+/** A callback ref that reports the note's height as it changes; the note swaps elements between steps. */
+function useNoteHeight(onHeight?: (px: number) => void) {
+  const report = useRef(onHeight);
+  report.current = onHeight;
+  const observer = useRef<ResizeObserver | null>(null);
+  useEffect(
+    () => () => {
+      observer.current?.disconnect();
+      report.current?.(0);
+    },
+    [],
+  );
+  return useCallback((el: HTMLDivElement | null) => {
+    observer.current?.disconnect();
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    observer.current = new ResizeObserver(() => report.current?.(el.offsetHeight));
+    observer.current.observe(el);
+  }, []);
 }
