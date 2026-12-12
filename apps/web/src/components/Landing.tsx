@@ -249,6 +249,14 @@ export function Landing() {
                     value={code}
                     onFocus={() => setCodeFocused(true)}
                     onBlur={() => setCodeFocused(false)}
+                    // The text is invisible and the boxes always show the next letter going at the
+                    // end, so keep the caret there: a tap on the first box would otherwise put it at
+                    // the start, and the next letter typed would land in front of the others.
+                    onSelect={(e) => {
+                      const el = e.currentTarget;
+                      const end = el.value.length;
+                      if (el.selectionStart !== end || el.selectionEnd !== end) el.setSelectionRange(end, end);
+                    }}
                     // Join stays disabled until all four letters are in, and a form whose submit button
                     // is disabled ignores Enter. Run the check here so a short code still says why.
                     onKeyDown={(e) => {
