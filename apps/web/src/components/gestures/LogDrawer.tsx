@@ -85,6 +85,12 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
   useEffect(() => {
     if (!shown) setSeenAt(lastSeq);
   }, [shown, lastSeq]);
+  // Lines that drop in while it's out have been seen too: they mustn't come back as unread on shutting it.
+  const seenRef = useRef(onSeen);
+  seenRef.current = onSeen;
+  useEffect(() => {
+    if (open) seenRef.current?.();
+  }, [open, game.log.length]);
 
   return (
     <>
