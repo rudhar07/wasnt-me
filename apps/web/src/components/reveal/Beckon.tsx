@@ -24,8 +24,8 @@ export function Beckon({ show, replay, active, children }: { show: boolean; repl
         // A glow, not a hop: a button that keeps moving makes taps (and test robots) miss.
         animate={
           active && show && !still
-            ? { filter: ['drop-shadow(0 0 0 rgb(255 90 54 / 0))', 'drop-shadow(0 0 16px rgb(255 90 54 / 0.75))', 'drop-shadow(0 0 0 rgb(255 90 54 / 0))'] }
-            : { filter: 'drop-shadow(0 0 0 rgb(255 90 54 / 0))' }
+            ? { filter: ['drop-shadow(0 0 0 rgb(200 40 30 / 0))', 'drop-shadow(0 0 16px rgb(200 40 30 / 0.75))', 'drop-shadow(0 0 0 rgb(200 40 30 / 0))'] }
+            : { filter: 'drop-shadow(0 0 0 rgb(200 40 30 / 0))' }
         }
         transition={active && show && !still ? { duration: 1.4, repeat: Infinity, repeatDelay: 1.5, delay: 2, ease: 'easeInOut' } : { duration: 0.2 }}
       >

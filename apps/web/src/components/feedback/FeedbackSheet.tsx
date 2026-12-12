@@ -15,7 +15,7 @@ import { useFeedback } from './useFeedback';
 
 const TONE: Record<FeedbackTone, { border: string; tint: string; text: string }> = {
   good: { border: 'border-ok', tint: 'bg-ok/15', text: 'text-ok' },
-  info: { border: 'border-sky-400', tint: 'bg-sky-400/15', text: 'text-sky-300' },
+  info: { border: 'border-pen', tint: 'bg-pen/10', text: 'text-pen' },
   warn: { border: 'border-warn', tint: 'bg-warn/15', text: 'text-warn' },
   bad: { border: 'border-bad', tint: 'bg-bad/15', text: 'text-bad' },
 };
@@ -134,7 +134,7 @@ function Sheet({ item, soundOn, fewer }: { item: FeedbackItem; soundOn: boolean;
 }
 
 const SPARKS = ['⭐', '✨', '■', '⭐', '●', '✨', '■', '⭐', '●', '✨', '■', '●'];
-const SPARK_COLORS = ['text-ok', 'text-warn', 'text-accent', 'text-sky-300'];
+const SPARK_COLORS = ['text-ok', 'text-warn', 'text-accent', 'text-pen'];
 
 /** Stars and confetti flung out of Alibi as it lands. Spread evenly, with a little wobble. */
 function Burst({ tone }: { tone: 'good' | 'info' }) {

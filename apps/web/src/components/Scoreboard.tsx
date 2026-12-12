@@ -46,14 +46,14 @@ export function Scoreboard({
     if (leader) wasLeader.current = leader;
   }, [leader]);
   return (
-    <section className="panel relative p-4" data-testid="scoreboard">
+    <section className="paper relative -rotate-[0.3deg] p-4 font-mono" data-testid="scoreboard">
       {/* You won this case (or just went top): a burst of confetti as your row arrives, every time. */}
       {burst && meId && (burst.tookLead === meId || burst.won.includes(meId)) && <Sprinkle key={burst.key} />}
-      <h2 className="panel-title mb-3">
+      <h2 className="mb-3 border-b-2 border-accent/50 pb-1 font-display text-lg tracking-wide uppercase">
         Room scoreboard · {room.gamesPlayed} case{room.gamesPlayed === 1 ? '' : 's'}
       </h2>
       <LayoutGroup id="scoreboard">
-        <ol className="flex flex-col gap-2">
+        <ol className="flex flex-col">
           {rows.map((e, i) => {
             const row = view(e);
             const chips = burst?.chips[e.id];
@@ -62,8 +62,9 @@ export function Scoreboard({
               <motion.li
                 key={e.id}
                 // Rows that climbed pass over the ones they overtake rather than under them.
-                className={`relative flex min-h-11 items-center gap-3 rounded-lg px-3 ${(burst?.moved[e.id] ?? 0) > 0 ? 'z-10' : ''} ${
-                  e.id === meId ? 'bg-[color-mix(in_oklab,var(--color-accent)_12%,var(--color-panel-2))] shadow-[inset_0_0_0_1px_var(--color-accent)]' : 'bg-panel-2'
+                // One typed line of a ruled sheet; your own line is run over with a highlighter.
+                className={`relative flex min-h-11 items-center gap-3 border-b border-pen/25 px-2 ${(burst?.moved[e.id] ?? 0) > 0 ? 'z-10' : ''} ${
+                  e.id === meId ? 'bg-sticky/45' : 'bg-panel'
                 }`}
                 aria-current={e.id === meId ? 'true' : undefined}
                 // Each row whooshes in from the side, one after another, and lands with a bounce.
