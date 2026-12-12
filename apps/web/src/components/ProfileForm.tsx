@@ -136,6 +136,9 @@ export function ProfileForm({
             </label>
             <input
               id="nick"
+              // Join stays greyed out until the name fits: say why to a screen reader too.
+              aria-describedby="nick-hint"
+              aria-invalid={tooLong || undefined}
               autoFocus
               autoComplete="nickname"
               value={name}
@@ -150,6 +153,7 @@ export function ProfileForm({
               className="min-h-11 rounded-lg border border-line bg-panel-2 px-3 text-base transition-[border-color,box-shadow] duration-200 focus:border-accent/70 focus:shadow-[0_0_0_4px_rgb(255_90_54/0.15),0_0_18px_rgb(255_90_54/0.18)]"
             />
             <motion.span
+              id="nick-hint"
               className={`text-xs transition-colors duration-200 ${clean ? 'text-ok' : tooLong ? 'text-warn' : 'text-muted'}`}
               // A small shake when the name runs past the limit.
               initial={false}
