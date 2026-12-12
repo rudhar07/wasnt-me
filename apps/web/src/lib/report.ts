@@ -12,24 +12,41 @@ const sent = new Set<string>();
  * extension or injected script), the browser's harmless ResizeObserver loop notice, and errors
  * thrown from a browser extension's own code. They'd only bury real bugs on the dashboard.
  */
-function isNoise(e: Error): boolean {
-  const msg = e.message ?? '';
-  if (/^Script error\.?$/i.test(msg.trim())) return true;
-  if (/ResizeObserver loop/i.test(msg)) return true;
-  return /(?:chrome|moz|safari(?:-web)?)-extension:\/\//.test(e.stack ?? '');
+function isNoise(message: string, stack: string | undefined): boolean {
+  if (/^Script error\.?$/i.test(message.trim())) return true;
+  if (/ResizeObserver loop/i.test(message)) return true;
+  return /(?:chrome|moz|safari(?:-web)?)-extension:\/\//.test(stack ?? '');
 }
 
-export function reportError(kind: string, err: unknown, digest?: string): void {
+function messageOf(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (typeof err === 'string') return err;
+  try {
+    const json = JSON.stringify(err);
+    if (json && json !== '{}') return json.slice(0, 500);
+  } catch {
+    // fall through
+  }
+  return String(err);
+}
+
+/**
+ * Send one error report. `where` is a location for errors that aren't Error objects (a plain
+ * message from window.onerror, a rejected promise with a string): it stands in for the stack, so
+ * the report never carries a made-up stack pointing at this file.
+ */
+export function reportError(kind: string, err: unknown, digest?: string, where?: string): void {
   if (typeof window === 'undefined' || sent.size >= MAX_REPORTS) return;
-  const e = err instanceof Error ? err : new Error(typeof err === 'string' ? err : 'Unknown error');
-  if (isNoise(e)) return;
-  const key = `${kind}:${e.message}`;
+  const message = messageOf(err) || 'Unknown error';
+  const stack = err instanceof Error ? err.stack : where;
+  if (isNoise(message, stack)) return;
+  const key = `${kind}:${message}`;
   if (sent.has(key)) return;
   sent.add(key);
   const body = JSON.stringify({
     kind,
-    message: e.message || 'Unknown error',
-    stack: e.stack?.slice(0, 2000),
+    message,
+    stack: stack?.slice(0, 2000),
     path: window.location.pathname,
     ua: navigator.userAgent.slice(0, 200),
     digest,
