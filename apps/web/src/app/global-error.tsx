@@ -1,5 +1,6 @@
 'use client';
 
+import { FireExtinguisher } from '@phosphor-icons/react';
 import { useEffect } from 'react';
 import { Alibi } from '@/components/Mascot';
 import { reportError } from '@/lib/report';
@@ -27,8 +28,8 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
           <span className="ge-alibi">
             <Alibi size={100} mood="panic" title={null} />
           </span>
-          <span className="ge-ext" style={{ fontSize: 40 }}>
-            🧯
+          <span className="ge-ext" style={{ color: '#ff5a36' }}>
+            <FireExtinguisher size={44} weight="bold" />
           </span>
         </div>
         <h1 className="ge-rise" style={{ animationDelay: '0.1s' }}>
