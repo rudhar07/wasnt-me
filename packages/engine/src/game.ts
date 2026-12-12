@@ -202,7 +202,10 @@ export function applyAction(state: GameState, actor: PlayerId, action: Action, c
     return fail('UNKNOWN_ACTION', 'Unknown action.');
   }
   // After the game only the Leaker vote (and its timeout) can happen.
-  if (state.phase === 'GAME_OVER' && !(state.vote?.open && (action.type === 'vote' || action.type === 'timeout'))) {
+  if (
+    state.phase === 'GAME_OVER' &&
+    !(state.vote?.open && (action.type === 'vote' || action.type === 'timeout' || action.type === 'playerLeft'))
+  ) {
     return fail('GAME_OVER', 'The game is over.');
   }
 
@@ -375,14 +378,21 @@ function vote(s: GameState, out: LogEntry[], actor: PlayerId, suspect: unknown, 
   if (s.phase !== 'GAME_OVER' || !s.vote?.open) return err('WRONG_PHASE', 'There is no vote right now.');
   const e = requirePlayer(s, actor);
   if (e) return e;
+  if (s.vote.gone?.includes(actor)) return err('NOT_A_PLAYER', "You've left this game.");
   if (typeof suspect !== 'string' || suspect === actor || !findPlayer(s, suspect)) {
     return err('INVALID_SELECTION', 'Vote for another player.');
   }
   s.vote.votes[actor] = suspect;
-  const voters = s.players.filter((p) => !p.left);
-  if (voters.every((p) => s.vote!.votes[p.id])) closeVote(s, out);
+  closeVoteIfAllIn(s, out);
   void ctx;
   return null;
+}
+
+/** Close the vote once everyone still here has voted. */
+function closeVoteIfAllIn(s: GameState, out: LogEntry[]): void {
+  const gone = new Set(s.vote!.gone ?? []);
+  const voters = s.players.filter((p) => !p.left && !gone.has(p.id));
+  if (voters.every((p) => s.vote!.votes[p.id])) closeVote(s, out);
 }
 
 function closeVote(s: GameState, out: LogEntry[]): void {
@@ -546,6 +556,15 @@ function playerLeft(s: GameState, out: LogEntry[], actor: PlayerId, playerId: un
   const p = typeof playerId === 'string' ? findPlayer(s, playerId) : undefined;
   if (!p) return err('NOT_A_PLAYER', 'No such player.');
   if (p.left) return err('NOT_ALLOWED', 'That player has already left.');
+
+  if (s.phase === 'GAME_OVER') {
+    // Leaker vote: stop waiting for them, but keep their hand hidden until the reveal.
+    const v = s.vote!;
+    if (v.gone?.includes(p.id)) return err('NOT_ALLOWED', 'That player has already left.');
+    v.gone = [...(v.gone ?? []), p.id];
+    closeVoteIfAllIn(s, out);
+    return null;
+  }
 
   p.left = true;
   p.pipTurns = 0;

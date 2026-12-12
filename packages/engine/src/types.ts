@@ -238,6 +238,11 @@ export interface VoteState {
   deadline: number | null;
   /** voter -> suspect */
   votes: Record<PlayerId, PlayerId>;
+  /**
+   * Players who left while the vote was open: no longer waited for. They aren't marked `left`,
+   * so their hand stays hidden (it could out the Leaker before the vote closes).
+   */
+  gone?: PlayerId[];
 }
 
 export interface GameState {

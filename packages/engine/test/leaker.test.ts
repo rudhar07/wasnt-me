@@ -211,6 +211,30 @@ describe('the vote and scoring', () => {
     expectError(s, 'p4', { type: 'vote', playerId: 'p3' }, 'GAME_OVER');
   });
 
+  it('someone leaving during the vote is no longer waited for, and their hand stays hidden', () => {
+    let s = endSolvedBy(leakerFour(), 'p1');
+    s = act(s, 'p1', { type: 'vote', playerId: 'p3' });
+    s = act(s, 'p2', { type: 'vote', playerId: 'p3' });
+    s = act(s, 'p3', { type: 'vote', playerId: 'p1' });
+    s = act(s, SYSTEM, { type: 'playerLeft', playerId: 'p4' }, 11_000);
+    expect(s.vote?.open).toBe(false);
+    expect(s.scores).toEqual({ p1: POINTS.solved + POINTS.rightVote, p2: POINTS.rightVote, p3: 0, p4: 0 });
+    expectError(s, SYSTEM, { type: 'playerLeft', playerId: 'p4' }, 'GAME_OVER');
+
+    // Leaving before everyone else has voted: still open, nothing about their cards comes out.
+    let t = endSolvedBy(leakerFour(), 'p1');
+    t = act(t, SYSTEM, { type: 'playerLeft', playerId: 'p3' }, 11_000);
+    expect(t.vote?.open).toBe(true);
+    expect(viewFor(t, 'p1').players[2]!.revealedHand).toBeNull();
+    expect(t.log.some((e) => e.event.type === 'playerLeft')).toBe(false);
+    expectError(t, SYSTEM, { type: 'playerLeft', playerId: 'p3' }, 'NOT_ALLOWED');
+    expectError(t, 'p3', { type: 'vote', playerId: 'p1' }, 'NOT_A_PLAYER');
+    t = act(t, 'p1', { type: 'vote', playerId: 'p3' });
+    t = act(t, 'p2', { type: 'vote', playerId: 'p3' });
+    t = act(t, 'p4', { type: 'vote', playerId: 'p3' });
+    expect(t.vote?.open).toBe(false);
+  });
+
   it('without Leaker mode the score is just +3 for solving', () => {
     const s = endSolvedBy(riggedFour(), 'p2');
     expect(s.vote).toBeNull();
