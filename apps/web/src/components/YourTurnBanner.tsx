@@ -53,7 +53,7 @@ export function YourTurnBanner() {
           </svg>
           {/* The cone of light. */}
           <motion.span
-            className="-mt-1 h-28 w-64 bg-[linear-gradient(to_bottom,rgb(245_213_71/0.55),rgb(245_213_71/0))] [clip-path:polygon(40%_0,60%_0,100%_100%,0_100%)] short:h-10"
+            className="-mt-1 h-28 w-64 bg-[linear-gradient(to_bottom,rgb(207_194_165/0.28),rgb(207_194_165/0))] [clip-path:polygon(40%_0,60%_0,100%_100%,0_100%)] short:h-10"
             initial={{ opacity: fewer ? 1 : 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: fewer ? 0 : 0.35, duration: 0.15 }}

@@ -109,14 +109,14 @@ export function PlayersStrip({
                 {suspended && <SuspendedTape />}
                 <div className="flex flex-col leading-tight short:flex-row short:items-center short:gap-1.5">
                   {/* Only the name gets cut short, so a long one never hides "(you)" or the bot mark. */}
-                  <span className="flex max-w-28 min-w-0 rounded-[1px] bg-ink px-1 py-px font-mono text-[11px] text-panel">
+                  <span className="flex max-w-28 min-w-0 rounded-[1px] bg-paper px-1 py-px font-mono text-[11px] text-paper-ink">
                     {active && (
                       <span className="shrink-0 whitespace-pre" aria-label="Current turn">
                         ▶{' '}
                       </span>
                     )}
                     <span className="truncate">{p.name}</span>
-                    {p.id === meId && <span className="shrink-0 whitespace-pre text-sticky"> (you)</span>}
+                    {p.id === meId && <span className="shrink-0 whitespace-pre text-accent-text"> (you)</span>}
                     {p.bot && (
                       <span className="shrink-0 whitespace-pre" title={`${p.bot} bot`}>
                         {' '}
@@ -244,7 +244,7 @@ function TurnPill({ fewer }: { fewer: boolean }) {
       layoutId="turn-pill"
       aria-hidden
       // The desk lamp's warm pool of light falls on whoever's turn it is.
-      className="pointer-events-none absolute -inset-2 -z-10 rounded-full bg-[radial-gradient(ellipse_at_center,rgb(245_213_71/0.55),rgb(245_213_71/0.18)_55%,transparent_75%)]"
+      className="pointer-events-none absolute -inset-2 -z-10 rounded-full bg-[radial-gradient(ellipse_at_center,rgb(207_194_165/0.22),rgb(207_194_165/0.07)_55%,transparent_75%)]"
       transition={fewer ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 32 }}
     />
   );

@@ -85,7 +85,7 @@ export function CrackedBar({ done, max, solved }: { done: number; max: number; s
                 <span className="absolute inset-y-0 right-0 w-1/2">
                   <motion.span
                     key={gain.id}
-                    className="absolute inset-0 bg-[linear-gradient(100deg,transparent_35%,rgb(255_255_255/0.55)_50%,transparent_65%)]"
+                    className="absolute inset-0 bg-[linear-gradient(100deg,transparent_35%,rgb(207_194_165/0.2)_50%,transparent_65%)]"
                     initial={{ x: '-100%' }}
                     animate={{ x: '100%' }}
                     transition={{ duration: 0.75, ease: 'easeInOut', delay: 0.15 }}
