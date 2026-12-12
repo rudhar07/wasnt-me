@@ -25,8 +25,9 @@ export function LeaveButton({
   const router = useRouter();
   const leave = () => {
     setOpen(false);
-    // On success the server answers LEFT and the room screen takes you home.
-    if (send({ type: 'leave' }) === false) router.push('/');
+    // On success the server answers LEFT and the room screen takes you home. Either way the room
+    // is replaced in history, so Back doesn't drop you straight into it again.
+    if (send({ type: 'leave' }) === false) router.replace('/');
   };
   return (
     <>
