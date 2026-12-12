@@ -226,17 +226,75 @@ export async function adminSummary(db: D1Database, now = Date.now()) {
   };
 }
 
-export async function adminErrors(db: D1Database, status: string) {
-  const where = status === 'resolved' ? 'WHERE resolved = 1' : status === 'all' ? '' : 'WHERE resolved = 0';
-  return rows(await db.prepare(`SELECT * FROM errors ${where} ORDER BY last_seen DESC LIMIT 200`).all());
+export const ADMIN_PAGE_DEFAULT = 200;
+export const ADMIN_PAGE_MAX = 500;
+
+export interface PageParams {
+  /** Rows per page (1–500, default 200). */
+  limit: number;
+  /** The `next` cursor from the previous page; null for the first page. */
+  before: string | null;
 }
 
-export async function adminFeedback(db: D1Database, status: string) {
+export interface Page<T> {
+  items: T[];
+  /** True if older rows exist past this page. */
+  more: boolean;
+  /** Pass back as `?before=` to get the next (older) page; null when there's nothing more. */
+  next: string | null;
+}
+
+/** `?limit=` and `?before=` from an admin list request. Anything odd falls back to the defaults. */
+export function pageParams(q: URLSearchParams): PageParams {
+  const raw = q.get('limit');
+  const n = raw === null || raw.trim() === '' ? NaN : Number(raw);
+  const limit = Number.isFinite(n) ? Math.min(ADMIN_PAGE_MAX, Math.max(1, Math.floor(n))) : ADMIN_PAGE_DEFAULT;
+  const b = q.get('before');
+  return { limit, before: b && parseCursor(b) ? b : null };
+}
+
+/** Cursor = "<sort time>:<id>" of the last row shown; ties on time are split by id. */
+function parseCursor(c: string | null | undefined): { at: number; id: number } | null {
+  const m = /^(\d{1,16}):(\d{1,16})$/.exec(c ?? '');
+  return m ? { at: Number(m[1]), id: Number(m[2]) } : null;
+}
+
+async function listPage(
+  db: D1Database,
+  table: 'errors' | 'feedback',
+  timeCol: 'last_seen' | 'created_at',
+  filter: { sql: string; args: unknown[] } | null,
+  opts: Partial<PageParams>,
+): Promise<Page<Record<string, unknown>>> {
+  const limit = Math.min(ADMIN_PAGE_MAX, Math.max(1, Math.floor(opts.limit ?? ADMIN_PAGE_DEFAULT)));
+  const cursor = parseCursor(opts.before);
+  const where: string[] = [];
+  const args: unknown[] = [];
+  if (filter) {
+    where.push(filter.sql);
+    args.push(...filter.args);
+  }
+  if (cursor) {
+    where.push(`(${timeCol} < ? OR (${timeCol} = ? AND id < ?))`);
+    args.push(cursor.at, cursor.at, cursor.id);
+  }
+  const sql = `SELECT * FROM ${table} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY ${timeCol} DESC, id DESC LIMIT ?`;
+  // One extra row tells us whether there's another page.
+  const got = rows(await db.prepare(sql).bind(...args, limit + 1).all<Record<string, unknown>>());
+  const more = got.length > limit;
+  const items = more ? got.slice(0, limit) : got;
+  const last = items.at(-1);
+  return { items, more, next: more && last ? `${Number(last[timeCol])}:${Number(last.id)}` : null };
+}
+
+export async function adminErrors(db: D1Database, status: string, opts: Partial<PageParams> = {}) {
+  const filter = status === 'resolved' ? { sql: 'resolved = 1', args: [] } : status === 'all' ? null : { sql: 'resolved = 0', args: [] };
+  return listPage(db, 'errors', 'last_seen', filter, opts);
+}
+
+export async function adminFeedback(db: D1Database, status: string, opts: Partial<PageParams> = {}) {
   const ok = (FEEDBACK_STATUSES as readonly string[]).includes(status);
-  const stmt = ok
-    ? db.prepare('SELECT * FROM feedback WHERE status = ? ORDER BY created_at DESC LIMIT 200').bind(status)
-    : db.prepare('SELECT * FROM feedback ORDER BY created_at DESC LIMIT 200');
-  return rows(await stmt.all());
+  return listPage(db, 'feedback', 'created_at', ok ? { sql: 'status = ?', args: [status] } : null, opts);
 }
 
 export async function setErrorResolved(db: D1Database, id: number, resolved: boolean): Promise<void> {
