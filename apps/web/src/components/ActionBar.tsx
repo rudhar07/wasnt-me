@@ -242,8 +242,9 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   return (
     <Swap id={`wait:${meP?.pipTurns ?? 0}:${!!meP?.lockedOut}`}>
       {/* With nothing to add, phones (where the turn note sits right above) keep it for screen
-          readers only, so the bar stays short; wide screens show it at the board's foot. */}
-      <Note className={meP && (meP.pipTurns > 0 || meP.lockedOut) ? '' : 'sr-only lg:not-sr-only'}>
+          readers only, so the bar stays short; wide screens show it at the board's foot. It's
+          where focus goes when my buttons go away, so it shows (ringed) for a keyboard user. */}
+      <Note className={meP && (meP.pipTurns > 0 || meP.lockedOut) ? '' : 'sr-only focus-visible:not-sr-only lg:not-sr-only'}>
         {!(meP && meP.pipTurns > 0) && !meP?.lockedOut && 'Not your move. Keep your notebook up to date.'}
         {meP && meP.pipTurns > 0 && (
           <span className="flex items-center justify-center gap-2 text-bad">
