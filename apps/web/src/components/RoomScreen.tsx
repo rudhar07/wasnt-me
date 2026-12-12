@@ -51,7 +51,9 @@ export function RoomScreen({ code }: { code: string }) {
   }
 
   const [screen, body] = pickScreen();
-  const inRoom = screen !== 'profile' && screen !== 'gone' && mounted;
+  // Editing your profile from the lobby you're still in the room: keep its toasts ("👑 You're
+  // now the host", someone leaving) and the connection strip, or they're gone before you're back.
+  const inRoom = mounted && screen !== 'gone' && (screen !== 'profile' || (editing && !!snapshot?.room.you));
 
   // A quick case-file wipe when the game starts, and back the other way when a rematch
   // returns everyone to the lobby.
