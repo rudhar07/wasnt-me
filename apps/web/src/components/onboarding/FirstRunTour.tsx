@@ -65,7 +65,9 @@ const STEPS: Step[] = [
     mood: 'triumph',
   },
   {
-    find: () => firstVisible(['[data-testid="action-bar"]']),
+    // The phone's bar (note and buttons together); on wide screens the bar itself, which is
+    // only a note while it's someone else's turn (the tour never runs on mine).
+    find: () => firstVisible(['[data-phone-action-bar]', '[data-testid="action-bar"]', '[data-testid="action-note"]']),
     title: 'Your move',
     text: 'On your turn, make a theory, or accuse when you’re sure. The note here says what’s up.',
     mood: 'smug',
