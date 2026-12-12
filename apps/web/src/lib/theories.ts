@@ -71,9 +71,9 @@ export function outcomeText(game: PlayerView, t: TheoryRecord): string {
   const me = game.me?.id ?? null;
   const o = t.outcome;
   if (o.kind === 'asking') return 'Still asking…';
-  if (o.kind === 'nobody') return '🤐 Nobody showed a card';
+  if (o.kind === 'nobody') return 'Nobody showed a card';
   if (o.kind === 'dropped') return 'No answer';
   const card = o.card ? findCard(getCase(game.caseId), o.card) : null;
   const to = t.player === me ? 'you' : nameOf(game, t.player, me);
-  return card ? `🃏 ${nameOf(game, o.by, me)} showed ${to} ${card.emoji} ${card.name}` : `🃏 ${nameOf(game, o.by, me)} showed ${to} a card`;
+  return card ? `${nameOf(game, o.by, me)} showed ${to} ${card.name}` : `${nameOf(game, o.by, me)} showed ${to} a card`;
 }
