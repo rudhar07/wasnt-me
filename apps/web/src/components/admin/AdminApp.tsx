@@ -590,7 +590,8 @@ function FeedbackItem({ f, busy, onPatch }: { f: FeedbackRow; busy: boolean; onP
         {(['new', 'read', 'done'] as const)
           .filter((s) => s !== f.status)
           .map((s) => (
-            <button key={s} className="btn-ghost min-h-11 px-3 text-xs" disabled={busy} onClick={() => onPatch({ status: s })}>
+            // An unsaved note goes along: the row usually leaves this filter, and the box with it.
+            <button key={s} className="btn-ghost min-h-11 px-3 text-xs" disabled={busy} onClick={() => onPatch(note === (f.note ?? '') ? { status: s } : { status: s, note })}>
               Mark {s}
             </button>
           ))}
