@@ -104,12 +104,17 @@ export function PlayersStrip({
                   {active && turnClock !== null && <CountdownRing deadline={turnClock} totalSeconds={game.settings.turnSeconds} clockOffset={clockOffset} />}
                 </span>
                 <div className="flex flex-col leading-tight short:flex-row short:items-center short:gap-1.5">
-                  <span className="max-w-24 truncate text-xs font-semibold">
-                    {active && <span aria-label="Current turn">▶ </span>}
-                    {p.name}
-                    {p.id === meId && <span className="text-muted"> (you)</span>}
+                  {/* Only the name gets cut short, so a long one never hides "(you)" or the bot mark. */}
+                  <span className="flex max-w-24 min-w-0 text-xs font-semibold">
+                    {active && (
+                      <span className="shrink-0 whitespace-pre" aria-label="Current turn">
+                        ▶{' '}
+                      </span>
+                    )}
+                    <span className="truncate">{p.name}</span>
+                    {p.id === meId && <span className="shrink-0 whitespace-pre text-muted"> (you)</span>}
                     {p.bot && (
-                      <span className="text-muted" title={`${p.bot} bot`}>
+                      <span className="shrink-0 whitespace-pre text-muted" title={`${p.bot} bot`}>
                         {' '}
                         🤖
                       </span>
