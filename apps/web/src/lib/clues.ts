@@ -1,17 +1,19 @@
 // Presentation helpers for chat clues and "Run the logs" results.
 import { activeCategories, clueText, getCase, type Clue, type PlayerView } from '@wasnt-me/engine';
+import type { InkName } from '@/components/icons/Ink';
 
-const SENDER_ICON: Record<string, string> = {
-  '@security-guard': '🛡️',
-  '@cleaning-crew': '🧹',
-  '@ops-bot': '🤖',
-  '@cofounder': '🧑‍💼',
-  '@office-manager': '🗂️',
-  '@on-call': '📟',
+const SENDER_ICON: Record<string, InkName> = {
+  '@security-guard': 'shield',
+  '@cleaning-crew': 'broom',
+  '@ops-bot': 'robot',
+  '@cofounder': 'briefcase',
+  '@office-manager': 'files',
+  '@on-call': 'bell',
 };
 
-export function senderIcon(sender: string): string {
-  return SENDER_ICON[sender] ?? '💬';
+/** The ink icon for a chat sender's avatar square (render it with <Ink name={…} />). */
+export function senderIcon(sender: string): InkName {
+  return SENDER_ICON[sender] ?? 'chat';
 }
 
 /** Fake but stable timestamps for the chat ("2:03 AM"). */

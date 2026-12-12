@@ -13,6 +13,7 @@ import { FLIP_AT, FlipReveal } from './moments/FlipReveal';
 import { FlyAway } from './moments/FlyAway';
 import { NobodyMoment } from './moments/NobodyMoment';
 import { CardFace, Modal, useCountdown } from './ui';
+import { Ink } from './icons/Ink';
 
 export function DisproveModal({
   open,
@@ -118,7 +119,9 @@ export function DisproveModal({
               sent && sent !== 'lie' ? 'opacity-35' : ''
             }`}
           >
-            <span>🤥 Pretend you can’t disprove</span>
+            <span className="inline-flex items-center gap-1.5">
+              <Ink name="lie" /> Pretend you can’t disprove
+            </span>
             <span className="font-mono text-[10px]">
               {game.me.leaksLeft} lie{game.me.leaksLeft === 1 ? '' : 's'} left{lieSecs !== null ? ` · closes in ${lieSecs}s` : ''} · only you see this
             </span>
@@ -152,7 +155,12 @@ export function ShownModal({ open, game, onClose }: { open: boolean; game: Playe
   const c = getCase(game.caseId);
   const card = lt.card ? findCard(c, lt.card) : undefined;
   return (
-    <Modal open title={lt.disprover ? `🃏 ${nameOf(game, lt.disprover)} showed you` : '🤐 Nobody could disprove it'} labelledBy="shown-title" onClose={onClose}>
+    <Modal open title={
+        <>
+          <Ink name={lt.disprover ? 'card' : 'nobody'} className="mr-1.5" />
+          {lt.disprover ? `${nameOf(game, lt.disprover)} showed you` : 'Nobody could disprove it'}
+        </>
+      } labelledBy="shown-title" onClose={onClose}>
       <div className="flex flex-col gap-4" data-testid="shown-modal">
         {card ? (
           // Arrives face-down, then turns over.
@@ -240,7 +248,12 @@ export function AccuseModal({
   const dir = step === 'confirm' ? 1 : -1;
 
   return (
-    <Modal open title={step === 'pick' ? '☝️ Accuse' : '⚠️ This is final.'} labelledBy="accuse-title" onClose={onClose}>
+    <Modal open title={
+        <>
+          <Ink name={step === 'pick' ? 'point' : 'warning'} className="mr-1.5" />
+          {step === 'pick' ? 'Accuse' : 'This is final.'}
+        </>
+      } labelledBy="accuse-title" onClose={onClose}>
       {/* Clip sideways so the slide doesn't flash a horizontal scrollbar; padding keeps focus rings visible. */}
       <div data-testid="accuse-modal" className="-mx-2 overflow-x-clip px-2">
         {/* mode="wait": the old step leaves before the new one mounts, so its autoFocus button takes focus
@@ -322,11 +335,20 @@ export function AccuseModal({
                 </AnimatePresence>
               </motion.div>
               <ul className="flex flex-col gap-1 text-sm text-muted">
-                <li>✅ Right: you win the case.</li>
-                <li>❌ Wrong: everyone sees your accusation and you’re put on a PIP. Skip 2 turns.</li>
-                <li>
-                  🔒 You have <span className="font-bold text-ink">{accusationsLeft}</span> accusation{accusationsLeft === 1 ? '' : 's'} left
-                  {accusationsLeft === 1 ? '. After this one you can only disprove.' : '.'}
+                <li className="flex gap-1.5">
+                  <Ink name="check" className="mt-0.5 text-ok" />
+                  <span>Right: you win the case.</span>
+                </li>
+                <li className="flex gap-1.5">
+                  <Ink name="wrong" className="mt-0.5 text-bad" />
+                  <span>Wrong: everyone sees your accusation and you’re put on a PIP. Skip 2 turns.</span>
+                </li>
+                <li className="flex gap-1.5">
+                  <Ink name="lock" className="mt-0.5" />
+                  <span>
+                    You have <span className="font-bold text-ink">{accusationsLeft}</span> accusation{accusationsLeft === 1 ? '' : 's'} left
+                    {accusationsLeft === 1 ? '. After this one you can only disprove.' : '.'}
+                  </span>
                 </li>
               </ul>
               <div className="flex items-center justify-between gap-3">
@@ -374,7 +396,11 @@ export function RunLogsModal({
   if (!open) return null;
   const questions = logQuestions(game);
   return (
-    <Modal open title="🖥️ Run the logs" labelledBy="logs-title" onClose={onClose}>
+    <Modal open title={
+        <>
+          <Ink name="logs" className="mr-1.5" /> Run the logs
+        </>
+      } labelledBy="logs-title" onClose={onClose}>
       <div className="flex flex-col gap-3" data-testid="logs-modal">
         <p className="text-sm text-muted">
           Ask the server one yes/no question about what really happened. Only you see the answer. It uses up your turn.{' '}
@@ -430,7 +456,11 @@ const STAMP_AT = 0.12;
 export function LogResultModal({ result, onClose }: { result: LogResult | null; onClose: () => void }) {
   if (!result) return null;
   return (
-    <Modal open title="🖥️ Logs say…" labelledBy="logres-title" onClose={onClose}>
+    <Modal open title={
+        <>
+          <Ink name="logs" className="mr-1.5" /> Logs say…
+        </>
+      } labelledBy="logres-title" onClose={onClose}>
       <div className="flex flex-col gap-4 font-mono" data-testid="logs-result">
         <p className="text-sm text-muted">$ query “{result.question}”</p>
         {/* The page jolts when the stamp lands. Clipped sideways so the big stamp never flashes a scrollbar. */}
@@ -468,7 +498,12 @@ export function InboxModal({ open, game, onClose }: { open: boolean; game: Playe
   if (!open || !game.me || (game.me.clues.length === 0 && !game.leakerMode)) return null;
   const n = game.me.clues.length;
   return (
-    <Modal open title={game.me.isLeaker ? '🤫 Psst. You’re the Leaker.' : `📨 ${n} new message${n === 1 ? '' : 's'}`} labelledBy="inbox-title" onClose={onClose}>
+    <Modal open title={
+        <>
+          <Ink name={game.me.isLeaker ? 'secret' : 'envelope'} className="mr-1.5" />
+          {game.me.isLeaker ? 'Psst. You’re the Leaker.' : `${n} new message${n === 1 ? '' : 's'}`}
+        </>
+      } labelledBy="inbox-title" onClose={onClose}>
       <div className="flex flex-col gap-3" data-testid="inbox">
         {game.me.isLeaker ? (
           // The secret role is slipped to you like a note: it pops up and gives a sly little tilt.
@@ -488,7 +523,8 @@ export function InboxModal({ open, game, onClose }: { open: boolean; game: Playe
         ) : (
           game.leakerMode && (
             <div className="rounded-lg border border-line bg-panel-2 p-3 text-sm">
-              🕵️ <b>Leaker mode is on.</b> Someone at this table may falsely say they can’t disprove (twice). Trust “couldn’t
+              <Ink name="detective" className="mr-1" />
+              <b>Leaker mode is on.</b> Someone at this table may falsely say they can’t disprove (twice). Trust “couldn’t
               disprove” with care. Spot them in the vote after the reveal for <b>+1</b>.
             </div>
           )
@@ -504,8 +540,8 @@ export function InboxModal({ open, game, onClose }: { open: boolean; game: Playe
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ type: 'spring', stiffness: 500, damping: 28, delay: 0.15 + Math.min(i, 5) * 0.12 }}
             >
-              <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-panel text-base">
-                {senderIcon(clue.sender)}
+              <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-panel text-ink">
+                <Ink name={senderIcon(clue.sender)} size={18} weight="bold" />
               </span>
               <div className="min-w-0">
                 <div className="flex items-baseline gap-2">

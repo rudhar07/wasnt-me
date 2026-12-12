@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { useEffect } from 'react';
 import { chatTime, clueMessage, myLogResults, senderIcon } from '@/lib/clues';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { Ink } from './icons/Ink';
 
 /** auto-animate on a list, switched off with fewer animations (its own check only reads the phone setting). */
 function useSlideIn<T extends HTMLElement>(fewer: boolean) {
@@ -27,7 +28,8 @@ export function CluesFeed({ game }: { game: PlayerView }) {
     <section ref={panel} className="panel overflow-hidden" data-testid="clues">
       {me.isLeaker && !game.leaker && (
         <div className="border-b border-warn/50 bg-warn/10 px-3 py-2 text-xs text-warn" data-testid="leaker-badge">
-          🤫 You’re the Leaker · {me.leaksLeft} lie{me.leaksLeft === 1 ? '' : 's'} left
+          <Ink name="secret" className="mr-1" />
+          You’re the Leaker · {me.leaksLeft} lie{me.leaksLeft === 1 ? '' : 's'} left
         </div>
       )}
       <header className="flex items-center justify-between border-b border-line bg-panel-2/60 px-3 py-2">
@@ -35,7 +37,9 @@ export function CluesFeed({ game }: { game: PlayerView }) {
           <span className="text-muted">#</span>
           {channel.replace(/^#/, '')}
         </h2>
-        <span className="chip border-line text-muted">🔒 only you</span>
+        <span className="chip border-line text-muted">
+          <Ink name="lock" size={12} /> only you
+        </span>
       </header>
       <ul className="flex flex-col gap-3 p-3">
         {me.clues.map((clue, i) => (
@@ -48,8 +52,8 @@ export function CluesFeed({ game }: { game: PlayerView }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: 'spring', stiffness: 500, damping: 30, delay: Math.min(i, 5) * 0.08 }}
           >
-            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-panel-2 text-base">
-              {senderIcon(clue.sender)}
+            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-panel-2 text-ink">
+              <Ink name={senderIcon(clue.sender)} size={18} weight="bold" />
             </span>
             <div className="min-w-0">
               <div className="flex items-baseline gap-2">
