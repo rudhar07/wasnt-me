@@ -22,7 +22,7 @@ import { useFewerAnimations } from '@/lib/motionPref';
 import { earlierTheory, outcomeText } from '@/lib/theories';
 import { Alibi } from './Mascot';
 import { TurnJump } from './turn/TurnJump';
-import { useCountdown } from './ui';
+import { useTurnClock } from './turn/useTurnClock';
 import { AlarmClock } from './urgency/AlarmClock';
 import { CaseFiledStamp } from './urgency/CaseFiledStamp';
 import { DoneSparkle } from './urgency/DoneSparkle';
@@ -76,12 +76,12 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   const picks = game.categories.map((cat) => selection[cat] ?? '').join('|');
   // Asked this exact theory before? It would get the same answers again.
   const repeat = actions.makeTheory && complete ? earlierTheory(game, selection) : null;
-  const secs = useCountdown(actions.disprove ? (game.pending?.deadline ?? null) : null, clockOffset);
+  const secs = useTurnClock(actions.disprove ? (game.pending?.deadline ?? null) : null, clockOffset);
   const fewer = useFewerAnimations();
   const urgent = secs !== null && secs <= 10;
   // My own turn clock, for the bar's last-ten-seconds alarm.
   const myTurnClock = !!me && game.turn.playerId === me.id && (game.phase === 'TURN' || game.phase === 'POST_THEORY');
-  const turnSecs = useCountdown(myTurnClock ? game.turn.deadline : null, clockOffset);
+  const turnSecs = useTurnClock(myTurnClock ? game.turn.deadline : null, clockOffset);
 
   if (game.phase === 'GAME_OVER') {
     return (

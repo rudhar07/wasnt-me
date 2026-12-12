@@ -3,7 +3,7 @@
 import { animate, motion, useMotionValue } from 'motion/react';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { useEffect } from 'react';
-import { useCountdown } from '../ui';
+import { useTurnClock } from './useTurnClock';
 
 /** Calm, then amber for the last ten seconds, then coral for the last five. */
 function ringColor(secs: number | null): string {
@@ -22,7 +22,7 @@ function ringColor(secs: number | null): string {
  * `deadline` is server epoch ms; `clockOffset` is server minus local time, as elsewhere.
  */
 export function CountdownRing({ deadline, totalSeconds, clockOffset }: { deadline: number; totalSeconds: number; clockOffset: number }) {
-  const secs = useCountdown(deadline, clockOffset);
+  const secs = useTurnClock(deadline, clockOffset);
   const reduced = useFewerAnimations();
   const left = useMotionValue(1);
   useEffect(() => {

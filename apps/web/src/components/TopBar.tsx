@@ -6,7 +6,7 @@ import { motion, useAnimate } from 'motion/react';
 import { useEffect } from 'react';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
-import { useCountdown } from './ui';
+import { useTurnClock } from './turn/useTurnClock';
 import { AlarmClock } from './urgency/AlarmClock';
 import { RollingNumber } from './urgency/RollingNumber';
 import { SweatingAlibi } from './urgency/SweatingAlibi';
@@ -34,7 +34,7 @@ export function TopBar({
 
   // What to do now is spelled out on the pinned turn note (TurnNote); this bar keeps the clock.
   const { deadline, total } = turnStatus(game);
-  const secs = useCountdown(deadline, clockOffset);
+  const secs = useTurnClock(deadline, clockOffset);
   const pct = deadline !== null && secs !== null && total > 0 ? Math.min(100, (secs / total) * 100) : 100;
   const urgent = secs !== null && secs <= 10;
   // The chip turns amber with the bar, before it goes red. On short clocks (30 s) pct < 35

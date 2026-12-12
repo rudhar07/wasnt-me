@@ -4,10 +4,11 @@ import type { PlayerView } from '@wasnt-me/engine';
 import { Timer } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
 import { useFewerAnimations } from '@/lib/motionPref';
-import { AvatarBadge, useCountdown } from '../ui';
+import { AvatarBadge } from '../ui';
 import { RollingNumber } from '../urgency/RollingNumber';
 import { WaitingDots, withoutEllipsis } from '../urgency/WaitingDots';
 import { turnStatus } from './turnStatus';
+import { useTurnClock } from './useTurnClock';
 
 /**
  * The one thing a player must never have to hunt for: whose turn it is and, when it's mine,
@@ -30,7 +31,7 @@ export function TurnNote({
 }) {
   const fewer = useFewerAnimations();
   const t = turnStatus(game);
-  const secs = useCountdown(t.mine ? t.deadline : null, clockOffset);
+  const secs = useTurnClock(t.mine ? t.deadline : null, clockOffset);
   const holder = t.holderId && !t.mine ? game.players.find((p) => p.id === t.holderId) : undefined;
   const pickStep = t.myTurn && game.phase === 'TURN';
   const ready = pickStep && picked >= rows;

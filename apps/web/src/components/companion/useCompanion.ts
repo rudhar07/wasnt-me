@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { nameOf } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
 import type { AlibiMood } from '../Mascot';
-import { useCountdown } from '../ui';
+import { useTurnClock } from '../turn/useTurnClock';
 import { pickLine, type Situation } from './lines';
 
 /** A one-off body move. */
@@ -328,7 +328,7 @@ export function useCompanion(
 
   // My clock running low: panic, once per deadline.
   const deadline = myDeadline(game);
-  const secs = useCountdown(deadline, clockOffset);
+  const secs = useTurnClock(deadline, clockOffset);
   const hurry = secs !== null && secs > 0 && secs < HURRY_SECS;
   const hurried = useRef<number | null>(null);
   useEffect(() => {
