@@ -4,6 +4,9 @@ import { motion } from 'motion/react';
 import { useFewerAnimations } from '@/lib/motionPref';
 
 const LINES = ['THE FILE’S ON', 'YOUR DESK'];
+/** When the first letter lands, and the gap between letters, in seconds. */
+const TYPE_START = 0.3;
+const TYPE_STEP = 0.02;
 
 /**
  * The big "your turn" moment: a desk lamp swings down on its cord and clicks on, its pool of
@@ -71,7 +74,9 @@ export function YourTurnBanner() {
             {LINES.map((w) => (
               <span key={w} className="block text-center font-display text-4xl leading-[1.05] tracking-wide text-ink uppercase sm:text-5xl short:text-3xl">
                 {[...w].map((ch) => {
-                  const d = 0.45 + i++ * 0.03;
+                  // Typed fast, so the whole headline is on the folder by ~0.8s and stays up,
+                  // fully readable, for the rest of the banner's 1.9s.
+                  const d = TYPE_START + i++ * TYPE_STEP;
                   return (
                     <motion.span
                       key={`${w}${d}`}
@@ -90,7 +95,7 @@ export function YourTurnBanner() {
               className="absolute -right-3 -bottom-3 rotate-[-10deg] rounded-sm border-[3px] border-accent bg-panel/70 px-2 py-0.5 font-mono text-sm font-bold tracking-widest text-accent-text"
               initial={fewer ? false : { scale: 2.4, opacity: 0, rotate: -30 }}
               animate={{ scale: 1, opacity: 1, rotate: -10 }}
-              transition={{ type: 'spring', stiffness: 600, damping: 14, delay: fewer ? 0 : 0.95 }}
+              transition={{ type: 'spring', stiffness: 600, damping: 14, delay: fewer ? 0 : 0.85 }}
             >
               YOUR TURN
             </motion.span>
