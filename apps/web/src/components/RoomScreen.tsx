@@ -11,7 +11,8 @@ import { CaseWipe } from './screens/CaseWipe';
 import { ConnectionBanner } from './screens/ConnectionBanner';
 import { ScreenTransition, type ScreenKey } from './screens/ScreenTransition';
 import { StatusScreen } from './screens/StatusScreen';
-import { Splash, Toasts } from './ui';
+import { CaseLoader } from './screens/CaseLoader';
+import { Toasts } from './ui';
 
 export function RoomScreen({ code }: { code: string }) {
   const [mounted, setMounted] = useState(false);
@@ -76,8 +77,8 @@ export function RoomScreen({ code }: { code: string }) {
   );
 
   function pickScreen(): [ScreenKey, React.ReactNode] {
-    if (!mounted) return ['splash', <Splash text="Loading…" />];
-    if (status === 'left') return ['gone', <Splash text="Leaving…" />];
+    if (!mounted) return ['splash', <CaseLoader text="Loading…" />];
+    if (status === 'left') return ['gone', <CaseLoader text="Leaving…" />];
     if (status === 'not-found' || status === 'kicked' || status === 'full') {
       const [icon, title, text, mood] = (
         {
@@ -107,7 +108,7 @@ export function RoomScreen({ code }: { code: string }) {
     }
 
     const you = snapshot?.room.you;
-    if (!snapshot || !you) return ['splash', <Splash text={status === 'open' ? 'Joining room…' : 'Connecting…'} />];
+    if (!snapshot || !you) return ['splash', <CaseLoader text={status === 'open' ? 'Joining room…' : 'Connecting…'} />];
     if (snapshot.room.stage === 'lobby' || !snapshot.game) {
       return ['lobby', <Lobby room={snapshot.room} send={send} onEditProfile={() => setEditing(true)} />];
     }

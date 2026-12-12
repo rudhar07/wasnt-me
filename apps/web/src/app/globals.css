@@ -784,3 +784,71 @@ html[data-motion='reduced'] *::after {
   background-size: 100% 100%, 100% 100%, 160px 160px, 100% 100%, 100% 100%, cover;
   background-attachment: scroll, fixed, scroll, scroll, scroll, fixed;
 }
+/* A fingerprint being dusted: the powder reveals it from the bottom up, again and again. */
+@keyframes dust-reveal {
+  0% {
+    clip-path: inset(100% 0 0 0);
+  }
+  55%, 85% {
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 0;
+  }
+}
+@keyframes dust-brush {
+  0% {
+    transform: translate(8px, 48px) rotate(-28deg);
+    opacity: 1;
+  }
+  15% {
+    transform: translate(-12px, 26px) rotate(-38deg);
+  }
+  30% {
+    transform: translate(12px, 2px) rotate(-22deg);
+  }
+  45% {
+    transform: translate(-8px, -26px) rotate(-36deg);
+  }
+  55% {
+    transform: translate(6px, -58px) rotate(-28deg);
+    opacity: 1;
+  }
+  70%, 100% {
+    transform: translate(34px, -70px) rotate(-14deg);
+    opacity: 0;
+  }
+}
+@keyframes dust-mote {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(var(--dx, 6px), 26px);
+    opacity: 0;
+  }
+}
+.dust-reveal {
+  animation: dust-reveal 2.8s ease-out infinite;
+}
+.dust-brush {
+  animation: dust-brush 2.8s ease-in-out infinite;
+}
+.dust-mote {
+  animation: dust-mote 1.4s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dust-reveal,
+  .dust-brush,
+  .dust-mote {
+    animation: none;
+  }
+}
+html[data-motion='reduced'] :is(.dust-reveal, .dust-brush, .dust-mote) {
+  animation: none;
+}
