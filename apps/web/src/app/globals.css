@@ -873,4 +873,16 @@ html[data-motion='reduced'] :is(.dust-reveal, .dust-brush, .dust-mote) {
       0 0 0 2px color-mix(in srgb, var(--color-paper) 70%, transparent),
       0 0 38px 8px color-mix(in srgb, var(--color-paper) 30%, transparent);
   }
+/* --- Alibi reactions (mascot) --- */
+/* An impatient foot tap: the toe lifts and slaps down three times, then rests. */
+.alibi-tap {
+  animation: alibi-tap 1.5s ease-in-out 1;
+}
+@keyframes alibi-tap {
+  0%, 100% { transform: rotate(0deg); }
+  12%, 45%, 78% { transform: rotate(-16deg); }
+  28%, 61%, 94% { transform: rotate(0deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alibi-tap { animation: none; }
 }

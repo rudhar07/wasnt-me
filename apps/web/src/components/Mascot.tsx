@@ -2,13 +2,13 @@
 
 // Alibi: the Wasn't Me mascot. A round little suspect in a trench coat and fedora,
 // hands up in a "wasn't me!" shrug, magnifying glass in hand, crumbs on its cheek.
-// Five moods (shrug, smug, panic, caught, triumph) and optional life: blinking,
-// eyes that follow your pointer, a hat tip and an idle bounce.
+// Seven moods (shrug, smug, panic, caught, triumph, nervous, sideeye) and optional life:
+// blinking, eyes that follow your pointer, a hat tip, a foot tap and a peek through the glass.
 
 import { prefersFewerAnimations } from '@/lib/motionPref';
 import { useEffect, useId, useRef, useState } from 'react';
 
-export type AlibiMood = 'shrug' | 'smug' | 'panic' | 'caught' | 'triumph';
+export type AlibiMood = 'shrug' | 'smug' | 'panic' | 'caught' | 'triumph' | 'nervous' | 'sideeye';
 
 const INK = '#1b0f0b';
 const CORAL = '#FF5A36';
@@ -32,6 +32,8 @@ const GAZE: Record<AlibiMood, { x: number; y: number }> = {
   panic: { x: 0, y: -1 },
   caught: { x: 0, y: 0 },
   triumph: { x: 0, y: 0 },
+  nervous: { x: -1.6, y: 0.6 },
+  sideeye: { x: -4.2, y: 1.2 },
 };
 
 export function Alibi({
@@ -39,6 +41,8 @@ export function Alibi({
   mood = 'shrug',
   animated = false,
   tipHat = false,
+  tapFoot = false,
+  peer = false,
   lookAt,
   className = '',
   title = 'Alibi, the Wasn’t Me mascot',
@@ -49,6 +53,10 @@ export function Alibi({
   animated?: boolean;
   /** Play the hat-tip once (e.g. after creating a room). */
   tipHat?: boolean;
+  /** Tap a foot (impatient waiting). */
+  tapFoot?: boolean;
+  /** Hold the magnifying glass up to one eye. */
+  peer?: boolean;
   /** Point the eyes this way for now (about -3..3 each), over the pointer and the mood's gaze. */
   lookAt?: { x: number; y: number } | null;
   className?: string;
@@ -83,7 +91,7 @@ export function Alibi({
       aria-label={title ?? undefined}
       aria-hidden={title ? undefined : true}
     >
-      <AlibiShapes mood={mood} look={lookAt ?? (animated ? look : undefined)} blink={animated} tipHat={tipHat} />
+      <AlibiShapes mood={mood} look={lookAt ?? (animated ? look : undefined)} blink={animated} tipHat={tipHat} tapFoot={tapFoot} peer={peer} />
     </svg>
   );
 }
@@ -94,6 +102,8 @@ export function AlibiShapes({
   look,
   blink = false,
   tipHat = false,
+  tapFoot = false,
+  peer = false,
   shadow = true,
   idPrefix,
 }: {
@@ -101,6 +111,8 @@ export function AlibiShapes({
   look?: { x: number; y: number } | undefined;
   blink?: boolean;
   tipHat?: boolean;
+  tapFoot?: boolean;
+  peer?: boolean;
   shadow?: boolean;
   /** Stable ids for static rendering; defaults to a React id. */
   idPrefix?: string;
@@ -110,6 +122,8 @@ export function AlibiShapes({
   const gaze = look ?? GAZE[mood];
   const caught = mood === 'caught';
   const triumph = mood === 'triumph';
+  // Peering: the glass leaves the raised hand and goes up to the right eye.
+  const peering = peer && !caught;
 
   return (
     <>
@@ -142,7 +156,15 @@ export function AlibiShapes({
 
       {/* shoes */}
       <ellipse cx="47" cy="108" rx="9" ry="4.6" fill={SHOE} />
-      <ellipse cx="73" cy="108" rx="9" ry="4.6" fill={SHOE} />
+      <ellipse
+        cx="73"
+        cy="108"
+        rx="9"
+        ry="4.6"
+        fill={SHOE}
+        className={tapFoot ? 'alibi-tap' : undefined}
+        style={{ transformOrigin: '66px 111px', transformBox: 'view-box' }}
+      />
       <ellipse cx="44.5" cy="106.6" rx="3" ry="1.2" fill="#fff" opacity=".25" />
       <ellipse cx="70.5" cy="106.6" rx="3" ry="1.2" fill="#fff" opacity=".25" />
 
@@ -159,7 +181,7 @@ export function AlibiShapes({
 
       {/* right arm with the magnifying glass */}
       <Sleeve d="M88 79 Q104 73 106.5 55" cuff="M101.5 57 Q106 61 111 58" />
-      {!caught && (
+      {!caught && !peering && (
         <g transform={triumph ? 'translate(0 -4)' : undefined}>
           <Magnifier x={107.3} y={17.5} lensId={id('lens')} />
         </g>
@@ -190,6 +212,8 @@ export function AlibiShapes({
 
       {/* face */}
       <Face mood={mood} gaze={gaze} blink={blink} />
+
+      {peering && <PeeringGlass lensId={id('lens')} />}
 
       {/* the evidence: crumbs on the cheek */}
       <circle cx="79" cy="73" r="1.7" fill="#F5D9A8" stroke="#c9a26b" strokeWidth=".6" />
@@ -261,15 +285,33 @@ function Magnifier({ x, y, lensId, horizontal = false }: { x: number; y: number;
   );
 }
 
+/** The magnifying glass held up to the right eye, which shows huge through the lens. */
+function PeeringGlass({ lensId }: { lensId: string }) {
+  const x = 73;
+  const y = 58;
+  return (
+    <g>
+      {/* Turned so the handle runs back to the raised mitten. */}
+      <g transform={`rotate(-107 ${x} ${y})`}>
+        <Magnifier x={x} y={y} lensId={lensId} />
+      </g>
+      <circle cx={x - 1} cy={y + 0.5} r="5.4" fill="#5a3420" opacity=".9" />
+      <circle cx={x - 1} cy={y + 0.5} r="3.4" fill={INK} />
+      <circle cx={x + 1} cy={y - 1.8} r="1.6" fill="#fff" />
+      <circle cx={x} cy={y} r="9.5" fill="none" stroke={BRASS} strokeWidth="3" />
+    </g>
+  );
+}
+
 function Face({ mood, gaze, blink }: { mood: AlibiMood; gaze: { x: number; y: number }; blink: boolean }) {
   const eye = (cx: number) => {
     if (mood === 'triumph') {
       return <path key={cx} d={`M${cx - 8} 60 Q${cx} 50 ${cx + 8} 60`} stroke={INK} strokeWidth="3.6" strokeLinecap="round" fill="none" />;
     }
-    const big = mood === 'panic' || mood === 'caught';
+    const big = mood === 'panic' || mood === 'caught' || mood === 'nervous';
     const rx = big ? 11 : 9.5;
     const ry = big ? 12 : 10.5;
-    const ir = big ? 4.2 : 5.4;
+    const ir = mood === 'nervous' ? 3.4 : big ? 4.2 : 5.4;
     const px = cx + gaze.x;
     const py = 58 + gaze.y;
     return (
@@ -285,6 +327,13 @@ function Face({ mood, gaze, blink }: { mood: AlibiMood; gaze: { x: number; y: nu
             <path d={`M${cx - 10} 57 Q${cx} 54 ${cx + 10} 57`} stroke={INK} strokeWidth="1.8" fill="none" strokeLinecap="round" />
           </>
         )}
+        {mood === 'sideeye' && (
+          <>
+            {/* Heavy, flat lids: a slow, unimpressed look sideways. */}
+            <path d={`M${cx - 10.6} 56 L${cx + 10.6} 54 L${cx + 10.6} 46 L${cx - 10.6} 46 Z`} fill={CORAL} />
+            <path d={`M${cx - 10} 56 L${cx + 10} 54`} stroke={INK} strokeWidth="1.8" fill="none" strokeLinecap="round" />
+          </>
+        )}
         {blink && (
           <ellipse className="alibi-lid" cx={cx} cy="58" rx={rx + 0.8} ry={ry + 0.8} fill={CORAL} style={{ transformOrigin: `${cx}px 46px`, transformBox: 'view-box' }} />
         )}
@@ -298,6 +347,8 @@ function Face({ mood, gaze, blink }: { mood: AlibiMood; gaze: { x: number; y: nu
     panic: ['M38 43 Q46 37 55 41', 'M65 41 Q74 37 82 43'],
     caught: ['M38 40 L55 41', 'M65 41 L82 40'],
     triumph: ['M39 45 Q47 41 55 45', 'M65 45 Q73 41 81 45'],
+    nervous: ['M39 45 Q47 43.5 55 39.5', 'M65 39.5 Q73 43.5 81 45'],
+    sideeye: ['M39 47 L55 48', 'M65 42 Q73 37.5 81 41'],
   };
   const mouths: Record<AlibiMood, React.ReactNode> = {
     shrug: <path d="M51 77 Q55.5 73.5 60 77 T69 76" stroke={INK} strokeWidth="3.2" strokeLinecap="round" fill="none" />,
@@ -316,6 +367,15 @@ function Face({ mood, gaze, blink }: { mood: AlibiMood; gaze: { x: number; y: nu
         <path d="M53 81.5 Q60 85 67 81.5" stroke="#ff8a8a" strokeWidth="3" fill="none" strokeLinecap="round" />
       </>
     ),
+    // A gritted-teeth grimace.
+    nervous: (
+      <>
+        <rect x="48.5" y="71.5" width="23" height="10" rx="4.5" fill={INK} />
+        <rect x="50.5" y="73.3" width="19" height="6.4" rx="2.6" fill="#fff" />
+        <path d="M50.5 76.5 H69.5 M55.2 73.3 V79.7 M60 73.3 V79.7 M64.8 73.3 V79.7" stroke={INK} strokeWidth="1" />
+      </>
+    ),
+    sideeye: <path d="M50 77.5 L62 77.5 Q66.5 77 68.5 74.5" stroke={INK} strokeWidth="3.2" strokeLinecap="round" fill="none" />,
   };
 
   return (
@@ -327,10 +387,10 @@ function Face({ mood, gaze, blink }: { mood: AlibiMood; gaze: { x: number; y: nu
         <path key={d} d={d} stroke={INK} strokeWidth="3.6" strokeLinecap="round" fill="none" />
       ))}
       {mouths[mood]}
-      {(mood === 'shrug' || mood === 'panic') && (
+      {(mood === 'shrug' || mood === 'panic' || mood === 'nervous') && (
         <path d="M96 40 Q101.5 49.5 96 53.5 Q90.5 49.5 96 40Z" fill="#7dd3fc" stroke="#0e7490" strokeWidth="1" />
       )}
-      {mood === 'panic' && <path d="M24 38 Q28.5 45.5 24 48.5 Q19.5 45.5 24 38Z" fill="#7dd3fc" stroke="#0e7490" strokeWidth="1" />}
+      {(mood === 'panic' || mood === 'nervous') && <path d="M24 38 Q28.5 45.5 24 48.5 Q19.5 45.5 24 38Z" fill="#7dd3fc" stroke="#0e7490" strokeWidth="1" />}
     </>
   );
 }
