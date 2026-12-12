@@ -46,7 +46,7 @@ const STEPS: Step[] = [
   {
     find: () => firstVisible(['[data-testid="board"]']) ?? phoneTab('Board'),
     title: 'The board',
-    text: 'Every suspect, weapon and place. Pick one card per row to make a theory.',
+    text: 'Every card that could be the answer, a row for each question. Tap one in every row to make a theory.',
     mood: 'smug',
   },
   {
