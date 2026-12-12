@@ -409,21 +409,48 @@ function ago(ms: number): string {
  * can't leave the old filter's rows on screen), failures are shown rather than passed off as
  * an empty list, and a row's buttons stay disabled while its change is on its way.
  */
-function useList<T>(api: Api, path: string, setItems: (items: T[]) => void) {
+interface Page<T> {
+  items: T[];
+  /** Older rows are waiting (left out by a server that doesn't page). */
+  more?: boolean;
+  /** Cursor for the next page of older rows. */
+  next?: string | null;
+}
+
+function useList<T>(api: Api, path: string, setItems: React.Dispatch<React.SetStateAction<T[] | null>>) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<ReadonlySet<number>>(new Set());
+  // Where the next page of older rows starts; null when there's none (or the server doesn't page).
+  const [next, setNext] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const seq = useRef(0);
   const load = useCallback(async () => {
     const n = ++seq.current;
     try {
-      const { items } = await api<{ items: T[] }>(path);
+      const page = await api<Page<T>>(path);
       if (n !== seq.current) return;
-      setItems(items);
+      setItems(page.items);
+      setNext(page.more && page.next ? page.next : null);
       setError('');
     } catch (e) {
       if (n === seq.current) setError(e instanceof Error ? e.message : 'Failed to load.');
     }
   }, [api, path, setItems]);
+  const loadMore = async () => {
+    if (!next) return;
+    const n = seq.current;
+    setLoadingMore(true);
+    try {
+      const page = await api<Page<T>>(`${path}&before=${encodeURIComponent(next)}`);
+      if (n !== seq.current) return; // the list was reloaded or refiltered meanwhile
+      setItems((have) => [...(have ?? []), ...page.items]);
+      setNext(page.more && page.next ? page.next : null);
+    } catch (e) {
+      if (n === seq.current) setError(e instanceof Error ? e.message : 'Failed to load.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
   const run = async (id: number, task: () => Promise<void>) => {
     setBusy((b) => new Set(b).add(id));
     try {
@@ -438,7 +465,7 @@ function useList<T>(api: Api, path: string, setItems: (items: T[]) => void) {
       });
     }
   };
-  return { load, error, busy, run };
+  return { load, error, busy, run, more: { next, loadingMore, loadMore } };
 }
 
 function ListError({ error }: { error: string }) {
@@ -450,11 +477,21 @@ function ListError({ error }: { error: string }) {
   );
 }
 
-// The server hands back at most this many rows per list, newest first.
+/** A page of the list, newest first. */
 const LIST_CAP = 200;
 
-/** Says so when a list came back full, so older rows aren't mistaken for not existing. */
-function CutOff({ n }: { n: number | undefined }) {
+/**
+ * Under the list: a button for the next page of older rows. A server that doesn't page yet
+ * sends no cursor, so a full page then says it was cut off instead.
+ */
+function MoreRows({ n, more }: { n: number | undefined; more: { next: string | null; loadingMore: boolean; loadMore: () => Promise<void> } }) {
+  if (more.next) {
+    return (
+      <button type="button" className="btn-ghost self-center" disabled={more.loadingMore} onClick={() => void more.loadMore()} data-testid="admin-more">
+        {more.loadingMore ? 'Loading…' : `Show older (${n ?? 0} shown)`}
+      </button>
+    );
+  }
   if (!n || n < LIST_CAP) return null;
   return (
     <p className="rounded-lg border border-warn/60 bg-warn/10 p-3 text-sm text-warn" data-testid="admin-cutoff">
@@ -496,7 +533,7 @@ function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onCha
   const [status, setStatus] = useState<'open' | 'resolved' | 'all'>('open');
   const [items, setItems] = useState<ErrorRow[] | null>(null);
   const [open, setOpen] = useState<number | null>(null);
-  const { load, error, busy, run } = useList(api, `errors?status=${status}`, setItems);
+  const { load, error, busy, run, more } = useList(api, `errors?status=${status}`, setItems);
   useEffect(() => {
     void load();
   }, [load, reloadKey]);
@@ -514,7 +551,6 @@ function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onCha
       <ListError error={error} />
       {items === null && !error && <p className="text-muted">Loading…</p>}
       {items?.length === 0 && !error && <p className="text-muted">No bugs here. 🎉</p>}
-      <CutOff n={items?.length} />
       <ul className="flex flex-col gap-2">
         {items?.map((e) => (
           <li key={e.id} className="panel p-3">
@@ -549,6 +585,7 @@ function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onCha
           </li>
         ))}
       </ul>
+      <MoreRows n={items?.length} more={more} />
     </section>
   );
 }
@@ -558,7 +595,7 @@ const CATEGORY_LABEL: Record<string, string> = { bug: '🐞 Bug', idea: '💡 Id
 function Feedback({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onChange: () => void }) {
   const [status, setStatus] = useState<'new' | 'read' | 'done' | 'all'>('new');
   const [items, setItems] = useState<FeedbackRow[] | null>(null);
-  const { load, error, busy, run } = useList(api, `feedback?status=${status}`, setItems);
+  const { load, error, busy, run, more } = useList(api, `feedback?status=${status}`, setItems);
   useEffect(() => {
     void load();
   }, [load, reloadKey]);
@@ -576,12 +613,12 @@ function Feedback({ api, reloadKey, onChange }: { api: Api; reloadKey: number; o
       <ListError error={error} />
       {items === null && !error && <p className="text-muted">Loading…</p>}
       {items?.length === 0 && !error && <p className="text-muted">Nothing here yet.</p>}
-      <CutOff n={items?.length} />
       <ul className="flex flex-col gap-2">
         {items?.map((f) => (
           <FeedbackItem key={f.id} f={f} busy={busy.has(f.id)} onPatch={(b) => void patch(f.id, b)} />
         ))}
       </ul>
+      <MoreRows n={items?.length} more={more} />
     </section>
   );
 }
