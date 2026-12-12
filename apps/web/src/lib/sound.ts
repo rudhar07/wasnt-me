@@ -6,7 +6,8 @@ import type { PlayerView } from '@wasnt-me/engine';
 import { buzz } from './haptics';
 import { readStorage, writeStorage } from './storage';
 
-export type Sfx = 'yourTurn' | 'mustShow' | 'shown' | 'wrong' | 'win' | 'lose' | 'tick' | 'whoosh' | 'slide' | 'drumroll' | 'stamp' | 'slam';
+export type Sfx = 'yourTurn' | 'mustShow' | 'shown' | 'wrong' | 'win' | 'lose' | 'tick' | 'whoosh' | 'slide' | 'drumroll' | 'stamp' | 'slam'
+  | 'clack' | 'rustle' | 'flip' | 'string';
 
 const KEY = 'wm:sound';
 let ctx: AudioContext | null = null;
@@ -39,7 +40,7 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = '
 }
 
 /** A burst of filtered white noise, swept from one frequency to another (whooshes, slides, drums). */
-function noise(start: number, dur: number, from: number, to: number, gain = 0.1, q = 1): void {
+function noise(start: number, dur: number, from: number, to: number, gain = 0.1, q = 1, attack = 0.4): void {
   const a = audio();
   if (!a) return;
   const t0 = a.currentTime + start;
@@ -56,7 +57,7 @@ function noise(start: number, dur: number, from: number, to: number, gain = 0.1,
   filter.frequency.exponentialRampToValueAtTime(to, t0 + dur);
   const g = a.createGain();
   g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(gain, t0 + dur * 0.4);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + Math.max(0.002, dur * attack));
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   src.connect(filter).connect(g).connect(a.destination);
   src.start(t0);
@@ -80,6 +81,32 @@ function thud(freq: number, start: number, dur: number, gain = 0.25): void {
   osc.start(t0);
   osc.stop(t0 + dur + 0.05);
 }
+
+/** A plucked, taut string: a bright twang that tightens a touch in pitch and dulls as it rings. */
+function pluck(freq: number, start: number, dur: number, gain = 0.07): void {
+  const a = audio();
+  if (!a) return;
+  const t0 = a.currentTime + start;
+  const osc = a.createOscillator();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(freq * 0.94, t0);
+  osc.frequency.exponentialRampToValueAtTime(freq, t0 + 0.04);
+  const filter = a.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.Q.value = 4;
+  filter.frequency.setValueAtTime(4200, t0);
+  filter.frequency.exponentialRampToValueAtTime(500, t0 + dur);
+  const g = a.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(filter).connect(g).connect(a.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.05);
+}
+
+/** A little wobble so repeated sounds (typing, rustles) don't sound machine-made. */
+const jitter = (amount: number) => 1 + (Math.random() * 2 - 1) * amount;
 
 export function play(sfx: Sfx): void {
   switch (sfx) {
@@ -121,16 +148,55 @@ export function play(sfx: Sfx): void {
       for (let i = 0; i < 12; i++) noise(i * 0.045, 0.06, 1800, 1400, 0.03 + i * 0.006, 0.9);
       break;
     case 'stamp':
-      // Rubber stamp on paper: a thud plus a papery slap.
-      thud(150, 0, 0.3);
-      noise(0, 0.09, 2500, 900, 0.1, 0.7);
+      // Rubber stamp on paper: a heavy low thud into the desk, a papery slap and a small bounce.
+      thud(120, 0, 0.45, 0.3);
+      thud(62, 0, 0.55, 0.2);
+      noise(0, 0.1, 2200, 700, 0.11, 0.6, 0.1);
+      noise(0, 0.24, 420, 150, 0.08, 0.7, 0.1);
+      thud(95, 0.12, 0.12, 0.05);
       break;
     case 'slam':
       // One accused card slapped onto the table.
       thud(220, 0, 0.14, 0.14);
       noise(0, 0.05, 3000, 1500, 0.06, 0.8);
       break;
+    case 'clack': {
+      // One typewriter key: a sharp click and a tiny wooden knock, a bit different each time.
+      const p = jitter(0.08);
+      noise(0, 0.025, 3800 * p, 2600 * p, 0.045, 1.4, 0.05);
+      thud(380 * p, 0, 0.05, 0.05);
+      noise(0.035, 0.02, 1500 * p, 1200 * p, 0.012, 1, 0.1);
+      break;
+    }
+    case 'rustle':
+      // A sheet of paper handled: a few soft, scratchy brushes.
+      for (let i = 0; i < 5; i++) {
+        noise(i * 0.05 * jitter(0.3), 0.08 * jitter(0.4), 3500 * jitter(0.3), 2200 * jitter(0.3), 0.032 * jitter(0.3), 0.7);
+      }
+      break;
+    case 'flip':
+      // A card turned over: a quick rising swish, then it snaps flat.
+      noise(0, 0.11, 700, 3800, 0.05, 0.8);
+      noise(0.1, 0.025, 5000, 3000, 0.035, 1, 0.1);
+      thud(300, 0.1, 0.05, 0.04);
+      break;
+    case 'string':
+      // Red string pulled taut across the board: a short zip, then a twang.
+      noise(0, 0.13, 1400, 5200, 0.03, 1.5);
+      pluck(196, 0.1, 0.6, 0.06);
+      pluck(294, 0.105, 0.4, 0.025);
+      break;
   }
+}
+
+/** play(), but only while sound is switched on. Safe to call from anywhere (and from timers). */
+export function playIfOn(sfx: Sfx): void {
+  if (typeof window !== 'undefined' && readSound()) play(sfx);
+}
+
+/** One typewriter key clack (for typed-out text). Silent while sound is off. */
+export function playClack(): void {
+  playIfOn('clack');
 }
 
 // Every useSoundSetting() in this tab (Game, Reveal…) hears about a change straight away.
