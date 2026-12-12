@@ -322,16 +322,21 @@ export function Landing() {
               type="button"
               onClick={() => createRoom(true)}
               disabled={busy || !live}
-              className="press relative flex min-h-20 w-full flex-col items-start justify-center gap-1 bg-manila py-2 pr-3 pl-8 text-left text-ink shadow-[2px_4px_10px_rgb(0_0_0/0.5)] disabled:opacity-60"
-              style={{ rotate: '-3deg', clipPath: 'polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%)' }}
+              className="paper-scope press relative flex min-h-20 w-full flex-col items-start justify-center gap-1 py-2 pr-3 pl-8 text-left text-ink disabled:opacity-60"
+              style={{ rotate: '-3deg' }}
             >
+              {/* The tag's cut shape is on its paper, not the button: clipping the button itself
+                  would also cut away its shadow and the keyboard focus ring. */}
+              <span aria-hidden className="absolute inset-0 drop-shadow-[2px_4px_5px_rgb(0_0_0/0.5)]">
+                <span className="block size-full bg-manila" style={{ clipPath: 'polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%)' }} />
+              </span>
               {/* The reinforced hole the string goes through. */}
               <span aria-hidden className="absolute top-1/2 left-3.5 size-3 -translate-y-1/2 rounded-full border-2 border-line bg-bg" />
-              <span className="flex items-center gap-1.5 font-display text-lg leading-none tracking-wide uppercase">
+              <span className="relative flex items-center gap-1.5 font-display text-lg leading-none tracking-wide uppercase">
                 <Robot aria-hidden weight="bold" className="size-[1.1em] shrink-0" />
                 Play vs bots
               </span>
-              <span className="font-hand text-base leading-tight text-pen">2 bots, start now</span>
+              <span className="relative font-hand text-base leading-tight text-pen">2 bots, start now</span>
             </button>
           </div>
           <HowToPlayButton
