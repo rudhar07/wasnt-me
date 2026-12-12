@@ -25,20 +25,24 @@ const HEADLINE_BOTTOM = Array.from('Wasn’t me.');
 const CODE_ERROR = 'Room codes are 4 letters, like KXRT.';
 
 /**
- * The room code in pasted text: the last path segment of an invite link, or else the last word
- * that is a code (the invite message on its own, when the app it was shared to dropped the link).
+ * The room code in pasted text: an invite link (a site with the code as its whole path), or
+ * else the last word written in capitals like a code (the invite message on its own, when the
+ * app it was shared to dropped the link), or the code alone in any case. Ordinary text such as
+ * "Some text" gives null, so the paste isn't turned into a code nobody meant ("TEXT").
  */
 function codeFromPaste(text: string): string | null {
-  const tokens = text.split(/\s+/).reverse();
+  const tokens = text.trim().split(/\s+/).reverse();
   for (const token of tokens) {
     // A link at the end of a sentence or in brackets: "…/KXRT." or "(…/KXRT)".
-    const seg = token.replace(/[^\w/]+$/, '').match(/\/([A-Za-z]{4})\/?(?:[?#]\S*)?$/)?.[1]?.toUpperCase();
+    const link = token.replace(/^[^\w]+/, '').replace(/[^\w/]+$/, '');
+    const seg = link.match(/^(?:https?:\/\/)?[^/\s]+\/([A-Za-z]{4})\/?(?:[?#]\S*)?$/)?.[1]?.toUpperCase();
     if (seg && ROOM_CODE_RE.test(seg)) return seg;
   }
   for (const token of tokens) {
     if (token.includes('/')) continue;
-    const word = token.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '').toUpperCase();
-    if (ROOM_CODE_RE.test(word)) return word;
+    const word = token.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '');
+    const looksLikeCode = tokens.length === 1 || word === word.toUpperCase();
+    if (looksLikeCode && ROOM_CODE_RE.test(word.toUpperCase())) return word.toUpperCase();
   }
   return null;
 }
