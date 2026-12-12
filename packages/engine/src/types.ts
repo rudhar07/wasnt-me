@@ -205,7 +205,11 @@ export type GameEvent =
   | { type: 'gameStarted'; firstPlayer: PlayerId; faceUp: CardId[] }
   | { type: 'turnStarted'; player: PlayerId; turn: number }
   | { type: 'turnSkipped'; player: PlayerId; reason: 'timeout' | 'pip' | 'away'; pipLeft?: number }
-  | { type: 'turnEnded'; player: PlayerId; reason: 'done' | 'timeout' | 'away' }
+  /**
+   * `left`: the active player left the game (always right after their `playerLeft`), so there's
+   * nothing more to say. Older clients ignore reasons they don't know, so it shows no line.
+   */
+  | { type: 'turnEnded'; player: PlayerId; reason: 'done' | 'timeout' | 'away' | 'left' }
   | { type: 'theory'; player: PlayerId; theory: Selection }
   /** `lie` is secret to the Leaker until voting closes. */
   | { type: 'couldNotDisprove'; player: PlayerId; lie?: boolean }

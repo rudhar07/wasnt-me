@@ -583,7 +583,7 @@ function playerLeft(s: GameState, out: LogEntry[], actor: PlayerId, playerId: un
       // A lie still waiting to land is never told now: give the Leaker it back.
       if (s.pending.lied) s.leaksLeft += 1;
       s.pending = null;
-      log(s, out, { type: 'turnEnded', player: p.id, reason: 'away' });
+      log(s, out, { type: 'turnEnded', player: p.id, reason: 'left' });
       advanceTurn(s, out, ctx.now);
     } else if (s.pending.disprover === p.id) {
       const valid = s.pending.validCards;
@@ -602,8 +602,8 @@ function playerLeft(s: GameState, out: LogEntry[], actor: PlayerId, playerId: un
     return null;
   }
   if ((s.phase === 'TURN' || s.phase === 'POST_THEORY') && s.turn.playerId === p.id) {
-    if (s.phase === 'TURN') log(s, out, { type: 'turnSkipped', player: p.id, reason: 'away' });
-    else log(s, out, { type: 'turnEnded', player: p.id, reason: 'away' });
+    // `playerLeft` already says why; 'left' (not 'away') so the log doesn't add "X is away".
+    log(s, out, { type: 'turnEnded', player: p.id, reason: 'left' });
     advanceTurn(s, out, ctx.now);
   }
   return null;

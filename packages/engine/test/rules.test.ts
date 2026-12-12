@@ -298,6 +298,34 @@ describe('players leaving', () => {
     expect(shown).not.toHaveProperty('timedOut');
   });
 
+  it("doesn't call the active player away right after saying they left", () => {
+    const noAway = (s: GameState, since: number) => {
+      const evs = eventsOf(s, since);
+      expect(evs[0]).toMatchObject({ type: 'playerLeft', player: 'p1' });
+      expect(evs.filter((e) => (e.type === 'turnEnded' || e.type === 'turnSkipped') && e.player === 'p1')).toEqual([
+        { type: 'turnEnded', player: 'p1', reason: 'left' },
+      ]);
+      expect(s.turn.playerId).toBe('p2');
+    };
+    // Mid-disprove (theorist leaves while p3 is deciding).
+    let s = riggedFour();
+    s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'unpaid_bill', where: 'server_room' } });
+    expect(s.phase).toBe('AWAITING_DISPROVE');
+    let since = s.seq;
+    noAway(act(s, SYSTEM, { type: 'playerLeft', playerId: 'p1' }), since);
+    // While choosing what to do (TURN).
+    s = riggedFour();
+    since = s.seq;
+    noAway(act(s, SYSTEM, { type: 'playerLeft', playerId: 'p1' }), since);
+    // After their theory was answered (POST_THEORY).
+    s = riggedFour();
+    s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'tenx', how: 'rm_rf', where: 'pantry' } });
+    s = act(s, SYSTEM, { type: 'timeout' }, s.pending!.deadline);
+    expect(s.phase).toBe('POST_THEORY');
+    since = s.seq;
+    noAway(act(s, SYSTEM, { type: 'playerLeft', playerId: 'p1' }), since);
+  });
+
   it('ends the game when fewer than 2 players remain', () => {
     let s = newGame(3, { includeOptional: false });
     s = act(s, SYSTEM, { type: 'playerLeft', playerId: 'p1' });
