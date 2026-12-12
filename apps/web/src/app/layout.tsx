@@ -32,18 +32,15 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  // The desk colour by day, the dark desk at night.
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#EDE3CC' },
-    { media: '(prefers-color-scheme: dark)', color: '#14110D' },
-  ],
+  // Always the desk at night.
+  themeColor: '#14110D',
   // Draw under the notch/home bar; fixed bars pad themselves with env(safe-area-inset-*).
   viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={fontVars} suppressHydrationWarning>
+    <html lang="en" className={`night ${fontVars}`} suppressHydrationWarning>
       <head>
         {/* Apply "Fewer animations" before the first paint, so nothing flickers in on load. */}
         <script
