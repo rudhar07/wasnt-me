@@ -1,6 +1,7 @@
 'use client';
 
 import { activeCategories, getCase, type PlayerView } from '@wasnt-me/engine';
+import { Target } from '@phosphor-icons/react';
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { nameOf } from '@/lib/events';
 import {
@@ -8,7 +9,6 @@ import {
   cellKey,
   displayMark,
   MARK_LABEL,
-  MARK_SYMBOL,
   loadAutoSeen,
   nextMark,
   rememberNotebookGame,
@@ -23,6 +23,7 @@ import {
 import { CrackedBanner } from './notebook/CrackedBanner';
 import { Knock } from './notebook/Knock';
 import { LeftPill } from './notebook/LeftPill';
+import { MarkGlyph } from './notebook/MarkGlyph';
 import { MarkStamp } from './notebook/MarkStamp';
 import { OnceGlow } from './notebook/OnceGlow';
 import { PlusOne } from './notebook/PlusOne';
@@ -30,14 +31,6 @@ import { ProgressBar } from './notebook/ProgressBar';
 import { RollingNumber } from './notebook/RollingNumber';
 import { StarBurst } from './notebook/StarBurst';
 import { StrikeLine } from './notebook/StrikeLine';
-
-const MARK_STYLE: Record<Mark, string> = {
-  // Pencil dot for blank, a thick red marker ✗, a bold green ✓, pen-blue handwriting for ?.
-  '': 'text-muted/60 font-hand',
-  x: 'text-accent-text font-marker text-xl [text-shadow:0_0_1px_currentColor,0_0_1px_currentColor]',
-  check: 'text-ok font-hand text-2xl font-bold [text-shadow:0_0_1px_currentColor,0_0_1px_currentColor]',
-  maybe: 'text-pen font-hand text-2xl',
-};
 
 export function Notebook({
   game,
@@ -53,7 +46,7 @@ export function Notebook({
   const c = getCase(game.caseId);
   const cats = activeCategories(c, game.settings);
   const meId = game.me?.id ?? null;
-  const cols = [...game.players.map((p) => ({ id: p.id, label: p.name, emoji: p.avatar.emoji, me: p.id === meId })), { id: ANSWER_COL, label: 'Answer?', emoji: '🎯', me: false }];
+  const cols = [...game.players.map((p) => ({ id: p.id, label: p.name, emoji: p.avatar.emoji, me: p.id === meId })), { id: ANSWER_COL, label: 'Answer?', emoji: '', me: false }];
   const mark = (card: string, col: string) => displayMark(data.marks, auto, cellKey(card, col));
   const isOut = (card: string) => mark(card, ANSWER_COL) === 'x';
   const outCount = cats.reduce((n, cat) => n + cat.cards.filter((k) => isOut(k.id)).length, 0);
@@ -187,13 +180,14 @@ export function Notebook({
           </h2>
           <p className="mt-0.5 font-hand text-[15px] leading-snug text-pen short:hidden">
             {game.settings.notebookMode === 'rookie' ? 'Shown cards mark themselves.' : 'Only your hand marks itself.'}{' '}
-            <span className="whitespace-nowrap">
-              Tap: <span className="font-marker text-accent-text">✗</span> → <span className="font-bold">✓</span> → <span>?</span> → ·
+            <span className="inline-flex items-center gap-0.5 whitespace-nowrap align-middle">
+              Tap: <MarkGlyph mark="x" className={`size-4 ${MARK_TONE.x}`} /> → <MarkGlyph mark="check" className={`size-4 ${MARK_TONE.check}`} /> →{' '}
+              <MarkGlyph mark="maybe" className={`size-4 ${MARK_TONE.maybe}`} /> → ·
             </span>
           </p>
         </div>
         <button
-          className="btn-ghost min-h-11 shrink-0 px-3 font-mono text-xs"
+          className="btn-ghost min-h-11 shrink-0 px-3 font-ui text-[13px] font-bold"
           // No aria-pressed: the label already flips between Show and Hide, and "Show ruled-out,
           // pressed" would read as the opposite of what's on screen.
           onClick={() => onChange({ ...data, hideRuledOut: !data.hideRuledOut })}
@@ -220,30 +214,42 @@ export function Notebook({
         <table
           ref={table}
           aria-labelledby={headingId}
-          className="w-full border-separate border-spacing-0 text-sm"
+          className="w-full border-separate border-spacing-0 font-ui text-[15px]"
           onFocus={onFocus}
           onBlur={onBlur}
           onKeyDown={onKeyDown}
         >
-          <thead className="sticky top-0 z-10 bg-panel font-mono">
+          <thead className="sticky top-0 z-10 bg-panel">
             <tr>
-              <th scope="col" className="sticky left-0 z-20 min-w-28 border-b-2 border-ink/40 bg-panel p-2 text-left font-mono text-[10px] text-muted uppercase shadow-[inset_-2px_0_0_rgb(224_122_100/0.45)]">
+              <th scope="col" className={`sticky left-0 z-20 min-w-28 border-b-2 border-ink/50 bg-panel px-2.5 py-2 text-left align-bottom font-mono short:py-1 text-[11px] font-normal tracking-[0.18em] text-muted uppercase ${MARGIN}`}>
                 Card
               </th>
-              {cols.map((col) => (
-                <th
-                  key={col.id}
-                  scope="col"
-                  title={col.label}
-                  className={`min-w-11 border-b-2 border-ink/40 p-1 text-center font-mono text-[10px] leading-tight ${col.me ? 'text-accent-text' : col.id === ANSWER_COL ? 'text-ink' : 'text-muted'} ${col.id === ANSWER_COL ? STICKY_ANSWER_HEAD : ''}`}
-                >
-                  {/* On a phone on its side, names only: the header row is height the rows need. */}
-                  <div aria-hidden className="text-base short:hidden">
-                    {col.emoji}
-                  </div>
-                  <div className="max-w-12 truncate">{col.me ? 'you' : col.label}</div>
-                </th>
-              ))}
+              {cols.map((col) => {
+                const answer = col.id === ANSWER_COL;
+                return (
+                  <th
+                    key={col.id}
+                    scope="col"
+                    title={col.label}
+                    className={`min-w-12 border-b-2 border-l border-b-ink/50 border-l-ink/15 bg-panel px-1 pt-1.5 pb-1 text-center align-bottom short:py-1 ${answer ? STICKY_ANSWER_HEAD : ''}`}
+                  >
+                    <div className="flex flex-col items-center gap-1">
+                      {/* On a phone on its side, names only: the header row is height the rows need. */}
+                      <span
+                        aria-hidden
+                        className={`grid size-7 place-items-center rounded-full text-[15px] leading-none short:hidden ${answer ? 'text-accent-text' : col.me ? 'bg-ink/10 ring-2 ring-accent-text' : 'bg-ink/10 ring-1 ring-ink/30'}`}
+                      >
+                        {answer ? <Target weight="bold" className="size-5" /> : col.emoji}
+                      </span>
+                      <span
+                        className={`block max-w-16 truncate text-[12px] leading-tight font-bold ${col.me ? 'rounded-sm bg-accent-text px-1.5 text-[#1b1612]' : 'text-ink'}`}
+                      >
+                        {col.me ? 'you' : col.label}
+                      </span>
+                    </div>
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
@@ -253,25 +259,29 @@ export function Notebook({
               return (
                 <Fragment key={cat.id}>
                   <tr>
-                    <th colSpan={cols.length + 1} scope="colgroup" className="relative border-b border-ink/30 bg-panel px-2 pt-2 pb-0.5 text-left font-mono text-[10px] tracking-widest text-ink uppercase underline decoration-accent/50 underline-offset-2">
+                    <th colSpan={cols.length + 1} scope="colgroup" className="relative border-b-2 border-ink/40 bg-panel-2 px-2.5 pt-2 pb-1 text-left font-normal short:py-0.5">
                       <OnceGlow on={left.length === 1} />
                       {/* A full-width cell can't stick, so the label inside it does. */}
-                      <span className="sticky left-2 inline-block">
+                      <span className="sticky left-2.5 inline-flex items-center font-mono text-[13px] tracking-[0.2em] text-ink uppercase">
                         {cat.label}
                         <LeftPill left={left.length} />
-                        {hidden.length > 0 && <span className="ml-2 font-hand text-[13px] tracking-normal text-pen normal-case no-underline">
+                        {hidden.length > 0 && (
+                          <span className="ml-2 font-ui text-[12px] tracking-normal text-muted normal-case">
                             · <RollingNumber value={hidden.length} /> ruled out (hidden)
-                          </span>}
+                          </span>
+                        )}
                       </span>
                     </th>
                   </tr>
                   {cat.cards
                     .filter((k) => !(data.hideRuledOut && isOut(k.id)))
-                    .map((card) => {
+                    .map((card, i) => {
                       const src = rowSource(game, card.id);
                       const out = isOut(card.id);
                       // The last card standing in its category gets a quiet green tint.
                       const lone = left.length === 1 && left[0] === card.id;
+                      // Every other line of the page faintly shaded, so the eye can follow a row across.
+                      const rowBg = lone ? LONE_ROW : i % 2 ? STRIPE : 'bg-panel';
                       const srcText =
                         src?.kind === 'hand'
                           ? 'yours'
@@ -286,37 +296,40 @@ export function Notebook({
                         <tr key={card.id} data-testid={`nb-row-${card.id}`}>
                           <th
                             scope="row"
-                            className={`sticky left-0 z-[5] border-b border-ink/20 px-2 py-1 text-left font-normal shadow-[inset_-2px_0_0_rgb(224_122_100/0.45)] transition-[background-color,box-shadow] duration-300 ${lone ? LONE_ROW : 'bg-panel'}`}
+                            className={`sticky left-0 z-[5] max-w-44 border-b border-ink/25 px-2.5 py-1 text-left font-normal transition-[background-color,box-shadow] duration-300 ${MARGIN} ${rowBg}`}
                           >
                             {/* The th is sticky (so positioned): the flash sits inside it. */}
                             <OnceGlow on={lone} />
                             {/* Points-style feedback each time this card gets crossed off. */}
                             <PlusOne on={out} />
-                            <div className={`flex items-center transition-colors duration-300 ${out ? 'text-muted' : lone ? 'text-ok' : ''}`}>
+                            <div className={`flex items-center transition-colors duration-300 ${out ? 'text-muted' : lone ? 'text-ok' : 'text-ink'}`}>
                               {/* Wraps just the name, so the strike is only as long as the words. */}
-                              <Knock on={out} className="relative min-w-0 items-center gap-1.5">
-                                <span aria-hidden>{card.emoji}</span>
-                                <span className="truncate font-hand text-[17px] leading-none">{card.short}</span>
+                              <Knock on={out} className="relative min-w-0 items-center">
+                                <span className={`truncate text-[15px] leading-tight ${out ? 'font-normal' : 'font-bold'}`}>{card.short}</span>
                                 <StrikeLine out={out} />
                               </Knock>
                             </div>
-                            {srcText && <div className="font-hand text-[12px] leading-none text-pen/80">{srcText}</div>}
+                            {srcText && <div className="mt-0.5 text-[12px] leading-none text-pen">{srcText}</div>}
                           </th>
                           {cols.map((col) => {
+                            const key = cellKey(card.id, col.id);
                             const m = mark(card.id, col.id);
+                            const answer = col.id === ANSWER_COL;
+                            // Filled in by the game (a card you were shown), not by your hand.
+                            const isAuto = m !== '' && auto[key] === m;
                             return (
-                              <td key={col.id} className={`border-b border-ink/20 p-0 text-center ${col.id === ANSWER_COL ? STICKY_ANSWER_CELL : ''}`}>
+                              <td key={col.id} className={`border-b border-l border-b-ink/25 border-l-ink/15 p-0 text-center ${answer ? STICKY_ANSWER_CELL : ''} ${rowBg}`}>
                                 <button
-                                  className={`press relative h-11 w-full min-w-11 scroll-mt-14 scroll-ml-28 text-lg ${col.id === ANSWER_COL ? '' : 'scroll-mr-11'} ${MARK_STYLE[m]} hover:bg-sticky/12 ${col.id === ANSWER_COL ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-sticky/15') : ''}`}
-                                  data-cell={cellKey(card.id, col.id)}
+                                  className={`press relative grid h-12 w-full min-w-12 place-items-center scroll-mt-16 scroll-ml-28 short:h-11 ${answer ? '' : 'scroll-mr-12'} ${MARK_TONE[m]} hover:bg-ink/10 ${answer ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-sticky/10') : ''}`}
+                                  data-cell={key}
                                   onClick={() => cycle(card.id, col.id)}
-                                  aria-label={`${card.name}, ${col.id === ANSWER_COL ? 'answer' : col.me ? 'you' : col.label}: ${MARK_LABEL[m]}`}
+                                  aria-label={`${card.name}, ${answer ? 'answer' : col.me ? 'you' : col.label}: ${MARK_LABEL[m]}`}
                                 >
                                   {/* Keyed by the mark, so a new mark stamps in. */}
                                   <MarkStamp key={m} mark={m} stamp={ready}>
-                                    {MARK_SYMBOL[m] || '·'}
+                                    <MarkGlyph mark={m} auto={isAuto} className="size-8 short:size-7" />
                                   </MarkStamp>
-                                  {m === 'check' && burst?.key === cellKey(card.id, col.id) && <StarBurst key={burst.n} onDone={() => setBurst(null)} />}
+                                  {m === 'check' && burst?.key === key && <StarBurst key={burst.n} onDone={() => setBurst(null)} />}
                                 </button>
                               </td>
                             );
@@ -334,14 +347,26 @@ export function Notebook({
   );
 }
 
+// Each mark differs by shape (MarkGlyph) and by ink: green tick, red cross, amber question,
+// a faint pencil dot for blank.
+const MARK_TONE: Record<Mark, string> = {
+  '': 'text-ink/35',
+  x: 'text-accent-text',
+  check: 'text-ok',
+  maybe: 'text-warn',
+};
+// The red margin rule down the right of the card column.
+const MARGIN = 'shadow-[inset_-2px_0_0_color-mix(in_srgb,var(--color-accent-text)_70%,transparent)]';
+// Alternate rows: opaque (the card and Answer? columns are sticky, rows scroll under them).
+const STRIPE = 'bg-[color-mix(in_srgb,var(--color-ink)_8%,var(--color-panel))]';
 // The Answer? column stays pinned to the right edge so it's reachable when 5–6 players
 // make the table wider than a phone (or the desktop notebook column).
-const STICKY_ANSWER_HEAD = 'sticky right-0 z-20 border-l-2 border-l-accent/40 bg-panel';
-// Opaque (the column is sticky, so rows scroll under it) green-tinted panel with an edge bar.
+const STICKY_ANSWER_HEAD = 'sticky right-0 z-20 border-l-2 border-l-accent-text/60';
+// Opaque green-tinted panel with an edge bar.
 const LONE_ROW = 'bg-[color-mix(in_srgb,var(--color-ok)_12%,var(--color-panel))] shadow-[inset_3px_0_0_var(--color-ok)]';
 // The lone card's Answer? cell hints "this one?" with a soft green ring until it's ticked.
-const LONE_ANSWER = 'bg-ok/10 shadow-[inset_0_0_0_1px_var(--color-ok)]';
-const STICKY_ANSWER_CELL = 'sticky right-0 z-[5] border-l-2 border-l-accent/40 bg-panel';
+const LONE_ANSWER = 'bg-ok/10 shadow-[inset_0_0_0_2px_var(--color-ok)]';
+const STICKY_ANSWER_CELL = 'sticky right-0 z-[5] border-l-2 border-l-accent-text/60';
 
 /** The notebook button for one cell, if it's showing. */
 function cellButton(table: HTMLTableElement, key: string): HTMLElement | null {

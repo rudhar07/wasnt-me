@@ -41,9 +41,9 @@ const FEEL: Record<Mark, Feel> = {
 
 /** The colour of the ink each mark splashes. */
 const INK: Partial<Record<Mark, string>> = {
-  x: 'var(--color-accent)',
-  check: 'var(--color-pen)',
-  maybe: 'var(--color-pen)',
+  x: 'var(--color-accent-text)',
+  check: 'var(--color-ok)',
+  maybe: 'var(--color-warn)',
 };
 
 const DROPS = 6;
