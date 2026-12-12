@@ -5,6 +5,7 @@ import { useRef } from 'react';
 import { nameOf } from '@/lib/events';
 import { askingOrder, outcomeText, theoriesIn } from '@/lib/theories';
 import { CategoryRow } from './board/CategoryRow';
+import { Pin } from './evidence/EvidenceArt';
 import { ReadyPill } from './board/ReadyPill';
 import { leftIn, SuspectMeter } from './board/SuspectMeter';
 import { useSolvedHop } from './board/useSolvedHop';
@@ -59,9 +60,13 @@ export function Board({
   }
 
   return (
-    <div className="panel flex flex-col gap-4 p-3 short:gap-2.5 short:px-2.5 short:py-2" data-testid="board">
-      {/* A sideways phone puts the title row beside the meter (and drops the title): one slim line. */}
-      <div className="flex flex-col gap-4 short:flex-row short:items-center short:gap-3">
+    // A cork board in a wooden frame; everything on it is pinned paper.
+    <div className="cork-frame rounded-md p-2 short:p-1.5" data-testid="board">
+    <div className="cork flex flex-col gap-4 rounded-sm p-3 short:gap-2.5 short:px-2.5 short:py-2">
+      {/* The case report pinned at the top: title, ready stamp and the meter.
+          A sideways phone puts the title row beside the meter (and drops the title): one slim line. */}
+      <div className="relative flex -rotate-[0.4deg] flex-col gap-4 bg-panel px-3 pt-3 pb-2 shadow-[0_2px_5px_rgb(0_0_0/0.3)] short:flex-row short:items-center short:gap-3 short:py-1.5">
+        <Pin />
         <div className="flex items-center justify-between short:order-last short:shrink-0">
           <div className="flex min-w-0 items-center gap-2">
             <h2 ref={titleRef} tabIndex={-1} className="panel-title outline-none short:sr-only">
@@ -70,7 +75,7 @@ export function Board({
             <ReadyPill on={ready && game.phase !== 'GAME_OVER'} />
           </div>
           {Object.keys(selection).length > 0 && (
-            <button className="press -my-3 -mr-2 min-h-11 min-w-11 px-2 font-mono text-xs text-muted underline-offset-2 hover:underline" onClick={() => {
+            <button className="press -my-3 -mr-2 min-h-11 min-w-11 px-2 font-mono text-xs text-muted underline decoration-accent decoration-wavy underline-offset-4 hover:text-accent" onClick={() => {
                 onSelect(() => ({}));
                 // The button goes away once nothing's picked: keep focus on the board, not the page.
                 titleRef.current?.focus();
@@ -87,12 +92,14 @@ export function Board({
       </div>
 
       {current && theoryStatus && game.phase !== 'GAME_OVER' && (
-        <div className="rounded-lg border border-line bg-panel-2 p-3 text-sm" data-testid="current-theory">
-          <div className="font-mono text-xs text-muted">
+        // The theory on the table: an index card pinned to the board.
+        <div className="index-card ruled relative mx-1 rotate-[0.6deg] bg-panel px-3 pt-3.5 pb-2.5 text-sm shadow-[0_3px_8px_rgb(0_0_0/0.3)]" data-testid="current-theory">
+          <Pin red />
+          <div className="font-mono text-xs tracking-wide text-muted uppercase">
             {nameOf(game, current.theorist, meId)}
             {current.theorist === meId ? 'r' : "'s"} theory
           </div>
-          <div className="mt-0.5 font-semibold">{selectionText(c, game.categories, current.theory)}</div>
+          <div className="font-hand mt-0.5 text-xl leading-tight text-ink">{selectionText(c, game.categories, current.theory)}</div>
           <div className="mt-1 text-muted">{theoryStatus}</div>
           <AskingChain game={game} />
         </div>
@@ -116,6 +123,7 @@ export function Board({
 
       <MyTheories game={game} />
     </div>
+    </div>
   );
 }
 
@@ -135,7 +143,7 @@ function AskingChain({ game }: { game: PlayerView }) {
   // Once someone shows a card, nobody after them is asked.
   const cut = showed ? order.indexOf(showed) : -1;
   return (
-    <ol className="mt-2 flex flex-wrap items-center gap-x-1 gap-y-0.5 font-mono text-xs" aria-label="Who gets asked, in order" data-testid="asking-chain">
+    <ol className="mt-2 flex flex-wrap items-center gap-x-1 gap-y-1 font-mono text-xs" aria-label="Who gets asked, in order" data-testid="asking-chain">
       <li className="text-muted">Asking:</li>
       {order.map((id, i) => {
         const name = nameOf(game, id, meId);
@@ -143,17 +151,18 @@ function AskingChain({ game }: { game: PlayerView }) {
         const state = passed ? 'passed' : id === asking ? 'asking' : id === showed ? 'showed' : cut >= 0 && i > cut ? 'skipped' : 'waiting';
         return (
           <li key={id} className="flex items-center gap-1" data-state={state}>
-            {i > 0 && <span aria-hidden className="text-muted">→</span>}
+            {/* Red string from one name to the next. */}
+            {i > 0 && <span aria-hidden className={`mx-0.5 block h-0.5 w-4 bg-accent/80 ${i % 2 ? 'rotate-[-6deg]' : 'rotate-[5deg]'}`} />}
             <span
-              className={
+              className={`font-hand text-base leading-none ${
                 state === 'passed'
-                  ? 'text-muted line-through decoration-1'
+                  ? 'text-muted line-through decoration-accent decoration-2'
                   : state === 'asking'
                     ? 'font-bold text-ink'
                     : state === 'showed'
                       ? 'font-bold text-accent'
                       : 'text-muted opacity-60'
-              }
+              }`}
             >
               {name}
             </span>
@@ -180,19 +189,34 @@ function MyTheories({ game }: { game: PlayerView }) {
   if (!mine.length) return null;
   const c = getCase(game.caseId);
   return (
-    <details className="group rounded-lg border border-line bg-panel-2 text-sm" data-testid="my-theories">
-      <summary className="press flex min-h-11 cursor-pointer list-none items-center justify-between px-3 font-mono text-xs text-muted">
+    // A manila folder pinned to the board, holding a little stack of index cards.
+    <details
+      className="folder group relative mt-1 rounded-sm rounded-tl-none text-sm shadow-[0_3px_8px_rgb(0_0_0/0.3)]"
+      style={{ background: 'var(--color-manila, #D9B779)' }}
+      data-testid="my-theories"
+    >
+      {/* The folder's tab. */}
+      <span
+        aria-hidden
+        className="folder-tab absolute -top-3 left-0 block h-3 w-28 rounded-t-sm"
+        style={{ background: 'var(--color-manila, #D9B779)' }}
+      />
+      <summary className="press flex min-h-11 cursor-pointer list-none items-center justify-between px-3 font-mono text-xs tracking-wide text-ink uppercase">
         <span>
-          📋 My theories <span className="text-ink">({mine.length})</span>
+          📋 My theories <span className="font-hand text-base text-accent normal-case">({mine.length})</span>
         </span>
         <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
       </summary>
-      <ol className="flex flex-col gap-2 border-t border-line px-3 py-2">
-        {mine.map((t) => (
-          <li key={t.seq} data-testid="my-theory">
+      <ol className="flex flex-col gap-2.5 px-2.5 pt-1 pb-3">
+        {mine.map((t, i) => (
+          <li
+            key={t.seq}
+            data-testid="my-theory"
+            className={`index-card bg-panel px-2.5 py-2 shadow-[0_1px_3px_rgb(0_0_0/0.25)] ${i % 2 ? 'rotate-[0.7deg]' : '-rotate-[0.5deg]'}`}
+          >
             <div className="flex items-baseline gap-2">
               <span className="shrink-0 font-mono text-xs text-muted">Turn {t.turn}</span>
-              <span className="font-semibold">{selectionText(c, game.categories, t.theory)}</span>
+              <span className="font-hand text-lg leading-tight text-ink">{selectionText(c, game.categories, t.theory)}</span>
             </div>
             <div className="text-muted">
               {outcomeText(game, t)}
