@@ -1,7 +1,7 @@
 'use client';
 
 import { getCase, type PlayerView } from '@wasnt-me/engine';
-import { Alarm, Infinity as InfinityIcon, SpeakerHigh, SpeakerSlash, Stop } from '@phosphor-icons/react';
+import { Alarm, ChatCircleDots, Infinity as InfinityIcon, Question, SpeakerHigh, SpeakerSlash, Stop } from '@phosphor-icons/react';
 import { motion, useAnimate } from 'motion/react';
 import { useEffect } from 'react';
 import { FeedbackButton } from './Feedback';
@@ -121,13 +121,13 @@ export function TopBar({
           {/* The rules cover this bar too, and get read mid-turn: same clock inside them. */}
           <HowToPlayButton
             className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-sm text-lg hover:bg-panel-2"
-            label="❓"
+            label={<Question aria-hidden weight="bold" className="size-5" />}
             notice={clockNotice('rules-clock')}
           />
           <FeedbackButton
             room={code}
             className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-sm text-lg hover:bg-panel-2"
-            label="💬"
+            label={<ChatCircleDots aria-hidden weight="bold" className="size-5" />}
             // The form covers this bar: keep my own clock in view inside it, or the turn runs out unseen.
             notice={clockNotice('feedback-clock')}
           />
