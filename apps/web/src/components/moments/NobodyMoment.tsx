@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { HyperText } from '../fx/HyperText';
 import { Alibi } from '../Mascot';
+import { CardIcon } from '@/lib/cardIcons';
 
 /** Beat timings (seconds): the spotlight sweeps, then the cards shiver, then the text. */
 const SWEEP_AT = 0.2;
@@ -57,7 +58,7 @@ export function NobodyMoment({ cards, children }: { cards: Card[]; children: Rea
                 rotate: { duration: 0.5, ease: 'easeInOut', delay: SHIVER_AT + i * 0.05 },
               }}
             >
-              <span className="text-lg">{card.emoji}</span>
+              <CardIcon cardId={card.id} size={18} />
               {card.short}
             </motion.li>
           ))}
