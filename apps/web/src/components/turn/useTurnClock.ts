@@ -23,15 +23,22 @@ function subscribe(fn: () => void): () => void {
   };
 }
 
+function secondsLeft(deadline: number, clockOffset: number): number {
+  return Math.max(0, Math.ceil((deadline - (Date.now() + clockOffset)) / 1000));
+}
+
 /** Seconds left until `deadline` (server time), on the shared tick; null with no deadline. */
 export function useTurnClock(deadline: number | null, clockOffset: number): number | null {
-  // The state only forces re-renders; the time is read fresh on every render, so a new
-  // deadline never shows a stale, too-high value for the first tick.
-  const [, setTick] = useState(0);
+  // The state only forces re-renders, and only when the whole second shown changes: the tick
+  // runs four times a second so a new second shows promptly, but re-rendering every clock's
+  // tree on each tick (the top bar, the action bar, Alibi) did three times the work for nothing.
+  // The time is still read fresh on every render, so a new deadline never shows a stale,
+  // too-high value for the first tick.
+  const [, setShown] = useState<number | null>(null);
   useEffect(() => {
     if (deadline === null) return;
-    return subscribe(() => setTick((t) => t + 1));
-  }, [deadline]);
+    return subscribe(() => setShown(secondsLeft(deadline, clockOffset)));
+  }, [deadline, clockOffset]);
   if (deadline === null) return null;
-  return Math.max(0, Math.ceil((deadline - (Date.now() + clockOffset)) / 1000));
+  return secondsLeft(deadline, clockOffset);
 }
