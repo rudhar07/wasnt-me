@@ -2,9 +2,10 @@
 
 import { motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
+import { Ink } from '../icons/Ink';
 
 /**
- * "🔥 3 in a row" for a player who has won the last few games running. Shows from two wins on.
+ * "(flame) 3 in a row" for a player who has won the last few games running. Shows from two wins on.
  * When it has just grown it bounces in, a beat after the points land.
  */
 export function Streak({ count, grew = false }: { count: number; grew?: boolean }) {
@@ -25,7 +26,7 @@ export function Streak({ count, grew = false }: { count: number; grew?: boolean 
         animate={reduce ? undefined : { scale: [1, 1.35, 0.9, 1.15, 1], rotate: [0, -12, 8, -4, 0] }}
         transition={{ duration: 0.55, repeat: Infinity, repeatDelay: 0.7, ease: 'easeInOut' }}
       >
-        🔥
+        <Ink name="fire" size={13} />
       </motion.span>
       {count} in a row
     </motion.span>
@@ -46,7 +47,8 @@ export function StreakEnded() {
       transition={{ duration: 2.4, times: [0, 0.15, 0.8, 1], delay: 0.35, ease: 'easeOut' }}
       onAnimationComplete={() => !reduce && setGone(true)}
     >
-      🔥 streak ended
+      <Ink name="fire" size={12} className="mr-0.5" />
+      streak ended
     </motion.span>
   );
 }

@@ -14,6 +14,7 @@ import { Streak, StreakEnded } from './score/Streak';
 import { useTally, type Gains, type JustPlayed } from './score/useTally';
 import { useAfter } from './score/useAfter';
 import { AvatarBadge } from './ui';
+import { Ink } from './icons/Ink';
 
 /** Seconds between one row arriving and the next. */
 const ROW_GAP = 0.09;
@@ -89,7 +90,9 @@ export function Scoreboard({
                 </span>
                 <span className="min-w-0 flex-1 truncate">
                   {e.name}
-                  {e.bot && <span className="ml-1 text-xs text-muted">🤖</span>}
+                  {e.bot && <span className="ml-1 text-xs text-muted" title="Bot">
+                      <Ink name="robot" size={13} />
+                    </span>}
                 </span>
                 {/* A fresh key when it grows, so it bounces in again. */}
                 <Streak key={streak === 'grew' ? `streak-${burst?.key}` : 'steady'} count={row.streak} grew={streak === 'grew'} />

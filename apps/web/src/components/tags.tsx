@@ -1,6 +1,7 @@
 // Small labels used across the landing page, lobby and rules: info chips ("3–6 players",
 // "~15 min", "Deduction"), tilted sticker tags ("NEW!", "vs bots") and numbered step dots.
 import { MAX_PLAYERS, MIN_PLAYERS } from '@wasnt-me/engine';
+import { Ink, type InkName } from './icons/Ink';
 
 /** What the game is, at a glance. */
 export const GAME_INFO = {
@@ -9,15 +10,13 @@ export const GAME_INFO = {
   genre: 'Deduction',
 } as const;
 
-/** A rounded chip with an icon, e.g. 👥 3–6 players. */
-export function InfoChip({ icon, children, className = '' }: { icon: string; children: React.ReactNode; className?: string }) {
+/** A rounded chip with an icon, e.g. (people) 3–6 players. */
+export function InfoChip({ icon, children, className = '' }: { icon: InkName; children: React.ReactNode; className?: string }) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-[3px] bg-panel px-3 py-1 font-mono text-xs text-ink shadow-[0_1px_1px_rgb(60_40_20/0.15),0_3px_6px_-2px_rgb(60_40_20/0.3)] ${className}`}
     >
-      <span aria-hidden className="text-sm leading-none">
-        {icon}
-      </span>
+      <Ink name={icon} size={14} />
       {children}
     </span>
   );
@@ -27,9 +26,9 @@ export function InfoChip({ icon, children, className = '' }: { icon: string; chi
 export function GameInfoChips({ className = '' }: { className?: string }) {
   return (
     <div className={`flex flex-wrap gap-2 ${className}`}>
-      <InfoChip icon="👥">{GAME_INFO.players}</InfoChip>
-      <InfoChip icon="⏱️">{GAME_INFO.minutes}</InfoChip>
-      <InfoChip icon="🕵️">{GAME_INFO.genre}</InfoChip>
+      <InfoChip icon="users">{GAME_INFO.players}</InfoChip>
+      <InfoChip icon="alarm">{GAME_INFO.minutes}</InfoChip>
+      <InfoChip icon="detective">{GAME_INFO.genre}</InfoChip>
     </div>
   );
 }
