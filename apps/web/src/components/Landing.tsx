@@ -24,6 +24,16 @@ const HEADLINE_BOTTOM = Array.from('Wasn’t me.');
 
 const CODE_ERROR = 'Room codes are 4 letters, like KXRT.';
 
+/** The room code in pasted text: the last path segment of an invite link, or a bare code. */
+function codeFromPaste(text: string): string | null {
+  for (const token of text.split(/\s+/).reverse()) {
+    const seg = token.match(/\/([A-Za-z]{4})\/?(?:[?#]\S*)?$/)?.[1]?.toUpperCase();
+    if (seg && ROOM_CODE_RE.test(seg)) return seg;
+  }
+  const bare = text.trim().toUpperCase();
+  return ROOM_CODE_RE.test(bare) ? bare : null;
+}
+
 // The hero plays its entrance once per page load, not on every client-side visit back.
 let heroPlayed = false;
 
@@ -291,6 +301,15 @@ export function Landing() {
               // is disabled ignores Enter. Run the check here so a short code still says why.
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.nativeEvent.isComposing && code.length !== 4) join(e);
+              }}
+              // A pasted invite link (or the whole invite message) would otherwise be cut to its
+              // first four characters by maxLength and come out as "HTTP". Take the code from it.
+              onPaste={(e) => {
+                const pasted = codeFromPaste(e.clipboardData.getData('text'));
+                if (!pasted) return;
+                e.preventDefault();
+                setError(null);
+                setCode(pasted);
               }}
               onChange={(e) => {
                 setError(null);
