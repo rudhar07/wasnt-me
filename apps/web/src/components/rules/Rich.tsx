@@ -2,15 +2,15 @@ import { Hand, HandPointing, Monitor, Notebook, SkipForward, type Icon } from '@
 import { Fragment } from 'react';
 
 // The game's buttons named in the rules carry their icon, drawn as ink-line icons in the text
-// colour instead of emoji. (Keys without the emoji variation selector; it's matched after.)
+// colour. The text names one as [hand], [logs] and so on.
 const ICONS: Record<string, Icon> = {
-  '🖐': Hand,
-  '🖥': Monitor,
-  '⏭': SkipForward,
-  '☝': HandPointing,
-  '📓': Notebook,
+  hand: Hand,
+  logs: Monitor,
+  end: SkipForward,
+  accuse: HandPointing,
+  notebook: Notebook,
 };
-const ICON_RE = new RegExp(`(${Object.keys(ICONS).join('|')})\\uFE0F?`, 'gu');
+const ICON_RE = new RegExp(`\\[(${Object.keys(ICONS).join('|')})\\]`, 'g');
 
 function WithIcons({ text }: { text: string }) {
   const parts = text.split(ICON_RE);
