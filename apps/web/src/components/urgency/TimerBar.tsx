@@ -17,7 +17,7 @@ export function TimerBar({ pct, secs }: { pct: number; secs: number | null }) {
   const color = barColor(pct, secs);
   const sweep = fewer ? '' : 'transition-[width,background-color,left] duration-1000 ease-linear';
   return (
-    <div className="relative h-1 overflow-x-clip bg-panel-2" aria-hidden>
+    <div className="relative h-1.5 overflow-x-clip bg-line/40" aria-hidden>
       {glowing && (
         <motion.div
           className={`absolute inset-y-0 left-0 ${sweep}`}
@@ -29,12 +29,18 @@ export function TimerBar({ pct, secs }: { pct: number; secs: number | null }) {
       )}
       <div
         className={`relative h-full ${sweep}`}
-        style={{ width: `${pct}%`, backgroundColor: color, boxShadow: secs !== null && secs <= 10 ? `0 0 6px 1px ${color}` : undefined }}
+        style={{
+          width: `${pct}%`,
+          backgroundColor: color,
+          // The unburnt fuse: a twisted cord drawn over the colour.
+          backgroundImage: 'repeating-linear-gradient(115deg, rgb(28 26 23 / 0.28) 0 2px, transparent 2px 6px)',
+          boxShadow: secs !== null && secs <= 10 ? `0 0 6px 1px ${color}` : undefined,
+        }}
       />
       {/* A glowing ember at the burning end of a running clock. */}
       {secs !== null && secs > 0 && (
         <span
-          className={`pointer-events-none absolute top-1/2 ${secs <= 10 ? 'size-2.5' : 'size-1.5'} -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ${sweep}`}
+          className={`pointer-events-none absolute top-1/2 ${secs <= 10 ? 'size-2.5' : 'size-1.5'} -translate-x-1/2 -translate-y-1/2 rounded-full bg-sticky ${sweep}`}
           style={{ left: `${pct}%`, boxShadow: `0 0 6px 2px ${color}` }}
         />
       )}

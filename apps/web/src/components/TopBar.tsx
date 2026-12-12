@@ -1,6 +1,6 @@
 'use client';
 
-import { DISPROVE_SECONDS, VOTE_SECONDS, type PlayerView } from '@wasnt-me/engine';
+import { DISPROVE_SECONDS, getCase, VOTE_SECONDS, type PlayerView } from '@wasnt-me/engine';
 import { motion, useAnimate } from 'motion/react';
 import { useEffect } from 'react';
 import { nameOf } from '@/lib/events';
@@ -29,6 +29,7 @@ export function TopBar({
   onToggleSound: () => void;
 }) {
   const meId = game.me?.id ?? null;
+  const caseTitle = getCase(game.caseId).title;
   const active = game.players.find((p) => p.id === game.turn.playerId);
   const myTurn = !!meId && game.turn.playerId === meId;
 
@@ -90,7 +91,7 @@ export function TopBar({
   const clockNotice = (testId: string) =>
     myClock && secs !== null ? (
       <p
-        className={`mb-3 rounded-lg px-3 py-2 text-center text-sm font-semibold tabular-nums ${urgent ? 'bg-bad/20 text-bad' : hurry ? 'bg-warn/15 text-warn' : 'bg-panel-2'}`}
+        className={`mb-3 rounded-sm px-3 py-2 text-center font-mono text-sm font-semibold tabular-nums ${urgent ? 'bg-bad/20 text-bad' : hurry ? 'bg-warn/15 text-warn' : 'bg-panel-2'}`}
         data-testid={testId}
       >
         ⏰ {game.phase === 'AWAITING_DISPROVE' ? 'Show a card' : 'Your turn'}: {secs}s left
@@ -98,14 +99,21 @@ export function TopBar({
     ) : null;
 
   return (
-    <header className="relative border-b border-line bg-panel pt-[env(safe-area-inset-top)]">
+    <header className="paper relative z-10 pt-[env(safe-area-inset-top)] shadow-[0_3px_8px_rgb(28_26_23/0.18)]">
       <TimeUpFlash secs={secs} />
       <div className="flex items-center gap-2 px-3 py-2 sm:gap-3 short:py-1">
-        <span className="flex items-center gap-1.5 font-mono text-xs text-muted" title="Room code">
+        <span className="flex min-w-0 items-center gap-1.5 font-mono text-xs text-muted" title="Room code">
           <span className="hidden sm:inline-flex">
             <SweatingAlibi size={24} mood={myClockPanic ? 'panic' : 'shrug'} sweating={myClockPanic && secs !== null && secs > 0 && secs <= 5} />
           </span>{' '}
-          <span className="font-bold tracking-wider text-ink sm:tracking-widest">{code}</span>
+          <span className="flex min-w-0 flex-col leading-none">
+            {/* Typed on the file's label strip: the case, then the room code like a file number. */}
+            <span className="hidden max-w-48 truncate text-[10px] tracking-wider text-muted uppercase md:block">{caseTitle}</span>
+            <span className="font-bold tracking-wider text-ink sm:tracking-widest">
+              <span className="hidden text-muted sm:inline">FILE № </span>
+              {code}
+            </span>
+          </span>
         </span>
         <span className="hidden font-mono text-xs text-muted sm:inline">· turn {game.turn.number}</span>
         <div className="flex min-w-0 flex-1 items-center justify-end gap-1 sm:gap-2" data-testid="turn-status">
@@ -136,7 +144,7 @@ export function TopBar({
                 : // A loose spring: the new status springs up past its spot and bounces back down.
                   { type: 'spring', stiffness: 520, damping: 13, opacity: { duration: 0.12 } }
             }
-            className={`relative origin-right truncate text-sm font-semibold ${myTurn ? 'rounded-full bg-accent/15 px-2.5 py-0.5 text-accent ring-1 ring-accent/40' : ''}`}
+            className={`relative origin-right truncate font-mono text-sm ${myTurn ? '-rotate-2 rounded-sm px-2 py-0.5 font-bold tracking-wider text-accent uppercase ring-2 ring-accent' : 'text-ink'}`}
           >
             {turnStart && <Shimmer key={game.turn.number} />}
             {myTurn && game.phase !== 'AWAITING_DISPROVE' ? (
@@ -155,7 +163,7 @@ export function TopBar({
           </motion.span>
           <span
             ref={chip}
-            className={`shrink-0 rounded px-2 py-0.5 font-mono text-sm font-bold tabular-nums transition-colors duration-500 ${urgent ? 'bg-bad/20 text-bad' : hurry ? 'bg-warn/15 text-warn' : 'bg-panel-2 text-ink'}`}
+            className={`watch relative inline-flex min-h-8 min-w-12 shrink-0 items-center justify-center rounded-full border-[3px] px-2 py-0.5 font-mono text-sm font-bold tabular-nums shadow-[inset_0_0_0_2px_var(--color-panel),0_2px_3px_rgb(28_26_23/0.3)] transition-colors duration-500 before:absolute before:-top-[7px] before:left-1/2 before:h-[5px] before:w-2 before:-translate-x-1/2 before:rounded-t-sm before:bg-current ${urgent ? 'border-bad bg-bad/15 text-bad' : hurry ? 'border-warn bg-warn/10 text-warn' : 'border-ink bg-panel-2 text-ink'}`}
             aria-label={secs === null ? 'No timer' : `${secs} seconds left`}
           >
             {secs === null ? (
@@ -174,19 +182,19 @@ export function TopBar({
           </span>
           {/* The rules cover this bar too, and get read mid-turn: same clock inside them. */}
           <HowToPlayButton
-            className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-lg text-lg hover:bg-panel-2"
+            className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-sm text-lg hover:bg-panel-2"
             label="❓"
             notice={clockNotice('rules-clock')}
           />
           <FeedbackButton
             room={code}
-            className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-lg text-lg hover:bg-panel-2"
+            className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-sm text-lg hover:bg-panel-2"
             label="💬"
             // The form covers this bar: keep my own clock in view inside it, or the turn runs out unseen.
             notice={clockNotice('feedback-clock')}
           />
           <button
-            className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-lg text-lg hover:bg-panel-2"
+            className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-sm text-lg hover:bg-panel-2"
             onClick={onToggleSound}
             aria-pressed={soundOn}
             aria-label={soundOn ? 'Sound on. Tap to mute.' : 'Sound off. Tap to turn on.'}
