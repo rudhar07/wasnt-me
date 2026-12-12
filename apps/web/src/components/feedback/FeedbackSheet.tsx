@@ -20,9 +20,29 @@ const TONE: Record<FeedbackTone, { border: string; tint: string; text: string }>
   bad: { border: 'border-bad', tint: 'bg-bad/15', text: 'text-bad' },
 };
 
-/** Personal feedback for the player at this screen. Mount once, anywhere in the game screen. */
-export function FeedbackSheet({ game, soundOn, held = false }: { game: PlayerView; soundOn: boolean; held?: boolean }) {
+/**
+ * Personal feedback for the player at this screen. Mount once, anywhere in the game screen.
+ * onShowing hears whether a sheet is up (true as one lands, false once the queue is empty), so the
+ * screen can hold other things back without running a second copy of useFeedback.
+ */
+export function FeedbackSheet({
+  game,
+  soundOn,
+  held = false,
+  onShowing,
+}: {
+  game: PlayerView;
+  soundOn: boolean;
+  held?: boolean;
+  onShowing?: (showing: boolean) => void;
+}) {
   const { item } = useFeedback(game, held);
+  const showing = !!item;
+  const onShowingRef = useRef(onShowing);
+  onShowingRef.current = onShowing;
+  useEffect(() => onShowingRef.current?.(showing), [showing]);
+  // Unmounting takes the sheet with it.
+  useEffect(() => () => onShowingRef.current?.(false), []);
   const fewer = useFewerAnimations();
   // On phones it rests on top of the action bar, never over it, so End turn / Show card stay
   // tappable. The clip trims the panel's below-the-edge run-off there; Alibi still leaps out the top.
