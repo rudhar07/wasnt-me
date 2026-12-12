@@ -1,6 +1,7 @@
 'use client';
 
 import { activeCategories, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
+import { Cards, ClipboardText } from '@phosphor-icons/react';
 import { useRef } from 'react';
 import { nameOf } from '@/lib/events';
 import { askingOrder, outcomeText, theoriesIn } from '@/lib/theories';
@@ -41,7 +42,7 @@ export function Board({
   if (game.pending) {
     theoryStatus =
       game.pending.disprover === meId && game.pending.lied
-        ? '🤫 You pretended you can’t. Passing…'
+        ? 'You pretended you can’t. Passing…'
         : game.pending.disprover === meId && game.pending.validCards?.length === 0
           ? 'You have none of those cards. Passing…'
           : game.pending.disprover === meId
@@ -49,14 +50,14 @@ export function Board({
             : `Waiting for ${nameOf(game, game.pending.disprover, meId)} to show a card…`;
   } else if (game.lastTheory) {
     const lt = game.lastTheory;
-    if (!lt.disprover) theoryStatus = '🤐 Nobody could disprove it.';
+    if (!lt.disprover) theoryStatus = 'Nobody could disprove it.';
     else if (lt.card) {
       const card = findCard(c, lt.card);
       theoryStatus =
         lt.theorist === meId
-          ? `🃏 ${nameOf(game, lt.disprover)} showed you ${card?.emoji} ${card?.name}.`
-          : `🃏 You showed ${nameOf(game, lt.theorist)} ${card?.emoji} ${card?.name}.`;
-    } else theoryStatus = `🃏 ${nameOf(game, lt.disprover, meId)} showed ${nameOf(game, lt.theorist, meId)} a card.`;
+          ? `${nameOf(game, lt.disprover)} showed you ${card?.name}.`
+          : `You showed ${nameOf(game, lt.theorist)} ${card?.name}.`;
+    } else theoryStatus = `${nameOf(game, lt.disprover, meId)} showed ${nameOf(game, lt.theorist, meId)} a card.`;
   }
 
   return (
@@ -168,7 +169,7 @@ function AskingChain({ game }: { game: PlayerView }) {
             </span>
             {state === 'passed' && <span className="text-muted" aria-label="passed">✓</span>}
             {state === 'asking' && <span className="animate-pulse text-ink" aria-label="being asked">…</span>}
-            {state === 'showed' && <span aria-label="showed a card">🃏</span>}
+            {state === 'showed' && <span role="img" aria-label="showed a card" className="text-accent-text"><Cards aria-hidden size={16} weight="bold" /></span>}
           </li>
         );
       })}
@@ -202,7 +203,7 @@ function MyTheories({ game }: { game: PlayerView }) {
       />
       <summary className="press flex min-h-11 cursor-pointer list-none items-center justify-between px-3 font-mono text-xs tracking-wide text-ink uppercase">
         <span>
-          📋 My theories <span className="font-hand text-base text-accent-text normal-case">({mine.length})</span>
+          <ClipboardText aria-hidden size={16} weight="bold" className="mr-1 inline-block align-[-3px]" />My theories <span className="font-hand text-base text-accent-text normal-case">({mine.length})</span>
         </span>
         <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
       </summary>
