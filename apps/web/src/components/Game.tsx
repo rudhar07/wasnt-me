@@ -3,7 +3,7 @@
 import { activeCategories, availableActions, getCase, type Selection } from '@wasnt-me/engine';
 import type { ClientMessage } from '@wasnt-me/server/protocol';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import { myLogResults } from '@/lib/clues';
 import { useGameSounds, useSoundSetting } from '@/lib/sound';
 import { readJson, readStorage, removeStorage, writeJson, writeStorage } from '@/lib/storage';
@@ -67,6 +67,24 @@ const TABS: Array<[Tab, string, string]> = [
   ['hand', '🖐', 'Hand & tips'],
 ];
 
+function loadPicks(key: string): Selection {
+  try {
+    const v = JSON.parse(window.sessionStorage.getItem(key) ?? '{}');
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Selection) : {};
+  } catch {
+    return {};
+  }
+}
+
+function savePicks(key: string, sel: Selection) {
+  try {
+    if (Object.keys(sel).length) window.sessionStorage.setItem(key, JSON.stringify(sel));
+    else window.sessionStorage.removeItem(key);
+  } catch {
+    // Storage blocked: picks just won't survive a reload.
+  }
+}
+
 export function Game({ code, snapshot, send }: { code: string; snapshot: Snapshot; send: (m: ClientMessage) => boolean }) {
   const game = snapshot.game!;
   const { room, clockOffset } = snapshot;
@@ -76,7 +94,19 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const me = game.me;
 
   const [tab, setTab] = useState<Tab>('board');
-  const [selection, setSelection] = useState<Selection>({});
+  // The cards picked on the board, kept for this tab so a reload or reconnect mid-turn
+  // doesn't throw them away (sessionStorage: gone once the tab is closed).
+  const picksKey = `wm:picks:${code}:${game.gameId}`;
+  const [selection, setPicked] = useState<Selection>(() => loadPicks(picksKey));
+  const setSelection = useCallback(
+    (u: SetStateAction<Selection>) =>
+      setPicked((prev) => {
+        const next = typeof u === 'function' ? u(prev) : u;
+        savePicks(picksKey, next);
+        return next;
+      }),
+    [picksKey],
+  );
   // Loaded on the first render, not in an effect: a reload must not look like every saved mark
   // just happened (each one would set off its +1, strike, poof and the cracked banner).
   const [notebook, setNotebook] = useState<NotebookData>(() => loadNotebook(code, game.gameId));
@@ -181,9 +211,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   // Alibi keeps his chatter in while the banner is due or up: it has its own Alibi.
   const bannerPending = myTurnNow && bannerDone !== turnKey && !inboxOpen;
 
-  // New game (rematch) → fresh selection (the notebook is swapped above).
+  // New game (rematch) → that game's picks, none yet (the notebook is swapped above).
   useEffect(() => {
-    setSelection({});
+    setPicked(loadPicks(picksKey));
     setRevealOpen(true);
     // The lobby (or the last game's report) was scrolled down to its Start button: without this,
     // a phone in landscape opens the game with the header and timer already scrolled away.
