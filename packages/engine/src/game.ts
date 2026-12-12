@@ -430,7 +430,7 @@ function disprove(s: GameState, out: LogEntry[], actor: PlayerId, card: unknown,
   if (typeof card !== 'string' || !s.pending.validCards.includes(card)) {
     return err('INVALID_CARD', 'You can only show a card that matches the theory.');
   }
-  resolveDisprove(s, out, card, false, ctx.now);
+  resolveDisprove(s, out, card, null, ctx.now);
   return null;
 }
 
@@ -522,7 +522,7 @@ function timeout(s: GameState, out: LogEntry[], actor: PlayerId, ctx: ActionCont
       const card = pending.auto
         ? pending.validCards[0]!
         : pending.validCards[ctx.rng.int(pending.validCards.length)]!;
-      resolveDisprove(s, out, card, !pending.auto, ctx.now);
+      resolveDisprove(s, out, card, pending.auto ? null : 'timedOut', ctx.now);
       return null;
     }
     case 'POST_THEORY':
@@ -597,7 +597,7 @@ function playerLeft(s: GameState, out: LogEntry[], actor: PlayerId, playerId: un
         pass(s, out, ctx);
         return null;
       }
-      resolveDisprove(s, out, valid[ctx.rng.int(valid.length)]!, true, ctx.now);
+      resolveDisprove(s, out, valid[ctx.rng.int(valid.length)]!, 'left', ctx.now);
     }
     return null;
   }
@@ -613,10 +613,11 @@ function playerLeft(s: GameState, out: LogEntry[], actor: PlayerId, playerId: un
 // Helpers
 // ---------------------------------------------------------------------------
 
-function resolveDisprove(s: GameState, out: LogEntry[], card: CardId, timedOut: boolean, now: number): void {
+/** `picked`: the card was chosen for the disprover because they ran out of time, or left. */
+function resolveDisprove(s: GameState, out: LogEntry[], card: CardId, picked: 'timedOut' | 'left' | null, now: number): void {
   const pending = s.pending!;
   const event: GameEvent = { type: 'disproved', by: pending.disprover, to: pending.theorist, card };
-  if (timedOut) event.timedOut = true;
+  if (picked) event[picked] = true;
   log(s, out, event, { for: [pending.disprover, pending.theorist], fields: ['card'] });
   s.lastTheory = { theorist: pending.theorist, theory: pending.theory, disprover: pending.disprover, card };
   s.pending = null;

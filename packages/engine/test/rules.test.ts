@@ -292,6 +292,10 @@ describe('players leaving', () => {
     s = act(s, SYSTEM, { type: 'playerLeft', playerId: 'p3' });
     expect(s.phase).toBe('POST_THEORY');
     expect(['pm', 'unpaid_bill']).toContain(s.lastTheory?.card);
+    // They left; they didn't run out of time, so the log mustn't say so.
+    const shown = s.log.find((e) => e.event.type === 'disproved')!.event;
+    expect(shown).toMatchObject({ type: 'disproved', by: 'p3', left: true });
+    expect(shown).not.toHaveProperty('timedOut');
   });
 
   it('ends the game when fewer than 2 players remain', () => {

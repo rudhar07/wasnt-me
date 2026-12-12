@@ -209,8 +209,11 @@ export type GameEvent =
   | { type: 'theory'; player: PlayerId; theory: Selection }
   /** `lie` is secret to the Leaker until voting closes. */
   | { type: 'couldNotDisprove'; player: PlayerId; lie?: boolean }
-  /** `card` is secret to `by` and `to`. `timedOut` is public: the disprover didn't answer in time. */
-  | { type: 'disproved'; by: PlayerId; to: PlayerId; card?: CardId; timedOut?: boolean }
+  /**
+   * `card` is secret to `by` and `to`. `timedOut` is public: the disprover didn't answer in time.
+   * `left` is public: the disprover left the game, so a card was picked for them.
+   */
+  | { type: 'disproved'; by: PlayerId; to: PlayerId; card?: CardId; timedOut?: boolean; left?: boolean }
   | { type: 'nobodyDisproved'; player: PlayerId }
   /** `category`, `attr` and `answer` are secret to `player`. Everyone else sees "X ran the logs." */
   | { type: 'ranLogs'; player: PlayerId; category?: CategoryId; attr?: string; answer?: boolean }
