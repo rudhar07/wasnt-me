@@ -25,22 +25,45 @@
   }
 }
 
-/* Incident-dashboard palette: near-black panels, one strong accent (alert coral). */
-@theme {
-  --color-bg: #0a0e13;
-  --color-panel: #10161d;
-  --color-panel-2: #16202a;
-  --color-line: #233243;
-  --color-ink: #e6edf3;
-  --color-muted: #8fa1b3;
-  --color-accent: #ff5a36;
-  --color-accent-ink: #1a0802;
-  --color-ok: #3ddc97;
-  --color-warn: #ffb020;
-  --color-bad: #ff7a7a;
+/* night: the desk at night. On when the phone is in dark mode (unless <html class="day">),
+   or whenever <html> has .night. Only the desk goes dark; paper objects stay paper. */
+@custom-variant night {
+  &:where(.night, .night *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(.day), :root:not(.day) *) {
+      @slot;
+    }
+  }
+}
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
+/* Evidence-desk palette: a paper desk under one lamp, ink, and one red (evidence tags,
+   string, stamps). The old token names stay so bg-panel, text-muted etc. keep working. */
+@theme {
+  --color-bg: #ede3cc; /* the desk */
+  --color-panel: #fbf7ee; /* paper */
+  --color-panel-2: #f7f1e3; /* ruled paper */
+  --color-line: #cdbb97;
+  --color-ink: #1c1a17;
+  --color-muted: #5b4a36;
+  --color-accent: #c8281e; /* evidence red */
+  --color-accent-ink: #fbf7ee;
+  --color-ok: #2e7d4f;
+  --color-warn: #a8650a;
+  --color-bad: #c8281e;
+  --color-manila: #d9b779;
+  --color-cork: #b98a55;
+  --color-frame: #6e4a2a;
+  --color-pen: #23407a;
+  --color-sticky: #f5d547;
+  --color-tape: #f1e6b8;
+  --color-photo: #3a3530;
+
+  --font-sans: var(--font-courier-prime), 'Courier New', ui-monospace, monospace;
+  --font-mono: var(--font-special-elite), 'Courier New', ui-monospace, monospace;
+  --font-display: var(--font-anton), Impact, 'Arial Narrow', sans-serif;
+  --font-hand: var(--font-caveat), 'Bradley Hand', cursive;
   --font-marker: var(--font-permanent-marker), 'Comic Sans MS', cursive;
 
   --animate-pulse-ring: pulse-ring 1.6s ease-out infinite;
@@ -116,10 +139,10 @@
   @keyframes cta-glow {
     0%,
     100% {
-      filter: drop-shadow(0 0 0 rgb(255 90 54 / 0));
+      filter: drop-shadow(0 0 0 rgb(200 40 30 / 0));
     }
     50% {
-      filter: drop-shadow(0 0 14px rgb(255 90 54 / 0.7)) brightness(1.08);
+      filter: drop-shadow(0 0 14px rgb(200 40 30 / 0.55)) brightness(1.08);
     }
   }
   @keyframes shine {
@@ -191,42 +214,103 @@
   }
   @keyframes pulse-ring {
     0% {
-      box-shadow: 0 0 0 0 rgb(255 90 54 / 0.55);
+      box-shadow: 0 0 0 0 rgb(200 40 30 / 0.5);
     }
     100% {
-      box-shadow: 0 0 0 10px rgb(255 90 54 / 0);
+      box-shadow: 0 0 0 10px rgb(200 40 30 / 0);
     }
   }
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   /* The wide-screen hand and notebook columns. Full width from about 1140px; below that both
      give way a little so the board column between them keeps room for Make theory, Logs and
      Accuse side by side (at 1024px the fixed 280px + 460px left Accuse cut off). Alibi's spot
      left of the notebook follows its width. */
   --hand-w: clamp(240px, calc(100vw - 860px), 280px);
   --nb-w: clamp(380px, calc(100vw - 680px), 460px);
+  /* Soft shadows for paper lying on the desk: resting, lifted. */
+  --shadow-paper: 0 1px 1px rgb(60 40 20 / 0.14), 0 6px 14px -4px rgb(60 40 20 / 0.28);
+  --shadow-lift: 0 2px 3px rgb(60 40 20 / 0.16), 0 16px 30px -8px rgb(60 40 20 / 0.4);
+  /* Very faint paper grain, shared by the desk and paper objects. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .26 0 0 0 0 .15 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  /* The lamp: nothing by day. */
+  --lamp: none;
+}
+
+/* The desk at night: only the desk tokens go dark, with one warm lamp glow on the middle of
+   the table. Text sitting straight on the desk turns light; inside paper objects (below) the
+   ink goes back to dark, so paper always reads as paper. */
+@media (prefers-color-scheme: dark) {
+  :root:not(.day) {
+    color-scheme: dark;
+    --color-bg: #14110d;
+    --color-ink: #f1e8d4;
+    --color-muted: #cdbb97;
+    --color-line: #5a4631;
+    --shadow-paper: 0 1px 1px rgb(0 0 0 / 0.4), 0 8px 18px -4px rgb(0 0 0 / 0.6);
+    --shadow-lift: 0 2px 3px rgb(0 0 0 / 0.45), 0 20px 36px -8px rgb(0 0 0 / 0.75);
+    --lamp: radial-gradient(ellipse 75% 60% at 50% 42%, rgb(241 217 160 / 0.2) 0%, rgb(59 42 26 / 0.85) 45%, #0e0b08 85%);
+  }
+}
+:root.night {
+  color-scheme: dark;
+  --color-bg: #14110d;
+  --color-ink: #f1e8d4;
+  --color-muted: #cdbb97;
+  --color-line: #5a4631;
+  --shadow-paper: 0 1px 1px rgb(0 0 0 / 0.4), 0 8px 18px -4px rgb(0 0 0 / 0.6);
+  --shadow-lift: 0 2px 3px rgb(0 0 0 / 0.45), 0 20px 36px -8px rgb(0 0 0 / 0.75);
+  --lamp: radial-gradient(ellipse 75% 60% at 50% 42%, rgb(241 217 160 / 0.2) 0%, rgb(59 42 26 / 0.85) 45%, #0e0b08 85%);
+}
+/* Paper objects keep day ink at night. In the base layer so a text-* utility still wins. */
+@layer base {
+  @media (prefers-color-scheme: dark) {
+    :root:not(.day)
+      :where(.paper, .panel, .polaroid, .folder, .index-card, .sticky-note, .ruled, .torn, .case-folder, .card-back, .stamp, .btn-ghost, .btn-danger, [role='dialog'], [class*='bg-panel'], [class*='bg-manila'], [class*='bg-sticky'], [class*='bg-tape']) {
+      color-scheme: light;
+      --color-ink: #1c1a17;
+      --color-muted: #5b4a36;
+      --color-line: #cdbb97;
+      color: var(--color-ink);
+    }
+  }
+  :root.night
+    :where(.paper, .panel, .polaroid, .folder, .index-card, .sticky-note, .ruled, .torn, .case-folder, .card-back, .stamp, .btn-ghost, .btn-danger, [role='dialog'], [class*='bg-panel'], [class*='bg-manila'], [class*='bg-sticky'], [class*='bg-tape']) {
+    color-scheme: light;
+    --color-ink: #1c1a17;
+    --color-muted: #5b4a36;
+    --color-line: #cdbb97;
+    color: var(--color-ink);
+  }
 }
 
 html,
 body {
-  background: var(--color-bg);
+  background-color: var(--color-bg);
   color: var(--color-ink);
   -webkit-tap-highlight-color: transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-muted) 55%, transparent) transparent;
 }
 
 body {
-  /* Faint grid, like a monitoring wall. */
-  background-image:
-    linear-gradient(rgb(255 255 255 / 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.025) 1px, transparent 1px);
-  background-size: 32px 32px;
+  /* Grain over the lamp (at night) over the desk colour. The lamp stays put as you scroll
+     where the browser allows it. */
+  background-image: var(--grain), var(--lamp);
+  background-size: 160px 160px, cover;
+  background-attachment: scroll, fixed;
+}
+
+::selection {
+  background: rgb(245 213 71 / 0.75); /* a highlighter swipe */
+  color: #1c1a17;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+  /* A pen circle: evidence red, a little away from the thing. */
+  outline: 2px dashed var(--color-accent);
+  outline-offset: 3px;
 }
 
 /* Alibi: blink every few seconds, tip the hat on demand. */
@@ -276,14 +360,19 @@ html[data-motion='reduced'] *::after {
 }
 
 /* Reusable bits as Tailwind utilities (so they can be composed with @apply). */
+/* A sheet of paper lying on the desk: no box, just paper and its shadow. Keeps a 1px border
+   that is invisible by default, so a caller's border-warn etc. can still mark it. */
 @utility panel {
-  @apply rounded-xl border border-line bg-panel;
+  @apply rounded-[3px] border border-transparent bg-panel;
+  background-image: var(--grain);
+  box-shadow: var(--shadow-paper);
 }
+/* A typed label on a form: typewriter caps, a little letter-spaced. */
 @utility panel-title {
-  @apply font-mono text-[11px] font-semibold tracking-[0.14em] text-muted uppercase;
+  @apply font-mono text-[12px] tracking-[0.1em] text-muted uppercase;
 }
 @utility btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold select-none disabled:cursor-not-allowed disabled:opacity-40;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[3px] px-4 font-mono text-sm tracking-[0.04em] select-none disabled:cursor-not-allowed disabled:opacity-45;
   /* Springy: a long, overshooting release so the button bounces back up past where it
      rests, and a near-instant press (below) so it feels like it gives way under a thumb. */
   transition-property: transform, box-shadow, filter, background-color, border-color, color, opacity;
@@ -307,51 +396,72 @@ html[data-motion='reduced'] *::after {
   &[aria-disabled='true']:active {
     animation: nope 0.3s ease-in-out;
   }
-  /* A button you can't press sits flat, without the raised edge. */
+  /* A button you can't press lies flat on the desk. */
   &:disabled {
     box-shadow: none;
   }
 }
+/* A red ink stamp pad: soaked red with uneven ink, paper-coloured type, a dark rubber base. */
 @utility btn-primary {
   @apply btn bg-accent text-accent-ink not-disabled:hover:brightness-110 active:brightness-95;
-  /* A deep raised lip and a soft top highlight, so it reads as a big key you can press. */
+  background-image:
+    radial-gradient(ellipse at 30% 20%, rgb(255 255 255 / 0.14), transparent 55%),
+    radial-gradient(ellipse at 80% 90%, rgb(60 0 0 / 0.22), transparent 60%);
   box-shadow:
-    0 6px 0 #b8381b,
-    inset 0 2px 0 rgb(255 255 255 / 0.28);
+    0 4px 0 #7e1812,
+    0 6px 10px -2px rgb(60 20 10 / 0.35),
+    inset 0 0 0 1px rgb(0 0 0 / 0.12);
   @media (hover: hover) {
     &:hover:not(:disabled, [aria-disabled='true']) {
       box-shadow:
-        0 8px 0 #b8381b,
-        inset 0 2px 0 rgb(255 255 255 / 0.28);
+        0 6px 0 #7e1812,
+        0 10px 14px -2px rgb(60 20 10 / 0.35),
+        inset 0 0 0 1px rgb(0 0 0 / 0.12);
     }
   }
-  /* Pushed all the way down onto its lip, squashing a little as it lands. */
-  &:active:not(:disabled, [aria-disabled='true']) {
-    transform: translateY(6px) scale(1.03, 0.92);
-    box-shadow:
-      0 0 0 #b8381b,
-      inset 0 2px 0 rgb(255 255 255 / 0.15);
-  }
-}
-@utility btn-ghost {
-  @apply btn border-2 border-line bg-panel-2 text-ink not-disabled:hover:border-muted;
-  box-shadow: 0 4px 0 var(--color-line);
-  @media (hover: hover) {
-    &:hover:not(:disabled, [aria-disabled='true']) {
-      box-shadow: 0 6px 0 var(--color-line);
-    }
-  }
+  /* Pushed all the way down onto the pad, squashing a little as it lands. */
   &:active:not(:disabled, [aria-disabled='true']) {
     transform: translateY(4px) scale(1.03, 0.92);
+    box-shadow:
+      0 0 0 #7e1812,
+      inset 0 0 0 1px rgb(0 0 0 / 0.18);
+  }
+}
+/* An index card you pick up: paper, a red rule along the top, lying on the desk. The border
+   matches the paper so it doesn't show, but a caller's border-accent still can. */
+@utility btn-ghost {
+  @apply btn border-2 border-panel bg-panel text-ink;
+  background-image: linear-gradient(rgb(200 40 30 / 0.55), rgb(200 40 30 / 0.55));
+  background-size: 100% 2px;
+  background-position: 0 5px;
+  background-repeat: no-repeat;
+  box-shadow:
+    0 1px 0 var(--color-line),
+    0 4px 8px -3px rgb(60 40 20 / 0.35);
+  @media (hover: hover) {
+    &:hover:not(:disabled, [aria-disabled='true']) {
+      box-shadow:
+        0 1px 0 var(--color-line),
+        0 8px 14px -4px rgb(60 40 20 / 0.4);
+    }
+  }
+  &:active:not(:disabled, [aria-disabled='true']) {
+    transform: translateY(2px) scale(1.03, 0.92);
     box-shadow: 0 0 0 var(--color-line);
   }
 }
+/* A red rubber-stamp outline on paper: double rule, red type. */
 @utility btn-danger {
-  @apply btn border-2 border-bad/60 bg-bad/10 text-bad not-disabled:hover:bg-bad/20;
-  box-shadow: 0 4px 0 rgb(255 122 122 / 0.35);
+  @apply btn border-2 border-bad bg-panel text-bad not-disabled:hover:bg-bad/10;
+  box-shadow:
+    inset 0 0 0 2px var(--color-panel),
+    inset 0 0 0 3px rgb(200 40 30 / 0.55),
+    0 4px 8px -3px rgb(60 40 20 / 0.35);
   &:active:not(:disabled, [aria-disabled='true']) {
-    transform: translateY(4px) scale(1.03, 0.92);
-    box-shadow: 0 0 0 rgb(255 122 122 / 0.35);
+    transform: translateY(2px) scale(1.03, 0.92);
+    box-shadow:
+      inset 0 0 0 2px var(--color-panel),
+      inset 0 0 0 3px rgb(200 40 30 / 0.55);
   }
 }
 @utility chip {
@@ -430,33 +540,187 @@ html[data-motion='reduced'] *::after {
     }
   }
 }
-/* The back of a card in table overlays: says nothing about which card it is. */
+/* The back of a card in table overlays: says nothing about which card it is. Paper with a
+   red cross-hatch, like the back of an old playing card. */
 @utility card-back {
-  @apply rounded-lg border-2 border-accent/70;
-  background-color: var(--color-panel-2);
+  @apply rounded-[4px] border-2 border-accent/70;
+  background-color: var(--color-panel);
   background-image:
-    repeating-linear-gradient(45deg, rgb(255 90 54 / 0.18) 0 6px, transparent 6px 12px),
-    repeating-linear-gradient(-45deg, rgb(255 90 54 / 0.12) 0 6px, transparent 6px 12px);
+    repeating-linear-gradient(45deg, rgb(200 40 30 / 0.2) 0 5px, transparent 5px 10px),
+    repeating-linear-gradient(-45deg, rgb(200 40 30 / 0.14) 0 5px, transparent 5px 10px);
   box-shadow:
-    inset 0 0 0 4px var(--color-panel-2),
-    0 10px 24px rgb(0 0 0 / 0.5);
+    inset 0 0 0 4px var(--color-panel),
+    var(--shadow-lift);
 }
 /* A manila case file for theories in table overlays. */
 @utility case-folder {
-  @apply rounded-md;
-  background: linear-gradient(180deg, #d9b26a, #c89a4e);
-  box-shadow: 0 14px 30px rgb(0 0 0 / 0.55);
+  @apply rounded-[4px];
+  background: linear-gradient(180deg, #e2c389, var(--color-manila) 40%, #c9a463);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    var(--shadow-lift);
 }
 @utility case-folder-tab {
-  @apply rounded-t-md;
-  background: #d9b26a;
+  @apply rounded-t-[4px];
+  background: #e2c389;
 }
-/* A rubber stamp: thick inked border, slightly rough edges. */
+/* A rubber stamp in ink: thick rough border in the text colour, a touch see-through, tilted
+   by the caller. The faint paper behind keeps it readable on any backdrop. */
 @utility stamp {
-  @apply rounded-lg border-[5px] px-4 py-2 font-mono text-2xl font-black tracking-wider uppercase sm:border-[6px] sm:px-5 sm:text-5xl sm:tracking-widest;
-  background: rgb(10 14 19 / 0.6);
-  text-shadow: 0 0 1px currentColor;
-  box-shadow: 0 0 0 2px rgb(10 14 19 / 0.6), inset 0 0 12px rgb(0 0 0 / 0.35);
+  @apply rounded-[6px] border-[4px] px-4 py-2 font-mono text-2xl tracking-wider uppercase sm:border-[5px] sm:px-5 sm:text-5xl sm:tracking-widest;
+  border-color: currentColor;
+  background: rgb(251 247 238 / 0.86);
+  box-shadow:
+    inset 0 0 0 2px rgb(251 247 238 / 0.86),
+    inset 0 0 0 3px currentColor,
+    0 6px 18px -6px rgb(0 0 0 / 0.4);
+  opacity: 0.92;
+  /* Ink that didn't take everywhere. */
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3 2.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mask-size: 120px 120px;
+}
+
+/* ---- Desk objects ---------------------------------------------------------------------- */
+
+/* The desk itself: desk colour, faint grain, and the lamp at night. */
+@utility desk {
+  background-color: var(--color-bg);
+  background-image: var(--grain), var(--lamp);
+  background-size: 160px 160px, cover;
+}
+/* A cork board: warm cork with flecks and pores. */
+@utility cork {
+  background-color: var(--color-cork);
+  background-image:
+    radial-gradient(circle at 20% 30%, rgb(90 55 25 / 0.35) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 70% 60%, rgb(90 55 25 / 0.3) 0 1.2px, transparent 2px),
+    radial-gradient(circle at 45% 80%, rgb(230 200 150 / 0.35) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 85% 15%, rgb(230 200 150 / 0.3) 0 0.8px, transparent 1.4px),
+    var(--grain);
+  background-size: 9px 9px, 13px 13px, 11px 11px, 7px 7px, 160px 160px;
+}
+/* The wooden frame round the cork board. */
+@utility cork-frame {
+  @apply rounded-[6px];
+  border: 10px solid var(--color-frame);
+  border-image: linear-gradient(135deg, #8a5f37, var(--color-frame) 40%, #553820) 1;
+  box-shadow:
+    inset 0 2px 6px rgb(0 0 0 / 0.35),
+    var(--shadow-lift);
+}
+/* Index-card ruling: a red rule near the top, faint blue lines below. */
+@utility ruled {
+  background-color: var(--color-panel-2);
+  background-image:
+    linear-gradient(transparent calc(1.9rem - 1px), rgb(200 40 30 / 0.45) calc(1.9rem - 1px) 1.9rem, transparent 1.9rem),
+    repeating-linear-gradient(transparent 0 calc(1.5rem - 1px), rgb(35 64 122 / 0.16) calc(1.5rem - 1px) 1.5rem);
+  background-position: 0 0, 0 1.9rem;
+  background-repeat: no-repeat, repeat;
+}
+/* A page torn off a pad: jagged top edge. Clips shadows, so give the parent a drop-shadow
+   filter if it needs one. */
+@utility torn {
+  clip-path: polygon(0% 0px, 5% 5px, 10% 2px, 15% 6px, 20% 1px, 25% 4px, 30% 0px, 35% 6px, 40% 3px, 45% 5px, 50% 1px, 55% 6px, 60% 2px, 65% 4px, 70% 0px, 75% 5px, 80% 3px, 85% 6px, 90% 1px, 95% 5px, 100% 2px, 100% 100%, 0 100%);
+  padding-top: 0.5rem;
+}
+/* A strip of tape. Absolute: put it on a relative parent; move it with top/left/rotate. */
+@utility tape {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 72px;
+  height: 22px;
+  translate: -50% 0;
+  rotate: -3deg;
+  pointer-events: none;
+  background: rgb(241 230 184 / 0.72);
+  box-shadow: 0 1px 2px rgb(60 40 20 / 0.18);
+  clip-path: polygon(0 8%, 4% 0, 96% 6%, 100% 0, 98% 50%, 100% 100%, 3% 94%, 0 100%, 2% 50%);
+}
+/* A red push-pin. Absolute: put it on a relative parent. */
+@utility pin {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  translate: -50% 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, #f37a6f, var(--color-accent) 45%, #7e1812);
+  box-shadow: 1px 3px 3px rgb(0 0 0 / 0.4);
+}
+/* Any piece of paper on the desk: no border, just paper and a soft shadow. */
+@utility paper {
+  @apply rounded-[2px] bg-panel text-ink;
+  background-image: var(--grain);
+  box-shadow: var(--shadow-paper);
+}
+/* A polaroid: thick white frame, a wider strip at the bottom for a name in pen. */
+@utility polaroid {
+  @apply rounded-[2px] bg-panel text-ink;
+  padding: 8px 8px 30px;
+  background-image: var(--grain);
+  box-shadow: var(--shadow-paper);
+}
+/* A manila folder; give it a .folder-tab child for the tab. */
+@utility folder {
+  @apply rounded-[4px] text-ink;
+  position: relative;
+  background: linear-gradient(180deg, #e2c389, var(--color-manila) 30%, #d0ac6b);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    var(--shadow-paper);
+}
+@utility folder-tab {
+  @apply rounded-t-[5px] font-mono text-[11px] tracking-[0.08em] text-ink uppercase;
+  position: absolute;
+  bottom: 100%;
+  left: 12px;
+  min-width: 38%;
+  padding: 3px 10px 1px;
+  background: #e2c389;
+}
+/* An index card: ruled paper with a soft shadow. */
+@utility index-card {
+  @apply ruled rounded-[2px] text-ink;
+  box-shadow: var(--shadow-paper);
+}
+/* A yellow sticky note, a little tilted, its bottom edge lifting off the desk.
+   (Named sticky-note: plain `sticky` is Tailwind's position: sticky.) */
+@utility sticky-note {
+  @apply rounded-[1px] text-ink;
+  background: linear-gradient(170deg, #f8e070, var(--color-sticky) 60%, #e9c93a);
+  rotate: 1.5deg;
+  box-shadow:
+    0 1px 1px rgb(60 40 20 / 0.15),
+    6px 10px 12px -8px rgb(60 40 20 / 0.5);
+}
+/* A clear plastic evidence bag with a red label strip along the top. */
+@utility evidence-bag {
+  @apply rounded-[6px];
+  position: relative;
+  background:
+    linear-gradient(var(--color-accent), var(--color-accent)) top / 100% 10px no-repeat,
+    linear-gradient(125deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.18) 40%, rgb(255 255 255 / 0.35));
+  border: 1px solid rgb(255 255 255 / 0.7);
+  padding-top: 14px;
+  box-shadow:
+    inset 0 0 0 1px rgb(60 40 20 / 0.08),
+    var(--shadow-paper);
+}
+/* A red marker cross over something ruled out. Absolute, covers its relative parent. */
+@utility marker-x {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to top right, transparent calc(50% - 2.5px), rgb(200 40 30 / 0.85) calc(50% - 2.5px) calc(50% + 2.5px), transparent calc(50% + 2.5px)),
+    linear-gradient(to bottom right, transparent calc(50% - 2.5px), rgb(200 40 30 / 0.85) calc(50% - 2.5px) calc(50% + 2.5px), transparent calc(50% + 2.5px));
+}
+/* An answer typed onto a line on paper: no box, just the line underneath. */
+@utility field {
+  @apply min-h-11 w-full rounded-none border-0 border-b-2 border-dashed border-line bg-transparent px-1 font-mono text-base text-ink placeholder:text-muted/70 focus:border-solid focus:border-accent focus:outline-none;
 }
 
 /* Alibi the companion: breathes and bobs while idle on the game screen. */

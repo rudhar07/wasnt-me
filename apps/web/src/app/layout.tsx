@@ -1,13 +1,17 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, JetBrains_Mono, Permanent_Marker } from 'next/font/google';
+import { Anton, Caveat, Courier_Prime, Permanent_Marker, Special_Elite } from 'next/font/google';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { MotionProvider } from '@/components/MotionProvider';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
-const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains' });
-// Handwritten kicker tags ("3 cases. zero sign-ups."), like a note scrawled on a case file.
+// The evidence desk: typed reports, typewriter labels, big stamped headlines, handwriting.
+const courier = Courier_Prime({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-courier-prime' });
+const typewriter = Special_Elite({ subsets: ['latin'], weight: '400', variable: '--font-special-elite' });
+const anton = Anton({ subsets: ['latin'], weight: '400', variable: '--font-anton' });
+const caveat = Caveat({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-caveat' });
+// Red marker marks only: the ✗, RULED OUT, MINE.
 const marker = Permanent_Marker({ subsets: ['latin'], weight: '400', variable: '--font-permanent-marker' });
+const fontVars = [courier, typewriter, anton, caveat, marker].map((f) => f.variable).join(' ');
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
   ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000');
@@ -28,14 +32,18 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#0a0e13',
+  // The desk colour by day, the dark desk at night.
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#EDE3CC' },
+    { media: '(prefers-color-scheme: dark)', color: '#14110D' },
+  ],
   // Draw under the notch/home bar; fixed bars pad themselves with env(safe-area-inset-*).
   viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${mono.variable} ${marker.variable}`} suppressHydrationWarning>
+    <html lang="en" className={fontVars} suppressHydrationWarning>
       <head>
         {/* Apply "Fewer animations" before the first paint, so nothing flickers in on load. */}
         <script
@@ -44,7 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body className="min-h-dvh font-sans antialiased">
+      <body className="desk min-h-dvh font-sans antialiased">
         <ErrorReporter />
         <MotionProvider>{children}</MotionProvider>
       </body>
