@@ -219,8 +219,14 @@ function TourLayer({ step, onStep, onClose }: { step: number; onStep: (n: number
   const cardW = Math.min(360, vw - 24);
   let cardTop: number;
   let cardLeft = (vw - cardW) / 2;
+  let hole = box;
   if (box) {
-    const below = box.top + box.height + GAP;
+    // A target taller than the room left (the board on a phone runs past the bottom of the
+    // screen): ring just its top part and put the card under that, rather than lighting up the
+    // whole screen and laying the card over the middle of it.
+    const room = vh - 8 - cardH - GAP - box.top;
+    if (box.height > room && box.top - GAP - cardH < 8 && room >= 96) hole = { ...box, height: room };
+    const below = hole!.top + hole!.height + GAP;
     const above = box.top - GAP - cardH;
     if (below + cardH <= vh - 8) cardTop = below;
     else if (above >= 8) cardTop = above;
@@ -243,12 +249,12 @@ function TourLayer({ step, onStep, onClose }: { step: number; onStep: (n: number
       data-testid="first-run-tour"
     >
       {/* The dim with a hole cut round the thing Alibi is pointing at. Swallows taps below. */}
-      {box ? (
+      {hole ? (
         <motion.div
           aria-hidden
           className="pointer-events-none absolute rounded-lg ring-2 ring-accent-text shadow-[0_0_0_200vmax_rgb(8_6_4/0.72)]"
           initial={false}
-          animate={box}
+          animate={hole}
           transition={slide}
         />
       ) : (
