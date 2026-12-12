@@ -6,7 +6,7 @@ import PartySocket from 'partysocket';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { serverConfig } from './config';
 import { getToken, loadProfile, type Profile } from './identity';
-import { readJson, removeStorage, writeJson } from './storage';
+import { readJson, readStorage, removeStorage, writeJson } from './storage';
 
 /**
  * The last room you left, and when. The server tells every tab of yours that is connected, but
@@ -14,11 +14,19 @@ import { readJson, removeStorage, writeJson } from './storage';
  * put you straight back in the room. This lets it see you left and go home instead.
  */
 const LEFT_KEY = 'wm:left';
-type LeftMark = { code: string; at: number };
+/** `id` is random, so each leave writes a mark no earlier page can have seen (clocks aside). */
+type LeftMark = { code: string; at: number; id: string };
 
-function leftSince(code: string, since: number): boolean {
-  const m = readJson<LeftMark>(LEFT_KEY);
-  return !!m && m.code === code && typeof m.at === 'number' && m.at >= since;
+/** A leave of this room written since the page opened (when the mark was `atOpen`). */
+function leftSince(code: string, atOpen: string | null): boolean {
+  const raw = readStorage(LEFT_KEY);
+  if (!raw || raw === atOpen) return false;
+  return readJson<LeftMark>(LEFT_KEY)?.code === code;
+}
+
+function leftMarkId(): string {
+  const b = crypto.getRandomValues(new Uint8Array(8));
+  return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 }
 
 export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'not-found' | 'kicked' | 'full' | 'left';
@@ -79,8 +87,9 @@ export function useRoom(code: string, profile: Profile | null) {
       reconnectionDelayGrowFactor: 1.6,
     });
     socketRef.current = ws;
-    // Anything you left before this page opened (coming back by code) doesn't count.
-    const openedAt = Date.now();
+    // Anything you left before this page opened (coming back by code) doesn't count. Compared by
+    // the mark itself, not by time, so a clock change between tabs can't misjudge it.
+    const markAtOpen = readStorage(LEFT_KEY);
     let terminal = false;
     // Once a view names us, we're in: a later ROOM_FULL can only be a refused bot, not our seat.
     let joined = false;
@@ -100,7 +109,7 @@ export function useRoom(code: string, profile: Profile | null) {
 
     ws.addEventListener('open', () => {
       // You left from another tab while this one was offline: don't rejoin.
-      if (leftSince(code, openedAt)) return goneHome();
+      if (leftSince(code, markAtOpen)) return goneHome();
       connection++;
       // A fresh socket hasn't rejoined yet: ROOM_FULL on this join would mean our seat is gone.
       joined = false;
@@ -124,8 +133,9 @@ export function useRoom(code: string, profile: Profile | null) {
         if (msg.room.you) {
           if (!joined) {
             // Back in by choice after leaving: let your other tabs of this room rejoin too.
-            const m = readJson<LeftMark>(LEFT_KEY);
-            if (m?.code === code && m.at < openedAt) removeStorage(LEFT_KEY);
+            if (markAtOpen !== null && readStorage(LEFT_KEY) === markAtOpen && readJson<LeftMark>(LEFT_KEY)?.code === code) {
+              removeStorage(LEFT_KEY);
+            }
           }
           joined = wasIn = true;
         } else if (wasIn) return;
@@ -134,7 +144,7 @@ export function useRoom(code: string, profile: Profile | null) {
         pushToast(msg.message, msg.tone);
       } else if (msg.type === 'error') {
         if (msg.code === 'ROOM_NOT_FOUND' || msg.code === 'KICKED' || msg.code === 'LEFT' || (msg.code === 'ROOM_FULL' && !joined)) {
-          if (msg.code === 'LEFT') writeJson(LEFT_KEY, { code, at: Date.now() } satisfies LeftMark);
+          if (msg.code === 'LEFT') writeJson(LEFT_KEY, { code, at: Date.now(), id: leftMarkId() } satisfies LeftMark);
           terminal = true;
           setStatus(msg.code === 'KICKED' ? 'kicked' : msg.code === 'LEFT' ? 'left' : msg.code === 'ROOM_FULL' ? 'full' : 'not-found');
           ws.close();
