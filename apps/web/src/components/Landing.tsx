@@ -249,6 +249,9 @@ export function Landing() {
                     placeholder="CODE"
                     maxLength={4}
                     value={code}
+                    // Letters typed before the page's scripts run never reach the game (Join stays
+                    // off with the box looking full): hold typing until the page is live.
+                    readOnly={!live}
                     onFocus={() => setCodeFocused(true)}
                     onBlur={() => setCodeFocused(false)}
                     // The text is invisible and the boxes always show the next letter going at the
