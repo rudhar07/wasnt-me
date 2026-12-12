@@ -130,7 +130,7 @@ export const stolenProof: Case = {
         },
       ],
       cards: [
-        { id: 'colloquium', name: 'During the Colloquium (4 PM)', short: 'Colloquium', emoji: '🎤', phrase: 'during the Colloquium', ref: 'the Colloquium', attrs: { daylight: true, crowded: true } },
+        { id: 'colloquium', name: 'During the Colloquium (4 PM)', short: 'Talk', emoji: '🎤', phrase: 'during the Colloquium', ref: 'the Colloquium', attrs: { daylight: true, crowded: true } },
         { id: 'tea_time', name: 'Tea Time (5 PM)', short: 'Tea Time', emoji: '🫖', phrase: 'at Tea Time', ref: 'Tea Time', attrs: { daylight: true, crowded: false } },
         { id: 'dinner', name: 'The Conference Dinner (8 PM)', short: 'Dinner', emoji: '🍷', phrase: 'during the Conference Dinner', ref: 'the Conference Dinner', attrs: { daylight: false, crowded: true } },
         { id: 'all_nighter', name: 'The All-Nighter (2 AM)', short: 'All-Nighter', emoji: '🌙', phrase: 'during the All-Nighter', ref: 'the All-Nighter', attrs: { daylight: false, crowded: false } },
