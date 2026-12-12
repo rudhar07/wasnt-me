@@ -8,6 +8,8 @@ export type EventIcon = InkName | 'turn';
 export interface EventLine {
   seq: number;
   icon: EventIcon;
+  /** A specific card this line is about (shown to you / by you): drawn as its card icon in place of `icon`. */
+  card?: CardId;
   text: string;
   tone: 'normal' | 'muted' | 'good' | 'bad' | 'private';
 }
@@ -20,7 +22,7 @@ export function nameOf(game: PlayerView, id: PlayerId | null | undefined, meId?:
 
 export function cardLabel(caseId: string, id: CardId): string {
   const card = findCard(getCase(caseId), id);
-  return card ? `${card.emoji} ${card.name}` : id;
+  return card ? card.name : id;
 }
 
 export function describe(game: PlayerView, entry: LogEntry): EventLine | null {
@@ -59,8 +61,8 @@ export function describe(game: PlayerView, entry: LogEntry): EventLine | null {
       // Your own card picked for you reads "you", not "they".
       const who = e.by === meId ? 'you' : 'they';
       const late = e.left ? ` (picked at random: ${who} left)` : e.timedOut ? ` (picked at random: ${who} ran out of time)` : '';
-      if (e.card && e.to === meId) return line('card', `${n(e.by)} showed you ${cardLabel(game.caseId, e.card)}.${late}`, 'private');
-      if (e.card && e.by === meId) return line('card', `You showed ${n(e.to)} ${cardLabel(game.caseId, e.card)}.${late}`, 'private');
+      if (e.card && e.to === meId) return { ...line('card', `${n(e.by)} showed you ${cardLabel(game.caseId, e.card)}.${late}`, 'private'), card: e.card };
+      if (e.card && e.by === meId) return { ...line('card', `You showed ${n(e.to)} ${cardLabel(game.caseId, e.card)}.${late}`, 'private'), card: e.card };
       return line('card', `${n(e.by)} showed ${e.to === meId ? 'you' : n(e.to)} a card.${late}`);
     }
     case 'nobodyDisproved':

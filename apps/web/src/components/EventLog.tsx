@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { describe, type EventLine } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { Ink } from '@/components/icons/Ink';
+import { CardIcon } from '@/lib/cardIcons';
 
 const TONE: Record<EventLine['tone'], string> = {
   normal: '',
@@ -104,7 +105,7 @@ export function EventLog({ game, expand }: { game: PlayerView; expand?: { open: 
                 className={`flex gap-2 rounded px-2 py-1 ${TONE[l.tone]}`}
               >
                 <span aria-hidden className="flex w-5 shrink-0 justify-center pt-px">
-                  <Ink name={l.icon} size={15} />
+                  {l.card ? <CardIcon cardId={l.card} size={15} /> : <Ink name={l.icon} size={15} />}
                 </span>
                 <span>
                   {l.tone === 'private' && <span className="sr-only">Private: </span>}

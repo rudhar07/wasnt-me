@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { describe, type EventLine } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { Ink } from '@/components/icons/Ink';
+import { CardIcon } from '@/lib/cardIcons';
 
 /** The newest this many lines go in the drawer; the Log tab keeps the whole history. */
 const SHOWN = 40;
@@ -175,7 +176,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
                   className={`index-card ruled relative mt-1.5 flex gap-2 rounded-sm bg-paper text-paper-ink px-3 py-2 font-ui text-[13px] leading-relaxed shadow-[0_2px_4px_rgba(0,0,0,0.2)] ${TONE[l.tone]}`}
                 >
                   <span aria-hidden className="flex w-5 shrink-0 justify-center pt-px">
-                  <Ink name={l.icon} size={15} />
+                  {l.card ? <CardIcon cardId={l.card} size={15} /> : <Ink name={l.icon} size={15} />}
                 </span>
                   <span>
                     {l.tone === 'private' && <span className="sr-only">Private: </span>}
