@@ -15,7 +15,6 @@ export function nextMark(m: Mark): Mark {
   return MARK_CYCLE[(MARK_CYCLE.indexOf(m) + 1) % MARK_CYCLE.length]!;
 }
 
-export const MARK_SYMBOL: Record<Mark, string> = { '': '', x: '✗', check: '✓', maybe: '?' };
 export const MARK_LABEL: Record<Mark, string> = { '': 'blank', x: "doesn't have it", check: 'has it', maybe: 'suspect' };
 
 /**
