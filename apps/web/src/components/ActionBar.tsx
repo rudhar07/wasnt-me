@@ -26,7 +26,6 @@ import { useTurnClock } from './turn/useTurnClock';
 import { AlarmClock } from './urgency/AlarmClock';
 import { CaseFiledStamp } from './urgency/CaseFiledStamp';
 import { DoneSparkle } from './urgency/DoneSparkle';
-import { IdleHint } from './urgency/IdleHint';
 import { ReadyNudge } from './urgency/ReadyNudge';
 import { RollingNumber } from './urgency/RollingNumber';
 import { TurnClockAlarm } from './urgency/TurnClockAlarm';
@@ -158,7 +157,6 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
               lands on top of Accuse. (The pinned turn note above says what to pick.) */}
           {turnSecs !== null && turnSecs > 0 && turnSecs <= 10 && <div aria-hidden className="h-3" />}
           {/* Stuck? After a quiet spell on my turn, a one-off reminder of what to do. Any pick restarts the wait. */}
-          {actions.makeTheory && <IdleHint key={`${game.turn.number}:${picks}`} text="Pick one card per row, then Make theory" />}
           {repeat && (
             <p className="mx-auto w-fit -rotate-1 bg-sticky px-2 shadow-[0_2px_3px_rgb(28_26_23/0.25)] py-1 text-center font-hand text-base leading-tight text-ink short:mx-0 short:max-w-44 short:shrink-0 short:text-left" data-testid="repeat-theory" role="status">
               <ArrowCounterClockwise aria-hidden weight="bold" className="mr-1 inline size-4 align-[-2px]" />
