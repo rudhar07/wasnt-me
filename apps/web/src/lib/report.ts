@@ -7,15 +7,26 @@ import { serverConfig } from './config';
 const MAX_REPORTS = 8;
 const sent = new Set<string>();
 
+/** The stack's frame lines (Chrome "    at …", Firefox/Safari "fn@url:line:col"), without the message line. */
+function frames(stack: string): string[] {
+  return stack.split('\n').filter((l) => /^\s+at\s/.test(l) || /@\S+:\d+:\d+\)?\s*$/.test(l));
+}
+
+const EXTENSION = /(?:chrome|moz|safari(?:-web)?)-extension:\/\//;
+
 /**
  * Reports that say nothing about this app: a cross-origin script's opaque "Script error." (an
  * extension or injected script), the browser's harmless ResizeObserver loop notice, and errors
  * thrown from a browser extension's own code. They'd only bury real bugs on the dashboard.
+ * "Thrown from" means the top frame: an extension that wraps fetch or addEventListener shows up
+ * lower down in the stacks of this app's own errors, and those are real.
  */
 function isNoise(message: string, stack: string | undefined): boolean {
   if (/^Script error\.?$/i.test(message.trim())) return true;
   if (/ResizeObserver loop/i.test(message)) return true;
-  return /(?:chrome|moz|safari(?:-web)?)-extension:\/\//.test(stack ?? '');
+  if (!stack) return false;
+  const top = frames(stack)[0];
+  return top !== undefined && EXTENSION.test(top);
 }
 
 function messageOf(err: unknown): string {
