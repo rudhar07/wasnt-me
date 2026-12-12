@@ -33,7 +33,7 @@ export function ChangeFlash({ n }: { n: number }) {
         <motion.span
           key={n}
           aria-hidden
-          className="pointer-events-none absolute -inset-x-2 inset-y-0 -z-10 origin-left bg-sticky/45"
+          className="pointer-events-none absolute -inset-x-2 inset-y-0 -z-10 origin-left bg-sticky/15"
           initial={{ scaleX: 0, opacity: 1 }}
           animate={{ scaleX: 1, opacity: [1, 1, 1, 0] }}
           transition={{ scaleX: { duration: 0.25, ease: 'easeOut' }, opacity: { duration: SHOW_MS / 1000, times: [0, 0.1, 0.7, 1] } }}

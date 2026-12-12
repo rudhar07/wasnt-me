@@ -18,7 +18,7 @@ type Tone = 'warn' | 'accent' | 'sky' | 'ok';
 /** Each card's border, header band and number colour. */
 const TONES: Record<Tone, { border: string; band: string; text: string }> = {
   warn: { border: 'border-warn', band: 'bg-warn', text: 'text-warn' },
-  accent: { border: 'border-accent', band: 'bg-accent', text: 'text-accent-text' },
+  accent: { border: 'border-accent', band: 'bg-accent-text', text: 'text-accent-text' },
   sky: { border: 'border-pen', band: 'bg-pen', text: 'text-pen' },
   ok: { border: 'border-ok', band: 'bg-ok', text: 'text-ok' },
 };

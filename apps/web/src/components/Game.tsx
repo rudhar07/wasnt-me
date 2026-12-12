@@ -335,7 +335,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       <Companion game={game} clockOffset={clockOffset} notesSolved={notesSolved} hush={momentOn || bannerPending} away={feedbackUp} />
 
       {/* Mobile tabs */}
-      <nav className="sticky top-0 z-20 grid grid-cols-4 gap-1 border-b-2 border-manila bg-bg/95 px-2 pt-1 backdrop-blur lg:hidden" aria-label="Game sections">
+      <nav className="sticky top-0 z-20 grid grid-cols-4 gap-1 border-b-2 border-manila-dark-2 bg-bg/95 px-2 pt-1 backdrop-blur lg:hidden" aria-label="Game sections">
         {TABS.map(([t, icon, label]) => (
           <button
             key={t}

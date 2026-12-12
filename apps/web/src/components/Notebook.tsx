@@ -307,7 +307,7 @@ export function Notebook({
                             return (
                               <td key={col.id} className={`border-b border-ink/20 p-0 text-center ${col.id === ANSWER_COL ? STICKY_ANSWER_CELL : ''}`}>
                                 <button
-                                  className={`press relative h-11 w-full min-w-11 scroll-mt-14 scroll-ml-28 text-lg ${col.id === ANSWER_COL ? '' : 'scroll-mr-11'} ${MARK_STYLE[m]} hover:bg-sticky/25 ${col.id === ANSWER_COL ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-sticky/15') : ''}`}
+                                  className={`press relative h-11 w-full min-w-11 scroll-mt-14 scroll-ml-28 text-lg ${col.id === ANSWER_COL ? '' : 'scroll-mr-11'} ${MARK_STYLE[m]} hover:bg-sticky/12 ${col.id === ANSWER_COL ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-sticky/15') : ''}`}
                                   data-cell={cellKey(card.id, col.id)}
                                   onClick={() => cycle(card.id, col.id)}
                                   aria-label={`${card.name}, ${col.id === ANSWER_COL ? 'answer' : col.me ? 'you' : col.label}: ${MARK_LABEL[m]}`}

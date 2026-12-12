@@ -150,7 +150,7 @@ function ModalLayer({
         aria-labelledby={labelledBy}
         tabIndex={-1}
         {...motionIn}
-        className="paper max-h-[92dvh] w-full max-w-lg origin-bottom overflow-y-auto rounded-b-none border-t-[6px] border-manila p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink outline-none max-sm:shadow-[0_80px_0_0_var(--color-panel),0_-10px_30px_-6px_rgb(0_0_0/0.4)] sm:origin-center sm:rounded-[4px] sm:p-5 sm:shadow-[0_2px_3px_rgb(0_0_0/0.2),0_28px_60px_-12px_rgb(0_0_0/0.55)]"
+        className="paper max-h-[92dvh] w-full max-w-lg origin-bottom overflow-y-auto rounded-b-none border-t-[6px] border-manila-dark-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink outline-none max-sm:shadow-[0_80px_0_0_var(--color-panel),0_-10px_30px_-6px_rgb(0_0_0/0.4)] sm:origin-center sm:rounded-[4px] sm:p-5 sm:shadow-[0_2px_3px_rgb(0_0_0/0.2),0_28px_60px_-12px_rgb(0_0_0/0.55)]"
       >
         {(title || onClose) && (
           <div className="mb-3 flex items-start justify-between gap-3 border-b border-dashed border-line pb-2">

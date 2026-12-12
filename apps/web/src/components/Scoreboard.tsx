@@ -64,7 +64,7 @@ export function Scoreboard({
                 // Rows that climbed pass over the ones they overtake rather than under them.
                 // One typed line of a ruled sheet; your own line is run over with a highlighter.
                 className={`relative flex min-h-11 items-center gap-3 border-b border-pen/25 px-2 ${(burst?.moved[e.id] ?? 0) > 0 ? 'z-10' : ''} ${
-                  e.id === meId ? 'bg-sticky/45' : 'bg-panel'
+                  e.id === meId ? 'bg-sticky/15' : 'bg-panel'
                 }`}
                 aria-current={e.id === meId ? 'true' : undefined}
                 // Each row whooshes in from the side, one after another, and lands with a bounce.
