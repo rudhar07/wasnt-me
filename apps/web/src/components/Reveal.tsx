@@ -23,6 +23,7 @@ import { StatCards } from './reveal/StatCards';
 import { DEAL_GAP, useRevealSequence } from './reveal/useRevealSequence';
 import { AvatarBadge, isTopDialog, trapTab, useCountdown } from './ui';
 import { artFor, CardThumb } from './evidence/EvidenceArt';
+import { hasPortrait, SuspectPortrait } from './suspects/SuspectPortrait';
 
 export function Reveal({
   code,
@@ -176,7 +177,19 @@ export function Reveal({
                   data-testid={`reveal-${catId}`}
                 >
                   <span className="font-mono text-[10px] tracking-widest text-muted uppercase">{label}</span>
-                  {card && <CardThumb card={card} kind={artFor(catId)} className="size-16" />}
+                  {card && artFor(catId) === 'polaroid' && hasPortrait(card.id) ? (
+                    // The culprit's mugshot reacts to the verdict: caught when the case is cracked,
+                    // grinning when they got away with it.
+                    <span aria-hidden className="block size-16 overflow-hidden rounded-[2px] shadow-[inset_0_0_0_1px_rgb(28_26_23/0.16)]">
+                      <SuspectPortrait
+                        cardId={card.id}
+                        mood={!reached('verdict') ? 'neutral' : result?.reason === 'solved' ? 'caught' : 'celebrating'}
+                        className="block size-full"
+                      />
+                    </span>
+                  ) : (
+                    card && <CardThumb card={card} kind={artFor(catId)} className="size-16" />
+                  )}
                   <span className="font-hand text-xl leading-tight">{card?.name}</span>
                 </motion.div>
               );
