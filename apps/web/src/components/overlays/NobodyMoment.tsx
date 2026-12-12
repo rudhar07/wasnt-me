@@ -41,7 +41,7 @@ export function NobodyMoment({ game, player, cards }: { game: PlayerView; player
         ))}
         <div className="absolute inset-0 flex items-center justify-center">
           <motion.div
-            className="stamp -rotate-12 whitespace-nowrap border-warn text-warn"
+            className="stamp -rotate-12 whitespace-nowrap border-accent text-accent"
             initial={{ opacity: 0, scale: 2.6 }}
             animate={{ opacity: [0, 0, 1, 1, 0], scale: [2.6, 2.6, 0.95, 1, 1] }}
             transition={{ duration: s, times: [0, NOBODY_STAMP_AT - 0.08, NOBODY_STAMP_AT, 0.9, 1], ease: 'easeIn' }}
@@ -51,7 +51,7 @@ export function NobodyMoment({ game, player, cards }: { game: PlayerView; player
         </div>
       </div>
       <motion.div className="w-72 text-center" animate={{ opacity: [0, 0, 1, 1, 0] }} transition={{ duration: s, times: [0, 0.45, 0.55, 0.9, 1] }}>
-        <TextEffect as="p" per="word" preset="slide" delay={0.85} className="text-base font-bold text-ink [text-shadow:0_2px_8px_rgb(0_0_0/0.8)]">
+        <TextEffect as="p" per="word" preset="slide" delay={0.85} className="inline-block -rotate-1 bg-panel px-3 py-1 font-mono text-sm leading-snug text-ink shadow-[0_3px_8px_rgb(0_0_0/0.35)]">
           {nobodyLine(game, player)}
         </TextEffect>
       </motion.div>

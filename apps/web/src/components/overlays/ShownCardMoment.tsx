@@ -38,7 +38,7 @@ export function ShownCardMoment({ game, by, to }: { game: PlayerView; by: Player
         animate={{ opacity: [1, 1, 0] }}
         transition={{ duration: SHOWN_MS / 1000, times: [0, 0.85, 1] }}
       >
-        <TextEffect as="p" per="word" preset="slide" delay={0.1} className="text-base font-bold text-ink [text-shadow:0_2px_8px_rgb(0_0_0/0.8)]">
+        <TextEffect as="p" per="word" preset="slide" delay={0.1} className="inline-block -rotate-1 bg-panel px-3 py-1 font-mono text-sm leading-snug text-ink shadow-[0_3px_8px_rgb(0_0_0/0.35)]">
           {line}
         </TextEffect>
       </motion.div>

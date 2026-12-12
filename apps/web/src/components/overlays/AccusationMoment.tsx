@@ -12,8 +12,8 @@ export type Outcome = 'closed' | 'pip' | 'out';
 
 export const STAMP: Record<Outcome, { text: string; tone: string; ink: string }> = {
   closed: { text: 'CASE CLOSED ✅', tone: 'border-ok text-ok', ink: 'var(--color-ok)' },
-  pip: { text: 'PIP 📎', tone: 'border-bad text-bad', ink: 'var(--color-bad)' },
-  out: { text: 'OUT 🔒', tone: 'border-bad text-bad', ink: 'var(--color-bad)' },
+  pip: { text: 'PIP 📎', tone: 'border-accent text-accent', ink: 'var(--color-bad)' },
+  out: { text: 'OUT 🔒', tone: 'border-accent text-accent', ink: 'var(--color-bad)' },
 };
 
 /** Beats of the accusation, in seconds. A shorter cut when the game has just ended, so the reveal isn't kept waiting. */
@@ -96,7 +96,7 @@ export function AccusationMoment({ game, cards, outcome, quick }: { game: Player
     >
       {/* Drumroll: an empty table that trembles in anticipation. */}
       <motion.div
-        className="font-mono text-sm font-black tracking-[0.3em] text-muted"
+        className="bg-manila px-4 py-1 font-display text-2xl tracking-[0.2em] text-ink uppercase shadow-[0_6px_16px_rgb(0_0_0/0.4)]"
         initial={{ opacity: 0, scale: 0.6 }}
         animate={{ opacity: [0, 1, 1, 0], scale: [0.6, 1.2, 1.1, 1], x: [0, -4, 4, -4, 4, 0] }}
         transition={{ duration: roll + 0.15, ease: 'linear' }}
