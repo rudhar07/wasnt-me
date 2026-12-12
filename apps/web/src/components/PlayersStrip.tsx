@@ -15,6 +15,7 @@ import { useKeepInView } from './turn/useKeepInView';
 import { useSkips } from './turn/useSkips';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { AvatarBadge } from './ui';
+import { Ink } from './icons/Ink';
 
 export function PlayersStrip({
   game,
@@ -120,12 +121,15 @@ export function PlayersStrip({
                     {p.bot && (
                       <span className="shrink-0 whitespace-pre" title={`${p.bot} bot`}>
                         {' '}
-                        🤖
+                        <Ink name="robot" size={13} />
                       </span>
                     )}
                   </span>
                   <span className="mt-0.5 flex gap-1.5 font-mono text-[10px] text-muted short:mt-0">
-                    <span title="Cards in hand">🃏{p.handCount}</span>
+                    <span title="Cards in hand" className="inline-flex items-center gap-0.5">
+                      <Ink name="card" size={11} />
+                      {p.handCount}
+                    </span>
                     {/* Others always see "showing…" so an honest pass still looks like a lie to them. */}
                     {disproving && (
                       <span className="text-warn">
@@ -134,31 +138,35 @@ export function PlayersStrip({
                     )}
                     {p.pipTurns > 0 && (
                       <Pop key={`pip${p.pipTurns}`} settled={settled} className="text-bad">
-                        📎PIP {p.pipTurns}
+                        <Ink name="pip" size={11} /> PIP {p.pipTurns}
                       </Pop>
                     )}
                     {p.lockedOut && (
                       <Pop settled={settled} className="text-bad">
-                        🔒out
+                        <Ink name="lock" size={11} /> out
                       </Pop>
                     )}
                     {p.wrongAccusations > 0 && !p.lockedOut && (
                       <Pop settled={settled} title="Wrong accusations">
-                        ❌{p.wrongAccusations}
+                        <Ink name="wrong" size={11} />
+                        {p.wrongAccusations}
                       </Pop>
                     )}
                     {p.logsUsed > 0 && (
                       <Pop key={`logs${p.logsUsed}`} settled={settled} title="Times they ran the logs">
-                        🖥️{p.logsUsed}
+                        <Ink name="logs" size={11} />
+                        {p.logsUsed}
                       </Pop>
                     )}
                     {p.left ? (
-                      <Pop settled={settled}>🚪left</Pop>
+                      <Pop settled={settled}>
+                        <Ink name="door" size={11} /> left
+                      </Pop>
                     ) : (
                       !online &&
                       !p.bot && (
                         <Pop key="away" settled={settled}>
-                          📵away
+                          <Ink name="away" size={11} /> away
                         </Pop>
                       )
                     )}
