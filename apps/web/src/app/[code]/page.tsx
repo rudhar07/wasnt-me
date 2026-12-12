@@ -5,6 +5,8 @@ import { RoomScreen } from '@/components/RoomScreen';
 
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
   const code = (await params).code.toUpperCase();
+  // Not a room code: the page is a 404, so don't title it (or preview it) as "Case <whatever was typed>".
+  if (!ROOM_CODE_RE.test(code)) notFound();
   const title = `Case ${code} · Wasn't Me`;
   const description = 'You’ve been called in. Someone did it — find out who, how, where and when.';
   // The picture comes from ./opengraph-image (the case file with this room's code on its tab);
