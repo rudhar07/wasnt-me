@@ -872,6 +872,33 @@ html[data-motion='reduced'] :is(.dust-reveal, .dust-brush, .dust-mote) {
       0 0 38px 8px color-mix(in srgb, var(--color-paper) 30%, transparent);
   }
 }
+/* Below lg the board isn't its own scroller, so a pulsing box-shadow repaints and re-rasters the
+   whole board (every card, every portrait) on every frame of the pulse. There the rim stays put
+   and the brighter half of the pulse is a second shadow on a pseudo-element that only fades in
+   and out, which the compositor does without repainting anything. Stacked on the resting rim,
+   its alphas add up to the old peak (45% + 45% of the rest = 70%; 18% + 15% of the rest = 30%). */
+@media (width < 64rem) {
+  .turn-glow {
+    position: relative;
+    animation: none;
+  }
+  .turn-glow::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--color-paper) 45%, transparent),
+      0 0 38px 8px color-mix(in srgb, var(--color-paper) 15%, transparent);
+    opacity: 0;
+    animation: turn-glow-pulse 2.8s ease-in-out infinite;
+  }
+}
+@keyframes turn-glow-pulse {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
 /* --- Alibi reactions (mascot) --- */
 /* An impatient foot tap: the toe lifts and slaps down three times, then rests. */
 .alibi-tap {
