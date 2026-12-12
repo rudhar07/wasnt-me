@@ -13,9 +13,10 @@ const SHOWN = 40;
 
 const TONE: Record<EventLine['tone'], string> = {
   normal: '',
-  muted: 'text-[#4A3D2C]',
-  good: 'text-[#2E6B43]',
-  bad: 'text-[#82241D]',
+  // The cards are paper, so these tokens print in the paper inks (dark brown, green, red).
+  muted: 'text-muted',
+  good: 'text-ok',
+  bad: 'text-bad',
   private: '',
 };
 
@@ -181,7 +182,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
                   <span>
                     {l.tone === 'private' && <span className="sr-only">Private: </span>}
                     {l.text}
-                    {l.tone === 'private' && <span className="ml-1 inline-flex items-center gap-0.5 text-[10px] text-[#82241D]"><Ink name="lock" size={11} /> private</span>}
+                    {l.tone === 'private' && <span className="ml-1 inline-flex items-center gap-0.5 text-[10px] text-accent-text"><Ink name="lock" size={11} /> private</span>}
                   </span>
                 </motion.li>
               ),
