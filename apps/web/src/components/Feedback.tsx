@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { serverConfig } from '@/lib/config';
 import { Ink, type InkName } from './icons/Ink';
 import { Modal } from './ui';
@@ -32,22 +32,40 @@ export function FeedbackButton({
   notice?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  // What was typed survives closing the form (Escape, the backdrop, ✕) until it's sent.
+  const draft = useRef<Draft>(EMPTY_DRAFT);
   return (
     <>
       <button className={className} onClick={() => setOpen(true)} aria-label="Send feedback">
         {label}
       </button>
-      {open && <FeedbackForm room={room} notice={notice} onClose={() => setOpen(false)} />}
+      {open && <FeedbackForm room={room} notice={notice} draft={draft} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function FeedbackForm({ room, notice, onClose }: { room?: string | undefined; notice?: React.ReactNode; onClose: () => void }) {
-  const [category, setCategory] = useState<(typeof CATEGORIES)[number][0]>('bug');
-  const [rating, setRating] = useState<number | null>(null);
-  const [message, setMessage] = useState('');
+type Draft = { category: (typeof CATEGORIES)[number][0]; rating: number | null; message: string };
+const EMPTY_DRAFT: Draft = { category: 'bug', rating: null, message: '' };
+
+function FeedbackForm({
+  room,
+  notice,
+  draft,
+  onClose,
+}: {
+  room?: string | undefined;
+  notice?: React.ReactNode;
+  draft: React.RefObject<Draft>;
+  onClose: () => void;
+}) {
+  const [category, setCategory] = useState(draft.current.category);
+  const [rating, setRating] = useState(draft.current.rating);
+  const [message, setMessage] = useState(draft.current.message);
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [error, setError] = useState('');
+  useEffect(() => {
+    draft.current = state === 'sent' ? EMPTY_DRAFT : { category, rating, message };
+  }, [draft, category, rating, message, state]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
