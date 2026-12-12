@@ -4,6 +4,7 @@ import { activeCategories, type Case, type Settings } from '@wasnt-me/engine';
 import { AnimatePresence, motion } from 'motion/react';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { caseTagline } from './caseBlurb';
+import { CardIcon } from '@/lib/cardIcons';
 
 /**
  * The cover sheet of the open case folder: who assigned it, a small evidence photo of the
@@ -23,7 +24,7 @@ export function CaseSheet({
   children?: React.ReactNode;
 }) {
   const fewer = useFewerAnimations();
-  const icons = c.categories.slice(0, 4).map((cat) => cat.cards[0]?.emoji ?? '?');
+  const icons = c.categories.slice(0, 4).map((cat) => cat.cards[0]?.id ?? '');
   const labels = activeCategories(c, settings).map((cat) => cat.label);
   return (
     <section aria-label="Picked case" className="paper relative px-4 pt-4 pb-3 sm:px-5" style={{ rotate: '-0.6deg' }}>
@@ -45,9 +46,9 @@ export function CaseSheet({
           <span aria-hidden className="polaroid relative w-20 shrink-0 p-1.5 pb-4 min-[380px]:w-24" style={{ rotate: '-4deg' }}>
             <span className="tape absolute -top-2 left-1/2 h-4 w-12 -translate-x-1/2 -rotate-3" />
             <span className="grid aspect-square grid-cols-2 place-items-center bg-photo p-1 text-xl leading-none min-[380px]:text-2xl">
-              {icons.map((e, i) => (
-                <span key={i} style={{ rotate: `${(i % 2 ? 1 : -1) * (5 + i * 2)}deg` }}>
-                  {e}
+              {icons.map((id, i) => (
+                <span key={i} className="text-paper/90" style={{ rotate: `${(i % 2 ? 1 : -1) * (5 + i * 2)}deg` }}>
+                  <CardIcon cardId={id} size="1em" />
                 </span>
               ))}
             </span>
