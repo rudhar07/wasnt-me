@@ -82,7 +82,7 @@ function Sheet({ item, soundOn, fewer }: { item: FeedbackItem; soundOn: boolean;
   const sound = useRef(soundOn);
   useEffect(() => {
     if (sound.current && item.sfx) play(item.sfx);
-    haptic(item.tone === 'bad' ? 'wrong' : item.tone === 'good' ? 'shown' : 'tap');
+    if (!item.buzzed) haptic(item.tone === 'bad' ? 'wrong' : item.tone === 'good' ? 'shown' : 'tap');
   }, [item]);
   const enter = fewer ? FADE : BOUNCE;
   return (

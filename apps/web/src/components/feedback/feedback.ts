@@ -22,6 +22,8 @@ export interface FeedbackItem {
   mood: AlibiMood;
   /** Played when the sheet appears, if sound is on. Null when the game already plays one for it. */
   sfx: Sfx | null;
+  /** The game already buzzes the phone for this (lib/sound's useGameSounds): the sheet doesn't again. */
+  buzzed?: true;
   /** Wait this long before showing, so a table animation for the same event can play first. */
   delayMs: number;
 }
@@ -43,6 +45,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
         detail: `${name(e.by)} showed you ${card(e.card)}.${e.left ? ' (Picked for them: they left.)' : e.timedOut ? ' (Their timer picked it.)' : ''}`,
         mood: 'triumph',
         sfx: null, // the game already plays "shown" for this
+        buzzed: true,
         delayMs: AFTER_SHOWN_MS,
       });
     } else if (e.type === 'disproved' && e.by === me) {
@@ -116,6 +119,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
         detail: question ? `“${question}”` : 'The logs answered your question.',
         mood: 'smug',
         sfx: null, // the game already plays "shown" for this
+        buzzed: true,
         delayMs: 0,
       });
     } else if ((e.type === 'turnSkipped' || e.type === 'turnEnded') && e.player === me && e.reason === 'timeout') {
