@@ -896,7 +896,7 @@ export class RoomCore {
       const p = players[(((start + k) % n) + n) % n]!;
       if (p.disconnectedAt === null && p.id !== this.s.hostId) return p;
     }
-    return this.s.members.find((m) => m.role === 'spectator' && m.disconnectedAt === null && !m.bot);
+    return this.s.members.find((m) => m.role === 'spectator' && m.disconnectedAt === null && !m.bot && m.id !== this.s.hostId);
   }
 
   private expire(): void {
@@ -977,11 +977,12 @@ export class RoomCore {
   }
 
   private removeMember(id: PlayerId): void {
+    // Picked while the host still has a seat, so it's the seat after theirs (not seat one).
+    const next = this.s.hostId === id ? this.nextHostCandidate() : undefined;
     this.s.members = this.s.members.filter((m) => m.id !== id);
     if (this.s.hostId === id) {
       this.s.hostId = null;
       // Only someone who's here can take over. With nobody here, whoever arrives next becomes host on join.
-      const next = this.nextHostCandidate();
       if (next) {
         this.s.hostId = next.id;
         this.toastAll(`👑 ${next.name} is now the host.`, 'info');

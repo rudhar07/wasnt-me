@@ -126,6 +126,19 @@ describe('lobby', () => {
     expect(t.last('c9').room.you?.isHost).toBe(false);
   });
 
+  it('a host who leaves hands host to the next seat after theirs, not back to the first seat', () => {
+    const { t, send, room, id } = setup(['Arjun', 'Priya', 'Rahul', 'Meera'], 0);
+    // Arjun steps away; hosting passes to Priya (the seat after his).
+    room.disconnect('c1', 0);
+    room.tick(HOST_HANDOVER_MS);
+    room.connect('c1b', HOST_HANDOVER_MS);
+    send('c1b', { type: 'join', token: tok('Arjun'), name: 'Arjun', avatar: AV }, HOST_HANDOVER_MS);
+    expect(t.last('c2').room.hostId).toBe(id('c2'));
+    // Priya leaves: Rahul sits next, not Arjun back in seat one.
+    send('c2', { type: 'leave' }, HOST_HANDOVER_MS);
+    expect(t.last('c3').room.hostId).toBe(id('c3'));
+  });
+
   it('when the last one here leaves, whoever joins next is host straight away', () => {
     const { t, send, room, join } = setup();
     room.disconnect('c2', 1_000);
