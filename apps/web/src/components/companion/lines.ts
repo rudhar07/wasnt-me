@@ -26,7 +26,7 @@ export const LINES: Record<Situation, string[]> = {
   wrong: ['Oops… not that', 'Galat ho gaya', 'Arre yaar…', 'Ouch. Next time!'],
   solved: ['I think you cracked it! Accuse karo!', 'One card left each… accuse!', 'Case solved? Accuse karo!'],
   othersTurn: ['{name} is up', 'Watch {name} closely', 'Suspicious…', 'Main toh innocent hoon'],
-  othersWrong: ['Galat!', 'Ha! Wrong guess', 'One less suspect'],
+  othersWrong: ['Galat!', 'Ha! Wrong guess', 'Not that combo, then'],
   waiting: ['Kaun hoga?', 'Who did it?', 'Still waiting…', 'Kab tak?'],
   tap: ['Wasn’t me!', 'Hehe, that tickles!', 'Main nahi tha!', 'Focus, detective!', 'Crumbs? What crumbs?', 'Check your notebook'],
   accuse: ['Gulp… you sure?', 'Point of no return…', 'Pakka? Sure-sure?', 'My palms are sweating'],
