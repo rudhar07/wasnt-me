@@ -13,7 +13,7 @@ export const GAME_INFO = {
 export function InfoChip({ icon, children, className = '' }: { icon: string; children: React.ReactNode; className?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border-2 border-line bg-panel-2/70 px-3 py-1 text-xs font-bold text-ink ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-[3px] bg-panel px-3 py-1 font-mono text-xs text-ink shadow-[0_1px_1px_rgb(60_40_20/0.15),0_3px_6px_-2px_rgb(60_40_20/0.3)] ${className}`}
     >
       <span aria-hidden className="text-sm leading-none">
         {icon}
@@ -48,13 +48,13 @@ export function Sticker({
 }) {
   const tones = {
     accent: 'bg-accent text-accent-ink',
-    ok: 'bg-ok text-bg',
-    warn: 'bg-warn text-bg',
-    ink: 'bg-ink text-bg',
+    ok: 'bg-ok text-panel',
+    warn: 'bg-warn text-panel',
+    ink: 'bg-[#1c1a17] text-panel',
   } as const;
   return (
     <span
-      className={`inline-block rounded-md border-2 border-bg px-2 py-0.5 font-mono text-[10px] font-black tracking-wider uppercase shadow-[2px_3px_0_rgb(0_0_0/0.55)] ${tones[tone]} ${className}`}
+      className={`inline-block rounded-[2px] px-2 py-0.5 font-mono text-[11px] tracking-wider uppercase shadow-[0_1px_1px_rgb(0_0_0/0.2),1px_3px_5px_-1px_rgb(40_25_10/0.4)] ${tones[tone]} ${className}`}
       style={{ rotate: `${tilt}deg` }}
     >
       {children}
@@ -67,7 +67,7 @@ export function StepDot({ n, className = '' }: { n: number; className?: string }
   return (
     <span
       aria-hidden
-      className={`grid size-6 shrink-0 place-items-center rounded-full bg-accent font-mono text-[11px] font-black text-accent-ink ${className}`}
+      className={`grid size-6 shrink-0 place-items-center rounded-full bg-accent font-mono text-[12px] text-accent-ink shadow-[0_1px_2px_rgb(0_0_0/0.3)] ${className}`}
     >
       {n}
     </span>
