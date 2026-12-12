@@ -6,7 +6,6 @@ import { motion, useAnimate, useReducedMotion, type Variants } from 'motion/reac
 import { useRef, useState } from 'react';
 import { randomAvatar, type Profile } from '@/lib/identity';
 import { Alibi } from './Mascot';
-import { AvatarBadge } from './ui';
 
 // Each part of the form slides up in turn when the screen opens.
 const FORM: Variants = { show: { transition: { staggerChildren: 0.06, delayChildren: 0.05 } } };
@@ -61,11 +60,12 @@ export function ProfileForm({
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-4 py-8 [@media(max-height:500px)]:gap-4 [@media(max-height:500px)]:py-4">
+    <main className="desk min-h-dvh w-full">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-4 py-8 short:gap-4 short:py-4">
       <div className="text-center">
         {/* Alibi drops in to meet you, lands with a squash, and tips the hat once your name checks out. */}
         <motion.div
-          className="relative mb-2 flex justify-center [@media(max-height:500px)]:hidden"
+          className="relative mb-2 flex justify-center short:hidden"
           style={{ transformOrigin: '50% 100%' }}
           initial={{ y: -70, opacity: 0, scaleY: 1.2, scaleX: 0.85 }}
           animate={{ y: [-70, 0, -16, 0, 0], opacity: [0, 1, 1, 1, 1], scaleY: [1.2, 0.72, 1.1, 0.95, 1], scaleX: [0.85, 1.2, 0.94, 1.04, 1] }}
@@ -83,10 +83,10 @@ export function ProfileForm({
             👋
           </motion.span>
         </motion.div>
-        <p className="panel-title">Room {code}</p>
+        <p className="font-mono text-xs tracking-widest text-muted uppercase">Room {code} · personnel file</p>
         {initial && (
           <motion.p
-            className="mt-3 text-sm font-semibold text-accent"
+            className="mt-3 font-hand text-xl leading-tight text-pen"
             initial={{ opacity: 0, y: 8, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: 'spring', stiffness: 500, damping: 22, delay: 0.1 }}
@@ -104,7 +104,7 @@ export function ProfileForm({
           </motion.p>
         )}
         <motion.h1
-          className="mt-2 text-2xl font-bold"
+          className="mt-2 font-display text-3xl tracking-wide uppercase"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: 0.12, ease: 'easeOut' }}
@@ -116,14 +116,19 @@ export function ProfileForm({
         variants={FORM}
         initial="hidden"
         animate="show"
-        className="panel flex flex-col gap-5 p-4"
+        className="paper relative flex flex-col gap-5 px-4 pt-10 pb-5"
+        style={{ rotate: '-0.5deg' }}
         onSubmit={(e) => {
           e.preventDefault();
           if (clean) onSubmit({ name: clean, avatar });
         }}
       >
-        <motion.div variants={FIELD} className="flex items-center gap-3">
-          <div ref={hopper}>
+        <span aria-hidden className="absolute inset-x-0 top-0 flex h-7 items-center justify-between bg-accent px-4 font-mono text-[11px] tracking-widest text-accent-ink uppercase">
+          <span>Detective ID</span>
+          <span>No. {code}</span>
+        </span>
+        <motion.div variants={FIELD} className="flex items-center gap-4">
+          <div ref={hopper} className="polaroid shrink-0 p-1.5 pb-3" style={{ rotate: '-3deg' }}>
             {/* The preview springs back in, twisting, each time you change the avatar or colour. */}
             <motion.div
               key={`${avatar.emoji}${avatar.color}`}
@@ -131,11 +136,13 @@ export function ProfileForm({
               animate={{ scale: 1, rotate: 0 }}
               transition={{ type: 'spring', stiffness: 520, damping: 9 }}
             >
-              <AvatarBadge avatar={avatar} size="lg" />
+              <span aria-hidden className="grid size-16 place-items-center text-4xl leading-none" style={{ background: avatar.color }}>
+                {avatar.emoji}
+              </span>
             </motion.div>
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <label htmlFor="nick" className="panel-title">
+            <label htmlFor="nick" className="font-mono text-xs tracking-widest text-muted uppercase">
               Nickname
             </label>
             <input
@@ -153,8 +160,8 @@ export function ProfileForm({
                 hopPreview();
               }}
               placeholder="e.g. Priya"
-              // A soft coral glow around the focus ring while you type.
-              className="min-h-11 rounded-lg border border-line bg-panel-2 px-3 text-base transition-[border-color,box-shadow] duration-200 focus:border-accent/70 focus:shadow-[0_0_0_4px_rgb(255_90_54/0.15),0_0_18px_rgb(255_90_54/0.18)]"
+              // Written in on the line, which inks red while you type.
+              className="field min-h-11 px-1 font-hand text-2xl transition-colors duration-200 focus:border-accent"
             />
             <motion.span
               id="nick-hint"
@@ -181,7 +188,7 @@ export function ProfileForm({
         </motion.div>
 
         <motion.fieldset variants={FIELD}>
-          <legend className="panel-title mb-2">Avatar</legend>
+          <legend className="mb-2 font-mono text-xs tracking-widest text-muted uppercase">Mugshot</legend>
           <div className="grid grid-cols-8 gap-1 sm:gap-1.5">
             {AVATAR_EMOJIS.map((emoji) => (
               <button
@@ -190,8 +197,8 @@ export function ProfileForm({
                 aria-label={`Avatar ${emoji}`}
                 aria-pressed={avatar.emoji === emoji}
                 onClick={() => pick({ emoji })}
-                className={`press flex h-11 min-w-0 items-center justify-center rounded-lg border text-xl ${
-                  avatar.emoji === emoji ? 'border-accent bg-accent/15' : 'border-line bg-panel-2'
+                className={`press flex h-11 min-w-0 items-center justify-center rounded-full text-xl ${
+                  avatar.emoji === emoji ? 'ring-2 ring-pen' : ''
                 }`}
               >
                 <motion.span
@@ -209,7 +216,7 @@ export function ProfileForm({
         </motion.fieldset>
 
         <motion.fieldset variants={FIELD}>
-          <legend className="panel-title mb-2">Colour</legend>
+          <legend className="mb-2 font-mono text-xs tracking-widest text-muted uppercase">Backdrop</legend>
           <div className="grid grid-cols-8 gap-1 sm:gap-1.5">
             {AVATAR_COLORS.map((color, i) => (
               <button
@@ -218,11 +225,10 @@ export function ProfileForm({
                 aria-label={`Colour ${i + 1}`}
                 aria-pressed={avatar.color === color}
                 onClick={() => pick({ color })}
-                className="press flex h-11 min-w-0 items-center justify-center rounded-lg border border-line"
-                style={{ background: `${color}33` }}
+                className="press flex h-11 min-w-0 items-center justify-center"
               >
                 <motion.span
-                  className="size-5 rounded-full text-[10px] leading-5 font-bold text-black"
+                  className={`size-6 text-center text-xs leading-6 font-bold text-black ${avatar.color === color ? 'ring-2 ring-pen ring-offset-2 ring-offset-panel' : ''}`}
                   style={{ background: color }}
                   initial={false}
                   animate={avatar.color === color ? { scale: [1, 1.8, 0.8, 1.15, 1] } : { scale: 1 }}
@@ -254,6 +260,7 @@ export function ProfileForm({
           </motion.div>
         </motion.div>
       </motion.form>
+    </div>
     </main>
   );
 }
