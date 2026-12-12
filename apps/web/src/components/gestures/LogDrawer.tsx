@@ -88,8 +88,9 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
 
   return (
     <>
-      {/* The hanging LOG tab, at the top of the table. */}
-      <div className="pointer-events-none sticky top-12 z-[15] h-0 lg:hidden short:top-11">
+      {/* The hanging LOG tab, at the top of the table. Not on a sideways phone: there it hid the
+          notebook's Hide ruled-out button wherever it hung, and the Log tab is right above it. */}
+      <div className="pointer-events-none sticky top-12 z-[15] h-0 lg:hidden short:hidden">
         <button
           type="button"
           aria-label="Open the incident drawer"
