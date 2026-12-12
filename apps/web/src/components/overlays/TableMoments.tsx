@@ -4,7 +4,7 @@ import type { PlayerView } from '@wasnt-me/engine';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
-import { play, type Sfx } from '@/lib/sound';
+import { play, playIfOn, type Sfx } from '@/lib/sound';
 import { AccusationMoment, accusationBeats, CARD_FALL, STAMP_FALL } from './AccusationMoment';
 import { CASE_FILE_MS, CaseFileMoment } from './CaseFileMoment';
 import type { Moment } from './moments';
@@ -55,7 +55,8 @@ export function TableMoments({ game, soundOn, onPlaying }: { game: PlayerView; s
       // The still version gets just its closing sound, straight away.
       const cues = cuesOf(moment);
       if (reduced) play(cues.at(-1)![0]);
-      else for (const [sfx, ms] of cues) timers.push(window.setTimeout(() => play(sfx), ms));
+      // Each beat checks the switch again, so muting mid-moment silences the rest of it.
+      else for (const [sfx, ms] of cues) timers.push(window.setTimeout(() => playIfOn(sfx), ms));
     }
     return () => timers.forEach((t) => window.clearTimeout(t));
     // Timed once per moment (keyed on its seq): later game updates mustn't restart the clock.

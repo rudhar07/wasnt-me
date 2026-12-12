@@ -3,7 +3,7 @@
 import { POINTS, type PlayerView } from '@wasnt-me/engine';
 import { motion } from 'motion/react';
 import { useEffect } from 'react';
-import { play } from '@/lib/sound';
+import { playIfOn } from '@/lib/sound';
 import { Ink, type InkName } from '../icons/Ink';
 import { CountUp } from '../score/CountUp';
 
@@ -63,7 +63,7 @@ export function StatCards({ game, replay, soundOn }: { game: PlayerView; replay:
   const stats = statsOf(game);
   useEffect(() => {
     if (replay || !soundOn) return;
-    const timers = stats.map((_, i) => window.setTimeout(() => play('shown'), (FIRST + i * GAP + 0.12) * 1000));
+    const timers = stats.map((_, i) => window.setTimeout(() => playIfOn('shown'), (FIRST + i * GAP + 0.12) * 1000));
     return () => timers.forEach((t) => window.clearTimeout(t));
     // Once, as the cards come in.
   }, []);
