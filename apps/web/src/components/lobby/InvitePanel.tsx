@@ -21,7 +21,10 @@ export function InvitePanel({
   claimFocus: () => boolean;
 }) {
   const [link, setLink] = useState('');
-  const [copied, setCopied] = useState(false);
+  // 'failed': the clipboard said no (an insecure page, a denied permission, an old in-app
+  // browser). Say so, and select the link under the code so it can be copied by hand.
+  const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');
+  const linkRef = useRef<HTMLSpanElement>(null);
   const [copies, setCopies] = useState(0);
   const [canShare, setCanShare] = useState(false);
 
@@ -75,7 +78,9 @@ export function InvitePanel({
             ))}
           </span>
         </div>
-        <span className="max-w-full truncate pb-1 font-mono text-xs text-muted">{link.replace(/^https?:\/\//, '')}</span>
+        <span ref={linkRef} className="max-w-full truncate pb-1 font-mono text-xs text-muted select-all">
+          {link.replace(/^https?:\/\//, '')}
+        </span>
       </div>
       <div className="mt-4 grid grid-cols-3 gap-2 border-t border-dashed border-line pt-3">
         <Wiggle on={nudge} index={0}>
@@ -83,16 +88,23 @@ export function InvitePanel({
             className="btn-ghost min-w-0 px-1 text-xs whitespace-nowrap sm:px-2 sm:text-sm"
             onClick={async () => {
               try {
+                if (!navigator.clipboard) throw new Error('no clipboard');
                 await navigator.clipboard.writeText(link);
-                setCopied(true);
+                setCopied('yes');
                 setCopies((n) => n + 1);
-                window.setTimeout(() => setCopied(false), 1500);
+                window.setTimeout(() => setCopied('no'), 1500);
               } catch {
-                setCopied(false);
+                setCopied('failed');
+                const el = linkRef.current;
+                const sel = window.getSelection();
+                if (el && sel) {
+                  sel.selectAllChildren(el);
+                }
+                window.setTimeout(() => setCopied('no'), 4000);
               }
             }}
           >
-            {copied ? 'Copied ✓' : 'Copy link'}
+            {copied === 'yes' ? 'Copied ✓' : copied === 'failed' ? 'Can’t copy' : 'Copy link'}
           </button>
         </Wiggle>
         <Wiggle on={nudge} index={1}>
@@ -115,6 +127,10 @@ export function InvitePanel({
           </a>
         </Wiggle>
       </div>
+      {/* Said out loud too: the button's new word alone isn't announced. */}
+      <p role="status" className={copied === 'failed' ? 'mt-2 font-mono text-xs text-bad' : 'sr-only'}>
+        {copied === 'yes' ? 'Link copied.' : copied === 'failed' ? 'Couldn’t copy the link here. It’s selected above: copy it from there.' : ''}
+      </p>
       <LonelyHint show={nudge && alone} />
     </section>
   );
