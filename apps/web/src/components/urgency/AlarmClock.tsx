@@ -3,9 +3,10 @@
 import { useAnimate } from 'motion/react';
 import { useEffect } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { Ink } from '@/components/icons/Ink';
 
 /**
- * The ⏰ in a timer. Shown for the last ten seconds, it rattles on every tick, and harder as
+ * The alarm clock in a timer. Shown for the last ten seconds, it rattles on every tick, and harder as
  * time runs out: a nervous jiggle at first, a full ring from five, a frantic leap in the last three.
  */
 export function AlarmClock({ secs }: { secs: number | null }) {
@@ -27,7 +28,7 @@ export function AlarmClock({ secs }: { secs: number | null }) {
   }, [secs, fewer, scope, animate]);
   return (
     <span ref={scope} className="inline-block origin-[50%_70%]" aria-hidden>
-      ⏰
+      <Ink name="alarm" />
     </span>
   );
 }

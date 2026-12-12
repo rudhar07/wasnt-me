@@ -2,6 +2,7 @@
 
 import { motion } from 'motion/react';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { Ink } from '@/components/icons/Ink';
 
 /** Where each spark flies to, from the middle of the button (px). */
 const SPARKS = [
@@ -42,7 +43,7 @@ export function DoneSparkle({ className = '', children }: { className?: string; 
             animate={{ x: s.x, y: s.y, scale: [0, 1.6, 0.6], opacity: [0, 1, 0], rotate: i % 2 ? -120 : 120 }}
             transition={{ duration: 0.75, delay: 0.15 + s.d, ease: 'easeOut' }}
           >
-            ✦
+            <Ink name="sparkle" weight="fill" />
           </motion.span>
         ))}
       </span>
@@ -53,7 +54,7 @@ export function DoneSparkle({ className = '', children }: { className?: string; 
         transition={{ duration: 1.4, delay: 0.6, repeat: Infinity, repeatDelay: 1.6, ease: 'easeInOut' }}
         aria-hidden
       >
-        ✨
+        <Ink name="sparkle" />
       </motion.span>
     </div>
   );

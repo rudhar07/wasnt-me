@@ -7,7 +7,7 @@ import { RollingNumber } from './RollingNumber';
 
 /**
  * The last ten seconds of my turn, right on the action bar: a red glow pulses around the
- * whole bar and a "⏰ 7s" tag bounces onto its top corner, rattling and ticking down. Put it
+ * whole bar and a "7s" alarm tag bounces onto its top corner, rattling and ticking down. Put it
  * inside the bar's relative container. It floats over the bar's edge, so the bar never grows,
  * and takes no clicks. The top bar's timer already reads the time out, so this is visual only.
  */

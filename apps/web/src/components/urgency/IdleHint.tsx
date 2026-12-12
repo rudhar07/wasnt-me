@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { Ink } from '@/components/icons/Ink';
 
 /**
  * A little speech bubble that bounces in above the action bar after `after` ms of nothing
@@ -35,7 +36,7 @@ export function IdleHint({ text, after = 15_000, stay = 6_000 }: { text: string;
               animate={{ y: [0, -5, 0], rotate: [0, -12, 0] }}
               transition={{ duration: 0.6, repeat: 4, repeatDelay: 0.3, delay: 0.3, ease: 'easeInOut' }}
             >
-              👆
+              <Ink name="point" />
             </motion.span>{' '}
             {text}
             <span className="absolute -bottom-1 left-1/2 size-2 -translate-x-1/2 rotate-45 border-r border-b border-accent/50 bg-panel" aria-hidden />

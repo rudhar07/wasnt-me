@@ -2,6 +2,7 @@
 
 import { useAnimate } from 'motion/react';
 import { useEffect, useRef } from 'react';
+import { Ink } from '@/components/icons/Ink';
 
 /**
  * A rubber stamp that thumps down over the action bar when your theory goes in, then
@@ -30,7 +31,7 @@ export function CaseFiledStamp({ filed }: { filed: boolean }) {
         // tip the stamp off the bottom of a phone's action bar.
         style={{ opacity: 0 }}
       >
-        📁 Case filed
+        <Ink name="files" /> Case filed
       </div>
     </div>
   );
