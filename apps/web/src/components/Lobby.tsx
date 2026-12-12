@@ -237,6 +237,17 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                   {spectators.map((m) => (
                     <motion.li key={m.id} layout="position" {...chipPop} className="chip border-line text-muted">
                       {m.avatar.emoji} {m.name}
+                      {/* Someone watching can be just as unwelcome as someone seated. */}
+                      {isHost && m.id !== room.you?.id && (
+                        <button
+                          className="-my-1 -mr-1.5 flex size-7 items-center justify-center rounded text-bad/90 hover:bg-bad/10"
+                          onClick={() => send({ type: 'kick', playerId: m.id })}
+                          aria-label={`Kick ${m.name}`}
+                          title="Kick"
+                        >
+                          ✕
+                        </button>
+                      )}
                     </motion.li>
                   ))}
                 </AnimatePresence>
