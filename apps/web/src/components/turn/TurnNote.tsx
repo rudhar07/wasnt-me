@@ -54,16 +54,17 @@ export function TurnNote({
         initial={fewer ? false : { y: -14, rotate: -4, opacity: 0 }}
         animate={{ y: 0, rotate: -0.6, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 520, damping: 16, opacity: { duration: 0.12 } }}
-        className={`paper-slip relative flex items-center gap-3 px-3 pt-2.5 pb-2 ${className}`}
+        className={`paper-slip relative flex items-center gap-3 px-3 pt-2.5 pb-2 short:py-1 ${className}`}
       >
         {/* The red pushpin holding it down. */}
         <span
           aria-hidden
           className="absolute -top-1.5 left-1/2 size-3 -translate-x-1/2 rounded-full bg-accent shadow-[0_2px_2px_rgb(0_0_0/0.45),inset_-1px_-1px_0_rgb(0_0_0/0.25)]"
         />
-        <div className="min-w-0 flex-1">
-          <p className="font-display text-xl leading-none tracking-wider text-accent-text uppercase short:text-lg">Your move</p>
-          <p className="mt-1 font-ui text-base leading-snug font-semibold text-ink short:text-sm">
+        {/* A sideways phone has no height to spare: the heading sits beside the line, not above it. */}
+        <div className="min-w-0 flex-1 short:flex short:items-baseline short:gap-2">
+          <p className="font-display text-xl leading-none tracking-wider text-accent-text uppercase short:shrink-0 short:text-base">Your move</p>
+          <p className="mt-1 font-ui text-base leading-snug font-semibold text-ink short:mt-0 short:text-sm short:leading-tight">
             {line}
             {pickStep && !ready && (
               <>
@@ -89,7 +90,7 @@ export function TurnNote({
         {secs !== null && (
           // My clock, right on the note: what to do and how long I have, in one glance.
           <span
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full border-2 px-2 py-1 font-ui text-base font-bold tabular-nums ${urgent ? 'border-bad bg-bad/15 text-bad' : hurry ? 'border-warn text-warn' : 'border-ink/70 text-ink'}`}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full border-2 px-2 py-1 font-ui text-base font-bold tabular-nums short:py-0 short:text-sm ${urgent ? 'border-bad bg-bad/15 text-bad' : hurry ? 'border-warn text-warn' : 'border-ink/70 text-ink'}`}
             aria-label={`${secs} seconds left`}
           >
             <Timer aria-hidden weight="bold" className="size-4" />
