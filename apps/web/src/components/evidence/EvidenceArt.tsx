@@ -85,7 +85,7 @@ type ArtProps = {
   style?: CSSProperties;
 };
 
-const faceSize = (size: ArtProps['size']) => (size === 'mini' ? 'text-2xl sm:text-3xl' : 'text-[1.7rem] short:text-2xl');
+const faceSize = (size: ArtProps['size']) => (size === 'mini' ? 'text-2xl sm:text-3xl' : 'text-[2.4rem] sm:text-[2.1rem] short:text-2xl');
 const handSize = (size: ArtProps['size']) => (size === 'mini' ? 'text-sm' : 'text-[15px] short:text-sm');
 
 /** A person: a polaroid with a dark photo square and the name written underneath. */
