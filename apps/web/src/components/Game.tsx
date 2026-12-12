@@ -2,6 +2,7 @@
 
 import { activeCategories, availableActions, getCase, type Selection } from '@wasnt-me/engine';
 import type { ClientMessage } from '@wasnt-me/server/protocol';
+import { HandPalm, Notebook as NotebookIcon, PushPin, Scroll, type Icon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import { myLogResults } from '@/lib/clues';
@@ -63,11 +64,11 @@ function forgetOldInboxes(gameId: string): void {
 }
 
 type Tab = 'board' | 'notebook' | 'log' | 'hand';
-const TABS: Array<[Tab, string, string]> = [
-  ['board', '🧩', 'Board'],
-  ['notebook', '📓', 'Notebook'],
-  ['log', '📜', 'Log'],
-  ['hand', '🖐', 'Hand & tips'],
+const TABS: Array<[Tab, Icon, string]> = [
+  ['board', PushPin, 'Board'],
+  ['notebook', NotebookIcon, 'Notebook'],
+  ['log', Scroll, 'Log'],
+  ['hand', HandPalm, 'Hand & tips'],
 ];
 
 function loadPicks(key: string): Selection {
@@ -345,7 +346,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
 
       {/* Mobile tabs */}
       <nav className="sticky top-0 z-20 grid grid-cols-4 gap-1 border-b-2 border-manila-dark-2 bg-bg/95 px-2 pt-1 backdrop-blur lg:hidden" aria-label="Game sections">
-        {TABS.map(([t, icon, label]) => (
+        {TABS.map(([t, TabIcon, label]) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -361,7 +362,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
               transition={{ duration: 0.55, ease: 'easeOut' }}
               className="inline-block text-lg"
             >
-              {icon}
+              <TabIcon aria-hidden size={20} weight={tab === t ? 'bold' : 'regular'} />
             </motion.span>
             {label}
             {t === 'log' && unread > 0 && tab !== 'log' && (
