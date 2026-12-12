@@ -52,6 +52,13 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   // Loaded on the first render, not in an effect: a reload must not look like every saved mark
   // just happened (each one would set off its +1, strike, poof and the cracked banner).
   const [notebook, setNotebook] = useState<NotebookData>(() => loadNotebook(code, game.gameId));
+  // A new game straight in (a reconnect that missed the lobby): swap in its notebook during this
+  // render, so the old case's marks never show (or announce "solved") against the new one.
+  const [notebookFor, setNotebookFor] = useState(`${code}:${game.gameId}`);
+  if (notebookFor !== `${code}:${game.gameId}`) {
+    setNotebookFor(`${code}:${game.gameId}`);
+    setNotebook(loadNotebook(code, game.gameId));
+  }
   const [accuseOpen, setAccuseOpen] = useState(false);
   const [disproveHidden, setDisproveHidden] = useState(false);
   const [shownDismissed, setShownDismissed] = useState<string | null>(null);
@@ -140,10 +147,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   // Alibi keeps his chatter in while the banner is due or up: it has its own Alibi.
   const bannerPending = myTurnNow && bannerDone !== game.turn.number && !inboxOpen;
 
-  // New game (rematch) → fresh selection and the notebook stored for this game id.
+  // New game (rematch) → fresh selection (the notebook is swapped above).
   useEffect(() => {
     setSelection({});
-    setNotebook(loadNotebook(code, game.gameId));
     setRevealOpen(true);
     // The lobby (or the last game's report) was scrolled down to its Start button: without this,
     // a phone in landscape opens the game with the header and timer already scrolled away.
