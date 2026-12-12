@@ -9,6 +9,10 @@ import { MiniCard } from './MiniCard';
 
 export const CASE_FILE_MS = 1500;
 
+/** Manila card stock (the desk token, with a fallback), the front flap a shade lighter. */
+const MANILA = 'var(--color-manila, #D9B779)';
+const MANILA_FLAP = 'linear-gradient(180deg, rgb(255 255 255 / 0.12), transparent 40%), var(--color-manila, #D9B779)';
+
 /** A theory: its cards are tossed into a case file, which shuts and is flung in a big arc to the next player. */
 export function CaseFileMoment({ game, cards, next }: { game: PlayerView; cards: CardId[]; next: PlayerId | null }) {
   // Where to send the folder is read once, when the theory lands.
@@ -39,13 +43,16 @@ export function CaseFileMoment({ game, cards, next }: { game: PlayerView; cards:
         preset="slide"
         delay={0.15}
         speedReveal={0.6}
-        className="absolute inset-x-0 -top-14 text-center text-lg font-black text-ink [text-shadow:0_2px_8px_rgb(0_0_0/0.8)] sm:text-xl"
+        className="font-hand absolute inset-x-0 -top-14 mx-auto w-fit max-w-full -rotate-1 bg-panel px-3 py-0.5 text-center text-xl leading-tight text-ink shadow-[0_3px_8px_rgb(0_0_0/0.35)] sm:text-2xl"
       >
         {line}
       </TextEffect>
-      <div className="case-folder-tab absolute -top-4 left-4 h-5 w-24" />
-      <div className="case-folder relative flex h-40 w-[19rem] items-end justify-center gap-2 px-3 pb-4 sm:h-44 sm:w-[22rem]">
-        <span className="absolute top-2 left-4 font-mono text-[11px] font-black tracking-[0.2em] text-[#5a3d10]">CASE FILE</span>
+      <div className="folder-tab absolute -top-4 left-4 h-5 w-24 rounded-t-md" style={{ background: MANILA }} />
+      <div
+        className="folder relative flex h-40 w-[19rem] items-end justify-center gap-2 rounded-md rounded-tl-none px-3 pb-4 shadow-[0_14px_30px_rgb(0_0_0/0.45)] sm:h-44 sm:w-[22rem]"
+        style={{ background: MANILA }}
+      >
+        <span className="absolute top-2 left-4 -rotate-2 rounded-[3px] border-2 border-accent px-1.5 font-mono text-[11px] font-black tracking-[0.2em] text-accent opacity-90">CASE FILE</span>
         {cards.map((id, i) => (
           <motion.div
             key={id}
@@ -59,8 +66,8 @@ export function CaseFileMoment({ game, cards, next }: { game: PlayerView; cards:
         ))}
         {/* The front flap swings shut over the cards. */}
         <motion.div
-          className="case-folder absolute inset-x-0 bottom-0 h-3/5 origin-bottom"
-          style={{ transformPerspective: 700 }}
+          className="absolute inset-x-0 bottom-0 h-3/5 origin-bottom rounded-md shadow-[0_-2px_6px_rgb(0_0_0/0.25)]"
+          style={{ transformPerspective: 700, background: MANILA_FLAP }}
           initial={{ rotateX: 92 }}
           animate={{ rotateX: 0 }}
           transition={{ delay: 0.55, duration: 0.25, ease: 'easeIn' }}
