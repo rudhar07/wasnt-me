@@ -3,6 +3,7 @@
 import { activeCategories, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { useRef } from 'react';
 import { nameOf } from '@/lib/events';
+import { askingOrder, theoriesIn } from '@/lib/theories';
 import { CategoryRow } from './board/CategoryRow';
 import { ReadyPill } from './board/ReadyPill';
 import { leftIn, SuspectMeter } from './board/SuspectMeter';
@@ -93,6 +94,7 @@ export function Board({
           </div>
           <div className="mt-0.5 font-semibold">{selectionText(c, game.categories, current.theory)}</div>
           <div className="mt-1 text-muted">{theoryStatus}</div>
+          <AskingChain game={game} />
         </div>
       )}
 
@@ -112,5 +114,53 @@ export function Board({
         />
       ))}
     </div>
+  );
+}
+
+/**
+ * Who gets asked about the theory on the table, in order, ticked off as each one passes:
+ * "Asking: Sam ✓ → Priya … → Leo". Public: only who passed and who is up, never a card.
+ */
+function AskingChain({ game }: { game: PlayerView }) {
+  const meId = game.me?.id ?? null;
+  const current = game.pending ?? game.lastTheory;
+  const rec = theoriesIn(game).at(-1);
+  if (!current || !rec || rec.player !== current.theorist) return null;
+  const order = askingOrder(game, rec.player, rec.passed);
+  if (!order.length) return null;
+  const asking = game.pending?.disprover ?? null;
+  const showed = game.pending ? null : (game.lastTheory?.disprover ?? null);
+  // Once someone shows a card, nobody after them is asked.
+  const cut = showed ? order.indexOf(showed) : -1;
+  return (
+    <ol className="mt-2 flex flex-wrap items-center gap-x-1 gap-y-0.5 font-mono text-xs" aria-label="Who gets asked, in order" data-testid="asking-chain">
+      <li className="text-muted">Asking:</li>
+      {order.map((id, i) => {
+        const name = nameOf(game, id, meId);
+        const passed = rec.passed.includes(id);
+        const state = passed ? 'passed' : id === asking ? 'asking' : id === showed ? 'showed' : cut >= 0 && i > cut ? 'skipped' : 'waiting';
+        return (
+          <li key={id} className="flex items-center gap-1" data-state={state}>
+            {i > 0 && <span aria-hidden className="text-muted">→</span>}
+            <span
+              className={
+                state === 'passed'
+                  ? 'text-muted line-through decoration-1'
+                  : state === 'asking'
+                    ? 'font-bold text-ink'
+                    : state === 'showed'
+                      ? 'font-bold text-accent'
+                      : 'text-muted opacity-60'
+              }
+            >
+              {name}
+            </span>
+            {state === 'passed' && <span className="text-muted" aria-label="passed">✓</span>}
+            {state === 'asking' && <span className="animate-pulse text-ink" aria-label="being asked">…</span>}
+            {state === 'showed' && <span aria-label="showed a card">🃏</span>}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
