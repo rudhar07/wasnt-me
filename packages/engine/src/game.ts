@@ -560,8 +560,10 @@ function playerLeft(s: GameState, out: LogEntry[], actor: PlayerId, playerId: un
     } else if (s.pending.disprover === p.id) {
       const valid = s.pending.validCards;
       if (s.pending.lied) {
-        finishLie(s, out, ctx);
-        return null;
+        // The lie hasn't gone public, and their hand just went face-up: telling it now would
+        // out them as the Leaker. Drop it (and give it back) and show a real card instead.
+        s.leaksLeft += 1;
+        s.pending.lied = false;
       }
       if (valid.length === 0) {
         pass(s, out, ctx);

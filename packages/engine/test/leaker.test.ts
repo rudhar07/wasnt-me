@@ -119,6 +119,18 @@ describe('lying', () => {
     expectError(s, 'p3', { type: 'lie' }, 'NOT_ALLOWED');
   });
 
+  it('a Leaker who leaves before their lie lands shows a real card instead of outing themselves', () => {
+    let s = leakerFour();
+    s = skipPasses(act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'chai', where: 'server_room' } }, 0));
+    s = act(s, 'p3', { type: 'lie' }, s.pending!.startedAt);
+    expect(s.pending?.lied).toBe(true);
+    s = act(s, SYSTEM, { type: 'playerLeft', playerId: 'p3' }, s.pending!.startedAt + 1);
+    // Their hand (with pm) is now face-up: a "couldn't disprove" from them would give the lie away.
+    expect(s.log.some((e) => e.event.type === 'couldNotDisprove' && e.event.player === 'p3')).toBe(false);
+    expect(s.lastTheory).toMatchObject({ disprover: 'p3', card: 'pm' });
+    expect(s.leaksLeft).toBe(LEAKER_LIES);
+  });
+
   it('timing out as the Leaker shows a real card', () => {
     let s = leakerFour();
     s = skipPasses(act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'chai', where: 'server_room' } }, 0));
