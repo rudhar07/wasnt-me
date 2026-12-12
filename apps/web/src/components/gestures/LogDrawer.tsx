@@ -101,7 +101,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
           type="button"
           aria-label="Open the incident drawer"
           aria-expanded={open}
-          className="pointer-events-auto absolute right-3 top-0 flex h-9 touch-none items-end gap-1 rounded-b-md bg-manila-dark-2 px-3 pb-1.5 font-mono text-xs tracking-[0.2em] text-ink uppercase shadow-[0_4px_8px_rgba(0,0,0,0.25)] select-none"
+          className="pointer-events-auto absolute right-3 top-0 flex h-11 touch-none items-end gap-1 rounded-b-md bg-manila-dark-2 px-3 pb-1.5 font-mono text-xs tracking-[0.2em] text-ink uppercase shadow-[0_4px_8px_rgba(0,0,0,0.25)] select-none"
           onPointerDown={(e) => {
             if (e.button !== 0) return;
             dragged.current = false;
@@ -164,7 +164,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
       >
         <div className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
           <h2 className="font-mono text-sm tracking-[0.25em] uppercase">Incident log</h2>
-          <button type="button" className="press min-h-9 rounded-sm bg-paper text-paper-ink px-3 py-1 font-mono text-xs tracking-widest uppercase shadow-[0_2px_4px_rgba(0,0,0,0.25)]" onClick={() => settle(false)}>
+          <button type="button" className="press min-h-11 rounded-sm bg-paper text-paper-ink px-3 py-1 font-mono text-xs tracking-widest uppercase shadow-[0_2px_4px_rgba(0,0,0,0.25)]" onClick={() => settle(false)}>
             Shut
           </button>
         </div>
