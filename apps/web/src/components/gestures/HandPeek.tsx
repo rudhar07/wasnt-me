@@ -4,6 +4,7 @@ import { findCard, getCase, type CardId, type PlayerView } from '@wasnt-me/engin
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { artFor, CardThumb } from '../evidence/EvidenceArt';
 
 /** Up this far (px) and the handle counts as dragged, not tapped. */
 const PULL = 18;
@@ -104,11 +105,9 @@ export function HandPeek({ game, bottom, hidden }: { game: PlayerView; bottom: n
                     exit={fewer ? { opacity: 0 } : { y: 180, rotate: 0, opacity: 0, transition: { duration: 0.16 } }}
                     transition={fewer ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 30, delay: up || lift !== null ? 0 : Math.abs(off) * 0.02 }}
                   >
-                    <span aria-hidden className="mt-1 text-4xl leading-none">
-                      {card?.emoji}
-                    </span>
-                    <span className="font-hand text-base leading-tight">{card?.name ?? id}</span>
-                    <span className="font-mono text-[9px] tracking-wider text-muted uppercase">{cat?.label}</span>
+                    {card ? <CardThumb card={card} kind={artFor(cat?.id)} className="aspect-square w-full" /> : null}
+                    <span className="font-mono text-[12px] leading-tight tracking-[-0.02em] uppercase">{card?.short ?? id}</span>
+                    <span className="font-mono text-[10px] tracking-wider text-muted uppercase">{cat?.label}</span>
                   </motion.div>
                 );
               })}

@@ -3,7 +3,7 @@ import { motion, stagger, type Variants } from 'motion/react';
 import { useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { CluesFeed } from './CluesFeed';
-import { CardFace } from './ui';
+import { artFor, CardThumb } from './evidence/EvidenceArt';
 
 export function HandPanel({ game }: { game: PlayerView }) {
   const c = getCase(game.caseId);
@@ -130,7 +130,14 @@ function CardList({
             className={`paper-slip flex min-h-11 items-center justify-between gap-2 rounded-sm bg-paper text-paper-ink px-3 py-1.5 shadow-[0_2px_5px_rgba(0,0,0,0.18)] ${i % 3 === 0 ? '-rotate-1' : i % 3 === 1 ? 'rotate-[0.6deg]' : ''}`}
             data-card={id}
           >
-            {card ? <CardFace card={card} compact /> : id}
+            {card ? (
+              <span className="flex min-w-0 items-center gap-2.5">
+                <CardThumb card={card} kind={artFor(cat?.id)} />
+                <span className="min-w-0 font-ui text-sm leading-tight font-medium">{card.name}</span>
+              </span>
+            ) : (
+              id
+            )}
             <span className="font-mono text-[10px] text-muted uppercase">{cat?.label}</span>
           </motion.li>
         );
