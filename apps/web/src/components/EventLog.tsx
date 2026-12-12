@@ -38,6 +38,18 @@ export function EventLog({ game, expand }: { game: PlayerView; expand?: { open: 
     if (atBottom.current) toBottom();
     else if (added > 0) setMissed((n) => n + added);
   }, [lines.length]);
+  // Stay on the newest line when the log itself changes size: shrunk back from Expand, or
+  // shown again (a hidden phone tab can't be scrolled, so lines that came in meanwhile would
+  // open on the oldest page of the log instead).
+  useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      if (atBottom.current && el.clientHeight > 0) el.scrollTop = el.scrollHeight;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   return (
     <div className="panel flex min-h-0 flex-1 flex-col">
