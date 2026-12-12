@@ -134,7 +134,7 @@ function ModalLayer({
   const [motionIn] = useState(panelMotion);
   return (
     <motion.div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[rgb(28_20_12/0.62)] p-0 backdrop-blur-[3px] sm:items-center sm:p-4"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.16, ease: 'easeIn' } }}
@@ -150,11 +150,11 @@ function ModalLayer({
         aria-labelledby={labelledBy}
         tabIndex={-1}
         {...motionIn}
-        className="panel max-h-[92dvh] w-full max-w-lg origin-bottom overflow-y-auto rounded-b-none p-4 pb-[max(1rem,env(safe-area-inset-bottom))] outline-none max-sm:shadow-[0_80px_0_0_var(--color-panel)] sm:origin-center sm:rounded-xl sm:p-5"
+        className="paper max-h-[92dvh] w-full max-w-lg origin-bottom overflow-y-auto rounded-b-none border-t-[6px] border-manila p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink outline-none max-sm:shadow-[0_80px_0_0_var(--color-panel),0_-10px_30px_-6px_rgb(0_0_0/0.4)] sm:origin-center sm:rounded-[4px] sm:p-5 sm:shadow-[0_2px_3px_rgb(0_0_0/0.2),0_28px_60px_-12px_rgb(0_0_0/0.55)]"
       >
         {(title || onClose) && (
-          <div className="mb-3 flex items-start justify-between gap-3">
-            <h2 id={present ? labelledBy : undefined} className="origin-left text-lg font-bold motion-safe:animate-pop-in">
+          <div className="mb-3 flex items-start justify-between gap-3 border-b border-dashed border-line pb-2">
+            <h2 id={present ? labelledBy : undefined} className="origin-left font-display text-xl leading-tight tracking-[0.03em] uppercase motion-safe:animate-pop-in">
               {title}
             </h2>
             {onClose && (
@@ -238,11 +238,12 @@ export function trapTab(e: KeyboardEvent, box: HTMLElement): void {
   }
 }
 
+/** The coloured tape holding each note down, by tone. */
 const TOAST_TONE = {
-  info: 'border-line',
-  good: 'border-ok/60',
-  warn: 'border-warn/60',
-  error: 'border-bad/70',
+  info: 'border-l-line',
+  good: 'border-l-ok',
+  warn: 'border-l-warn',
+  error: 'border-l-bad',
 } as const;
 const TOAST_ICON = { info: 'ℹ️', good: '✅', warn: '⚠️', error: '⛔' } as const;
 
@@ -291,7 +292,8 @@ function ToastItem({ toast: t, onDismiss }: { toast: Toast; onDismiss: (id: numb
       animate={{ opacity: 1, y: 0, ...TOAST_FLOURISH[t.tone].animate }}
       exit={{ opacity: 0, scale: 0.7, y: -16, transition: { duration: 0.15, ease: 'easeIn' } }}
       transition={{ type: 'spring', bounce: 0.55, duration: 0.5, opacity: { duration: 0.12 }, ...TOAST_FLOURISH[t.tone].transition }}
-      className="flex w-full max-w-sm"
+      // A drop shadow on the wrapper, since the note's torn edge clips its own shadow.
+      className="flex w-full max-w-sm drop-shadow-[0_6px_8px_rgb(40_25_10/0.35)]"
     >
       <motion.button
         style={{ x }}
@@ -312,7 +314,7 @@ function ToastItem({ toast: t, onDismiss }: { toast: Toast; onDismiss: (id: numb
         onClick={() => {
           if (!dragged.current) onDismiss(t.id);
         }}
-        className={`pointer-events-auto flex min-h-11 w-full touch-pan-y items-center gap-2 rounded-lg border bg-panel-2 px-3 py-2 text-left text-sm shadow-xl ${TOAST_TONE[t.tone]}`}
+        className={`torn ruled pointer-events-auto flex min-h-11 w-full -rotate-1 touch-pan-y items-center gap-2 border-l-[6px] px-3 pt-3 pb-2 text-left text-sm text-ink ${TOAST_TONE[t.tone]}`}
       >
         <span aria-hidden>{TOAST_ICON[t.tone]}</span>
         <span>{t.message}</span>
