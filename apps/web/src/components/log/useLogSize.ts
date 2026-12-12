@@ -6,10 +6,13 @@ const KEY = 'wm:logH';
 /** Shortest the desktop incident log gets: its title plus about three lines. */
 export const LOG_MIN = 96;
 
-/** Tallest it gets: the board above always keeps room for its header and a row of cards. */
+/**
+ * Tallest it gets: the board above always keeps room for the pinned turn note, its header and a
+ * whole row of cards (they end about 580px down the window, counting the log's own gap).
+ */
 export function logMax(): number {
   if (typeof window === 'undefined') return 600;
-  return Math.max(LOG_MIN, window.innerHeight - 440);
+  return Math.max(LOG_MIN, window.innerHeight - 580);
 }
 
 /** The layout's own height for it (Game.tsx's --log-h defaults: less on short windows). */
