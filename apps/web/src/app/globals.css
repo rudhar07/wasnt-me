@@ -135,15 +135,6 @@
   }
   /* The bold, bouncy set. They move with the separate translate/scale/rotate properties, not
      transform, so they stack on top of a button's press or a motion component's own transform. */
-  @keyframes breathe {
-    0%,
-    100% {
-      scale: 1;
-    }
-    50% {
-      scale: 1.045;
-    }
-  }
   @keyframes cta-glow {
     0%,
     100% {
