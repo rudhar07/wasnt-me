@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Toast } from '@/lib/useRoom';
 import { Alibi } from './Mascot';
-import { LoadingDots, splitEllipsis } from './screens/LoadingDots';
 import { CardIcon } from '@/lib/cardIcons';
 import { Ink, type InkName } from './icons/Ink';
 
@@ -314,53 +313,5 @@ function ToastItem({ toast: t, onDismiss }: { toast: Toast; onDismiss: (id: numb
         <span>{t.message}</span>
       </motion.button>
     </motion.div>
-  );
-}
-
-export function Splash({ text }: { text: string }) {
-  const { base, dots } = splitEllipsis(text);
-  return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-3 px-4 text-center">
-      {/* The wrapper scales so it doesn't fight the mascot's own CSS wiggle. */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.3, y: -40 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: 'spring', bounce: 0.6, duration: 0.6, opacity: { duration: 0.15 } }}
-      >
-        {/* Pacing back and forth like a detective thinking it over, turning at each end. */}
-        <motion.div
-          animate={{ x: [-22, 22, 22, -22, -22] }}
-          transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut', times: [0, 0.42, 0.5, 0.92, 1] }}
-        >
-          <motion.div
-            animate={{ scaleX: [1, 1, -1, -1, 1] }}
-            transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut', times: [0, 0.44, 0.5, 0.94, 1] }}
-          >
-            {/* A little hop on every step. */}
-            <motion.div
-              animate={{ y: [0, -10, 0], rotate: [-5, 5, -5] }}
-              transition={{ duration: 0.4, repeat: Infinity, ease: 'easeInOut' }}
-            >
-              <Alibi size={84} animated title={null} />
-            </motion.div>
-          </motion.div>
-          <motion.div
-            aria-hidden
-            className="mx-auto -mt-2 h-2 w-14 rounded-full bg-black/40 blur-[2px]"
-            animate={{ scaleX: [1, 0.8, 1], opacity: [0.7, 0.45, 0.7] }}
-            transition={{ duration: 0.4, repeat: Infinity, ease: 'easeInOut' }}
-          />
-        </motion.div>
-      </motion.div>
-      <motion.p
-        className="font-mono text-sm text-muted"
-        initial={{ opacity: 0, y: 20, scale: 0.8 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ type: 'spring', bounce: 0.5, duration: 0.5, delay: 0.2, opacity: { duration: 0.15, delay: 0.2 } }}
-      >
-        {base}
-        {dots && <LoadingDots />}
-      </motion.p>
-    </main>
   );
 }
