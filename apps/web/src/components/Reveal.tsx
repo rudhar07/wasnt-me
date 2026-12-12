@@ -208,7 +208,7 @@ export function Reveal({
 
         {game.leakerMode && game.vote && (
           <SlideIn show={settled} instant={replay} delay={0.1}>
-            <LeakerVote game={game} send={send} clockOffset={clockOffset} />
+            <LeakerVote game={game} room={room} send={send} clockOffset={clockOffset} />
           </SlideIn>
         )}
 
@@ -260,12 +260,14 @@ export function Reveal({
   );
 }
 
-function LeakerVote({ game, send, clockOffset }: { game: PlayerView; send: (m: ClientMessage) => void; clockOffset: number }) {
+function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room: RoomView; send: (m: ClientMessage) => void; clockOffset: number }) {
   const vote = game.vote!;
   const meId = game.me?.id ?? null;
   const secs = useCountdown(vote.open ? vote.deadline : null, clockOffset);
   const c = getCase(game.caseId);
-  const eligible = game.players.filter((p) => !p.left);
+  // Whoever left the room while the vote was open isn't waited for (nor marked as left, so their
+  // hand stays hidden): count them only if they voted before going, or "3/4 voted" closes at 3.
+  const eligible = game.players.filter((p) => !p.left && (room.members.some((m) => m.id === p.id) || vote.voted.includes(p.id)));
 
   if (vote.open) {
     const canVote = !!game.me && !game.me.left;
