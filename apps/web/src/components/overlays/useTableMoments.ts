@@ -31,7 +31,12 @@ export function useTableMoments(game: PlayerView): { moment: Moment | null; done
     }
     const fresh = game.log.filter((e) => e.seq > prev.seq);
     if (!fresh.length) return;
-    const moments = momentsFrom(game, fresh);
+    // The theorist gets their own answer in the shown-card dialog (the card itself, or nobody):
+    // playing the table's version underneath would run two animations at once.
+    const me = game.me?.id;
+    const moments = momentsFrom(game, fresh).filter(
+      (m) => !(me && ((m.kind === 'shown' && m.to === me) || (m.kind === 'nobody' && m.player === me))),
+    );
     if (!moments.length) return;
     setQueue((q) => {
       let { current, next } = q;
