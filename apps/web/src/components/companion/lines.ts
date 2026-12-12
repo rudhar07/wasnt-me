@@ -11,7 +11,12 @@ export type Situation =
   | 'othersTurn'
   | 'othersWrong'
   | 'waiting'
-  | 'tap';
+  | 'tap'
+  | 'accuse'
+  | 'stamping'
+  | 'pass'
+  | 'bluff'
+  | 'sly';
 
 export const LINES: Record<Situation, string[]> = {
   myTurn: ['Your move, detective!', 'Chalo, theory banao!', 'Your turn! Dimaag lagao 🧠', 'Showtime, jasoos! 🔎', 'Go go go!'],
@@ -24,6 +29,11 @@ export const LINES: Record<Situation, string[]> = {
   othersWrong: ['Galat! 😏', 'Ha! Wrong guess 😏', 'One less suspect 😼'],
   waiting: ['Kaun hoga? 🤔', 'Who did it? 🤔', 'Still waiting… ☕', 'Kab tak? 😴'],
   tap: ['Wasn’t me! 🙌', 'Hehe, that tickles!', 'Main nahi tha! 🙅', 'Focus, detective! 🔎', 'Crumbs? What crumbs? 🍪', 'Check your notebook 📓'],
+  accuse: ['Gulp… you sure?', 'Point of no return…', 'Pakka? Sure-sure?', 'My palms are sweating'],
+  stamping: ['Aaaah!', 'No going back!', 'Here it comes…'],
+  pass: ['Nothing from {name}? Hmm…', '{name} had nothing. Interesting…', '{name} passes. Noted.'],
+  bluff: ['{name} passed… or did they?', 'Nothing, {name}? Sure, sure…', 'Hmm. Could be a bluff…'],
+  sly: ['{name} is checking the logs…', 'What is {name} up to?', 'Sneaky, {name}…'],
 };
 
 const last = new Map<Situation, string>();
