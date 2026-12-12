@@ -22,7 +22,7 @@ export function WaitBubble({ host }: { host: string }) {
         <Alibi size={56} mood="shrug" animated title={null} />
       </motion.span>
       <motion.p
-        className="relative mb-3 min-w-0 rounded-2xl border-2 border-bg bg-ink px-3 py-1.5 font-marker text-base leading-tight text-bg shadow-[3px_4px_0_#000]"
+        className="relative mb-3 min-w-0 rounded-2xl border-2 border-bg bg-ink px-3 py-1.5 font-marker text-base leading-tight [overflow-wrap:anywhere] text-bg shadow-[3px_4px_0_#000]"
         style={{ rotate: '-2deg' }}
         initial={fewer ? false : { scale: 0.6, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}

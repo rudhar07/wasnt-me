@@ -86,7 +86,7 @@ export function LobbyHero({
             <div className="flex items-center gap-3 min-[380px]:gap-4">
               <CaseCover c={c} className="w-20 shrink-0 min-[380px]:w-28 sm:w-36" />
               <div className="min-w-0">
-                <p className="marker text-lg leading-none sm:text-xl">{isHost ? 'you picked' : `${hostName} picked`}</p>
+                <p className="marker text-lg leading-none [overflow-wrap:anywhere] sm:text-xl">{isHost ? 'you picked' : `${hostName} picked`}</p>
                 {/* Smaller on the narrowest phones so a long one-word title never splits mid-word. */}
                 <h1 className="mt-1 text-xl leading-[1.05] font-black tracking-tight min-[380px]:text-2xl sm:text-3xl">{c.title}</h1>
                 <p className="mt-1 text-sm leading-snug text-muted">{caseTagline(c)}</p>
