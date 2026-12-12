@@ -167,8 +167,8 @@ function AskingChain({ game }: { game: PlayerView }) {
             >
               {name}
             </span>
-            {state === 'passed' && <span className="text-muted" aria-label="passed">✓</span>}
-            {state === 'asking' && <span className="animate-pulse text-ink" aria-label="being asked">…</span>}
+            {state === 'passed' && <span role="img" className="text-muted" aria-label="passed">✓</span>}
+            {state === 'asking' && <span role="img" className="animate-pulse text-ink" aria-label="being asked">…</span>}
             {state === 'showed' && <span role="img" aria-label="showed a card" className="text-accent-text"><Cards aria-hidden size={16} weight="bold" /></span>}
           </li>
         );
