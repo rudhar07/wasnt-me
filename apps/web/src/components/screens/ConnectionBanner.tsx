@@ -7,8 +7,8 @@ import { LoadingDots } from './LoadingDots';
 /** How long the green "Back online" strip lingers after a reconnect. */
 const BACK_ONLINE_MS = 1600;
 // The theme's warn and ok colours, as literals so motion can tween between them.
-const WARN = '#ffb020';
-const OK = '#3ddc97';
+const WARN = '#d9a04a';
+const OK = '#7dbe8e';
 
 /**
  * The strip across the top while the room socket is down. It slides in, and on reconnect
