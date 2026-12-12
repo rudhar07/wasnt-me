@@ -1,12 +1,26 @@
-import { findCard, getCase, type CardId } from '@wasnt-me/engine';
+import { categoryOfCard, findCard, getCase, type CardId } from '@wasnt-me/engine';
+import { artFor, EvidenceArt, tiltFor } from '../evidence/EvidenceArt';
 
-/** A small face-up card (public cards only: theories and accusations). */
+/** A small face-up card (public cards only: theories and accusations), drawn as its evidence. */
 export function MiniCard({ caseId, id }: { caseId: string; id: CardId }) {
-  const card = findCard(getCase(caseId), id);
+  const c = getCase(caseId);
+  const card = findCard(c, id);
+  if (!card)
+    return (
+      <div className="flex h-24 w-16 items-center justify-center bg-panel font-mono text-xs text-ink shadow-xl sm:h-28 sm:w-20">{id}</div>
+    );
+  const cat = categoryOfCard(c, id);
+  const index = c.categories.find((k) => k.id === cat)?.cards.findIndex((k) => k.id === id) ?? -1;
   return (
-    <div className="flex h-24 w-16 flex-col items-center justify-center gap-1 rounded-lg border-2 border-line bg-panel px-1 text-center shadow-xl sm:h-28 sm:w-20">
-      <span className="text-2xl sm:text-3xl">{card?.emoji ?? '?'}</span>
-      <span className="line-clamp-2 text-[10px] leading-tight font-semibold text-ink sm:text-xs">{card?.short ?? id}</span>
+    <div className="w-16 drop-shadow-[0_8px_10px_rgb(0_0_0/0.4)] sm:w-20">
+      <EvidenceArt
+        kind={artFor(cat)}
+        exhibit={index >= 0 ? String.fromCharCode(65 + index) : undefined}
+        card={card}
+        caption={card.short}
+        size="mini"
+        style={{ rotate: `${tiltFor(id, 2.5)}deg` }}
+      />
     </div>
   );
 }
