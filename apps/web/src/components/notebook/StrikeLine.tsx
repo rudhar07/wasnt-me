@@ -19,9 +19,9 @@ export function StrikeLine({ out }: { out: boolean }) {
     <>
       <motion.span
         aria-hidden
-        className="pointer-events-none absolute top-1/2 right-[-3px] left-[-3px] -mt-px h-0.5 origin-left rounded-full bg-muted"
+        className="pointer-events-none absolute top-1/2 right-[-3px] left-[-3px] -mt-[1.5px] h-[3px] origin-left rounded-full bg-accent-text"
         initial={false}
-        animate={out ? { scaleX: [0, 1.08, 1], opacity: 0.9 } : { scaleX: 0, opacity: 0 }}
+        animate={out ? { scaleX: [0, 1.08, 1], opacity: 1 } : { scaleX: 0, opacity: 0 }}
         transition={out ? { duration: 0.34, times: [0, 0.75, 1], ease: [0.2, 0.9, 0.3, 1] } : { duration: 0.18, ease: [0.65, 0, 0.35, 1] }}
       />
       {whoosh > 0 && (

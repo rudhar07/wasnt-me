@@ -1,12 +1,13 @@
 'use client';
 
+import { Target } from '@phosphor-icons/react';
 import { useAnimate } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { RollingNumber } from './RollingNumber';
 
 const TONE = {
-  open: 'border-line bg-panel text-muted',
+  open: 'border-ink/30 text-muted',
   // One card standing: probably the answer for this category.
   one: 'border-ok/60 bg-ok/15 text-ok font-bold',
   // Every card crossed off means a mark somewhere is wrong.
@@ -35,12 +36,10 @@ export function LeftPill({ left }: { left: number }) {
     <span
       ref={scope}
       title={left === 1 ? 'Only one card left in this category' : left === 0 ? 'Everything is crossed off: a mark must be wrong' : undefined}
-      className={`ml-2 inline-flex origin-left items-center rounded-full border px-1.5 py-px align-middle font-mono text-[9px] tracking-normal normal-case tabular-nums transition-colors duration-300 ${tone}`}
+      className={`ml-2 inline-flex origin-left items-center rounded-full border px-2 py-0.5 align-middle short:py-0 font-ui text-[12px] font-bold tracking-normal normal-case tabular-nums transition-colors duration-300 ${tone}`}
     >
       {left === 1 && (
-        <span aria-hidden className="mr-0.5">
-          🎯
-        </span>
+        <Target aria-hidden weight="bold" className="mr-1 size-3.5" />
       )}
       <RollingNumber value={left} />
       &nbsp;left{left === 0 && ' · check your marks'}
