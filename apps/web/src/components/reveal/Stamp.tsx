@@ -6,8 +6,8 @@ import { Burst, Sparkles } from '../moments/Burst';
 export type Verdict = 'solved' | 'cold' | 'dropped';
 
 const STAMPS: Record<Verdict, { text: string; className: string; ink: string }> = {
-  solved: { text: 'CASE CLOSED', className: 'border-ok text-ok', ink: 'var(--color-ok)' },
-  cold: { text: 'COLD CASE', className: 'border-sky-300 text-sky-300', ink: '#7dd3fc' },
+  solved: { text: 'CASE CLOSED', className: 'border-accent text-accent', ink: 'var(--color-accent)' },
+  cold: { text: 'COLD CASE', className: 'border-pen text-pen', ink: 'var(--color-pen)' },
   dropped: { text: 'CASE DROPPED', className: 'border-muted text-muted', ink: 'var(--color-muted)' },
 };
 
@@ -35,7 +35,7 @@ export function Stamp({
       <div aria-hidden className="pointer-events-none absolute top-full right-1 z-20 mt-1">
         <motion.span
           layoutId="reveal-stamp"
-          className={`block rounded border-2 bg-bg px-1.5 py-px font-mono text-[10px] font-black tracking-[0.18em] whitespace-nowrap ${stamp.className}`}
+          className={`block -rotate-3 rounded-sm border-2 bg-panel px-1.5 py-px font-mono text-[10px] font-black tracking-[0.18em] whitespace-nowrap ${stamp.className}`}
           initial={false}
           animate={{ rotate: -6 }}
           transition={instant ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 30 }}
@@ -52,7 +52,7 @@ export function Stamp({
       {!instant && <Sparkles delay={0.1} color={stamp.ink} reach={170} />}
       <motion.span
         layoutId="reveal-stamp"
-        className={`rounded-md border-4 bg-bg/70 px-4 py-1 font-mono text-2xl font-black tracking-[0.18em] whitespace-nowrap backdrop-blur-[1px] sm:text-3xl ${stamp.className}`}
+        className={`rounded-sm border-4 bg-panel/60 px-4 py-1 font-mono text-2xl font-black tracking-[0.18em] whitespace-nowrap mix-blend-multiply sm:text-3xl ${stamp.className}`}
         // Comes down from way above the table and SLAMS: a squash on impact, then a jolt back.
         initial={instant ? false : { scale: 4.5, opacity: 0, rotate: 10 }}
         animate={{ scale: [4.5, 1, 1.12, 0.97, 1], opacity: 1, rotate: -12 }}

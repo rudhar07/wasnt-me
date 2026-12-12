@@ -97,7 +97,7 @@ export function Reveal({
   }, []);
 
   return (
-    <div ref={ref} tabIndex={-1} className="fixed inset-0 z-50 overflow-x-hidden overflow-y-auto bg-bg/97 outline-none backdrop-blur" role="dialog" aria-modal="true" aria-labelledby="reveal-title" data-testid="reveal">
+    <div ref={ref} tabIndex={-1} className="desk fixed inset-0 z-50 overflow-x-hidden overflow-y-auto bg-bg outline-none" role="dialog" aria-modal="true" aria-labelledby="reveal-title" data-testid="reveal">
       {/* Only for the one who cracked it (or a spectator watching it get cracked), never over a loss.
           Once per game, like the rest of the reveal: coming back to it (reload, View board) doesn't rain it again. */}
       {(outcome === 'win' || (result?.reason === 'solved' && !meId)) && reached('verdict') && !replay && <Confetti />}
@@ -120,12 +120,12 @@ export function Reveal({
             show={reached('verdict')}
             replay={replay}
             instant={instant}
-            className={`mt-2 text-4xl leading-none sm:text-5xl ${outcome === 'win' ? 'text-warn [text-shadow:0_4px_0_#9a5b00]' : outcome === 'lose' ? 'text-bad [text-shadow:0_4px_0_#8a2a2a]' : result?.reason === 'solved' ? 'text-ok [text-shadow:0_4px_0_#16794f]' : 'text-sky-300 [text-shadow:0_4px_0_#0e5a7a]'}`}
+            className={`mt-2 text-5xl leading-none sm:text-6xl ${outcome === 'win' ? 'text-accent' : outcome === 'lose' ? 'text-ink' : result?.reason === 'solved' ? 'text-accent' : 'text-pen'}`}
           />
           {/* The headline gives the answer away, so it waits for the verdict. */}
           <motion.h1
             id="reveal-title"
-            className="mt-1 text-2xl leading-tight font-black sm:text-3xl"
+            className="mt-1 font-display text-2xl leading-tight tracking-wide uppercase sm:text-3xl"
             initial={replay ? false : { opacity: 0, y: 24, scale: 0.8 }}
             animate={reached('verdict') ? { opacity: 1, y: 0, scale: 1 } : undefined}
             transition={snap ?? { type: 'spring', stiffness: 420, damping: 16, delay: 0.1 }}
@@ -133,8 +133,8 @@ export function Reveal({
             {headline}
           </motion.h1>
           <motion.p
-            className={`mt-3 inline-flex max-w-full items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold ${
-              result?.reason === 'solved' ? 'border-warn/50 bg-warn/10 text-ink' : 'border-line bg-panel-2 text-muted'
+            className={`mt-3 inline-flex max-w-full -rotate-1 items-center gap-2 bg-panel px-4 py-2 font-mono text-sm shadow-[0_3px_8px_rgb(28_26_23/0.25)] ${
+              result?.reason === 'solved' ? 'text-ink' : 'text-muted'
             }`}
             data-testid="winner-line"
             initial={replay ? false : { opacity: 0, y: 24, scale: 0.8 }}
@@ -161,7 +161,7 @@ export function Reveal({
               return (
                 <motion.div
                   key={catId}
-                  className="flex flex-col items-center gap-2 rounded-xl border-2 border-accent bg-panel p-4 text-center"
+                  className="polaroid flex flex-col items-center gap-2 rounded-[2px] bg-panel p-4 text-center shadow-[0_4px_10px_rgb(28_26_23/0.3)]"
                   style={{ transformPerspective: 600 }}
                   // Flung out of the file: from low down, small and spinning, landing with a big bounce.
                   initial={replay ? false : { rotateY: 180, rotate: i % 2 ? 18 : -18, scale: 0.3, y: 110, opacity: 0 }}
@@ -173,7 +173,7 @@ export function Reveal({
                   <span className="text-4xl" aria-hidden>
                     {card?.emoji}
                   </span>
-                  <span className="text-sm font-bold">{card?.name}</span>
+                  <span className="font-hand text-xl leading-tight">{card?.name}</span>
                 </motion.div>
               );
             })}
@@ -184,13 +184,13 @@ export function Reveal({
         {settled && <StatCards game={game} replay={replay} soundOn={soundOn} />}
 
         <SlideIn show={settled} instant={replay}>
-          <section className="panel p-4 font-mono text-sm">
-            <p className="text-[11px] tracking-widest text-muted uppercase">{c.reveal.reportTitle} · status: closed</p>
+          <section className="folder relative rounded-sm bg-manila p-4 font-mono text-sm shadow-[0_6px_14px_rgb(28_26_23/0.3)]">
+            <p className="text-[11px] tracking-widest text-ink/70 uppercase">{c.reveal.reportTitle} · status: closed</p>
             <p className="mt-2 font-sans text-base leading-snug font-semibold" data-testid="root-cause">
               <span className="font-bold text-accent">{c.reveal.causeLabel}:</span> {revealSentence(c, answer)}
             </p>
             {wrong.length > 0 && (
-              <div className="mt-3 text-xs text-muted">
+              <div className="mt-3 text-xs text-ink/75">
                 <p className="font-bold">Contributing factors (wrong accusations):</p>
                 <ul className="mt-1 list-inside list-disc">
                   {wrong.slice(-5).map((w, i) => (
@@ -202,7 +202,7 @@ export function Reveal({
                 {wrong.length > 5 && <p className="mt-1">…and {wrong.length - 5} more.</p>}
               </div>
             )}
-            <p className="mt-3 text-xs text-muted">{c.reveal.footnote}</p>
+            <p className="mt-3 text-xs text-ink/75">{c.reveal.footnote}</p>
           </section>
         </SlideIn>
 
@@ -213,10 +213,10 @@ export function Reveal({
         )}
 
         <SlideIn show={settled} instant={replay} delay={0.2}>
-          <section className="panel p-4" data-testid="hindsight">
-            <h2 className="panel-title mb-3">Hindsight · when could you have known?</h2>
+          <section className="paper torn rotate-[0.4deg] p-4" data-testid="hindsight">
+            <h2 className="mb-3 font-display text-lg tracking-wide uppercase">Hindsight · when could you have known?</h2>
             {room.hindsight ? (
-              <ul className="flex flex-col gap-2 text-sm">
+              <ul className="flex flex-col gap-2 font-hand text-lg leading-snug text-pen">
                 {room.hindsight.map((h) => {
                   const line = hindsightLine(game, h);
                   return (
@@ -272,7 +272,7 @@ function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room:
   if (vote.open) {
     const canVote = !!game.me && !game.me.left;
     return (
-      <section className="panel border-warn/60 p-4" data-testid="leaker-vote">
+      <section className="paper p-4 shadow-[inset_0_4px_0_var(--color-warn)]" data-testid="leaker-vote">
         <div className="mb-1 flex items-center justify-between gap-2">
           <h2 className="panel-title text-warn">🗳️ Who was the Leaker?</h2>
           {/* The clock is what makes people hurry: a chip they can't miss, red in the last 10s. */}
@@ -301,7 +301,7 @@ function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room:
                   data-testid={`vote-${p.name}`}
                   aria-pressed={vote.mine === p.id}
                   onClick={() => send({ type: 'vote', playerId: p.id })}
-                  className={`flex min-h-12 items-center gap-2 rounded-lg border px-2 text-left text-sm ${
+                  className={`press flex min-h-12 items-center gap-2 rounded-sm border px-2 text-left text-sm ${
                     vote.mine === p.id ? 'border-warn bg-warn/15' : 'border-line bg-panel-2'
                   }`}
                 >
@@ -332,7 +332,7 @@ function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room:
     if (e.type === 'couldNotDisprove' && e.lie) lies.push({ turn: entry.turn, theorist, theory });
   }
   return (
-    <section className="panel border-warn/60 p-4" data-testid="leaker-result">
+    <section className="paper p-4 shadow-[inset_0_4px_0_var(--color-warn)]" data-testid="leaker-result">
       <h2 className="panel-title mb-2 text-warn">🤫 The Leaker</h2>
       <p className="text-lg font-bold" data-testid="leaker-name">
         {leaker ? `${nameOf(game, leaker, meId)} ${leaker === meId ? 'were' : 'was'} the Leaker.` : 'Nobody leaked.'}

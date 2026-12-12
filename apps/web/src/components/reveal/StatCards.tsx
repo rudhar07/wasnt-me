@@ -19,7 +19,7 @@ type Tone = 'warn' | 'accent' | 'sky' | 'ok';
 const TONES: Record<Tone, { border: string; band: string; text: string }> = {
   warn: { border: 'border-warn', band: 'bg-warn', text: 'text-warn' },
   accent: { border: 'border-accent', band: 'bg-accent', text: 'text-accent' },
-  sky: { border: 'border-sky-300', band: 'bg-sky-300', text: 'text-sky-300' },
+  sky: { border: 'border-pen', band: 'bg-pen', text: 'text-pen' },
   ok: { border: 'border-ok', band: 'bg-ok', text: 'text-ok' },
 };
 
@@ -71,13 +71,13 @@ export function StatCards({ game, replay, soundOn }: { game: PlayerView; replay:
       {stats.map((s, i) => (
         <motion.li
           key={s.label}
-          className={`overflow-hidden rounded-xl border-2 bg-panel text-center shadow-[0_4px_0_rgb(0_0_0/0.35)] ${TONES[s.tone].border}`}
+          className={`overflow-hidden rounded-sm border-t-4 bg-panel text-center shadow-[0_3px_8px_rgb(28_26_23/0.25)] odd:-rotate-1 even:rotate-1 ${TONES[s.tone].border}`}
           initial={replay ? false : { opacity: 0, scale: 0.3, y: 40, rotate: i % 2 ? 10 : -10 }}
           animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
           transition={{ type: 'spring', stiffness: 420, damping: 13, delay: FIRST + i * GAP, opacity: { duration: 0.12, delay: FIRST + i * GAP } }}
         >
-          <p className={`${TONES[s.tone].band} py-1 font-mono text-[10px] font-black tracking-[0.18em] text-bg uppercase`}>{s.label}</p>
-          <p className={`flex items-center justify-center gap-1.5 py-2.5 text-3xl font-black ${TONES[s.tone].text}`}>
+          <p className={`${TONES[s.tone].band} py-1 font-mono text-[10px] tracking-[0.18em] text-panel uppercase`}>{s.label}</p>
+          <p className={`flex items-center justify-center gap-1.5 py-2.5 font-display text-3xl ${TONES[s.tone].text}`}>
             <motion.span
               aria-hidden
               className="inline-block text-2xl"

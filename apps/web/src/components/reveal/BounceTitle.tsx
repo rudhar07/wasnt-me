@@ -10,7 +10,7 @@ import { motion } from 'motion/react';
 export function BounceTitle({ text, show, replay, instant, className = '' }: { text: string; show: boolean; replay: boolean; instant: boolean; className?: string }) {
   let n = 0;
   return (
-    <p aria-hidden className={`flex flex-wrap justify-center gap-x-[0.3em] font-black tracking-tight uppercase select-none ${className}`}>
+    <p aria-hidden className={`flex flex-wrap justify-center gap-x-[0.3em] font-display tracking-wide uppercase select-none ${className}`}>
       {text.split(' ').map((word, w) => (
         <span key={w} className="inline-flex whitespace-nowrap">
           {[...word].map((ch, i) => {
