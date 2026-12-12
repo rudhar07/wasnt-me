@@ -162,10 +162,10 @@ function Motif({ card, kind, exhibit, size, portrait }: { card: Card; kind: ArtK
         aria-hidden
         className="absolute inset-[9%]"
         style={{
-          border: '1.5px solid rgb(35 64 122 / 0.28)',
+          border: '1.5px solid rgb(59 48 34 / 0.28)',
           borderTopColor: 'transparent',
           backgroundImage:
-            'linear-gradient(rgb(35 64 122 / 0.28), rgb(35 64 122 / 0.28)), linear-gradient(rgb(35 64 122 / 0.28), rgb(35 64 122 / 0.28)), linear-gradient(rgb(35 64 122 / 0.28), rgb(35 64 122 / 0.28)), repeating-linear-gradient(0deg, rgb(35 64 122 / 0.07) 0 1px, transparent 1px 7px), repeating-linear-gradient(90deg, rgb(35 64 122 / 0.07) 0 1px, transparent 1px 7px)',
+            'linear-gradient(rgb(59 48 34 / 0.28), rgb(59 48 34 / 0.28)), linear-gradient(rgb(59 48 34 / 0.28), rgb(59 48 34 / 0.28)), linear-gradient(rgb(59 48 34 / 0.28), rgb(59 48 34 / 0.28)), repeating-linear-gradient(0deg, rgb(59 48 34 / 0.07) 0 1px, transparent 1px 7px), repeating-linear-gradient(90deg, rgb(59 48 34 / 0.07) 0 1px, transparent 1px 7px)',
           backgroundSize: '1.5px 42%, 36% 1.5px, 30% 1.5px, auto, auto',
           backgroundPosition: '64% 0, 0 62%, 100% 0, 0 0, 0 0',
           backgroundRepeat: 'no-repeat, no-repeat, no-repeat, repeat, repeat',
