@@ -322,7 +322,7 @@ export function Landing() {
               type="button"
               onClick={() => createRoom(true)}
               disabled={busy || !live}
-              className="press relative flex min-h-20 w-full flex-col items-start justify-center gap-1 bg-manila py-2 pr-3 pl-8 text-left shadow-[2px_4px_10px_rgb(0_0_0/0.5)] disabled:opacity-60"
+              className="press relative flex min-h-20 w-full flex-col items-start justify-center gap-1 bg-manila py-2 pr-3 pl-8 text-left text-ink shadow-[2px_4px_10px_rgb(0_0_0/0.5)] disabled:opacity-60"
               style={{ rotate: '-3deg', clipPath: 'polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%)' }}
             >
               {/* The reinforced hole the string goes through. */}
