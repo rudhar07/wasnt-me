@@ -2,6 +2,7 @@
 
 import { motion } from 'motion/react';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { Ink } from '@/components/icons/Ink';
 
 const STARS = 10;
 /** How far the stars fly (px). Small enough to stay inside a 44px cell, so the scrolling
@@ -36,13 +37,13 @@ export function StarBurst({ onDone }: { onDone?: () => void }) {
         return (
           <motion.span
             key={i}
-            className={`absolute text-[11px] leading-none ${i % 2 ? 'text-ok' : 'text-warn'}`}
+            className={`absolute flex leading-none ${i % 2 ? 'text-ok' : 'text-warn'}`}
             initial={{ x: 0, y: 0, scale: 0, opacity: 0 }}
             animate={{ x: Math.cos(a) * r, y: Math.sin(a) * r, scale: [0, 1.6, 0], opacity: [1, 1, 0], rotate: i % 2 ? 120 : -120 }}
             transition={{ duration: 0.5, ease: 'easeOut', delay: 0.04 }}
             onAnimationComplete={i === 0 ? onDone : undefined}
           >
-            ✦
+            <Ink name="sparkle" size={11} weight="fill" />
           </motion.span>
         );
       })}
