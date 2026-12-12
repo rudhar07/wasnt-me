@@ -155,14 +155,6 @@ export function cardIcon(cardId: string): Icon {
   return ICONS[cardId] ?? FALLBACK_ICON;
 }
 
-/** True when `cardId` has its own icon (not the fallback). For checks and tests. */
-export function hasCardIcon(cardId: string): boolean {
-  return cardId in ICONS;
-}
-
-/** Same as cardIcon, by the name other screens look for. */
-export const iconFor = cardIcon;
-
 /**
  * A card's ink-line icon as a drop-in element (decorative: aria-hidden). Colour is the
  * surrounding text colour; weight goes bold below 18px so it stays legible.
