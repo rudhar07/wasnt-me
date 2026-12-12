@@ -66,7 +66,15 @@ function reactionTo(game: PlayerView, entry: LogEntry, meId: PlayerId | null): R
     case 'accused':
       if (e.correct) return null;
       if (meId && e.player === meId) return { situation: 'wrong', mood: 'caught', move: 'slump', rank: 40 };
-      return { situation: 'othersWrong', mood: 'smug', move: 'hop', chatter: true, rank: 10 };
+      return { situation: 'othersWrong', mood: 'sideeye', move: 'hop', chatter: true, rank: 10 };
+    case 'couldNotDisprove':
+      // Public only: a pass looks the same whether it was honest or the Leaker's lie (that's
+      // secret), so the smirk is for every pass alike and never reads `e.lie`.
+      if (!meId || e.player === meId) return null;
+      return { situation: game.leakerMode ? 'bluff' : 'pass', name: nameOf(game, e.player), mood: 'smug', chatter: true, rank: 8 };
+    case 'ranLogs':
+      if (!meId || e.player === meId) return null;
+      return { situation: 'sly', name: nameOf(game, e.player), mood: 'sideeye', chatter: true, rank: 6 };
     case 'disproved':
       if (meId && e.to === meId) return { situation: 'clue', mood: 'triumph', move: 'spin', rank: 30 };
       return null;
@@ -91,6 +99,49 @@ export interface CompanionState {
   lookAt: { x: number; y: number } | null;
   /** Mid hat-tip. */
   tipHat: boolean;
+  /** Tapping a foot (waiting on someone else). */
+  tapFoot: boolean;
+  /** Peering through the magnifier (waiting on someone else). */
+  peer: boolean;
+  /** Sweat drops flying: my clock nearly out, or the accusation stamp inking up. */
+  sweating: boolean;
+}
+
+/** The accusation's hold-to-stamp button (a mouse click confirms at once, so only touch, pen and keys ink it). */
+const STAMP = '[data-testid="confirm-accuse"]';
+
+/** Whether the accusation stamp is being held down right now. Watched from outside, so the stamp itself needs no hook. */
+function useStampInking(active: boolean): boolean {
+  const [inking, setInking] = useState(false);
+  useEffect(() => {
+    if (!active) {
+      setInking(false);
+      return;
+    }
+    const onStamp = (t: EventTarget | null) => t instanceof Element && !!t.closest(STAMP);
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' && onStamp(e.target)) setInking(true);
+    };
+    const key = (e: KeyboardEvent) => {
+      if ((e.key === 'Enter' || e.key === ' ') && onStamp(e.target)) setInking(e.type === 'keydown');
+    };
+    const up = () => setInking(false);
+    document.addEventListener('pointerdown', down, true);
+    document.addEventListener('pointerup', up, true);
+    document.addEventListener('pointercancel', up, true);
+    document.addEventListener('keydown', key, true);
+    document.addEventListener('keyup', key, true);
+    window.addEventListener('blur', up);
+    return () => {
+      document.removeEventListener('pointerdown', down, true);
+      document.removeEventListener('pointerup', up, true);
+      document.removeEventListener('pointercancel', up, true);
+      document.removeEventListener('keydown', key, true);
+      document.removeEventListener('keyup', key, true);
+      window.removeEventListener('blur', up);
+    };
+  }, [active]);
+  return inking;
 }
 
 /** The deadline on my own clock right now (my turn, or a card I have to pick), if any. */
@@ -110,7 +161,13 @@ function myDeadline(game: PlayerView): number | null {
  * Everything Alibi does on the game screen: what mood it's in, what it's saying, and which
  * one-off move to play next. Presentation only.
  */
-export function useCompanion(game: PlayerView, clockOffset: number, notesSolved: boolean): CompanionState & { poke: () => void } {
+export function useCompanion(
+  game: PlayerView,
+  clockOffset: number,
+  notesSolved: boolean,
+  /** The Accuse dialog is open. */
+  accusing = false,
+): CompanionState & { poke: () => void } {
   const [bubble, setBubble] = useState<Bubble | null>(null);
   const [reaction, setReaction] = useState<AlibiMood | null>(null);
   const [move, setMove] = useState<CompanionState['move']>(null);
@@ -160,6 +217,14 @@ export function useCompanion(game: PlayerView, clockOffset: number, notesSolved:
   const still = useFewerAnimations();
   const [lookAt, setLookAt] = useState<{ x: number; y: number } | null>(null);
   const [tipHat, setTipHat] = useState(false);
+  const [tapFoot, setTapFoot] = useState(false);
+  const [peer, setPeer] = useState(false);
+  const meIdNow = game.me?.id ?? null;
+  const othersTurn = !!meIdNow && game.turn.playerId !== meIdNow && game.phase !== 'GAME_OVER';
+  const waitingOnOthers = useRef(othersTurn);
+  useEffect(() => {
+    waitingOnOthers.current = othersTurn;
+  }, [othersTurn]);
   useEffect(() => {
     const timers: number[] = [];
     const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
@@ -167,19 +232,34 @@ export function useCompanion(game: PlayerView, clockOffset: number, notesSolved:
     function fidget() {
       schedule();
       if (Date.now() - lastBubbleAt.current < BUBBLE_MS + 500) return;
-      const kinds = still ? ['look'] : ['hop', 'look', 'tip'];
+      // Waiting on someone else's turn: tap a foot or study the table through the glass too.
+      const kinds = still ? ['look'] : waitingOnOthers.current ? ['hop', 'look', 'tip', 'tap', 'peer', 'peer'] : ['hop', 'look', 'tip'];
       const kind = kinds[Math.floor(Math.random() * kinds.length)];
       if (kind === 'hop') setMove({ id: nextId.current++, kind: 'hop' });
       else if (kind === 'tip') {
         setTipHat(true);
         later(() => setTipHat(false), 1200);
+      } else if (kind === 'tap') {
+        setTapFoot(true);
+        later(() => setTapFoot(false), 1600);
+      } else if (kind === 'peer') {
+        setPeer(true);
+        LOOK_AROUND.forEach((at, i) => later(() => setLookAt(at), 300 + i * 600));
+        later(() => {
+          setPeer(false);
+          setLookAt(null);
+        }, 300 + LOOK_AROUND.length * 600);
       } else {
         LOOK_AROUND.forEach((at, i) => later(() => setLookAt(at), i * 650));
         later(() => setLookAt(null), LOOK_AROUND.length * 650);
       }
     }
     schedule();
-    return () => timers.forEach((t) => window.clearTimeout(t));
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      setTapFoot(false);
+      setPeer(false);
+    };
   }, [still]);
 
   // Tapped: a squashy jump and a random line, always (the player asked for it).
@@ -257,7 +337,19 @@ export function useCompanion(game: PlayerView, clockOffset: number, notesSolved:
     say('hurry', { mood: 'panic', move: 'gasp' });
   }, [hurry, deadline, say]);
 
-  const base: AlibiMood = hurry ? 'panic' : myTurn ? 'smug' : 'shrug';
+  // About to accuse: a gulp as the dialog opens, then a sweaty grimace while it's up and
+  // full panic while the stamp inks.
+  const inking = useStampInking(accusing);
+  useEffect(() => {
+    if (accusing) say('accuse', { mood: 'nervous', move: 'gasp' });
+  }, [accusing, say]);
+  useEffect(() => {
+    if (inking) say('stamping', { mood: 'panic' });
+  }, [inking, say]);
 
-  return { mood: reaction ?? base, bubble, move, hurry, lookAt, tipHat, poke };
+  const base: AlibiMood = inking || hurry ? 'panic' : accusing ? 'nervous' : myTurn ? 'smug' : 'shrug';
+  // While accusing the dialog's mood wins over any leftover reaction.
+  const mood = inking ? 'panic' : accusing ? (reaction === 'panic' ? 'panic' : 'nervous') : (reaction ?? base);
+
+  return { mood, bubble, move, hurry: hurry || inking, sweating: hurry || inking || accusing, lookAt, tipHat, tapFoot, peer, poke };
 }
