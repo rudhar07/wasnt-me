@@ -223,35 +223,27 @@ const stepSlide: Variants = {
   exit: (dir: number) => ({ x: -28 * dir, opacity: 0, transition: { duration: 0.12, ease: 'easeIn' } }),
 };
 
-export function AccuseModal({
-  open,
-  game,
-  initial,
-  accusationsLeft,
-  onClose,
-  onConfirm,
-}: {
+type AccuseProps = {
   open: boolean;
   game: PlayerView;
   initial: Selection;
   accusationsLeft: number;
   onClose: () => void;
   onConfirm: (s: Selection) => void;
-}) {
+};
+
+export function AccuseModal(props: AccuseProps) {
+  // Mounted fresh on every open: kept mounted, the first frame after reopening showed the last
+  // accusation's "This is final." folder (and its Back button took focus) before resetting.
+  return props.open ? <AccuseDialog {...props} /> : null;
+}
+
+function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm }: AccuseProps) {
   const [sel, setSel] = useState<Selection>(initial);
   const [step, setStep] = useState<'pick' | 'confirm'>('pick');
   // The rubber stamp has landed on the folder (a held stamp waits a beat so you see it land).
   const [stamped, setStamped] = useState(false);
   const fewer = useFewerAnimations();
-  useEffect(() => {
-    if (open) {
-      setSel(initial);
-      setStep('pick');
-      setStamped(false);
-    }
-    // Only reset when the modal opens.
-  }, [open]);
-  if (!open) return null;
   const c = getCase(game.caseId);
   const cats = activeCategories(c, game.settings);
   const complete = cats.every((cat) => sel[cat.id]);
