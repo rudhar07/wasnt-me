@@ -6,11 +6,19 @@ import { useState } from 'react';
 import { Modal } from './ui';
 
 /**
- * Who the host passes to if you leave now, as the server picks: the first player round the
- * table who's here (not a bot), then a spectator who's here. Null when there's nobody.
+ * Who the host passes to if you leave now, as the server picks: the next player round the
+ * table after your seat who's here (not a bot), then a spectator who's here. Null when there's
+ * nobody.
  */
 export function nextHostAfter(room: RoomView): string | null {
-  return room.members.find((m) => !m.bot && m.connected && m.id !== room.you?.id)?.name ?? null;
+  const me = room.you?.id;
+  const players = room.members.filter((m) => m.role === 'player' && !m.bot);
+  const start = players.findIndex((m) => m.id === me);
+  for (let k = 1; k <= players.length; k++) {
+    const p = players[(start + k + players.length) % players.length]!;
+    if (p.connected && p.id !== me) return p.name;
+  }
+  return room.members.find((m) => m.role === 'spectator' && !m.bot && m.connected && m.id !== me)?.name ?? null;
 }
 
 /**
