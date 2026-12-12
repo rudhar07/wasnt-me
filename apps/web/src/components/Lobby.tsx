@@ -153,9 +153,10 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                       </BootFlicker>
                       <span className="flex min-w-0 flex-1 flex-col">
                         {/* Someone away fades back, so the row reads as an empty-ish seat at a glance. */}
-                        <span className={`truncate font-medium ${m.connected ? '' : 'text-muted'}`}>
-                          {m.name}
-                          {m.id === room.you?.id && <span className="text-muted"> (you)</span>}
+                        {/* Only the name gets cut short, so a long one never hides "(you)". */}
+                        <span className={`flex min-w-0 font-medium ${m.connected ? '' : 'text-muted'}`}>
+                          <span className="truncate">{m.name}</span>
+                          {m.id === room.you?.id && <span className="shrink-0 whitespace-pre text-muted"> (you)</span>}
                         </span>
                         {m.bot && (
                           <BotLabel booting={booting} title={m.bot === 'sharp' ? 'Uses full deduction' : 'Only uses cards it has seen'}>
