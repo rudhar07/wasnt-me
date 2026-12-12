@@ -2,6 +2,7 @@
 
 import { motion } from 'motion/react';
 import { useEffect, useRef } from 'react';
+import { Ink } from '@/components/icons/Ink';
 import { puffFrom } from '@/lib/confetti';
 import { useFewerAnimations } from '@/lib/motionPref';
 
@@ -25,13 +26,13 @@ export function Sparkles({ count = 8, reach = 36 }: { count?: number; reach?: nu
         return (
           <motion.span
             key={i}
-            className={`absolute text-lg leading-none font-bold ${SPARKLE[i % SPARKLE.length]}`}
+            className={`absolute flex leading-none ${SPARKLE[i % SPARKLE.length]}`}
             initial={{ x: 0, y: 0, scale: 0, opacity: 1, rotate: 0 }}
             animate={{ x: Math.cos(a) * r, y: Math.sin(a) * r, scale: [0, 1.5, 0], opacity: [1, 1, 0], rotate: i % 2 ? 90 : -90 }}
             // Fully bright for most of the flight, fading only at the very end.
             transition={{ duration: 0.55, ease: [0.2, 0.8, 0.3, 1], opacity: { duration: 0.55, times: [0, 0.7, 1], ease: 'linear' } }}
           >
-            ✦
+            <Ink name="sparkle" size={16} weight="fill" />
           </motion.span>
         );
       })}
