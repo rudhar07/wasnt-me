@@ -47,7 +47,11 @@ export function CategoryRow({
         <SolvedBadge on={left === 1} />
         {pickedCard && <span className="font-hand ml-2 text-sm text-accent-text normal-case">· {pickedCard.short}</span>}
       </legend>
-      <div className={`grid gap-x-2.5 gap-y-3.5 short:gap-y-2.5 ${cat.cards.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6'}`}>
+      {/* Columns follow the room the row actually has (the board is a narrow column on a laptop):
+          six-card rows go 3 across, 6 once each card would still be wide enough for its label;
+          four-card rows go 4 across from a 360px phone up (2 on the narrowest). */}
+      <div className="@container">
+      <div className={`grid gap-x-2 gap-y-3.5 @sm:gap-x-2.5 short:gap-y-2.5 ${cat.cards.length === 4 ? 'grid-cols-2 @[16.5rem]:grid-cols-4' : 'grid-cols-3 @[33rem]:grid-cols-6'}`}>
         {cat.cards.map((card, i) => {
           const out = ruledOut.has(card.id);
           const mark = hand.has(card.id) ? 'mine' : faceUp.has(card.id) ? 'table' : null;
@@ -72,6 +76,7 @@ export function CategoryRow({
             />
           );
         })}
+      </div>
       </div>
     </fieldset>
   );
