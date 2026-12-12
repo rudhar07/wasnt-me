@@ -1,10 +1,12 @@
 'use client';
 
 import { ROOM_CODE_ALPHABET, ROOM_CODE_RE } from '@wasnt-me/server/protocol';
+import { BookOpenText, Robot } from '@phosphor-icons/react';
 import { useRouter } from 'next/navigation';
 import { motion, useAnimate } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { serverConfig } from '@/lib/config';
+import { playIfOn } from '@/lib/sound';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
@@ -14,9 +16,7 @@ import { CoffeeRing, PaperClip, TagString } from './join/DeskProps';
 import { Alibi } from './Mascot';
 import { setSoloFlag } from './lobby/useSoloBots';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
-import { RulesManual } from './rules';
-
-
+import { ShortRules } from './rules/ShortRules';
 
 const CODE_ERROR = 'Room codes are 4 letters, like KXRT.';
 
@@ -63,6 +63,12 @@ export function Landing() {
   useEffect(() => {
     heroPlayed = true;
   }, []);
+  // The WASN'T ME stamp thuds onto the cover as it lands (with sound on).
+  useEffect(() => {
+    if (!intro || fewer) return;
+    const t = window.setTimeout(() => playIfOn('stamp'), 300);
+    return () => window.clearTimeout(t);
+  }, [intro, fewer]);
 
   // With `solo`, the lobby sees the flag and fills the table with bots straight away. Any other
   // room clears it, so a solo start that failed never leaks bots into the next normal room.
@@ -102,244 +108,248 @@ export function Landing() {
 
   // With fewer animations everything is simply there: folder open, sheet out, no typing.
   const play = intro && !fewer;
-  const goToManual = () => {
-    const how = document.getElementById('how');
-    how?.closest('section')?.scrollIntoView({ behavior: fewer ? 'auto' : 'smooth', block: 'start' });
-    // Take keyboard and screen-reader users along too, not just the scroll position.
-    how?.focus({ preventScroll: true });
-  };
 
   return (
     <motion.main
-      className="desk min-h-dvh w-full overflow-x-clip"
+      className="desk-wood flex min-h-dvh w-full flex-col overflow-x-clip"
       initial={false}
       animate={leaving ? { opacity: 0.35, scale: 0.98 } : { opacity: 1, scale: 1 }}
       transition={{ duration: 0.25, ease: 'easeIn' }}
     >
-      <div className="mx-auto grid w-full max-w-md gap-x-12 gap-y-8 px-4 pt-4 pb-12 sm:max-w-xl lg:max-w-6xl lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)] lg:px-8 lg:pt-8 short:gap-y-6">
-        <div className="flex min-w-0 flex-col gap-6">
-          {/* A typed strip along the top edge of the desk, with the manual close at hand. */}
-          <nav aria-label="Site" className="flex items-center justify-between gap-2 font-mono text-xs tracking-widest text-muted uppercase">
-            <span className="truncate">Desk 4 · night shift</span>
-            <HowToPlayButton className="btn-ghost shrink-0 px-3 text-xs normal-case" label="Case manual" />
-          </nav>
+      {/* A typed strip along the top edge of the desk, with the manual close at hand. */}
+      <nav
+        aria-label="Site"
+        className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-4 pt-4 font-mono text-xs tracking-widest text-muted uppercase sm:max-w-xl lg:max-w-5xl lg:px-8 lg:pt-6 short:max-w-4xl"
+      >
+        <span className="truncate">Desk 4 · night shift</span>
+        <HowToPlayButton className="btn-ghost shrink-0 px-3 text-xs normal-case" label="Case manual" />
+      </nav>
 
-          {/* The case folder, closed, with Alibi peeking over its top edge from behind. */}
-          <div className="relative mt-20 short:mt-14">
-            <motion.div
-              className="pointer-events-none absolute -top-24 right-3 z-0 sm:right-8"
-              initial={play ? { y: 90 } : false}
-              animate={busy ? { y: [0, -10, 0] } : { y: 0 }}
-              transition={
-                busy
-                  ? { duration: 0.5, repeat: Infinity, ease: 'easeOut' }
-                  : { type: 'spring', stiffness: 260, damping: 16, delay: 0.7 }
-              }
-            >
-              <Alibi size={128} animated tipHat={busy} mood={error ? 'panic' : 'smug'} title={null} />
-            </motion.div>
-            <motion.div
-              className="folder relative z-10 px-5 pt-6 pb-10 sm:px-7"
-              style={{ rotate: '-1.2deg' }}
-              initial={play ? { y: -24, opacity: 0 } : false}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.3, ease: 'easeOut' }}
-            >
-              <span className="folder-tab font-mono text-[11px] tracking-widest uppercase">Case no. 0001</span>
-              <PaperClip className="absolute -top-5 left-6 h-16 w-6 rotate-6" />
-              <h1 className="mt-2">
-                <span className="sr-only">Wasn’t Me</span>
-                {/* Stamped across the cover: lands big and crooked, then sits. */}
-                <motion.span
-                  aria-hidden
-                  className="stamp inline-block border-4 border-accent px-3 py-1 font-display text-6xl leading-none tracking-wide text-accent-text uppercase min-[380px]:text-7xl"
-                  style={{ rotate: '-5deg' }}
-                  initial={play ? { scale: 2.2, opacity: 0, rotate: -14 } : false}
-                  animate={{ scale: 1, opacity: 0.92, rotate: -5 }}
-                  transition={{ duration: 0.22, delay: 0.25, ease: [0.3, 1.4, 0.6, 1] }}
-                >
-                  Wasn’t me
-                </motion.span>
-              </h1>
-              {/* The typed case label, struck on left to right. */}
-              <motion.dl
-                className="mt-5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-sm text-ink"
-                initial={play ? { clipPath: 'inset(0 100% 0 0)' } : false}
-                animate={{ clipPath: 'inset(0 0% 0 0)' }}
-                transition={{ duration: 0.6, delay: 0.45, ease: 'linear' }}
-              >
-                <dt className="text-muted">SUBJECT</dt>
-                <dd>a whodunit for the group chat</dd>
-                <dt className="text-muted">SUSPECTS</dt>
-                <dd>3–6 of you, or bots</dd>
-                <dt className="text-muted">FILED</dt>
-                <dd>no app, no login</dd>
-              </motion.dl>
-              <CoffeeRing className="absolute -right-6 -bottom-8 size-32 sm:size-36" />
-            </motion.div>
-
-            {/* The incident report, pulled out from under the folder as it opens. */}
-            <motion.section
-              aria-label="Start or join a room"
-              className="paper relative z-20 -mt-6 ml-2 flex flex-col gap-5 px-4 pt-5 pb-6 sm:ml-6 sm:px-6"
-              style={{ rotate: '0.8deg' }}
-              initial={play ? { y: -70, opacity: 0 } : false}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 26, delay: 0.55 }}
-            >
-              <header className="flex items-baseline justify-between gap-3 border-b border-dashed border-line pb-2">
-                <span className="font-display text-xl tracking-wide uppercase">Incident report</span>
-                <span className="shrink-0 font-mono text-[10px] tracking-widest text-muted uppercase">Form WM-1</span>
-              </header>
-
-              <div className="flex flex-col gap-2">
-                <p className="font-mono text-xs tracking-wide text-muted uppercase">1. Open a new case</p>
-                <motion.div
-                  className="flex"
-                  tabIndex={-1}
-                  whileTap={busy ? undefined : { scale: 0.97, y: 2 }}
-                  transition={{ type: 'spring', stiffness: 700, damping: 16 }}
-                >
-                  <button className="btn-primary min-h-14 w-full text-lg" onClick={() => createRoom()} disabled={busy}>
-                    {busy ? (
-                      <>
-                        Opening incident<span className="sr-only">…</span>
-                        <LoadingDots className="-ml-1 mb-1" />
-                      </>
-                    ) : (
-                      'Create room'
-                    )}
-                  </button>
-                </motion.div>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <p className="font-mono text-xs tracking-wide text-muted uppercase">2. Or join a friend’s case</p>
-                <form onSubmit={join} className="flex items-end gap-3">
-                  <label htmlFor="code" className="sr-only">
-                    Room code
-                  </label>
-                  <span aria-hidden className="shrink-0 pb-2 font-mono text-sm text-ink">
-                    ROOM NO.
-                  </span>
-                  <div ref={codeBox} className="relative min-w-0 flex-1">
-                    <CodeSlots value={code} focused={codeFocused} invalid={error === CODE_ERROR} />
-                    {/* The real input lies over the blanks; its own text is see-through. */}
-                    <input
-                      id="code"
-                      aria-describedby={error ? 'join-error' : undefined}
-                      aria-invalid={error === CODE_ERROR || undefined}
-                      inputMode="text"
-                      autoComplete="off"
-                      autoCapitalize="characters"
-                      spellCheck={false}
-                      placeholder="CODE"
-                      maxLength={4}
-                      value={code}
-                      onFocus={() => setCodeFocused(true)}
-                      onBlur={() => setCodeFocused(false)}
-                      // Join stays disabled until all four letters are in, and a form whose submit button
-                      // is disabled ignores Enter. Run the check here so a short code still says why.
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.nativeEvent.isComposing && code.length !== 4) join(e);
-                      }}
-                      // A pasted invite link (or the whole invite message) would otherwise be cut to its
-                      // first four characters by maxLength and come out as "HTTP". Take the code from it.
-                      onPaste={(e) => {
-                        const pasted = codeFromPaste(e.clipboardData.getData('text'));
-                        if (!pasted) return;
-                        e.preventDefault();
-                        setError(null);
-                        setCode(pasted);
-                      }}
-                      onChange={(e) => {
-                        setError(null);
-                        setCode(
-                          e.target.value
-                            .toUpperCase()
-                            .split('')
-                            .filter((ch) => ROOM_CODE_ALPHABET.includes(ch))
-                            .join(''),
-                        );
-                      }}
-                      className="absolute inset-0 size-full bg-transparent text-center font-mono text-xl text-transparent caret-transparent uppercase outline-offset-4 selection:bg-transparent placeholder:text-transparent"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className={`btn-ghost min-w-18 shrink-0 ${code.length === 4 ? 'text-accent-text!' : ''}`}
-                    disabled={busy || code.length !== 4}
-                  >
-                    Join
-                  </button>
-                </form>
-                {error && (
-                  <motion.p
-                    key={tries}
-                    id="join-error"
-                    role="alert"
-                    className="font-hand text-lg leading-tight text-bad"
-                    initial={{ opacity: 0, x: 0 }}
-                    animate={{ opacity: 1, x: [0, -6, 6, -4, 4, 0] }}
-                    transition={{ duration: 0.35, ease: 'easeInOut' }}
-                  >
-                    {error}
-                  </motion.p>
-                )}
-              </div>
-            </motion.section>
-          </div>
-
-          {/* Two more things on the desk: a tag for a game against bots, tied on with string,
-              and the case manual. */}
+      {/* The case on the desk: the folder and the form to open or join one take the first screen;
+          on a wide desk they lie side by side, with the rules in short and the tags below. */}
+      <div className="mx-auto my-auto grid w-full max-w-md grid-cols-1 gap-y-6 px-4 pt-4 pb-10 sm:max-w-xl lg:max-w-5xl lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-x-12 lg:gap-y-8 lg:px-8 lg:pt-6 short:max-w-4xl short:grid-cols-2 short:gap-x-6 short:gap-y-5 short:pt-0">
+        {/* The case folder, closed, with Alibi peeking over its top edge from behind. */}
+        <div className="relative mt-20 min-w-0 lg:col-start-1 lg:row-start-1 lg:mt-24 short:col-start-1 short:row-start-1 short:mt-16">
           <motion.div
-            className="grid grid-cols-2 items-start gap-4 px-1"
-            initial={play ? { opacity: 0, y: 16 } : false}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.85, ease: 'easeOut' }}
+            className="pointer-events-none absolute -top-24 right-3 z-0 sm:right-8 lg:-top-28"
+            initial={play ? { y: 90 } : false}
+            animate={busy && !fewer ? { y: [0, -10, 0] } : { y: 0 }}
+            transition={
+              busy && !fewer
+                ? { duration: 0.5, repeat: Infinity, ease: 'easeOut' }
+                : { type: 'spring', stiffness: 260, damping: 16, delay: play ? 0.7 : 0 }
+            }
           >
-            <div className="relative pt-4">
-              <TagString className="absolute -top-1 -left-3 h-9 w-14" />
-              <button
-                type="button"
-                onClick={() => createRoom(true)}
-                disabled={busy}
-                className="press relative flex min-h-20 w-full flex-col items-start justify-center gap-0.5 bg-panel py-2 pr-3 pl-8 text-left shadow-[2px_4px_10px_rgb(60_40_20/0.25)] disabled:opacity-60"
-                style={{ rotate: '-3deg', clipPath: 'polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%)' }}
-              >
-                {/* The reinforced hole the string goes through. */}
-                <span aria-hidden className="absolute top-1/2 left-3.5 size-3 -translate-y-1/2 rounded-full border-2 border-line bg-bg" />
-                <span className="font-display text-lg leading-none tracking-wide uppercase">Play vs bots</span>
-                <span className="font-hand text-base leading-tight text-pen">2 bots, start now</span>
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={goToManual}
-              className="press relative mt-3 flex min-h-20 w-full flex-col items-start justify-center gap-0.5 rounded-r-md border-l-8 border-accent bg-panel-2 py-2 pr-3 pl-3 text-left shadow-[2px_4px_10px_rgb(60_40_20/0.25)]"
-              style={{ rotate: '2deg' }}
-            >
-              <span className="font-mono text-[10px] tracking-widest text-muted uppercase">Case manual</span>
-              <span className="font-display text-lg leading-none tracking-wide uppercase">How to play</span>
-              <span className="font-hand text-base leading-tight text-pen">new here? 2 min read</span>
-            </button>
+            <Alibi size={128} animated tipHat={busy} mood={error ? 'panic' : 'smug'} title={null} className="lg:size-36" />
           </motion.div>
-
-          <footer className="flex flex-wrap justify-center gap-2 lg:justify-start">
-            <FeedbackButton className="btn-ghost px-3 text-xs" label="Send feedback" />
-            <FewerAnimationsButton />
-          </footer>
+          <motion.div
+            className="folder relative z-10 px-5 pt-6 pb-11 sm:px-7 lg:px-9 lg:pt-8 lg:pb-10 short:px-5 short:pt-5 short:pb-6"
+            style={{ rotate: '-1.2deg' }}
+            initial={play ? { y: -24, opacity: 0 } : false}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
+          >
+            <span className="folder-tab font-mono text-[11px] tracking-widest uppercase">Case no. 0001</span>
+            <PaperClip className="absolute -top-5 left-6 h-16 w-6 rotate-6" />
+            <h1 className="mt-2">
+              <span className="sr-only">Wasn’t Me</span>
+              {/* Stamped across the cover: lands big and crooked, then sits. */}
+              <motion.span
+                aria-hidden
+                className="stamp inline-block border-4 border-accent px-3 py-1 font-display text-[clamp(2.6rem,14.5vw,4.5rem)] leading-none sm:text-7xl tracking-wide short:text-5xl whitespace-nowrap text-accent-text uppercase lg:text-7xl xl:text-[5.25rem]"
+                style={{ rotate: '-5deg' }}
+                initial={play ? { scale: 2.2, opacity: 0, rotate: -14 } : false}
+                animate={{ scale: 1, opacity: 0.92, rotate: -5 }}
+                transition={{ duration: 0.22, delay: 0.25, ease: [0.3, 1.4, 0.6, 1] }}
+              >
+                Wasn’t me
+              </motion.span>
+            </h1>
+            {/* The typed case label, struck on left to right. */}
+            <motion.dl
+              className="mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 font-mono text-base leading-7 text-ink sm:text-lg short:mt-4 short:text-base"
+              initial={play ? { clipPath: 'inset(0 100% 0 0)' } : false}
+              animate={{ clipPath: 'inset(0 0% 0 0)' }}
+              transition={{ duration: 0.6, delay: 0.45, ease: 'linear' }}
+            >
+              <dt className="text-sm leading-7 tracking-widest text-ink/75 sm:text-base">SUBJECT</dt>
+              <dd>a whodunit for the group chat</dd>
+              <dt className="text-sm leading-7 tracking-widest text-ink/75 sm:text-base">SUSPECTS</dt>
+              <dd>3–6 of you, or bots</dd>
+              <dt className="text-sm leading-7 tracking-widest text-ink/75 sm:text-base">FILED</dt>
+              <dd>no app, no login</dd>
+            </motion.dl>
+            <CoffeeRing className="absolute -right-6 -bottom-8 size-32 sm:size-36" />
+          </motion.div>
         </div>
 
-        {/* The manual itself: typed procedure on ruled paper, beside the folder on a wide desk. */}
-        <section aria-labelledby="how" className="paper ruled relative min-w-0 scroll-mt-6 border-l-2 border-accent/30 px-4 pt-6 pb-8 sm:px-8" style={{ rotate: '-0.4deg' }}>
-          <span aria-hidden className="tape absolute -top-3 left-1/2 h-6 w-24 -translate-x-1/2 rotate-2" />
-          <p className="font-mono text-[11px] tracking-widest text-muted uppercase">Case manual · form WM-0</p>
-          <h2 id="how" tabIndex={-1} className="mb-5 font-display text-3xl tracking-wide uppercase outline-none">
-            How to play
-          </h2>
-          <RulesManual layout="page" />
-        </section>
+        {/* The incident report: tucked under the folder on a phone, beside it on a wide desk. */}
+        <motion.section
+          aria-label="Start or join a room"
+          className="paper relative z-20 -mt-12 ml-2 flex min-w-0 flex-col gap-5 self-start px-4 pt-5 pb-6 sm:ml-6 sm:px-6 lg:col-start-2 lg:row-start-1 lg:mt-24 lg:ml-0 lg:px-7 lg:pt-6 lg:pb-7 short:col-start-2 short:row-start-1 short:mt-12 short:ml-0 short:gap-4 short:px-5 short:pt-4 short:pb-5"
+          style={{ rotate: '0.8deg' }}
+          initial={play ? { y: -70, opacity: 0 } : false}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 300, damping: 26, delay: 0.55 }}
+        >
+          <header className="flex items-baseline justify-between gap-3 border-b border-dashed border-line pb-2">
+            <span className="font-display text-2xl tracking-wide uppercase">Incident report</span>
+            <span className="shrink-0 font-mono text-[11px] tracking-widest text-muted uppercase">Form WM-1</span>
+          </header>
+
+          <div className="flex flex-col gap-2">
+            <p className="font-mono text-sm tracking-wide text-ink/80 uppercase">1. Open a new case</p>
+            <motion.div
+              className="flex"
+              tabIndex={-1}
+              whileTap={busy ? undefined : { scale: 0.97, y: 2 }}
+              transition={{ type: 'spring', stiffness: 700, damping: 16 }}
+            >
+              <button className="btn-primary min-h-14 w-full text-lg" onClick={() => createRoom()} disabled={busy}>
+                {busy ? (
+                  <>
+                    Opening incident<span className="sr-only">…</span>
+                    <LoadingDots className="-ml-1 mb-1" />
+                  </>
+                ) : (
+                  'Create room'
+                )}
+              </button>
+            </motion.div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <p className="font-mono text-sm tracking-wide text-ink/80 uppercase">2. Or join a friend’s case</p>
+              <form onSubmit={join} className="flex items-center gap-2 min-[360px]:gap-3">
+                <label htmlFor="code" className="sr-only">
+                  Room code
+                </label>
+                <span aria-hidden className="hidden shrink-0 font-mono text-sm leading-tight text-ink min-[400px]:block">
+                  ROOM
+                  <br />
+                  NO.
+                </span>
+                <div ref={codeBox} className="relative h-14 min-w-0 flex-1">
+                  <CodeSlots value={code} focused={codeFocused} invalid={error === CODE_ERROR} />
+                  {/* The real input lies over the blanks; its own text is see-through. */}
+                  <input
+                    id="code"
+                    aria-describedby={error ? 'join-error' : undefined}
+                    aria-invalid={error === CODE_ERROR || undefined}
+                    inputMode="text"
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    placeholder="CODE"
+                    maxLength={4}
+                    value={code}
+                    onFocus={() => setCodeFocused(true)}
+                    onBlur={() => setCodeFocused(false)}
+                    // Join stays disabled until all four letters are in, and a form whose submit button
+                    // is disabled ignores Enter. Run the check here so a short code still says why.
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.nativeEvent.isComposing && code.length !== 4) join(e);
+                    }}
+                    // A pasted invite link (or the whole invite message) would otherwise be cut to its
+                    // first four characters by maxLength and come out as "HTTP". Take the code from it.
+                    onPaste={(e) => {
+                      const pasted = codeFromPaste(e.clipboardData.getData('text'));
+                      if (!pasted) return;
+                      e.preventDefault();
+                      setError(null);
+                      setCode(pasted);
+                    }}
+                    onChange={(e) => {
+                      setError(null);
+                      setCode(
+                        e.target.value
+                          .toUpperCase()
+                          .split('')
+                          .filter((ch) => ROOM_CODE_ALPHABET.includes(ch))
+                          .join(''),
+                      );
+                    }}
+                    className="absolute inset-0 size-full bg-transparent text-center font-mono text-xl text-transparent caret-transparent uppercase outline-offset-4 selection:bg-transparent placeholder:text-transparent"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className={`btn-ghost min-h-14 min-w-18 shrink-0 ${code.length === 4 ? 'text-accent-text!' : ''}`}
+                  disabled={busy || code.length !== 4}
+                >
+                  Join
+                </button>
+              </form>
+              {error && (
+                <motion.p
+                  key={tries}
+                  id="join-error"
+                  role="alert"
+                  className="font-hand text-lg leading-tight text-bad"
+                  initial={{ opacity: 0, x: 0 }}
+                  animate={{ opacity: 1, x: [0, -6, 6, -4, 4, 0] }}
+                  transition={{ duration: 0.35, ease: 'easeInOut' }}
+                >
+                  {error}
+                </motion.p>
+              )}
+            <p className="font-ui text-sm text-muted">Got an invite link? Paste the whole thing in.</p>
+          </div>
+        </motion.section>
+
+        {/* Two tags on the desk: a game against bots, tied on with string, and the case manual. */}
+        <motion.div
+          className="grid grid-cols-2 items-start gap-4 px-1 lg:col-start-2 lg:row-start-2 short:col-start-2 short:row-start-2"
+          initial={play ? { opacity: 0, y: 16 } : false}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.85, ease: 'easeOut' }}
+        >
+          <div className="relative pt-4">
+            <TagString className="absolute -top-1 -left-3 h-9 w-14" />
+            <button
+              type="button"
+              onClick={() => createRoom(true)}
+              disabled={busy}
+              className="press relative flex min-h-20 w-full flex-col items-start justify-center gap-1 bg-manila py-2 pr-3 pl-8 text-left shadow-[2px_4px_10px_rgb(0_0_0/0.5)] disabled:opacity-60"
+              style={{ rotate: '-3deg', clipPath: 'polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%)' }}
+            >
+              {/* The reinforced hole the string goes through. */}
+              <span aria-hidden className="absolute top-1/2 left-3.5 size-3 -translate-y-1/2 rounded-full border-2 border-line bg-bg" />
+              <span className="flex items-center gap-1.5 font-display text-lg leading-none tracking-wide uppercase">
+                <Robot aria-hidden weight="bold" className="size-[1.1em] shrink-0" />
+                Play vs bots
+              </span>
+              <span className="font-hand text-base leading-tight text-pen">2 bots, start now</span>
+            </button>
+          </div>
+          <HowToPlayButton
+            className="press relative mt-3 flex min-h-20 w-full flex-col items-start justify-center gap-0.5 rounded-r-md border-l-8 border-accent bg-panel-2 py-2 pr-3 pl-3 text-left shadow-[2px_4px_10px_rgb(0_0_0/0.5)]"
+            style={{ rotate: '2deg' }}
+            label="How to play"
+          >
+            <span className="font-mono text-[11px] tracking-widest text-muted uppercase">Case manual</span>
+            <span className="flex items-center gap-1.5 font-display text-lg leading-none tracking-wide uppercase">
+              <BookOpenText aria-hidden weight="bold" className="size-[1.1em] shrink-0" />
+              How to play
+            </span>
+            <span className="font-hand text-base leading-tight text-pen">the full rules, 2 min</span>
+          </HowToPlayButton>
+        </motion.div>
+
+        {/* The rules in three lines; the whole manual opens on demand. */}
+        <motion.div
+          className="min-w-0 lg:col-start-1 lg:row-start-2 lg:mr-6 short:col-start-1 short:row-start-2"
+          initial={play ? { opacity: 0, y: 16 } : false}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.95, ease: 'easeOut' }}
+        >
+          <ShortRules style={{ rotate: '-0.6deg' }} />
+        </motion.div>
+
+        <footer className="flex flex-wrap justify-center gap-2 lg:col-span-2 short:col-span-2">
+          <FeedbackButton className="btn-ghost px-3 text-xs" label="Send feedback" />
+          <FewerAnimationsButton />
+        </footer>
       </div>
     </motion.main>
   );

@@ -768,3 +768,19 @@ html[data-motion='reduced'] *::after {
 @theme {
   --font-ui: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
 }
+
+/* ---- Landing / loading screens (landing scope) ------------------------------------------- */
+/* The desk under the start page: faint wood grain running across, a dark vignette at the
+   edges, and a soft lamp spotlight where the case folder lies, so the eye lands there. */
+@utility desk-wood {
+  background-color: var(--color-bg);
+  background-image:
+    radial-gradient(ellipse 62% 48% at 50% var(--spot-y, 34%), rgb(240 200 140 / 0.11) 0%, rgb(240 200 140 / 0.04) 45%, transparent 72%),
+    radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgb(0 0 0 / 0.55) 100%),
+    var(--grain),
+    repeating-linear-gradient(178.5deg, rgb(120 82 48 / 0.07) 0 2px, transparent 2px 9px, rgb(90 60 34 / 0.05) 9px 10px, transparent 10px 23px),
+    repeating-linear-gradient(181deg, transparent 0 41px, rgb(150 105 62 / 0.05) 41px 43px, transparent 43px 97px),
+    var(--lamp);
+  background-size: 100% 100%, 100% 100%, 160px 160px, 100% 100%, 100% 100%, cover;
+  background-attachment: scroll, fixed, scroll, scroll, scroll, fixed;
+}

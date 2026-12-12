@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useSyncExternalStore } from 'react';
+import { playClack } from '@/lib/sound';
 import { Alibi } from './Mascot';
 import { RulesManual } from './rules';
 import { RulesStyles } from './rules/styles';
@@ -51,9 +52,14 @@ export function HowToPlayButton({
   className = 'btn-ghost',
   label = 'How to play',
   notice,
+  children,
+  style,
 }: {
   className?: string;
   label?: string;
+  /** Richer button content in place of the plain label (which then only names it). */
+  children?: React.ReactNode;
+  style?: React.CSSProperties;
   /** Shown at the top of the open rules: in a game, the clock they now cover. */
   notice?: React.ReactNode;
 }) {
@@ -64,15 +70,18 @@ export function HowToPlayButton({
       {!seen && <RulesStyles />}
       <button
         className={`${className} ${seen ? '' : 'wm-r-glow'}`}
+        style={style}
         onClick={() => {
           markRulesSeen();
           setOpen(true);
+          // A few typewriter keys as the manual comes out (silent with sound off).
+          [0, 70, 150].forEach((ms) => window.setTimeout(playClack, ms));
         }}
         // Icon-only labels (❓) need a name; a worded one ("📖 Rules") keeps its visible words.
-        aria-label={/[a-z]/i.test(label) ? undefined : 'How to play'}
+        aria-label={children ? undefined : /[a-z]/i.test(label) ? undefined : 'How to play'}
         data-testid="how-to-play"
       >
-        {label}
+        {children ?? label}
       </button>
       <Modal open={open} title={<RulesHeader />} labelledBy="how-to-play-title" onClose={() => setOpen(false)}>
         {/* Pinned, so it stays in view however far down the rules you read. */}
