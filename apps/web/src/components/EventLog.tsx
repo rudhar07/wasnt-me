@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { describe, type EventLine } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { Ink } from '@/components/icons/Ink';
 
 const TONE: Record<EventLine['tone'], string> = {
   normal: '',
@@ -82,7 +83,7 @@ export function EventLog({ game, expand }: { game: PlayerView; expand?: { open: 
         >
           {lines.map((l) =>
             // "Turn 3 · Arjun" is a chapter break, not an event: a thin rule that splits the log into turns.
-            l.icon === '▸' ? (
+            l.icon === 'turn' ? (
               <motion.li
                 key={`${game.gameId}:${l.seq}`}
                 initial={fewer || l.seq <= seenAtMount ? false : { opacity: 0 }}
@@ -102,13 +103,13 @@ export function EventLog({ game, expand }: { game: PlayerView; expand?: { open: 
                 transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                 className={`flex gap-2 rounded px-2 py-1 ${TONE[l.tone]}`}
               >
-                <span aria-hidden className="w-5 shrink-0 text-center">
-                  {l.icon}
+                <span aria-hidden className="flex w-5 shrink-0 justify-center pt-px">
+                  <Ink name={l.icon} size={15} />
                 </span>
                 <span>
                   {l.tone === 'private' && <span className="sr-only">Private: </span>}
                   {l.text}
-                  {l.tone === 'private' && <span className="ml-1 text-[10px] text-accent-text">🔒 private</span>}
+                  {l.tone === 'private' && <span className="ml-1 inline-flex items-center gap-0.5 text-[10px] text-accent-text"><Ink name="lock" size={11} /> private</span>}
                 </span>
               </motion.li>
             ),

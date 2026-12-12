@@ -5,6 +5,7 @@ import { animate, AnimatePresence, motion, useDragControls, useMotionValue, type
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { describe, type EventLine } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { Ink } from '@/components/icons/Ink';
 
 /** The newest this many lines go in the drawer; the Log tab keeps the whole history. */
 const SHOWN = 40;
@@ -161,7 +162,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
         <ol className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
           {shown &&
             lines.map((l, i) =>
-              l.icon === '▸' ? (
+              l.icon === 'turn' ? (
                 <li key={`${game.gameId}:${l.seq}`} className="px-2 pt-3 pb-1 font-mono text-[10px] tracking-widest text-ink/75 uppercase">
                   {l.text}
                 </li>
@@ -173,13 +174,13 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
                   transition={{ type: 'spring', stiffness: 520, damping: 30 }}
                   className={`index-card ruled relative mt-1.5 flex gap-2 rounded-sm bg-paper text-paper-ink px-3 py-2 font-mono text-xs leading-relaxed shadow-[0_2px_4px_rgba(0,0,0,0.2)] ${TONE[l.tone]}`}
                 >
-                  <span aria-hidden className="w-5 shrink-0 text-center">
-                    {l.icon}
-                  </span>
+                  <span aria-hidden className="flex w-5 shrink-0 justify-center pt-px">
+                  <Ink name={l.icon} size={15} />
+                </span>
                   <span>
                     {l.tone === 'private' && <span className="sr-only">Private: </span>}
                     {l.text}
-                    {l.tone === 'private' && <span className="ml-1 text-[10px] text-[#82241D]">🔒 private</span>}
+                    {l.tone === 'private' && <span className="ml-1 inline-flex items-center gap-0.5 text-[10px] text-[#82241D]"><Ink name="lock" size={11} /> private</span>}
                   </span>
                 </motion.li>
               ),
