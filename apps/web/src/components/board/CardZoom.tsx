@@ -120,7 +120,7 @@ export function CardZoom({
           key="zoom"
           aria-hidden
           data-testid="card-zoom"
-          className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-3 bg-black/70 px-6 select-none"
+          className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-5 bg-black/70 px-6 select-none"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

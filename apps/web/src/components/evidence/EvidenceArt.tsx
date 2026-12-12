@@ -6,7 +6,7 @@ import { hasPortrait, SuspectPortrait } from '../suspects/SuspectPortrait';
 /**
  * Evidence on the desk. Every card is the same aged photo print under the same lamp: a paper
  * face with grain and a soft vignette, a picture window with the card's ink-line icon (or a
- * suspect's portrait) big in the middle, and a typed label along the bottom. Each category keeps
+ * suspect's portrait) big in the middle, and a typed label along the bottom (in capitals once the card is wide enough). Each category keeps
  * a quiet touch of its own inside the window: people are polaroids, objects sit behind an
  * evidence-bag seal, places have a faint floor plan behind them, times a calendar header.
  * Plain markup and CSS only (no motion), so it can be used anywhere, big or small.
@@ -206,7 +206,7 @@ export function EvidenceArt({
   const headed = kind === 'calendar' || kind === 'bag';
   return (
     <span
-      className={`paper-scope relative flex w-full flex-col rounded-[2px] bg-paper text-paper-ink ${PAD[size]} ${kind === 'polaroid' ? 'pb-0' : ''} ${className}`}
+      className={`@container/face paper-scope relative flex w-full flex-col rounded-[2px] bg-paper text-paper-ink ${PAD[size]} ${kind === 'polaroid' ? 'pb-0' : ''} ${className}`}
       style={{ backgroundImage: FACE_BG, boxShadow: 'var(--shadow-paper)', ...style }}
     >
       {fixing === 'tape' && <Tape seed={card.id} />}
@@ -229,7 +229,7 @@ export function EvidenceArt({
         </span>
       </span>
       <span
-        className={`block text-center font-mono leading-[1.15] tracking-[-0.02em] text-ink uppercase hyphens-auto [overflow-wrap:anywhere] ${LABEL[size]} ${
+        className={`block text-center font-mono leading-[1.15] tracking-[-0.02em] text-ink hyphens-auto @[4.75rem]/face:uppercase [overflow-wrap:anywhere] ${LABEL[size]} ${
           kind === 'polaroid' ? (size === 'zoom' ? 'pb-4' : 'pb-1.5') : ''
         }`}
       >
