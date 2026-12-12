@@ -22,7 +22,21 @@ type Font = { name: string; data: ArrayBuffer; style: 'normal'; weight: 400 };
  * serves TrueType (which the image renderer reads; it can't read woff2). Any failure (offline
  * build, Google down) just leaves the font out, and the image falls back to the default sans.
  */
-async function googleFont(family: string, text: string): Promise<Font | null> {
+const fontCache = new Map<string, Font>();
+
+async function googleFont(family: string, drawn: string): Promise<Font | null> {
+  const text = [...new Set(drawn)].sort().join('');
+  // Kept once downloaded, so each room's invite image doesn't go back to Google twice per font.
+  // Only successes are kept: a blip at Google shouldn't stick the fallback font on every later image.
+  const key = `${family}\n${text}`;
+  const hit = fontCache.get(key);
+  if (hit) return hit;
+  const font = await downloadFont(family, text);
+  if (font) fontCache.set(key, font);
+  return font;
+}
+
+async function downloadFont(family: string, text: string): Promise<Font | null> {
   try {
     const url = `https://fonts.googleapis.com/css2?family=${family.replace(/ /g, '+')}&text=${encodeURIComponent(text)}`;
     const css = await (await fetch(url, { signal: AbortSignal.timeout(4000) })).text();
@@ -38,7 +52,8 @@ async function googleFont(family: string, text: string): Promise<Font | null> {
 
 export async function caseFileImage({ tab, lines }: { tab: string; lines: string[] }): Promise<ImageResponse> {
   const stamp = "WASN'T ME";
-  const typed = [tab, ...lines, 'WHO · HOW · WHERE · WHEN'].join('');
+  // Every letter a room code can use, so the subset (and the cache key) is the same for every room.
+  const typed = [tab, ...lines, 'WHO · HOW · WHERE · WHEN', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].join('');
   const [anton, elite, svg] = await Promise.all([
     googleFont('Anton', stamp),
     googleFont('Special Elite', typed),
