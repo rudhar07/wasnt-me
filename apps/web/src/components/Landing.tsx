@@ -383,16 +383,19 @@ export function Landing() {
           tone="ok"
           tilt={2}
           delay={intro ? 1.2 : 0}
-          onClick={() =>
-            document.getElementById('how')?.closest('section')?.scrollIntoView({ behavior: fewer ? 'auto' : 'smooth', block: 'start' })
-          }
+          onClick={() => {
+            const how = document.getElementById('how');
+            how?.closest('section')?.scrollIntoView({ behavior: fewer ? 'auto' : 'smooth', block: 'start' });
+            // Take keyboard and screen-reader users along too, not just the scroll position.
+            how?.focus({ preventScroll: true });
+          }}
         />
       </div>
 
       <section aria-labelledby="how" className="flex scroll-mt-6 flex-col gap-4">
         <div>
           <span className="marker text-lg">pehli baar? no tension.</span>
-          <h2 id="how" className="mt-1 text-2xl font-black tracking-tight">
+          <h2 id="how" tabIndex={-1} className="mt-1 text-2xl font-black tracking-tight outline-none">
             How to play
           </h2>
         </div>
