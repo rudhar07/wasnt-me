@@ -41,6 +41,12 @@ describe('worker routes', () => {
     expect(res.status).toBe(403);
   });
 
+  it('an unknown API path is a 404 the page can read (with CORS headers)', async () => {
+    const res = await call('/api/nope');
+    expect(res.status).toBe(404);
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
+  });
+
   it('a server error on an API route still carries CORS headers, so the page shows it instead of "can\'t reach the server"', async () => {
     const db = fakeD1();
     db.raw.exec('DROP TABLE feedback');

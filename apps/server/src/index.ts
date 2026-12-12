@@ -358,6 +358,7 @@ async function handle(req: Request, env: Env, ctx: ExecutionContext): Promise<Re
   if (url.pathname.startsWith('/api/admin')) return handleAdmin(req, env, url);
 
   if (url.pathname === '/api/health') return json(req, env, { ok: true });
+  if (url.pathname.startsWith('/api/')) return json(req, env, { error: 'Not found' }, 404);
 
   const routed = await routePartykitRequest(req, env, {
     onBeforeConnect: async (connectReq, lobby) => {
