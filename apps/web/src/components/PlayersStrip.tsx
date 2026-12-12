@@ -187,7 +187,7 @@ function SuspendedTape() {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 -rotate-12 bg-sticky/90 px-2 py-px font-mono text-[10px] font-bold tracking-[0.2em] whitespace-nowrap text-ink shadow-sm"
+      className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 -rotate-12 bg-sticky/90 px-2 py-px font-mono text-[10px] font-bold tracking-[0.2em] whitespace-nowrap text-paper-ink shadow-sm"
     >
       SUSPENDED
     </span>
