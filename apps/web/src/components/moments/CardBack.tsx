@@ -9,7 +9,7 @@ export function CardBack({ className = '' }: { className?: string }) {
           'repeating-linear-gradient(45deg, rgb(200 40 30 / 0.18) 0 6px, transparent 6px 12px), repeating-linear-gradient(-45deg, rgb(200 40 30 / 0.12) 0 6px, transparent 6px 12px)',
       }}
     >
-      <span className="flex size-12 items-center justify-center rounded-full border-2 border-accent bg-panel font-display text-2xl text-accent shadow-[0_0_0_4px_rgb(200_40_30/0.15)]">
+      <span className="flex size-12 items-center justify-center rounded-full border-2 border-accent bg-panel font-display text-2xl text-accent-text shadow-[0_0_0_4px_rgb(200_40_30/0.15)]">
         ?
       </span>
     </span>

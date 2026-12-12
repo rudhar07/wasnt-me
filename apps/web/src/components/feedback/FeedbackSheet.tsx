@@ -135,7 +135,7 @@ function Sheet({ item, soundOn, fewer }: { item: FeedbackItem; soundOn: boolean;
 }
 
 const SPARKS = ['⭐', '✨', '■', '⭐', '●', '✨', '■', '⭐', '●', '✨', '■', '●'];
-const SPARK_COLORS = ['text-ok', 'text-warn', 'text-accent', 'text-pen'];
+const SPARK_COLORS = ['text-ok', 'text-warn', 'text-accent-text', 'text-pen'];
 
 /** Stars and confetti flung out of Alibi as it lands. Spread evenly, with a little wobble. */
 function Burst({ tone }: { tone: 'good' | 'info' }) {

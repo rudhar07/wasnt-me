@@ -28,7 +28,7 @@ export function StaticMoment({ game, moment }: { game: PlayerView; moment: Momen
         <div className="relative">
           {cards}
           <div className="absolute inset-0 flex items-center justify-center">
-            <div className="stamp -rotate-12 whitespace-nowrap border-accent text-accent">NOBODY HAD ONE 🤐</div>
+            <div className="stamp -rotate-12 whitespace-nowrap border-accent text-accent-text">NOBODY HAD ONE 🤐</div>
           </div>
         </div>
         <p className="w-72 text-center"><span className="inline-block -rotate-1 bg-panel px-3 py-1 font-mono text-sm leading-snug text-ink shadow-[0_3px_8px_rgb(0_0_0/0.35)]">{nobodyLine(game, moment.player)}</span></p>

@@ -33,7 +33,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         Something broke. Wasn’t us.{' '}
         {/* The confession lands a beat later, sheepishly. */}
         <motion.span
-          className="inline-block font-hand text-2xl normal-case tracking-normal text-accent"
+          className="inline-block font-hand text-2xl normal-case tracking-normal text-accent-text"
           initial={{ opacity: 0, scale: 0.6, rotate: -12 }}
           animate={{ opacity: 1, scale: 1, rotate: -3 }}
           transition={{ type: 'spring', bounce: 0.55, duration: 0.5, delay: 0.9 }}

@@ -6,7 +6,7 @@ import { puffFrom } from '@/lib/confetti';
 import { useFewerAnimations } from '@/lib/motionPref';
 
 /** Sparkle colours, cycled round the ring: accent, gold, green. */
-const SPARKLE = ['text-accent', 'text-warn', 'text-ok'];
+const SPARKLE = ['text-accent-text', 'text-warn', 'text-ok'];
 
 /**
  * A one-shot ring of sparkles flying out from the centre of its (relative) parent, like a

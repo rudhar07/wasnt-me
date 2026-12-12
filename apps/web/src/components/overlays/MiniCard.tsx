@@ -29,7 +29,7 @@ export function MiniCard({ caseId, id }: { caseId: string; id: CardId }) {
 export function CardBack() {
   return (
     <div className="card-back flex h-24 w-16 items-center justify-center sm:h-28 sm:w-20">
-      <span className="font-mono text-xl font-black text-accent/80">?</span>
+      <span className="font-mono text-xl font-black text-accent-text/80">?</span>
     </div>
   );
 }

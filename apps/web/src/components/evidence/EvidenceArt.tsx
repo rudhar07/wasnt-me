@@ -124,7 +124,7 @@ export function EvidenceBag({ card, face, caption, exhibit, size = 'board', dim,
       {/* The zip and the red seal under it. */}
       <span aria-hidden className="block h-[3px] w-full bg-white/80" />
       <span aria-hidden className="block h-1.5 w-full bg-accent" />
-      <span aria-hidden className="mt-0.5 text-center font-mono text-[7px] leading-none tracking-[0.2em] text-accent">EVIDENCE</span>
+      <span aria-hidden className="mt-0.5 text-center font-mono text-[7px] leading-none tracking-[0.2em] text-accent-text">EVIDENCE</span>
       <span className={`flex items-center justify-center ${size === 'mini' ? 'py-1.5' : 'py-1.5 short:py-0.5'} ${dim ? 'opacity-50 grayscale' : ''}`}>
         <span className={`inline-block rotate-[-14deg] leading-none drop-shadow-[0_2px_1px_rgb(0_0_0/0.25)] ${faceSize(size)}`}>{face ?? card.emoji}</span>
       </span>

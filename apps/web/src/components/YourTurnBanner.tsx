@@ -87,7 +87,7 @@ export function YourTurnBanner() {
               </span>
             ))}
             <motion.span
-              className="absolute -right-3 -bottom-3 rotate-[-10deg] rounded-sm border-[3px] border-accent bg-panel/70 px-2 py-0.5 font-mono text-sm font-bold tracking-widest text-accent"
+              className="absolute -right-3 -bottom-3 rotate-[-10deg] rounded-sm border-[3px] border-accent bg-panel/70 px-2 py-0.5 font-mono text-sm font-bold tracking-widest text-accent-text"
               initial={fewer ? false : { scale: 2.4, opacity: 0, rotate: -30 }}
               animate={{ scale: 1, opacity: 1, rotate: -10 }}
               transition={{ type: 'spring', stiffness: 600, damping: 14, delay: fewer ? 0 : 0.95 }}

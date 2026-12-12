@@ -201,7 +201,7 @@ export function BoardCard({
                 <motion.span
                   key="x"
                   aria-hidden
-                  className="font-marker pointer-events-none absolute inset-0 z-[2] flex items-center justify-center text-5xl leading-none text-accent/85 short:text-4xl"
+                  className="font-marker pointer-events-none absolute inset-0 z-[2] flex items-center justify-center text-5xl leading-none text-accent-text/85 short:text-4xl"
                   initial={fewer ? { opacity: 0 } : { opacity: 0, scale: 1.8, rotate: -25 }}
                   animate={{ opacity: 1, scale: 1, rotate: -6 }}
                   exit={{ opacity: 0, scale: 0.6 }}
@@ -228,7 +228,7 @@ export function BoardCard({
                 initial={{ scale: 0, rotate: -90 }}
                 animate={{ scale: 1, rotate: -8 }}
                 transition={{ type: 'spring', stiffness: 600, damping: 9, delay: 0.12 }}
-                className="absolute -bottom-1 -left-1 z-[3] flex size-6 items-center justify-center rounded-full border-2 border-accent bg-panel text-xs font-black text-accent"
+                className="absolute -bottom-1 -left-1 z-[3] flex size-6 items-center justify-center rounded-full border-2 border-accent bg-panel text-xs font-black text-accent-text"
                 aria-hidden
               >
                 ✓

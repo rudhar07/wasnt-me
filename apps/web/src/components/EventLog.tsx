@@ -108,7 +108,7 @@ export function EventLog({ game, expand }: { game: PlayerView; expand?: { open: 
                 <span>
                   {l.tone === 'private' && <span className="sr-only">Private: </span>}
                   {l.text}
-                  {l.tone === 'private' && <span className="ml-1 text-[10px] text-accent">🔒 private</span>}
+                  {l.tone === 'private' && <span className="ml-1 text-[10px] text-accent-text">🔒 private</span>}
                 </span>
               </motion.li>
             ),
@@ -118,7 +118,7 @@ export function EventLog({ game, expand }: { game: PlayerView; expand?: { open: 
           <button
             type="button"
             onClick={toBottom}
-            className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border border-accent/60 bg-panel px-3 py-1 text-xs font-bold text-accent shadow-lg shadow-black/40"
+            className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border border-accent/60 bg-panel px-3 py-1 text-xs font-bold text-accent-text shadow-lg shadow-black/40"
           >
             ↓ {missed} new {missed === 1 ? 'line' : 'lines'}
           </button>

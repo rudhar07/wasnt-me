@@ -21,7 +21,7 @@ export function RulesManual({ layout = 'dialog', headingLevel = 3 }: { layout?: 
     <div className="relative text-sm leading-relaxed">
       <p className="relative mb-5 pl-1">
         {/* THE GOAL is inked on with a rubber stamp; the sentence after it is typed. */}
-        <span className="stamp mr-2 inline-block align-middle font-display text-base tracking-wider text-accent" style={{ rotate: '-3deg' }}>
+        <span className="stamp mr-2 inline-block align-middle font-display text-base tracking-wider text-accent-text" style={{ rotate: '-3deg' }}>
           The goal
         </span>
         <span className="font-sans">
@@ -40,7 +40,7 @@ export function RulesManual({ layout = 'dialog', headingLevel = 3 }: { layout?: 
               </span>
             )}
             <H className="font-mono text-sm tracking-wide text-ink uppercase">
-              <span className="mr-2 text-accent">§{i + 1}</span>
+              <span className="mr-2 text-accent-text">§{i + 1}</span>
               {c.title}
             </H>
             <ol className="mt-1.5 flex flex-col gap-1.5">

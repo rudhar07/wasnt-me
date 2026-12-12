@@ -34,7 +34,7 @@ import { StrikeLine } from './notebook/StrikeLine';
 const MARK_STYLE: Record<Mark, string> = {
   // Pencil dot for blank, red marker for ✗, pen-blue handwriting for ✓ and ?.
   '': 'text-muted/40 font-hand',
-  x: 'text-accent font-marker',
+  x: 'text-accent-text font-marker',
   check: 'text-pen font-hand text-2xl font-bold',
   maybe: 'text-pen font-hand text-2xl',
 };
@@ -188,7 +188,7 @@ export function Notebook({
           <p className="mt-0.5 font-hand text-[15px] leading-snug text-pen short:hidden">
             {game.settings.notebookMode === 'rookie' ? 'Shown cards mark themselves.' : 'Only your hand marks itself.'}{' '}
             <span className="whitespace-nowrap">
-              Tap: <span className="font-marker text-accent">✗</span> → <span className="font-bold">✓</span> → <span>?</span> → ·
+              Tap: <span className="font-marker text-accent-text">✗</span> → <span className="font-bold">✓</span> → <span>?</span> → ·
             </span>
           </p>
         </div>
@@ -235,7 +235,7 @@ export function Notebook({
                   key={col.id}
                   scope="col"
                   title={col.label}
-                  className={`min-w-11 border-b-2 border-pen/40 p-1 text-center font-mono text-[10px] leading-tight ${col.me ? 'text-accent' : col.id === ANSWER_COL ? 'text-ink' : 'text-muted'} ${col.id === ANSWER_COL ? STICKY_ANSWER_HEAD : ''}`}
+                  className={`min-w-11 border-b-2 border-pen/40 p-1 text-center font-mono text-[10px] leading-tight ${col.me ? 'text-accent-text' : col.id === ANSWER_COL ? 'text-ink' : 'text-muted'} ${col.id === ANSWER_COL ? STICKY_ANSWER_HEAD : ''}`}
                 >
                   {/* On a phone on its side, names only: the header row is height the rows need. */}
                   <div aria-hidden className="text-base short:hidden">

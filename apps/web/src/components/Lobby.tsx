@@ -198,7 +198,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                   Detectives{' '}
                   <motion.span
                     key={players.length}
-                    className={`inline-block ${ready ? 'text-ok' : 'text-accent'}`}
+                    className={`inline-block ${ready ? 'text-ok' : 'text-accent-text'}`}
                     initial={fewer ? false : { scale: 1.8, rotate: -12 }}
                     animate={{ scale: 1, rotate: 0 }}
                     transition={{ duration: 0.18, ease: 'easeOut' }}
@@ -243,7 +243,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                         <span className="flex min-h-5 flex-wrap items-center gap-x-2 font-mono text-[11px] text-muted">
                           {m.bot && <span title={m.bot === 'sharp' ? 'Uses full deduction' : 'Only uses cards it has seen'}>🤖 {m.bot} bot</span>}
                           {m.isHost && (
-                            <span className="text-accent" title="Host">
+                            <span className="text-accent-text" title="Host">
                               ★ host
                             </span>
                           )}
@@ -337,7 +337,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                     <motion.span
                       key={stamped}
                       aria-hidden
-                      className="stamp pointer-events-none absolute -top-8 right-2 border-4 border-accent px-2 font-display text-2xl tracking-wide text-accent uppercase"
+                      className="stamp pointer-events-none absolute -top-8 right-2 border-4 border-accent px-2 font-display text-2xl tracking-wide text-accent-text uppercase"
                       initial={{ scale: 2.4, opacity: 0, rotate: -18 }}
                       animate={{ scale: 1, opacity: 0.9, rotate: -8 }}
                       exit={{ opacity: 0 }}
@@ -367,7 +367,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
 /** A rubber stamp inked across a polaroid's photo. */
 function PhotoStamp({ text }: { text: string }) {
   return (
-    <span className="stamp absolute right-1 bottom-2 border-2 border-accent bg-panel/70 px-1 font-display text-sm leading-tight tracking-wider text-accent uppercase" style={{ rotate: '-12deg' }}>
+    <span className="stamp absolute right-1 bottom-2 border-2 border-accent bg-panel/70 px-1 font-display text-sm leading-tight tracking-wider text-accent-text uppercase" style={{ rotate: '-12deg' }}>
       {text}
     </span>
   );

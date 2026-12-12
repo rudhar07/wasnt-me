@@ -23,7 +23,7 @@ export function CaseWipe({ label, reverse = false, onDone }: { label: string; re
     >
       {/* The stamp slams down as the panel lands: in big, squashes past flat, springs back. */}
       <motion.span
-        className="stamp border-4 border-accent px-4 py-1 font-display text-4xl tracking-wider text-accent uppercase"
+        className="stamp border-4 border-accent px-4 py-1 font-display text-4xl tracking-wider text-accent-text uppercase"
         initial={{ scale: 2.6, opacity: 0, rotate: -22 }}
         animate={{ scale: [2.6, 0.82, 1.1, 1], opacity: [0, 1, 1, 1], rotate: [-22, -4, -8, -6] }}
         transition={{ duration: 0.24, delay: 0.1, times: [0, 0.45, 0.75, 1], ease: 'easeOut' }}

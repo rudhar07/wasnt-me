@@ -152,7 +152,7 @@ export function Landing() {
                 {/* Stamped across the cover: lands big and crooked, then sits. */}
                 <motion.span
                   aria-hidden
-                  className="stamp inline-block border-4 border-accent px-3 py-1 font-display text-6xl leading-none tracking-wide text-accent uppercase min-[380px]:text-7xl"
+                  className="stamp inline-block border-4 border-accent px-3 py-1 font-display text-6xl leading-none tracking-wide text-accent-text uppercase min-[380px]:text-7xl"
                   style={{ rotate: '-5deg' }}
                   initial={play ? { scale: 2.2, opacity: 0, rotate: -14 } : false}
                   animate={{ scale: 1, opacity: 0.92, rotate: -5 }}
@@ -267,7 +267,7 @@ export function Landing() {
                   </div>
                   <button
                     type="submit"
-                    className={`btn-ghost min-w-18 shrink-0 ${code.length === 4 ? 'text-accent!' : ''}`}
+                    className={`btn-ghost min-w-18 shrink-0 ${code.length === 4 ? 'text-accent-text!' : ''}`}
                     disabled={busy || code.length !== 4}
                   >
                     Join

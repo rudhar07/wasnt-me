@@ -12,8 +12,8 @@ export type Outcome = 'closed' | 'pip' | 'out';
 
 export const STAMP: Record<Outcome, { text: string; tone: string; ink: string }> = {
   closed: { text: 'CASE CLOSED ✅', tone: 'border-ok text-ok', ink: 'var(--color-ok)' },
-  pip: { text: 'PIP 📎', tone: 'border-accent text-accent', ink: 'var(--color-bad)' },
-  out: { text: 'OUT 🔒', tone: 'border-accent text-accent', ink: 'var(--color-bad)' },
+  pip: { text: 'PIP 📎', tone: 'border-accent text-accent-text', ink: 'var(--color-bad)' },
+  out: { text: 'OUT 🔒', tone: 'border-accent text-accent-text', ink: 'var(--color-bad)' },
 };
 
 /** Beats of the accusation, in seconds. A shorter cut when the game has just ended, so the reveal isn't kept waiting. */

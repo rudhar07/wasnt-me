@@ -112,7 +112,7 @@ export function Reveal({
         {/* Alibi takes centre stage: sweats while the file opens, then reacts when the verdict lands. */}
         <div className="-mt-3 flex flex-col items-center text-center">
           <Hero outcome={outcome} landed={reached('verdict')} instant={instant} />
-          <p className="mt-3 font-mono text-[11px] tracking-[0.2em] break-words text-accent uppercase">
+          <p className="mt-3 font-mono text-[11px] tracking-[0.2em] break-words text-accent-text uppercase">
             {c.reveal.reportTitle} · {code}-{room.gamesPlayed}
           </p>
           <BounceTitle
@@ -120,7 +120,7 @@ export function Reveal({
             show={reached('verdict')}
             replay={replay}
             instant={instant}
-            className={`mt-2 text-5xl leading-none sm:text-6xl ${outcome === 'win' ? 'text-accent' : outcome === 'lose' ? 'text-ink' : result?.reason === 'solved' ? 'text-accent' : 'text-pen'}`}
+            className={`mt-2 text-5xl leading-none sm:text-6xl ${outcome === 'win' ? 'text-accent-text' : outcome === 'lose' ? 'text-ink' : result?.reason === 'solved' ? 'text-accent-text' : 'text-pen'}`}
           />
           {/* The headline gives the answer away, so it waits for the verdict. */}
           <motion.h1
@@ -187,7 +187,7 @@ export function Reveal({
           <section className="folder relative rounded-sm bg-manila p-4 font-mono text-sm shadow-[0_6px_14px_rgb(28_26_23/0.3)]">
             <p className="text-[11px] tracking-widest text-ink/70 uppercase">{c.reveal.reportTitle} · status: closed</p>
             <p className="mt-2 font-sans text-base leading-snug font-semibold" data-testid="root-cause">
-              <span className="font-bold text-accent">{c.reveal.causeLabel}:</span> {revealSentence(c, answer)}
+              <span className="font-bold text-accent-text">{c.reveal.causeLabel}:</span> {revealSentence(c, answer)}
             </p>
             {wrong.length > 0 && (
               <div className="mt-3 text-xs text-ink/75">

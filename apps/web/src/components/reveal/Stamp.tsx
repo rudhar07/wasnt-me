@@ -6,7 +6,7 @@ import { Burst, Sparkles } from '../moments/Burst';
 export type Verdict = 'solved' | 'cold' | 'dropped';
 
 const STAMPS: Record<Verdict, { text: string; className: string; ink: string }> = {
-  solved: { text: 'CASE CLOSED', className: 'border-accent text-accent', ink: 'var(--color-accent)' },
+  solved: { text: 'CASE CLOSED', className: 'border-accent text-accent-text', ink: 'var(--color-accent)' },
   cold: { text: 'COLD CASE', className: 'border-pen text-pen', ink: 'var(--color-pen)' },
   dropped: { text: 'CASE DROPPED', className: 'border-muted text-muted', ink: 'var(--color-muted)' },
 };

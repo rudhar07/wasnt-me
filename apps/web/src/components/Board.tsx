@@ -75,7 +75,7 @@ export function Board({
             <ReadyPill on={ready && game.phase !== 'GAME_OVER'} />
           </div>
           {Object.keys(selection).length > 0 && (
-            <button className="press -my-3 -mr-2 min-h-11 min-w-11 px-2 font-mono text-xs text-muted underline decoration-accent decoration-wavy underline-offset-4 hover:text-accent" onClick={() => {
+            <button className="press -my-3 -mr-2 min-h-11 min-w-11 px-2 font-mono text-xs text-muted underline decoration-accent decoration-wavy underline-offset-4 hover:text-accent-text" onClick={() => {
                 onSelect(() => ({}));
                 // The button goes away once nothing's picked: keep focus on the board, not the page.
                 titleRef.current?.focus();
@@ -160,7 +160,7 @@ function AskingChain({ game }: { game: PlayerView }) {
                   : state === 'asking'
                     ? 'font-bold text-ink'
                     : state === 'showed'
-                      ? 'font-bold text-accent'
+                      ? 'font-bold text-accent-text'
                       : 'text-muted opacity-60'
               }`}
             >
@@ -203,7 +203,7 @@ function MyTheories({ game }: { game: PlayerView }) {
       />
       <summary className="press flex min-h-11 cursor-pointer list-none items-center justify-between px-3 font-mono text-xs tracking-wide text-ink uppercase">
         <span>
-          📋 My theories <span className="font-hand text-base text-accent normal-case">({mine.length})</span>
+          📋 My theories <span className="font-hand text-base text-accent-text normal-case">({mine.length})</span>
         </span>
         <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
       </summary>

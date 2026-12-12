@@ -14,7 +14,7 @@ export function ReadyPill({ on }: { on: boolean }) {
         <motion.span
           key="ready"
           aria-hidden
-          className="inline-flex items-center gap-1 rounded-[3px] border-2 border-accent px-1.5 py-0.5 font-mono text-[10px] font-black tracking-wider whitespace-nowrap text-accent uppercase opacity-90 mix-blend-multiply"
+          className="inline-flex items-center gap-1 rounded-[3px] border-2 border-accent px-1.5 py-0.5 font-mono text-[10px] font-black tracking-wider whitespace-nowrap text-accent-text uppercase opacity-90 mix-blend-multiply"
           initial={{ scale: 2.2, rotate: 12, opacity: 0 }}
           animate={{ scale: 1, rotate: [12, -6, 3, -4], opacity: 1 }}
           exit={{ scale: 0, opacity: 0, transition: { duration: 0.15 } }}

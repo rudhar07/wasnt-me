@@ -41,7 +41,7 @@ export function TurnJump({ turn, children }: { turn: string | null; children: Re
       <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center" aria-hidden>
         <div
           ref={sticker}
-          className="-rotate-2 rounded-sm border-[3px] border-accent bg-panel/90 px-4 py-1 font-display text-xl tracking-wider text-accent uppercase shadow-md"
+          className="-rotate-2 rounded-sm border-[3px] border-accent bg-panel/90 px-4 py-1 font-display text-xl tracking-wider text-accent-text uppercase shadow-md"
           // Only motion rotates it, so a CSS rotate can't stack on top.
           style={{ opacity: 0 }}
         >

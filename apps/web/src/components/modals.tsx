@@ -269,7 +269,7 @@ export function AccuseModal({
                           {on && (
                             <motion.span
                               aria-hidden
-                              className="ml-auto text-accent"
+                              className="ml-auto text-accent-text"
                               initial={{ scale: 0, rotate: -30 }}
                               animate={{ scale: 1, rotate: 0 }}
                               transition={{ type: 'spring', stiffness: 700, damping: 15 }}
@@ -398,7 +398,7 @@ export function RunLogsModal({
                   {on && (
                     <motion.span
                       aria-hidden
-                      className="text-accent"
+                      className="text-accent-text"
                       initial={{ scale: 0, rotate: -30 }}
                       animate={{ scale: 1, rotate: 0 }}
                       transition={{ type: 'spring', stiffness: 700, damping: 15 }}
@@ -509,7 +509,7 @@ export function InboxModal({ open, game, onClose }: { open: boolean; game: Playe
               </span>
               <div className="min-w-0">
                 <div className="flex items-baseline gap-2">
-                  <span className="font-mono text-xs font-bold text-accent">{clue.sender}</span>
+                  <span className="font-mono text-xs font-bold text-accent-text">{clue.sender}</span>
                   <span className="font-mono text-[10px] text-muted">{chatTime(i)}</span>
                 </div>
                 <p className="text-sm leading-snug">{clueMessage(game.caseId, clue)}</p>

@@ -144,7 +144,7 @@ export function TopBar({
                 : // A loose spring: the new status springs up past its spot and bounces back down.
                   { type: 'spring', stiffness: 520, damping: 13, opacity: { duration: 0.12 } }
             }
-            className={`relative origin-right truncate font-mono text-sm ${myTurn ? '-rotate-2 rounded-sm px-2 py-0.5 font-bold tracking-wider text-accent uppercase ring-2 ring-accent' : 'text-ink'}`}
+            className={`relative origin-right truncate font-mono text-sm ${myTurn ? '-rotate-2 rounded-sm px-2 py-0.5 font-bold tracking-wider text-accent-text uppercase ring-2 ring-accent' : 'text-ink'}`}
           >
             {turnStart && <Shimmer key={game.turn.number} />}
             {myTurn && game.phase !== 'AWAITING_DISPROVE' ? (

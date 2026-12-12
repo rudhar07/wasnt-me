@@ -45,7 +45,7 @@ export function CategoryRow({
         {cat.label}
         <LeftCount left={left} />
         <SolvedBadge on={left === 1} />
-        {pickedCard && <span className="font-hand ml-2 text-sm text-accent normal-case">· {pickedCard.short}</span>}
+        {pickedCard && <span className="font-hand ml-2 text-sm text-accent-text normal-case">· {pickedCard.short}</span>}
       </legend>
       <div className={`grid gap-x-2.5 gap-y-3.5 short:gap-y-2.5 ${cat.cards.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6'}`}>
         {cat.cards.map((card, i) => {
