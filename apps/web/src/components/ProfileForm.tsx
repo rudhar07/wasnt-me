@@ -1,7 +1,7 @@
 'use client';
 
 import type { Avatar } from '@wasnt-me/engine';
-import { AVATAR_COLORS, AVATAR_EMOJIS, NAME_MAX, sanitizeName, trimGraphemes } from '@wasnt-me/server/protocol';
+import { AVATAR_COLORS, AVATAR_EMOJIS, NAME_MAX, NAME_MIN, sanitizeName, trimGraphemes } from '@wasnt-me/server/protocol';
 import { motion, useAnimate, useReducedMotion, type Variants } from 'motion/react';
 import { useRef, useState } from 'react';
 import { randomAvatar, type Profile } from '@/lib/identity';
@@ -32,7 +32,11 @@ export function ProfileForm({
   const [name, setName] = useState(initial?.name ?? '');
   const [avatar, setAvatar] = useState<Avatar>(() => initial?.avatar ?? randomAvatar(taken));
   const clean = sanitizeName(name);
-  const tooLong = Array.from(name.trim()).length > NAME_MAX;
+  const typed = Array.from(name.trim()).length;
+  const tooLong = !clean && typed > NAME_MAX;
+  // Long enough as typed but still refused: it's blank-looking or invisible characters (or
+  // brackets) that don't count, so "2–16 characters" alone wouldn't explain it.
+  const unseen = !clean && !tooLong && typed >= NAME_MIN;
   // No pop for the avatar you start with, only for ones you pick.
   const [first, setFirst] = useState(true);
   // The room's line-up usually lands a moment after the form opens. If the avatar we rolled
@@ -138,7 +142,7 @@ export function ProfileForm({
               id="nick"
               // Join stays greyed out until the name fits: say why to a screen reader too.
               aria-describedby="nick-hint"
-              aria-invalid={tooLong || undefined}
+              aria-invalid={tooLong || unseen || undefined}
               autoFocus
               autoComplete="nickname"
               value={name}
@@ -154,13 +158,13 @@ export function ProfileForm({
             />
             <motion.span
               id="nick-hint"
-              className={`text-xs transition-colors duration-200 ${clean ? 'text-ok' : tooLong ? 'text-warn' : 'text-muted'}`}
+              className={`text-xs transition-colors duration-200 ${clean ? 'text-ok' : tooLong || unseen ? 'text-warn' : 'text-muted'}`}
               // A small shake when the name runs past the limit.
               initial={false}
               animate={tooLong ? { x: [0, -4, 4, -2, 0] } : { x: 0 }}
               transition={{ duration: 0.3 }}
             >
-              2–16 characters.
+              {unseen ? 'Use at least 2 letters, numbers or symbols you can see.' : '2–16 characters.'}
               {clean && (
                 <motion.span
                   aria-hidden
