@@ -1007,7 +1007,10 @@ export class RoomCore {
     if (!taken.has(base.toLowerCase())) return base;
     for (let n = 2; ; n++) {
       const suffix = ` ${n}`;
-      const trimmed = trimGraphemes(base, NAME_MAX - suffix.length).trimEnd();
+      const room = NAME_MAX - suffix.length;
+      // A single grapheme longer than the room left (a letter piled with accents) is cut through
+      // rather than dropped, or the name would be just " 2".
+      const trimmed = (trimGraphemes(base, room) || Array.from(base).slice(0, room).join('')).trimEnd();
       const candidate = `${trimmed}${suffix}`;
       if (!taken.has(candidate.toLowerCase())) return candidate;
     }

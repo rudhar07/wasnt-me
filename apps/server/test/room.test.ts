@@ -87,6 +87,16 @@ describe('lobby', () => {
     expect(t.last('c1').room.members[1]!.name).toBe('A' + '🇮🇳'.repeat(6) + ' 2');
   });
 
+  it('a duplicate name made of one long accented letter keeps its letter, not just a number', () => {
+    const zalgo = 'a' + '\u0300\u0301\u0302\u0303'.repeat(4); // one grapheme, 17 code points before NFC
+    const { t, join } = setup([zalgo]);
+    join('c2', zalgo, 1_000, tok('zalgo-two'));
+    const second = t.last('c1').room.members[1]!.name;
+    expect(second.endsWith(' 2')).toBe(true);
+    expect(second.startsWith('\u00E0')).toBe(true); // NFC folds the first accent in
+    expect(Array.from(second).length).toBeLessThanOrEqual(16);
+  });
+
   it('only the host can change settings and start; start needs 3 players', () => {
     const { t, send, join } = setup(['Arjun', 'Priya']);
     send('c2', { type: 'updateSettings', settings: { turnSeconds: 30 } });
