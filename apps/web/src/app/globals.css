@@ -852,3 +852,25 @@ html[data-motion='reduced'] *::after {
 html[data-motion='reduced'] :is(.dust-reveal, .dust-brush, .dust-mote) {
   animation: none;
 }
+/* --- Turn signal (turn agent) ---------------------------------------------------------------
+   While it's my move the board area sits in a warm pool of lamp light with a soft pulsing rim.
+   Reduced motion / Fewer animations stop the animation, leaving the static glow below. */
+.turn-glow {
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--color-paper) 45%, transparent),
+    0 0 26px 4px color-mix(in srgb, var(--color-paper) 18%, transparent);
+  animation: turn-glow 2.8s ease-in-out infinite;
+}
+@keyframes turn-glow {
+  0%, 100% {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--color-paper) 45%, transparent),
+      0 0 26px 4px color-mix(in srgb, var(--color-paper) 18%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--color-paper) 70%, transparent),
+      0 0 38px 8px color-mix(in srgb, var(--color-paper) 30%, transparent);
+  }
+}

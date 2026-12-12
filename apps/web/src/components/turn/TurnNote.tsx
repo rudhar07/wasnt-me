@@ -1,0 +1,118 @@
+'use client';
+
+import type { PlayerView } from '@wasnt-me/engine';
+import { Timer } from '@phosphor-icons/react';
+import { motion } from 'motion/react';
+import { useFewerAnimations } from '@/lib/motionPref';
+import { AvatarBadge, useCountdown } from '../ui';
+import { RollingNumber } from '../urgency/RollingNumber';
+import { WaitingDots, withoutEllipsis } from '../urgency/WaitingDots';
+import { turnStatus } from './turnStatus';
+
+/**
+ * The one thing a player must never have to hunt for: whose turn it is and, when it's mine,
+ * exactly what to do now. On my move it's a paper note pinned to the desk with my clock on it;
+ * otherwise a calm line with the face of whoever the table is waiting on.
+ * `picked`/`rows` count the board rows picked so far, for the "pick one per row" step.
+ */
+export function TurnNote({
+  game,
+  clockOffset,
+  picked,
+  rows,
+  className = '',
+}: {
+  game: PlayerView;
+  clockOffset: number;
+  picked: number;
+  rows: number;
+  className?: string;
+}) {
+  const fewer = useFewerAnimations();
+  const t = turnStatus(game);
+  const secs = useCountdown(t.mine ? t.deadline : null, clockOffset);
+  const holder = t.holderId && !t.mine ? game.players.find((p) => p.id === t.holderId) : undefined;
+  const pickStep = t.myTurn && game.phase === 'TURN';
+  const ready = pickStep && picked >= rows;
+
+  if (t.mine) {
+    const urgent = secs !== null && secs <= 10;
+    const hurry = secs !== null && t.total > 0 && (secs / t.total < 0.35 || secs <= 15);
+    const line = ready ? (t.status.endsWith('accuse') ? 'File your theory — or accuse' : 'File your theory') : t.status;
+    return (
+      <motion.div
+        // A fresh note is pinned for each step of my turn: it drops onto the desk and settles.
+        key={`${game.turn.number}:${game.phase}`}
+        data-testid="turn-status"
+        initial={fewer ? false : { y: -14, rotate: -4, opacity: 0 }}
+        animate={{ y: 0, rotate: -0.6, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 520, damping: 16, opacity: { duration: 0.12 } }}
+        className={`paper-slip relative flex items-center gap-3 px-3 pt-2.5 pb-2 ${className}`}
+      >
+        {/* The red pushpin holding it down. */}
+        <span
+          aria-hidden
+          className="absolute -top-1.5 left-1/2 size-3 -translate-x-1/2 rounded-full bg-accent shadow-[0_2px_2px_rgb(0_0_0/0.45),inset_-1px_-1px_0_rgb(0_0_0/0.25)]"
+        />
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-xl leading-none tracking-wider text-accent-text uppercase short:text-lg">Your move</p>
+          <p className="mt-1 font-ui text-base leading-snug font-semibold text-ink short:text-sm">
+            {line}
+            {pickStep && !ready && (
+              <>
+                {' '}
+                <span className="whitespace-nowrap text-muted">
+                  (
+                  {/* The count bumps up each time another row is filled. */}
+                  <motion.span
+                    key={picked}
+                    className="inline-block font-bold text-accent-text"
+                    initial={picked && !fewer ? { scale: 2.2, y: -5, rotate: -15 } : false}
+                    animate={{ scale: 1, y: 0, rotate: 0 }}
+                    transition={{ type: 'spring', stiffness: 600, damping: 11 }}
+                  >
+                    {picked}
+                  </motion.span>
+                  /{rows})
+                </span>
+              </>
+            )}
+          </p>
+        </div>
+        {secs !== null && (
+          // My clock, right on the note: what to do and how long I have, in one glance.
+          <span
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full border-2 px-2 py-1 font-ui text-base font-bold tabular-nums ${urgent ? 'border-bad bg-bad/15 text-bad' : hurry ? 'border-warn text-warn' : 'border-ink/70 text-ink'}`}
+            aria-label={`${secs} seconds left`}
+          >
+            <Timer aria-hidden weight="bold" className="size-4" />
+            <RollingNumber value={secs} roll={urgent} />s
+          </span>
+        )}
+      </motion.div>
+    );
+  }
+
+  const bare = withoutEllipsis(t.status);
+  return (
+    <div data-testid="turn-status" className={`flex min-h-11 items-center gap-2.5 rounded-sm bg-panel/80 px-3 py-1.5 ${className}`}>
+      {holder && <AvatarBadge avatar={holder.avatar} size="sm" />}
+      <motion.p
+        key={t.status}
+        initial={fewer ? false : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2 }}
+        className="min-w-0 font-ui text-base leading-snug text-ink/90 short:text-sm"
+      >
+        {bare === null ? (
+          t.status
+        ) : (
+          <>
+            {bare}
+            <WaitingDots />
+          </>
+        )}
+      </motion.p>
+    </div>
+  );
+}

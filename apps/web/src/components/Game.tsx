@@ -31,6 +31,7 @@ import { LogGrip } from './log/LogGrip';
 import { logDefault, logMax, useLogSize } from './log/useLogSize';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { TopBar } from './TopBar';
+import { TurnNote } from './turn/TurnNote';
 import { focusActionArea } from './ui';
 
 /**
@@ -309,6 +310,14 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     ...(logH ? { '--log-h': `clamp(96px, ${logH}px, calc(100dvh - 440px))` } : {}),
   } as React.CSSProperties;
 
+  // The pinned turn note: one copy only (its test id is unique), above the phone action bar or
+  // at the top of the board on wide screens. The board glows warm while it's my move.
+  const picked = game.categories.filter((cat) => selection[cat]).length;
+  const turnNote = (className: string) => (
+    <TurnNote game={game} clockOffset={clockOffset} picked={picked} rows={game.categories.length} className={className} />
+  );
+  const myMove = !!me && game.turn.playerId === me.id && (game.phase === 'TURN' || game.phase === 'POST_THEORY');
+
   const panel = (t: Tab, extra = '') => `${tab === t ? 'flex' : 'hidden'} lg:flex flex-col min-h-0 min-w-0 ${extra}`;
 
   return (
@@ -400,7 +409,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           </div>
         </aside>
 
-        <section className={panel('board', 'gap-3 lg:overflow-y-auto')}>
+        <section className={panel('board', `gap-3 lg:overflow-y-auto ${myMove ? 'turn-glow' : ''}`)}>
+          {phoneBar === null && !over && turnNote('sticky top-0 z-10 shrink-0 shadow-[0_4px_10px_rgb(0_0_0/0.35)]')}
           <Board game={game} selection={selection} onSelect={setSelection} ruledOut={ruledOut} />
           <div className="sticky bottom-0 z-10 hidden border-t-4 border-frame bg-panel-2/95 px-2 pt-2 pb-1 shadow-[0_-4px_12px_rgb(28_26_23/0.15)] backdrop-blur lg:block">
             <ActionBar
@@ -430,6 +440,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
 
       {/* Mobile: action bar pinned to the bottom */}
       <div data-phone-action-bar className="fixed inset-x-0 bottom-0 z-30 border-t-4 border-frame bg-panel-2/95 shadow-[0_-4px_12px_rgb(28_26_23/0.18)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden short:py-2 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        {phoneBar !== null && !over && turnNote('mb-2.5 short:mb-1.5')}
         <ActionBar
           game={game}
           actions={actions}
