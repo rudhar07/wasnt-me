@@ -2,6 +2,19 @@
 
 import type { AvailableActions, PlayerView, Selection } from '@wasnt-me/engine';
 import type { ClientMessage } from '@wasnt-me/server/protocol';
+import {
+  ArrowCounterClockwise,
+  Cards,
+  DoorOpen,
+  Eye,
+  FlagCheckered,
+  HandPointing,
+  Lock,
+  MagnifyingGlass,
+  Paperclip,
+  SkipForward,
+  TerminalWindow,
+} from '@phosphor-icons/react';
 import { motion } from 'motion/react';
 import { useRef } from 'react';
 import { nameOf } from '@/lib/events';
@@ -9,7 +22,7 @@ import { useFewerAnimations } from '@/lib/motionPref';
 import { earlierTheory, outcomeText } from '@/lib/theories';
 import { Alibi } from './Mascot';
 import { TurnJump } from './turn/TurnJump';
-import { AvatarBadge, useCountdown } from './ui';
+import { useCountdown } from './ui';
 import { AlarmClock } from './urgency/AlarmClock';
 import { CaseFiledStamp } from './urgency/CaseFiledStamp';
 import { DoneSparkle } from './urgency/DoneSparkle';
@@ -18,7 +31,6 @@ import { ReadyNudge } from './urgency/ReadyNudge';
 import { RollingNumber } from './urgency/RollingNumber';
 import { TurnClockAlarm } from './urgency/TurnClockAlarm';
 import { UrgentGlow } from './urgency/UrgentGlow';
-import { WaitingDots, withoutEllipsis } from './urgency/WaitingDots';
 
 type Props = {
   game: PlayerView;
@@ -61,7 +73,6 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
     if (send(m) !== false) sentFor.current = step;
   };
   const complete = game.categories.every((cat) => selection[cat]);
-  const picked = game.categories.filter((cat) => selection[cat]).length;
   const picks = game.categories.map((cat) => selection[cat] ?? '').join('|');
   // Asked this exact theory before? It would get the same answers again.
   const repeat = actions.makeTheory && complete ? earlierTheory(game, selection) : null;
@@ -75,21 +86,29 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   if (game.phase === 'GAME_OVER') {
     return (
       <Swap id="over">
-        <Note>🏁 Case closed. Check the incident report.</Note>
+        <Note>
+          <Icon as={FlagCheckered} />
+          Case closed. Check the incident report.
+        </Note>
       </Swap>
     );
   }
   if (!me) {
     return (
       <Swap id="spectate">
-        <Note>👀 Spectating · {nameOf(game, game.turn.playerId)}’s turn. You get a seat at the next rematch if one is free.</Note>
+        <Note>
+          <Icon as={Eye} />
+          Spectating · {nameOf(game, game.turn.playerId)}’s turn. You get a seat at the next rematch if one is free.</Note>
       </Swap>
     );
   }
   if (meP?.left) {
     return (
       <Swap id="left">
-        <Note>🚪 You left this game. Your cards are face-up.</Note>
+        <Note>
+          <Icon as={DoorOpen} />
+          You left this game. Your cards are face-up.
+        </Note>
       </Swap>
     );
   }
@@ -108,7 +127,8 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
             className={`btn-primary relative w-full ${urgent ? 'outline-2 outline-offset-1 outline-bad' : 'animate-pulse-ring'} ${SQUASH}`}
             onClick={onShowDisprove}
           >
-            🃏 Show {nameOf(game, game.pending!.theorist)} a card{' '}
+            <Icon as={Cards} />
+            Show {nameOf(game, game.pending!.theorist)} a card{' '}
             {secs !== null && (
               // The last ten seconds roll over like the top bar's clock, with a rattling alarm.
               <span className="tabular-nums">
@@ -121,35 +141,28 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
     );
   }
 
+  const lockedReason = actions.accuse
+    ? null
+    : meP?.lockedOut || actions.accusationsLeft === 0
+      ? 'No accusations left'
+      : meP && meP.pipTurns > 0
+        ? 'Not while on a PIP'
+        : null;
+
   if (actions.makeTheory || actions.endTurn || actions.accuse) {
     return (
       <Swap id={actions.makeTheory ? 'theory' : 'after-theory'}>
         <div className="relative flex flex-col gap-2 short:flex-row short:items-center short:gap-3" data-testid="action-bar">
           <TurnClockAlarm secs={turnSecs} />
-          {/* The alarm's "⏰ 7s" tag sits on the bar's top edge. With no hint line up there, hold a
-              little room for it, or it lands on top of Accuse. */}
-          {turnSecs !== null && turnSecs > 0 && turnSecs <= 10 && !(actions.makeTheory && !complete) && <div aria-hidden className="h-3" />}
+          {/* The alarm's "7s" tag sits on the bar's top edge: hold a little room for it, or it
+              lands on top of Accuse. (The pinned turn note above says what to pick.) */}
+          {turnSecs !== null && turnSecs > 0 && turnSecs <= 10 && <div aria-hidden className="h-3" />}
           {/* Stuck? After a quiet spell on my turn, a one-off reminder of what to do. Any pick restarts the wait. */}
           {actions.makeTheory && <IdleHint key={`${game.turn.number}:${picks}`} text="Pick one card per row, then Make theory" />}
-          {actions.makeTheory && !complete && (
-            <p className="text-center font-mono text-xs text-muted short:max-w-44 short:shrink-0 short:text-left">
-              Pick one card per row on the board (
-              {/* The count bumps up each time another row is filled. */}
-              <motion.span
-                key={picked}
-                className="inline-block"
-                initial={picked ? { scale: 2.4, y: -6, rotate: -15, color: '#E07A64' } : false}
-                animate={{ scale: 1, y: 0, rotate: 0, color: '#A89A7C' }}
-                transition={{ type: 'spring', stiffness: 600, damping: 11, color: { duration: 0.8 } }}
-              >
-                {picked}
-              </motion.span>
-              /{game.categories.length})
-            </p>
-          )}
           {repeat && (
             <p className="mx-auto w-fit -rotate-1 bg-sticky px-2 shadow-[0_2px_3px_rgb(28_26_23/0.25)] py-1 text-center font-hand text-base leading-tight text-ink short:mx-0 short:max-w-44 short:shrink-0 short:text-left" data-testid="repeat-theory" role="status">
-              ↺ You tried this on turn {repeat.turn}. {outcomeText(game, repeat)}.
+              <ArrowCounterClockwise aria-hidden weight="bold" className="mr-1 inline size-4 align-[-2px]" />
+              You tried this on turn {repeat.turn}. {outcomeText(game, repeat)}.
             </p>
           )}
           <div className="flex gap-2 short:flex-1">
@@ -171,7 +184,8 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                     animate={complete && !fewer ? { scale: [1, 1.08, 1] } : { scale: 1 }}
                     transition={complete && !fewer ? { duration: 1.4, repeat: Infinity, ease: 'easeInOut', delay: 0.55 } : { duration: 0.2 }}
                   >
-                    🔎 <span className="hidden min-[380px]:inline">Make </span>theory
+                    <Icon as={MagnifyingGlass} wide />
+                    <span className="hidden min-[380px]:inline">Make </span>theory
                   </motion.span>
                 </button>
               </ReadyNudge>
@@ -184,7 +198,8 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                 aria-label={`Run the logs (${actions.logsLeft} left)`}
                 title="Ask one yes/no question about the answer. Uses your turn."
               >
-                🖥️ Logs <span className="font-hand text-base leading-none text-pen">{actions.logsLeft}</span>
+                <Icon as={TerminalWindow} wide />
+                Logs <span className="font-hand text-base leading-none text-pen">{actions.logsLeft}</span>
               </button>
             )}
             {actions.endTurn && (
@@ -192,16 +207,30 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
               <HopIn className="flex-1" delay={0.06}>
                 <DoneSparkle className="flex-1">
                   <button className={`btn-ghost ${TAG} flex-1 pr-3 ${SQUASH}`} onClick={() => once({ type: 'endTurn' })}>
-                    ⏭ End turn
+                    <Icon as={SkipForward} />
+                    End turn
                   </button>
                 </DoneSparkle>
               </HopIn>
             )}
             {/* After a theory, Accuse hops in right behind End turn. */}
-            <HopIn delay={actions.makeTheory ? null : 0.14}>
-              <button className={`btn-danger rotate-1 px-3 ${SQUASH}`} disabled={!actions.accuse} onClick={onAccuse} title={`${actions.accusationsLeft} accusations left`}>
-                ☝️ Accuse
+            <HopIn delay={actions.makeTheory ? null : 0.14} className="flex-col items-center gap-0.5">
+              <button
+                className={`btn-danger rotate-1 px-3 ${SQUASH}`}
+                disabled={!actions.accuse}
+                onClick={onAccuse}
+                title={`${actions.accusationsLeft} accusations left`}
+                aria-describedby={lockedReason ? 'accuse-locked-reason' : undefined}
+              >
+                <Icon as={HandPointing} />
+                Accuse
               </button>
+              {/* A greyed-out Accuse says why, right under it. */}
+              {lockedReason && (
+                <span id="accuse-locked-reason" className="max-w-24 text-center font-mono text-[11px] leading-tight text-muted">
+                  {lockedReason}
+                </span>
+              )}
             </HopIn>
           </div>
         </div>
@@ -209,48 +238,43 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
     );
   }
 
-  // Not my turn.
-  let line = `Waiting for ${nameOf(game, game.turn.playerId)}…`;
-  if (game.phase === 'AWAITING_DISPROVE' && game.pending) {
-    line =
-      game.pending.disprover === me.id
-        ? game.pending.lied
-          ? '🤫 You pretended you can’t. It goes public in a moment…'
-          : '🙅 You have none of those cards. Passing in a moment…'
-        : game.pending.theorist === me.id
-          ? `Waiting for ${nameOf(game, game.pending.disprover)} to show you a card…`
-          : `${nameOf(game, game.pending.disprover)} is showing ${nameOf(game, game.pending.theorist)} a card…`;
-  }
-  const bare = withoutEllipsis(line);
-  // Whoever the table is waiting on: their face sits by the line, so it's clear at a glance.
-  const holderId = game.phase === 'AWAITING_DISPROVE' && game.pending ? game.pending.disprover : game.turn.playerId;
-  const holder = holderId !== me.id ? game.players.find((p) => p.id === holderId) : undefined;
+  // Not my turn: the pinned turn note says whose it is and what they're doing; this bar only
+  // adds what's true of me while I wait.
   return (
-    <Swap id={`wait:${line}`}>
-      <Note>
-        <span className="inline-flex items-center gap-2 align-middle">
-          {holder && <AvatarBadge avatar={holder.avatar} size="sm" />}
-          <span>
-            {/* A trailing "…" becomes hopping dots (screen readers still hear the ellipsis). */}
-            {bare === null ? (
-              line
-            ) : (
-              <>
-                {bare}
-                <WaitingDots />
-              </>
-            )}
-          </span>
-        </span>
+    <Swap id={`wait:${meP?.pipTurns ?? 0}:${!!meP?.lockedOut}`}>
+      {/* With nothing to add, phones (where the turn note sits right above) keep it for screen
+          readers only, so the bar stays short; wide screens show it at the board's foot. */}
+      <Note className={meP && (meP.pipTurns > 0 || meP.lockedOut) ? '' : 'sr-only lg:not-sr-only'}>
+        {!(meP && meP.pipTurns > 0) && !meP?.lockedOut && 'Not your move. Keep your notebook up to date.'}
         {meP && meP.pipTurns > 0 && (
-          <span className="mt-1 flex items-center justify-center gap-2 text-bad">
+          <span className="flex items-center justify-center gap-2 text-bad">
             <Alibi size={32} mood="caught" title={null} />
-            📎 You’re on a PIP: {meP.pipTurns} turn{meP.pipTurns > 1 ? 's' : ''} to sit out.
+            <Paperclip aria-hidden weight="bold" className="size-4 shrink-0" />
+            You’re on a PIP: {meP.pipTurns} turn{meP.pipTurns > 1 ? 's' : ''} to sit out.
           </span>
         )}
-        {meP?.lockedOut && <span className="block text-bad">🔒 You’re out of accusations, but you still disprove.</span>}
+        {meP?.lockedOut && (
+          <span className="flex items-center justify-center gap-1.5 text-bad">
+            <Lock aria-hidden weight="bold" className="size-4 shrink-0" />
+            You’re out of accusations, but you still disprove.
+          </span>
+        )}
       </Note>
     </Swap>
+  );
+}
+
+/** A decorative ink-line icon in front of a label, sized to the text. */
+function Icon({
+  as: C,
+  wide = false,
+}: {
+  as: React.ComponentType<{ className?: string; weight?: 'bold' | 'regular'; 'aria-hidden'?: boolean }>;
+  /** Only where there's room: the narrowest phones keep the bar's three buttons on one line. */
+  wide?: boolean;
+}) {
+  return (
+    <C aria-hidden weight="bold" className={`mr-1.5 size-[1.1em] shrink-0 align-[-0.15em] ${wide ? 'hidden min-[380px]:inline' : 'inline'}`} />
   );
 }
 
@@ -302,9 +326,9 @@ function HopIn({ delay, className = '', children }: { delay: number | null; clas
   );
 }
 
-function Note({ children }: { children: React.ReactNode }) {
+function Note({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
-    <p tabIndex={-1} className="py-2 text-center font-mono text-xs leading-relaxed text-ink/80 outline-none" data-testid="action-note">
+    <p tabIndex={-1} className={`${className} py-2 text-center font-mono text-xs leading-relaxed text-ink/80 outline-none`} data-testid="action-note">
       {children}
     </p>
   );
