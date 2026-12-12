@@ -2,6 +2,7 @@
 
 import type { Category, Selection } from '@wasnt-me/engine';
 import { AnimatePresence, motion } from 'motion/react';
+import { Ink } from '@/components/icons/Ink';
 import { CrackedBar } from './CrackedBar';
 import { DropTag } from './DropTag';
 import { RollingNumber } from './RollingNumber';
@@ -11,7 +12,7 @@ export function leftIn(cat: Category, ruledOut: Set<string>): number {
   return cat.cards.reduce((n, card) => n + (ruledOut.has(card.id) ? 0 : 1), 0);
 }
 
-/** One category's bar. Turns green with a little pop (and a 🎯, then a ✓ once you pick it) when it's down to one card. */
+/** One category's bar. Turns green with a little pop (and a target, then a ✓ once you pick it) when it's down to one card. */
 function CategoryBar({ cat, ruledOut, picked }: { cat: Category; ruledOut: Set<string>; picked?: string }) {
   const left = leftIn(cat, ruledOut);
   const narrowed = left === 1;
@@ -50,13 +51,13 @@ function CategoryBar({ cat, ruledOut, picked }: { cat: Category; ruledOut: Set<s
           {narrowed && (
             <motion.span
               key={locked ? 'locked' : 'target'}
-              className={locked ? 'font-bold text-ok' : ''}
+              className={locked ? 'font-bold text-ok' : 'flex text-ok'}
               initial={{ scale: 0, rotate: -30 }}
               animate={{ scale: 1, rotate: 0 }}
               exit={{ scale: 0, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 600, damping: 16 }}
             >
-              {locked ? '✓' : '🎯'}
+              {locked ? '✓' : <Ink name="target" size={12} />}
             </motion.span>
           )}
         </AnimatePresence>
@@ -117,7 +118,7 @@ export function SuspectMeter({
                 animate={{ rotate: [0, -16, 12, 0] }}
                 transition={{ duration: 0.38, delay: 0.15, ease: 'easeInOut' }}
               >
-                🕵️
+                <Ink name="detective" size={13} />
               </motion.span>
               {lockedOut ? 'Looks solved.' : 'Looks solved, accuse?'}
             </motion.div>
