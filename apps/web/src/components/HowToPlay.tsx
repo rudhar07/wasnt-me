@@ -56,7 +56,8 @@ export function HowToPlayButton({
   style,
 }: {
   className?: string;
-  label?: string;
+  /** Words, or an icon: an icon-only label gets the name "How to play". */
+  label?: React.ReactNode;
   /** Richer button content in place of the plain label (which then only names it). */
   children?: React.ReactNode;
   style?: React.CSSProperties;
@@ -77,8 +78,8 @@ export function HowToPlayButton({
           // A few typewriter keys as the manual comes out (silent with sound off).
           [0, 70, 150].forEach((ms) => window.setTimeout(playClack, ms));
         }}
-        // Icon-only labels (❓) need a name; a worded one ("📖 Rules") keeps its visible words.
-        aria-label={children ? undefined : /[a-z]/i.test(label) ? undefined : 'How to play'}
+        // Icon-only labels need a name; a worded one ("Case manual") keeps its visible words.
+        aria-label={children ? undefined : typeof label === 'string' && /[a-z]/i.test(label) ? undefined : 'How to play'}
         data-testid="how-to-play"
       >
         {children ?? label}
