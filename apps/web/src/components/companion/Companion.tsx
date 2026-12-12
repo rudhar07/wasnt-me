@@ -82,8 +82,8 @@ export function Companion({
   if (game.phase === 'GAME_OVER') return null;
   // Accusing: sit on the dialog's top edge, above its backdrop (and out of the way of taps).
   const perched = accusing && perch !== null;
-  // No room for a bubble above him on a tall sheet: keep it in.
-  const bubbleRoom = !perched || perch.top > 72;
+  // No room for a bubble above him (or it would cover the dialog's corner): keep it in.
+  const bubbleRoom = !perched || (!perch.side && perch.top > 72);
 
   return (
     <div
@@ -134,8 +134,10 @@ export function Companion({
  * paper. Followed while it animates in and as the window resizes; null when there's no dialog
  * or no room above it (a phone sheet filling the screen).
  */
-function useDialogPerch(active: boolean): { top: number; left: number } | null {
-  const [perch, setPerch] = useState<{ top: number; left: number } | null>(null);
+type Perch = { top: number; left: number; side: boolean };
+
+function useDialogPerch(active: boolean): Perch | null {
+  const [perch, setPerch] = useState<Perch | null>(null);
   useEffect(() => {
     if (!active) {
       setPerch(null);
@@ -144,7 +146,10 @@ function useDialogPerch(active: boolean): { top: number; left: number } | null {
     const measure = () => {
       const panel = document.querySelector('[role="dialog"][aria-modal="true"]');
       const r = panel?.getBoundingClientRect();
-      const next = r && r.top >= SIZE + 4 ? { top: Math.round(r.top - SIZE + 10), left: Math.round(Math.max(4, r.right - SIZE - 18)) } : null;
+      let next: Perch | null = null;
+      if (r && r.top >= SIZE + 4) next = { top: Math.round(r.top - SIZE + 10), left: Math.round(Math.max(4, r.right - SIZE - 18)), side: false };
+      // A tall dialog on a wide screen: stand beside it instead, by its top-right corner.
+      else if (r && r.right + SIZE + 12 <= window.innerWidth) next = { top: Math.round(r.top + 12), left: Math.round(r.right + 8), side: true };
       setPerch((p) => (p?.top === next?.top && p?.left === next?.left ? p : next));
     };
     measure();
