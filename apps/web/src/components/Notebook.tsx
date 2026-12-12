@@ -118,8 +118,17 @@ export function Notebook({
     if (target) target.focus();
     else focused.current = null;
   });
+  // One Tab stop for the whole grid (a roving tabindex): the cell last focused while it's still
+  // showing, else the first cell. Arrows, Home and End move within it; Tab leaves it.
+  const [roving, setRoving] = useState<string | null>(null);
+  const firstCard = order.find((id) => showing.has(id));
+  const rovingOk = !!roving && showing.has(splitKey(roving)[0]) && cols.some((col) => col.id === splitKey(roving)[1]);
+  const tabStop = rovingOk ? roving : firstCard && cols[0] ? cellKey(firstCard, cols[0].id) : null;
   const onFocus = (e: React.FocusEvent) => {
-    if (e.target instanceof HTMLElement && e.target.dataset.cell) focused.current = e.target.dataset.cell;
+    if (e.target instanceof HTMLElement && e.target.dataset.cell) {
+      focused.current = e.target.dataset.cell;
+      setRoving(e.target.dataset.cell);
+    }
   };
   const onBlur = (e: React.FocusEvent) => {
     const el = e.target;
@@ -326,6 +335,7 @@ export function Notebook({
                                 <button
                                   className={`press relative grid h-12 w-full min-w-12 place-items-center scroll-mt-16 scroll-ml-28 short:h-11 ${answer ? '' : 'scroll-mr-12'} ${MARK_TONE[m]} hover:bg-ink/10 ${answer ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-sticky/10') : ''}`}
                                   data-cell={key}
+                                  tabIndex={key === tabStop ? 0 : -1}
                                   onClick={() => cycle(card.id, col.id)}
                                   aria-label={`${card.name}, ${answer ? 'answer' : col.me ? 'you' : col.label}: ${MARK_LABEL[m]}`}
                                 >
