@@ -138,8 +138,8 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
               <motion.span
                 key={picked}
                 className="inline-block"
-                initial={picked ? { scale: 2.4, y: -6, rotate: -15, color: '#ff5a36' } : false}
-                animate={{ scale: 1, y: 0, rotate: 0, color: '#8fa1b3' }}
+                initial={picked ? { scale: 2.4, y: -6, rotate: -15, color: '#C8281E' } : false}
+                animate={{ scale: 1, y: 0, rotate: 0, color: '#5B4A36' }}
                 transition={{ type: 'spring', stiffness: 600, damping: 11, color: { duration: 0.8 } }}
               >
                 {picked}
@@ -148,7 +148,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
             </p>
           )}
           {repeat && (
-            <p className="text-center text-xs text-warn short:max-w-44 short:shrink-0 short:text-left" data-testid="repeat-theory" role="status">
+            <p className="sticky mx-auto -rotate-1 px-2 py-1 text-center font-hand text-base leading-tight text-ink short:mx-0 short:max-w-44 short:shrink-0 short:text-left" data-testid="repeat-theory" role="status">
               ↺ You tried this on turn {repeat.turn}. {outcomeText(game, repeat)}.
             </p>
           )}
@@ -158,7 +158,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
               <ReadyNudge ready={complete} className="flex-1">
                 {/* Narrow phones drop "Make" so the label stays on one line; the name stays whole. */}
                 <button
-                  className={`btn-primary flex-1 whitespace-nowrap px-3 ${SQUASH}`}
+                  className={`btn-primary flex-1 font-display tracking-wider whitespace-nowrap uppercase px-3 ${SQUASH}`}
                   disabled={!complete}
                   aria-label="Make theory"
                   onClick={() => once({ type: 'makeTheory', theory: pick(selection, game.categories) })}
@@ -178,20 +178,20 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
             )}
             {actions.makeTheory && (
               <button
-                className={`btn-ghost px-3 ${SQUASH}`}
+                className={`btn-ghost ${TAG} pr-3 ${SQUASH}`}
                 disabled={!actions.runLogs}
                 onClick={onRunLogs}
                 aria-label={`Run the logs (${actions.logsLeft} left)`}
                 title="Ask one yes/no question about the answer. Uses your turn."
               >
-                🖥️ Logs <span className="font-mono text-xs text-muted">{actions.logsLeft}</span>
+                🖥️ Logs <span className="font-hand text-base leading-none text-pen">{actions.logsLeft}</span>
               </button>
             )}
             {actions.endTurn && (
               // Theory done: End turn springs up first, with a sparkle that says you can wrap up.
               <HopIn className="flex-1" delay={0.06}>
                 <DoneSparkle className="flex-1">
-                  <button className={`btn-ghost flex-1 ${SQUASH}`} onClick={() => once({ type: 'endTurn' })}>
+                  <button className={`btn-ghost ${TAG} flex-1 pr-3 ${SQUASH}`} onClick={() => once({ type: 'endTurn' })}>
                     ⏭ End turn
                   </button>
                 </DoneSparkle>
@@ -199,7 +199,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
             )}
             {/* After a theory, Accuse hops in right behind End turn. */}
             <HopIn delay={actions.makeTheory ? null : 0.14}>
-              <button className={`btn-danger px-3 ${SQUASH}`} disabled={!actions.accuse} onClick={onAccuse} title={`${actions.accusationsLeft} accusations left`}>
+              <button className={`btn-danger rotate-1 px-3 ${SQUASH}`} disabled={!actions.accuse} onClick={onAccuse} title={`${actions.accusationsLeft} accusations left`}>
                 ☝️ Accuse
               </button>
             </HopIn>
@@ -260,6 +260,10 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
  */
 const SQUASH = 'enabled:active:scale-x-[1.08] enabled:active:scale-y-[0.8]';
 
+/** A paper luggage tag: a punched, reinforced hole near its left end. */
+const TAG =
+  'relative pl-7 before:absolute before:top-1/2 before:left-2.5 before:size-2.5 before:-translate-y-1/2 before:rounded-full before:bg-bg before:shadow-[0_0_0_2px_var(--color-manila),inset_0_1px_1px_rgb(28_26_23/0.4)]';
+
 function pick(sel: Selection, cats: string[]): Selection {
   return Object.fromEntries(cats.map((c) => [c, sel[c]!]));
 }
@@ -300,7 +304,7 @@ function HopIn({ delay, className = '', children }: { delay: number | null; clas
 
 function Note({ children }: { children: React.ReactNode }) {
   return (
-    <p tabIndex={-1} className="py-2 text-center font-mono text-xs leading-relaxed text-muted outline-none" data-testid="action-note">
+    <p tabIndex={-1} className="py-2 text-center font-mono text-xs leading-relaxed text-ink/80 outline-none" data-testid="action-note">
       {children}
     </p>
   );
