@@ -236,7 +236,11 @@ export function useSoundSetting(): [boolean, (on: boolean) => void] {
   ];
 }
 
-/** Play effects for new log entries that matter to this player. */
+/**
+ * Play effects for new log entries. Two layers: small table sounds everyone hears (paper and
+ * string, on top of the overlay cues in TableMoments, which already stamp nobody-had-one and
+ * accusations), then at most one cue that matters to this player (your turn, a card for you…).
+ */
 export function useGameSounds(game: PlayerView, enabled: boolean): void {
   const seen = useRef<{ gameId: string; seq: number } | null>(null);
   useEffect(() => {
@@ -246,8 +250,15 @@ export function useGameSounds(game: PlayerView, enabled: boolean): void {
     if (!enabled || !prev || prev.gameId !== game.gameId) return;
     const me = game.me?.id;
     const fresh = game.log.filter((e) => e.seq > prev.seq);
+    const table = new Set<Sfx>();
     let sfx: Sfx | null = null;
     for (const { event: e } of fresh) {
+      if (e.type === 'theory') table.add('string');
+      if (e.type === 'disproved') {
+        table.add('rustle');
+        // The theorist turns the card over.
+        if (e.to === me) table.add('flip');
+      }
       if (e.type === 'turnStarted' && e.player === me) sfx = 'yourTurn';
       if (e.type === 'theory' && game.pending?.disprover === me) sfx = 'mustShow';
       if (e.type === 'disproved' && e.to === me) sfx = 'shown';
@@ -255,19 +266,23 @@ export function useGameSounds(game: PlayerView, enabled: boolean): void {
       if (e.type === 'accused' && !e.correct && e.player === me) sfx = 'wrong';
       if (e.type === 'gameOver') sfx = e.winner && e.winner === me ? 'win' : 'lose';
     }
+    table.forEach((t) => play(t));
     if (!sfx) return;
     // Android phones also feel it (lib/haptics: off with sound off or Fewer animations).
     if (sfx === 'yourTurn') buzz('yourTurn');
     else if (sfx === 'shown') buzz('shown');
     // Accusation results wait for the table's drumroll and stamp to finish, so they don't clash.
+    // Not cancelled by the next update (bots move fast and would swallow it), so they check the
+    // sound switch again when they go off.
+    const later = sfx;
     const accused = fresh.some((x) => x.event.type === 'accused');
     if (!accused || (sfx !== 'wrong' && sfx !== 'win' && sfx !== 'lose')) {
-      play(sfx);
+      // Just after the table sound, so the two don't land on top of each other.
+      if (table.size) window.setTimeout(() => playIfOn(later), 200);
+      else play(later);
       return;
     }
-    // Not cancelled by the next update: bots move fast and would swallow it.
-    const later = sfx;
     const final = fresh.some((x) => x.event.type === 'gameOver');
-    window.setTimeout(() => play(later), final ? 900 : 1500);
+    window.setTimeout(() => playIfOn(later), final ? 900 : 1500);
   }, [game, enabled]);
 }
