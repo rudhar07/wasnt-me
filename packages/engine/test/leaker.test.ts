@@ -56,8 +56,8 @@ describe('Leaker mode setup', () => {
 describe('lying', () => {
   it('only the Leaker, only when they must disprove, and it looks like an honest "can\'t"', () => {
     let s = leakerFour();
-    // p2 holds nothing named, p3 (Leaker) holds pm only: normally an automatic show.
-    s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'chai', where: 'server_room' } }, 1000);
+    // p2 holds nothing named, p3 (Leaker) holds pm and rooftop: a real choice of card, or a lie.
+    s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'chai', where: 'rooftop' } }, 1000);
     // p2 can't disprove, but in Leaker mode that still shows as a public "deciding" step,
     // the same as the Leaker's, so a lie can't be told apart by its shape.
     expect(s.pending).toMatchObject({ disprover: 'p2', validCards: [] });
@@ -85,7 +85,7 @@ describe('lying', () => {
     expect(s.pending).toMatchObject({ disprover: 'p3', lied: true, deadline: passAt });
     expect(s.log.some((e) => e.event.type === 'couldNotDisprove' && e.event.player === 'p3')).toBe(false);
     expect(availableActions(viewFor(s, 'p3')).disprove).toBe(false);
-    expect(viewFor(s, 'p1').pending).toEqual(viewFor(skipPasses(act(leakerFour(), 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'chai', where: 'server_room' } }, 1000)), 'p1').pending);
+    expect(viewFor(s, 'p1').pending).toEqual(viewFor(skipPasses(act(leakerFour(), 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'chai', where: 'rooftop' } }, 1000)), 'p1').pending);
     s = skipPasses(s);
     // p4 holds chai, so p4 now has to show it.
     expect(s.pending?.disprover).toBe('p4');
@@ -117,6 +117,27 @@ describe('lying', () => {
     // p1, p2 have nothing; p3 must now show pm (and it's automatic again).
     expect(s.pending).toMatchObject({ disprover: 'p3', canLie: false, auto: true });
     expectError(s, 'p3', { type: 'lie' }, 'NOT_ALLOWED');
+  });
+
+  it('a Leaker with one matching card is shown automatically like anyone else, so the timing never gives them away', () => {
+    // p1 names two of their own cards: whoever shows must hold exactly one match.
+    const theory = { who: 'founder', how: 'rm_rf', where: 'rooftop' };
+    let s = skipPasses(act(leakerFour(), 'p1', { type: 'makeTheory', theory }, 0));
+    expect(s.pending).toMatchObject({ disprover: 'p3', validCards: ['rooftop'], canLie: true, auto: true });
+    const leakerDeadline = s.pending!.deadline - s.pending!.startedAt;
+    expect(leakerDeadline).toBeLessThanOrEqual(LEAKER_PASS_MAX_MS);
+    expect(s.pending!.lieUntil).toBeLessThanOrEqual(s.pending!.deadline);
+    expect(viewFor(s, 'p3').pending).toMatchObject({ auto: true, canLie: true });
+    s = act(s, SYSTEM, { type: 'timeout' }, s.pending!.deadline);
+    // Not a "ran out of time" pick: an honest single match never shows that either.
+    expect(s.log.at(-1)!.event).toEqual({ type: 'disproved', by: 'p3', to: 'p1', card: 'rooftop' });
+
+    // An honest player with one match is shown in the same window.
+    const honest = leakerFour();
+    honest.leaker = 'p2';
+    const h = skipPasses(act(honest, 'p1', { type: 'makeTheory', theory }, 0));
+    expect(h.pending).toMatchObject({ disprover: 'p3', auto: true, canLie: false });
+    expect(h.pending!.deadline - h.pending!.startedAt).toBeLessThanOrEqual(LEAKER_PASS_MAX_MS);
   });
 
   it('a Leaker who leaves before their lie lands shows a real card instead of outing themselves', () => {

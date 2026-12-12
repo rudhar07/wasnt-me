@@ -292,21 +292,30 @@ function askAround(s: GameState, out: LogEntry[], theorist: PlayerId, sel: Selec
       return;
     }
     const canLie = p.id === s.leaker && s.leaksLeft > 0;
-    // The Leaker always gets a real choice (show or pretend), so never auto-pick for them.
-    const auto = valid.length === 1 && !canLie;
+    // A single match is shown automatically, for the Leaker too: if theirs waited for a click
+    // (or ran out of time) when anyone else's would have shown itself, the timing would out
+    // them. In Leaker mode it lands in the same 1.5–8 s window as a pass, and the Leaker can
+    // still pretend until then.
+    const auto = valid.length === 1;
+    const deadline = !auto
+      ? ctx.now + DISPROVE_SECONDS * 1000
+      : s.leaker !== null
+        ? ctx.now + leakerPassDelay(ctx)
+        : ctx.now + AUTO_SHOW_MIN_MS + ctx.rng.int(AUTO_SHOW_JITTER_MS + 1);
     s.pending = {
       theorist,
       theory: sel,
       disprover: p.id,
       validCards: valid,
       startedAt: ctx.now,
-      deadline: auto
-        ? ctx.now + AUTO_SHOW_MIN_MS + ctx.rng.int(AUTO_SHOW_JITTER_MS + 1)
-        : ctx.now + DISPROVE_SECONDS * 1000,
+      deadline,
       auto,
       canLie,
       ...(canLie
-        ? { passAt: ctx.now + leakerPassDelay(ctx), lieUntil: ctx.now + Math.round(LEAKER_PASS_MAX_MS * (ctx.timeScale ?? 1)) }
+        ? {
+            passAt: ctx.now + leakerPassDelay(ctx),
+            lieUntil: auto ? deadline : ctx.now + Math.round(LEAKER_PASS_MAX_MS * (ctx.timeScale ?? 1)),
+          }
         : {}),
     };
     s.phase = 'AWAITING_DISPROVE';
