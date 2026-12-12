@@ -4,7 +4,7 @@
 // anthropomorphic produce and creatures, thick dark-brown outline, soft top-left light, big eyes,
 // head-and-shoulders 3/4 view on an aged-paper police height chart.
 
-import { useId } from 'react';
+import { memo, useId } from 'react';
 import { Backdrop, Face, MoodFx, UnifyFilter, exprFor, type Ids, type Suspect, type SuspectMood } from './kit';
 import { POSTMORTEM_CAST } from './postmortem';
 import { MAGGI_CAST } from './maggi';
@@ -31,8 +31,11 @@ export function hasPortrait(cardId: string): boolean {
 /**
  * The illustrated mugshot for a suspect ("who") card. Returns null for cards with no portrait,
  * so callers can fall back to their icon art.
+ * Memoised: its props are plain values, and each drawing is ~100 SVG nodes, so re-rendering
+ * every portrait on the board, in the hand and in dialogs on every tap and game update was wasted
+ * work for a picture that hadn't changed.
  */
-export function SuspectPortrait({
+export const SuspectPortrait = memo(function SuspectPortrait({
   cardId,
   mood = 'neutral',
   size = 120,
@@ -64,7 +67,7 @@ export function SuspectPortrait({
       <SuspectShapes suspect={s} mood={mood} backdrop={backdrop} />
     </svg>
   );
-}
+});
 
 /** The drawing itself, for embedding in another SVG. */
 export function SuspectShapes({ suspect, mood = 'neutral', backdrop = true, idPrefix }: { suspect: Suspect; mood?: SuspectMood; backdrop?: boolean; idPrefix?: string }) {
