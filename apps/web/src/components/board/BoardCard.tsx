@@ -1,19 +1,22 @@
 'use client';
 
 import type { Card } from '@wasnt-me/engine';
-import { motion, useAnimate } from 'motion/react';
+import { AnimatePresence, motion, useAnimate } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { EvidenceArt, MineSticky, Pin, TableTag, tiltFor, type ArtKind } from '../evidence/EvidenceArt';
 import { Confetti, Poof, Sparkles } from './Burst';
 import { Hop } from './Hop';
 import { LastCardGlow } from './LastCardGlow';
 import { StrikeName } from './StrikeName';
 
-/** One suspect card on the board: a toggle button with its emoji, name and any tag. */
+/** One piece of evidence pinned to the board: a toggle button drawn as its card's evidence art. */
 export function BoardCard({
   card,
   label,
-  tag,
+  kind,
+  exhibit,
+  mark,
   selected,
   out,
   last,
@@ -27,7 +30,12 @@ export function BoardCard({
   card: Card;
   /** The button's accessible name. */
   label: string;
-  tag: string | null;
+  /** How it's drawn (polaroid, evidence bag, ...), from its category. */
+  kind: ArtKind;
+  /** Its exhibit letter in its category (A, B, ...). */
+  exhibit: string;
+  /** In your hand (a MINE sticky note) or face up for everyone (an ON THE TABLE tag). */
+  mark: 'mine' | 'table' | null;
   selected: boolean;
   /** Ruled out in the notebook. */
   out: boolean;
@@ -124,6 +132,7 @@ export function BoardCard({
     if (selected) animate(scope.current, { scale: 1.05 }, { duration: 0 });
   }, []);
 
+  const tilt = tiltFor(card.id);
   return (
     // Bounces up into place the first time it scrolls into view (so a board opened on another
     // tab still gets its entrance when you switch to it), in a quick cascade with the others.
@@ -144,61 +153,96 @@ export function BoardCard({
             if (selected) jump();
             onPick();
           }}
-          className={`press relative flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-lg border px-1 py-2 text-center short:min-h-14 short:py-1.5 ${
+          // Pinned evidence: picked lifts it off the cork (bigger shadow) on a red pin.
+          className={`press relative flex min-h-11 w-full flex-col items-stretch pt-1 text-center transition-[translate,filter] duration-200 ${
             selected
-              ? 'border-accent bg-accent/15 shadow-[0_0_18px_-4px_var(--color-accent)] ring-1 ring-accent'
-              : dim
-                ? 'border-line/50 bg-panel-2/50 hover:border-muted'
-                : 'border-line bg-panel-2 hover:border-muted'
+              ? '-translate-y-1 drop-shadow-[0_12px_10px_rgb(0_0_0/0.45)]'
+              : 'drop-shadow-[0_1px_1px_rgb(0_0_0/0.2)] hover:-translate-y-0.5'
           }`}
         >
           <LastCardGlow on={last && !out && !selected} />
-          {selected && (
-            <motion.span
-              // Stamps on from nothing, overshooting to well past full size before it settles.
-              initial={{ scale: 0, rotate: -90 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{ type: 'spring', stiffness: 600, damping: 9, delay: 0.12 }}
-              className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full border-2 border-panel bg-accent text-[11px] font-black text-accent-ink"
-              aria-hidden
-            >
-              ✓
-            </motion.span>
-          )}
-          {/* Ruled out: the face gets squashed flat, tips over and greys, then stays small, dim and
+          {/* Ruled out: the evidence gets squashed flat, tips over and greys, then stays small, dim and
               a little crooked. Brought back, it springs upright with some overshoot, glad to be back. */}
           <motion.span
-            className="flex flex-col items-center gap-1"
+            className="relative flex w-full flex-col items-stretch"
             initial={false}
             animate={
               dim
-                ? { opacity: [1, 0.8, 0.4], scaleX: [1, 1.25, 0.86, 0.92], scaleY: [1, 0.55, 0.98, 0.92], rotate: [0, -10, -1, -4] }
-                : { opacity: 1, scaleX: 1, scaleY: 1, rotate: 0 }
+                ? { opacity: [1, 0.85, 0.7], scaleX: [1, 1.2, 0.9, 0.94], scaleY: [1, 0.6, 0.98, 0.94], rotate: [tilt, -10, -1, tilt - 3] }
+                : { opacity: 1, scaleX: 1, scaleY: 1, rotate: selected ? tilt / 3 : tilt }
             }
             transition={dim ? { duration: 0.5, ease: 'easeOut' } : { type: 'spring', stiffness: 500, damping: 12 }}
           >
-            <Hop count={hops} active={!out}>
-              <motion.span
-                className={`inline-block text-2xl leading-none ${dim ? 'grayscale' : ''}`}
-                aria-hidden
-                initial={false}
-                animate={selected ? { scale: [1, 1.3, 1], rotate: [0, -8, 0] } : { scale: 1, rotate: 0 }}
-                transition={{ duration: 0.3, ease: 'easeOut' }}
-              >
-                {card.emoji}
-              </motion.span>
-            </Hop>
-            <StrikeName name={card.name} struck={out} />
-            {tag && <span className="font-mono text-[9px] text-muted">{tag}</span>}
+            <Pin red={selected} />
+            <EvidenceArt
+              kind={kind}
+              exhibit={exhibit}
+              card={card}
+              dim={out}
+              face={
+                <Hop count={hops} active={!out}>
+                  <motion.span
+                    className="inline-block"
+                    aria-hidden
+                    initial={false}
+                    animate={selected ? { scale: [1, 1.3, 1], rotate: [0, -8, 0] } : { scale: 1, rotate: 0 }}
+                    transition={{ duration: 0.3, ease: 'easeOut' }}
+                  >
+                    {card.emoji}
+                  </motion.span>
+                </Hop>
+              }
+              caption={<StrikeName name={card.name} struck={out} />}
+            />
+            {mark === 'mine' ? <MineSticky /> : mark === 'table' ? <TableTag /> : null}
+            {/* A big red marker cross scrawled over ruled-out evidence. */}
+            <AnimatePresence initial={false}>
+              {out && (
+                <motion.span
+                  key="x"
+                  aria-hidden
+                  className="font-marker pointer-events-none absolute inset-0 z-[2] flex items-center justify-center text-5xl leading-none text-accent/85 short:text-4xl"
+                  initial={fewer ? { opacity: 0 } : { opacity: 0, scale: 1.8, rotate: -25 }}
+                  animate={{ opacity: 1, scale: 1, rotate: -6 }}
+                  exit={{ opacity: 0, scale: 0.6 }}
+                  transition={{ type: 'spring', stiffness: 520, damping: 16 }}
+                >
+                  ✗
+                </motion.span>
+              )}
+            </AnimatePresence>
           </motion.span>
+          {selected && (
+            <>
+              {/* The red string, running off the red pin. */}
+              <motion.span
+                aria-hidden
+                className="pointer-events-none absolute top-1 left-1/2 z-[1] h-7 w-0.5 origin-bottom -translate-y-full rotate-[28deg] bg-accent shadow-[0_1px_1px_rgb(0_0_0/0.3)]"
+                initial={fewer ? false : { scaleY: 0 }}
+                animate={{ scaleY: 1 }}
+                transition={{ duration: 0.25, ease: 'easeOut', delay: 0.1 }}
+              />
+              {/* An inked tick stamped on the corner. */}
+              <motion.span
+                // Stamps on from nothing, overshooting to well past full size before it settles.
+                initial={{ scale: 0, rotate: -90 }}
+                animate={{ scale: 1, rotate: -8 }}
+                transition={{ type: 'spring', stiffness: 600, damping: 9, delay: 0.12 }}
+                className="absolute -bottom-1 -left-1 z-[3] flex size-6 items-center justify-center rounded-full border-2 border-accent bg-panel text-xs font-black text-accent"
+                aria-hidden
+              >
+                ✓
+              </motion.span>
+            </>
+          )}
         </button>
-        {/* While picked, a ring keeps pulsing out from the card's edge (scale and fade only). */}
+        {/* While picked, a red ring keeps pulsing out from the card's edge (scale and fade only). */}
         {selected && !fewer && (
           <motion.span
             aria-hidden
-            className="pointer-events-none absolute inset-0 rounded-lg ring-2 ring-accent"
+            className="pointer-events-none absolute inset-0 top-1 rounded-sm ring-2 ring-accent/70"
             initial={{ scale: 1, opacity: 0.7 }}
-            animate={{ scale: 1.14, opacity: 0 }}
+            animate={{ scale: 1.12, opacity: 0 }}
             transition={{ duration: 1.3, ease: 'easeOut', repeat: Infinity, repeatDelay: 0.2, delay: 0.5 }}
           />
         )}

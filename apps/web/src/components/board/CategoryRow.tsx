@@ -1,6 +1,7 @@
 'use client';
 
 import type { CardId, Category } from '@wasnt-me/engine';
+import { artFor } from '../evidence/EvidenceArt';
 import { BoardCard } from './BoardCard';
 import { LeftCount } from './LeftCount';
 import { SolvedBadge } from './SolvedBadge';
@@ -36,24 +37,29 @@ export function CategoryRow({
   // Counts each time this row gets narrowed to a single card, to set off its celebration.
   const cheer = useSolvedHop(left === 1);
   const pickedCard = picked ? cat.cards.find((card) => card.id === picked) : undefined;
+  const kind = artFor(cat.id);
   return (
     <fieldset>
-      <legend className="panel-title mb-2 short:mb-1.5">
+      {/* The row's label: a strip of paper pinned on the cork. */}
+      <legend className="relative mb-2.5 ml-1 -rotate-1 bg-panel px-2 py-0.5 font-mono text-xs tracking-wider text-ink uppercase shadow-[0_1px_3px_rgb(0_0_0/0.3)] short:mb-1.5">
         {cat.label}
         <LeftCount left={left} />
         <SolvedBadge on={left === 1} />
-        {pickedCard && <span className="ml-2 text-accent normal-case">· {pickedCard.short}</span>}
+        {pickedCard && <span className="font-hand ml-2 text-sm text-accent normal-case">· {pickedCard.short}</span>}
       </legend>
-      <div className={`grid gap-2 ${cat.cards.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6'}`}>
+      <div className={`grid gap-x-2.5 gap-y-3.5 short:gap-y-2.5 ${cat.cards.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6'}`}>
         {cat.cards.map((card, i) => {
           const out = ruledOut.has(card.id);
-          const tag = hand.has(card.id) ? '🖐 yours' : faceUp.has(card.id) ? '👁 face-up' : null;
+          const mark = hand.has(card.id) ? 'mine' : faceUp.has(card.id) ? 'table' : null;
+          const tag = mark === 'mine' ? 'yours' : mark === 'table' ? 'face-up' : null;
           return (
             <BoardCard
               key={card.id}
               card={card}
-              label={`${cat.label}: ${card.name}${tag ? ` (${tag.slice(3)})` : ''}${out ? ', ruled out in your notebook' : ''}`}
-              tag={tag}
+              label={`${cat.label}: ${card.name}${tag ? ` (${tag})` : ''}${out ? ', ruled out in your notebook' : ''}`}
+              kind={kind}
+              exhibit={String.fromCharCode(65 + i)}
+              mark={mark}
               selected={picked === card.id}
               out={out}
               last={left === 1}
