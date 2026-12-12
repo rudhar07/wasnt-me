@@ -1,12 +1,14 @@
 import type { PlayerView } from '@wasnt-me/engine';
 import { STAMP } from './AccusationMoment';
 import { CardBack, MiniCard } from './MiniCard';
+import { nobodyLine } from './NobodyMoment';
 import type { Moment } from './moments';
 
 /** How long the still version stays up, for people who asked for reduced motion. */
 export function staticLength(m: Moment): number {
   if (m.kind === 'theory') return 900;
   if (m.kind === 'shown') return 600;
+  if (m.kind === 'nobody') return 1300;
   return m.final ? 700 : 1200;
 }
 
@@ -20,6 +22,19 @@ export function StaticMoment({ game, moment }: { game: PlayerView; moment: Momen
       ))}
     </div>
   );
+  if (moment.kind === 'nobody') {
+    return (
+      <div className="flex flex-col items-center gap-4">
+        <div className="relative">
+          {cards}
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="stamp -rotate-12 whitespace-nowrap border-warn text-warn">NOBODY HAD ONE 🤐</div>
+          </div>
+        </div>
+        <p className="w-72 text-center text-base font-bold text-ink [text-shadow:0_2px_8px_rgb(0_0_0/0.8)]">{nobodyLine(game, moment.player)}</p>
+      </div>
+    );
+  }
   if (moment.kind === 'theory') {
     return <div className="case-folder flex h-40 w-[19rem] items-end justify-center px-3 pb-4 sm:h-44 sm:w-[22rem]">{cards}</div>;
   }

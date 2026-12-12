@@ -5,6 +5,8 @@ import type { CardId, LogEntry, PlayerId, PlayerView } from '@wasnt-me/engine';
 export type Moment =
   | { kind: 'theory'; seq: number; player: PlayerId; cards: CardId[]; next: PlayerId | null }
   | { kind: 'shown'; seq: number; by: PlayerId; to: PlayerId }
+  /** Nobody could disprove a theory: its cards, which everyone saw already. */
+  | { kind: 'nobody'; seq: number; player: PlayerId; cards: CardId[] }
   /** final: the game ended with it, so it plays a short cut and gets out of the reveal's way. */
   | { kind: 'accused'; seq: number; player: PlayerId; cards: CardId[]; outcome: 'closed' | 'pip' | 'out'; final: boolean };
 
@@ -30,6 +32,12 @@ export function momentsFrom(game: PlayerView, fresh: LogEntry[]): Moment[] {
     } else if (e.type === 'disproved') {
       // Deliberately ignores e.card: only the two players involved may know it.
       out.push({ kind: 'shown', seq, by: e.by, to: e.to });
+    } else if (e.type === 'nobodyDisproved') {
+      // The theory it answers: the last one made before it (maybe in an earlier batch).
+      const theory = [...game.log].reverse().find((l) => l.seq < seq && l.event.type === 'theory')?.event;
+      if (theory?.type !== 'theory') return;
+      const cards = game.categories.map((cat) => theory.theory[cat]).filter((k): k is CardId => !!k);
+      out.push({ kind: 'nobody', seq, player: e.player, cards });
     } else if (e.type === 'accused') {
       const cards = game.categories.map((cat) => e.accusation[cat]).filter((k): k is CardId => !!k);
       let outcome: 'closed' | 'pip' | 'out' = 'closed';

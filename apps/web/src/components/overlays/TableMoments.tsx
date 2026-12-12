@@ -8,6 +8,7 @@ import { play, type Sfx } from '@/lib/sound';
 import { AccusationMoment, accusationBeats, CARD_FALL, STAMP_FALL } from './AccusationMoment';
 import { CASE_FILE_MS, CaseFileMoment } from './CaseFileMoment';
 import type { Moment } from './moments';
+import { NOBODY_MS, NOBODY_STAMP_AT, NobodyMoment } from './NobodyMoment';
 import { SHOWN_MS, ShownCardMoment } from './ShownCardMoment';
 import { StaticMoment, staticLength } from './StaticMoment';
 import { useTableMoments } from './useTableMoments';
@@ -16,6 +17,7 @@ import { useTableMoments } from './useTableMoments';
 function lengthOf(m: Moment): number {
   if (m.kind === 'theory') return CASE_FILE_MS;
   if (m.kind === 'shown') return SHOWN_MS;
+  if (m.kind === 'nobody') return NOBODY_MS;
   return accusationBeats(m.final, m.cards.length).total * 1000;
 }
 
@@ -23,6 +25,7 @@ function lengthOf(m: Moment): number {
 function cuesOf(m: Moment): Array<[Sfx, number]> {
   if (m.kind === 'theory') return [['whoosh', CASE_FILE_MS * 0.68]];
   if (m.kind === 'shown') return [['slide', SHOWN_MS * 0.15]];
+  if (m.kind === 'nobody') return [['stamp', NOBODY_MS * NOBODY_STAMP_AT]];
   const b = accusationBeats(m.final, m.cards.length);
   return [
     ['drumroll', 0],
@@ -32,7 +35,7 @@ function cuesOf(m: Moment): Array<[Sfx, number]> {
 }
 
 /**
- * Big table moments everyone sees: theories, shown cards and accusations.
+ * Big table moments everyone sees: theories, shown cards, nobody-had-one and accusations.
  * Purely decorative: pointer-events-none, under dialogs (z-40), hidden from screen readers
  * (the event log already says what happened).
  */
@@ -72,6 +75,7 @@ export function TableMoments({ game, soundOn, onPlaying }: { game: PlayerView; s
             {reduced && <StaticMoment game={game} moment={moment} />}
             {!reduced && moment.kind === 'theory' && <CaseFileMoment game={game} cards={moment.cards} next={moment.next} />}
             {!reduced && moment.kind === 'shown' && <ShownCardMoment game={game} by={moment.by} to={moment.to} />}
+            {!reduced && moment.kind === 'nobody' && <NobodyMoment game={game} player={moment.player} cards={moment.cards} />}
             {!reduced && moment.kind === 'accused' && <AccusationMoment game={game} cards={moment.cards} outcome={moment.outcome} quick={moment.final} />}
           </motion.div>
         )}
