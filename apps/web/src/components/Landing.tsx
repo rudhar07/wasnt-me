@@ -10,17 +10,13 @@ import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
 import { CodeSlots } from './join/CodeSlots';
 import { LoadingDots } from './join/LoadingDots';
-import { StickerCard } from './join/StickerCards';
+import { CoffeeRing, PaperClip, TagString } from './join/DeskProps';
 import { Alibi } from './Mascot';
 import { setSoloFlag } from './lobby/useSoloBots';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
-import { RulesDetails, RulesQuick } from './rules';
-import { GameInfoChips } from './tags';
+import { RulesManual } from './rules';
 
 
-// The headline: the first line pops in word by word, the punchline drops in letter by letter.
-const HEADLINE_TOP = ['Someone', 'did it.'];
-const HEADLINE_BOTTOM = Array.from('Wasn’t me.');
 
 const CODE_ERROR = 'Room codes are 4 letters, like KXRT.';
 
@@ -47,7 +43,7 @@ function codeFromPaste(text: string): string | null {
   return null;
 }
 
-// The hero plays its entrance once per page load, not on every client-side visit back.
+// The folder opens once per page load, not on every client-side visit back.
 let heroPlayed = false;
 
 export function Landing() {
@@ -104,318 +100,247 @@ export function Landing() {
     }
   }
 
+  // With fewer animations everything is simply there: folder open, sheet out, no typing.
+  const play = intro && !fewer;
+  const goToManual = () => {
+    const how = document.getElementById('how');
+    how?.closest('section')?.scrollIntoView({ behavior: fewer ? 'auto' : 'smooth', block: 'start' });
+    // Take keyboard and screen-reader users along too, not just the scroll position.
+    how?.focus({ preventScroll: true });
+  };
+
   return (
     <motion.main
-      className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-8 [@media(max-height:500px)]:gap-6 overflow-x-clip px-4 pt-4 pb-10 sm:max-w-2xl lg:max-w-5xl lg:px-8"
+      className="desk min-h-dvh w-full overflow-x-clip"
       initial={false}
-      animate={leaving ? { opacity: 0.35, scale: 0.97 } : { opacity: 1, scale: 1 }}
+      animate={leaving ? { opacity: 0.35, scale: 0.98 } : { opacity: 1, scale: 1 }}
       transition={{ duration: 0.25, ease: 'easeIn' }}
     >
-      {/* The logo row: a small Alibi and the wordmark on the left, the rules on the right. */}
-      <motion.nav
-        aria-label="Site"
-        className="flex items-center justify-between gap-2"
-        initial={intro ? { opacity: 0, y: -16 } : false}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ type: 'spring', bounce: 0.4, duration: 0.5, opacity: { duration: 0.2 } }}
-      >
-        <span className="flex min-w-0 items-center gap-1.5 text-lg font-black tracking-tight whitespace-nowrap">
-          <Alibi size={30} title={null} className="shrink-0" />
-          Wasn’t Me
-        </span>
-        <HowToPlayButton className="btn-ghost shrink-0 px-3 text-xs" label="📖 Rules" />
-      </motion.nav>
+      <div className="mx-auto grid w-full max-w-md gap-x-12 gap-y-8 px-4 pt-4 pb-12 sm:max-w-xl lg:max-w-6xl lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)] lg:px-8 lg:pt-8 short:gap-y-6">
+        <div className="flex min-w-0 flex-col gap-6">
+          {/* A typed strip along the top edge of the desk, with the manual close at hand. */}
+          <nav aria-label="Site" className="flex items-center justify-between gap-2 font-mono text-xs tracking-widest text-muted uppercase">
+            <span className="truncate">Desk 4 · night shift</span>
+            <HowToPlayButton className="btn-ghost shrink-0 px-3 text-xs normal-case" label="Case manual" />
+          </nav>
 
-      <header className="relative lg:pr-[22rem]">
-        {/* Alibi drops in, squashes on landing, then springs back to shape. Only Alibi-wide
-            (w-fit), so the squash never pushes a full-width row past a narrow screen's edge. It
-            sits to the right of the headline, overlapping it a little, like a sticker. */}
-        <motion.div
-          className="pointer-events-none absolute top-7 right-0 z-0 flex w-fit justify-center sm:top-4 sm:right-2 lg:top-10 lg:right-4"
-          style={{ transformOrigin: '50% 100%' }}
-          initial={intro ? { y: -260, opacity: 0, scaleX: 0.8, scaleY: 1.25 } : false}
-          animate={
-            intro
-              ? {
-                  // Falls in stretched, splats flat on landing, bounces up once, settles.
-                  y: [-260, 0, 0, -34, 0, 0, 0],
-                  opacity: [0, 1, 1, 1, 1, 1, 1],
-                  scaleX: [0.8, 0.85, 1.35, 0.9, 1.15, 0.97, 1],
-                  scaleY: [1.25, 1.2, 0.65, 1.12, 0.86, 1.03, 1],
-                }
-              : undefined
-          }
-          transition={{ duration: 0.95, times: [0, 0.3, 0.42, 0.6, 0.76, 0.88, 1], ease: 'easeOut' }}
-        >
-          {/* While a room opens, Alibi tips the hat and hops on the spot. Otherwise it gives a
-              springy hop every few seconds, squashing before and after. */}
-          <motion.div
-            style={{ transformOrigin: '50% 100%' }}
-            initial={false}
-            animate={
-              busy
-                ? { y: [0, -18, 0], scaleX: 1, scaleY: 1 }
-                : { y: [0, 0, -26, 0, 0, 0], scaleX: [1, 1.14, 0.92, 1.12, 0.97, 1], scaleY: [1, 0.86, 1.1, 0.88, 1.03, 1] }
-            }
-            transition={
-              busy
-                ? { duration: 0.45, repeat: Infinity, repeatDelay: 0.1, ease: 'easeOut' }
-                : {
-                    duration: 0.8,
-                    times: [0, 0.15, 0.45, 0.7, 0.85, 1],
-                    ease: 'easeInOut',
-                    repeat: Infinity,
-                    repeatDelay: 2.6,
-                    delay: intro ? 1.8 : 1.2,
-                  }
-            }
-          >
-            <Alibi size={140} animated tipHat={busy} className="pointer-events-auto size-28 animate-wiggle drop-shadow-[0_8px_24px_rgba(255,90,54,0.25)] sm:size-40 lg:size-72 [@media(max-height:500px)]:size-28" />
-          </motion.div>
-        </motion.div>
-        {/* The kicker, scrawled on like a note on a case file. Stamped on: lands big and
-            crooked, then snaps to its usual slight tilt. */}
-        <motion.p
-          className="marker relative z-10 mb-2 text-base sm:text-xl"
-          initial={intro ? { opacity: 0, scale: 1.5, rotate: -8 } : false}
-          animate={{ opacity: 1, scale: 1, rotate: 0 }}
-          transition={{ type: 'spring', stiffness: 520, damping: 13, delay: 0.25, opacity: { duration: 0.1, delay: 0.25 } }}
-        >
-          3 cases. zero sign-ups. full bawaal.
-        </motion.p>
-        {/* The page's heading reads "Wasn’t Me" to screen readers; the big two-line joke is
-            just for the eyes. */}
-        <h1 className="relative z-10 text-[2.75rem] leading-[0.95] font-black tracking-tight sm:text-6xl lg:text-[4.25rem] [@media(max-height:500px)]:text-5xl">
-          <span className="sr-only">Wasn’t Me</span>
-          <span aria-hidden className="block">
-            {HEADLINE_TOP.map((word, i) => (
-              <motion.span
-                key={word}
-                className="block w-fit sm:mr-[0.25em] sm:inline-block"
-                // Each word bounces up from small, one after the other. On a phone they stack, so
-                // Alibi has room beside them.
-                initial={intro ? { opacity: 0, y: 30, scale: 0.6 } : false}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{
-                  type: 'spring',
-                  stiffness: 420,
-                  damping: 12,
-                  delay: 0.35 + i * 0.12,
-                  opacity: { duration: 0.12, delay: 0.35 + i * 0.12 },
-                }}
-              >
-                {word}
-              </motion.span>
-            ))}
-          </span>
-          <span aria-hidden className="mt-1 block text-accent">
-            {HEADLINE_BOTTOM.map((ch, i) =>
-              ch === ' ' ? (
-                ' '
-              ) : (
-                <motion.span
-                  key={i}
-                  className="inline-block"
-                  // Each letter drops in small and tilted, then boings past full size into place.
-                  initial={intro ? { opacity: 0, y: -46, scale: 0.2, rotate: i % 2 ? 24 : -24 } : false}
-                  animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
-                  transition={{
-                    type: 'spring',
-                    stiffness: 480,
-                    damping: 11,
-                    delay: 0.6 + i * 0.05,
-                    opacity: { duration: 0.12, delay: 0.6 + i * 0.05 },
-                  }}
-                >
-                  {ch}
-                </motion.span>
-              ),
-            )}
-          </span>
-        </h1>
-        <motion.div
-          initial={intro ? { opacity: 0, y: 28, scale: 0.9 } : false}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ type: 'spring', bounce: 0.5, duration: 0.6, delay: 0.8, opacity: { duration: 0.2, delay: 0.8 } }}
-        >
-          <p className="mt-4 max-w-lg leading-relaxed text-muted sm:text-lg">
-            A whodunit for the group chat. Share a code, find who did it before the blame lands on you. No app, no
-            login.
-          </p>
-          <GameInfoChips className="mt-4" />
-        </motion.div>
-      </header>
-
-      {/* The actions spring up into place once the title has landed. */}
-      <motion.section
-        aria-label="Start or join a room"
-        className="-mt-2 flex w-full flex-col gap-3 lg:max-w-xl"
-        initial={intro ? { opacity: 0, y: 48, scale: 0.92 } : false}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ type: 'spring', bounce: 0.45, duration: 0.65, delay: 0.75, opacity: { duration: 0.2, delay: 0.75 } }}
-      >
-        {/* A soft squeeze on press, on top of the button's own push-down. tabIndex -1 stops Motion
-            making this wrapper an unnamed tab stop of its own (it adds tabindex=0 for whileTap). */}
-        <motion.div
-          className="flex"
-          tabIndex={-1}
-          whileTap={busy ? undefined : { scale: 0.95 }}
-          transition={{ type: 'spring', stiffness: 700, damping: 14 }}
-        >
-          {/* The obvious first tap: it breathes, and a shine runs across it every few seconds. */}
-          <button
-            className="group btn-primary cta-breathe min-h-16 w-full rounded-2xl text-xl font-black tracking-tight"
-            onClick={() => createRoom()}
-            disabled={busy}
-          >
-            {busy ? (
-              <>
-                Opening incident<span className="sr-only">…</span>
-                <LoadingDots className="-ml-1 mb-1" />
-              </>
-            ) : (
-              <>
-                Create room
-                {/* The arrow leans forward when pointed at; it never moves on its own. */}
-                <span aria-hidden className="text-2xl leading-none transition-transform duration-200 group-hover:translate-x-1">
-                  →
-                </span>
-              </>
-            )}
-          </button>
-        </motion.div>
-        {/* A quiet divider, so the code tiles read as "join a friend" and not as a dead input. */}
-        <p aria-hidden className="mt-1 flex items-center gap-3 text-xs font-bold tracking-wide text-muted uppercase">
-          <span className="h-px flex-1 bg-line" />
-          or join a friend’s room
-          <span className="h-px flex-1 bg-line" />
-        </p>
-        <form onSubmit={join} className="flex gap-2">
-          <label htmlFor="code" className="sr-only">
-            Room code
-          </label>
-          <div ref={codeBox} className="relative min-w-0 flex-1">
-            <CodeSlots value={code} focused={codeFocused} invalid={error === CODE_ERROR} />
-            {/* The real input lies over the tiles; its own text is see-through. */}
-            <input
-              id="code"
-              aria-describedby={error ? 'join-error' : undefined}
-              aria-invalid={error === CODE_ERROR || undefined}
-              inputMode="text"
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              placeholder="CODE"
-              maxLength={4}
-              value={code}
-              onFocus={() => setCodeFocused(true)}
-              onBlur={() => setCodeFocused(false)}
-              // Join stays disabled until all four letters are in, and a form whose submit button
-              // is disabled ignores Enter. Run the check here so a short code still says why.
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.nativeEvent.isComposing && code.length !== 4) join(e);
-              }}
-              // A pasted invite link (or the whole invite message) would otherwise be cut to its
-              // first four characters by maxLength and come out as "HTTP". Take the code from it.
-              onPaste={(e) => {
-                const pasted = codeFromPaste(e.clipboardData.getData('text'));
-                if (!pasted) return;
-                e.preventDefault();
-                setError(null);
-                setCode(pasted);
-              }}
-              onChange={(e) => {
-                setError(null);
-                setCode(
-                  e.target.value
-                    .toUpperCase()
-                    .split('')
-                    .filter((ch) => ROOM_CODE_ALPHABET.includes(ch))
-                    .join(''),
-                );
-              }}
-              className="absolute inset-0 size-full rounded-lg bg-transparent text-center font-mono text-xl text-transparent caret-transparent uppercase selection:bg-transparent placeholder:text-transparent"
-            />
-          </div>
-          {/* With all four letters in, Join gives a little "ready" nudge. */}
-          <motion.div
-            className="flex"
-            initial={false}
-            animate={code.length === 4 ? { scale: [1, 1.3, 0.88, 1.08, 1], rotate: [0, -9, 7, -3, 0] } : { scale: 1, rotate: 0 }}
-            transition={{ duration: 0.55, ease: 'easeOut' }}
-          >
-            <button
-              type="submit"
-              className={`btn-ghost min-w-18 ${code.length === 4 ? 'border-accent! text-accent!' : ''}`}
-              disabled={busy || code.length !== 4}
+          {/* The case folder, closed, with Alibi peeking over its top edge from behind. */}
+          <div className="relative mt-10 short:mt-6">
+            <motion.div
+              className="pointer-events-none absolute -top-14 right-5 z-0 sm:right-10"
+              initial={play ? { y: 56 } : false}
+              animate={busy ? { y: [0, -10, 0] } : { y: 0 }}
+              transition={
+                busy
+                  ? { duration: 0.5, repeat: Infinity, ease: 'easeOut' }
+                  : { type: 'spring', stiffness: 260, damping: 16, delay: 0.7 }
+              }
             >
-              Join
+              <Alibi size={84} animated tipHat={busy} mood={error ? 'panic' : 'smug'} title={null} />
+            </motion.div>
+            <motion.div
+              className="folder relative z-10 px-5 pt-6 pb-10 sm:px-7"
+              style={{ rotate: '-1.2deg' }}
+              initial={play ? { y: -24, opacity: 0 } : false}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ duration: 0.3, ease: 'easeOut' }}
+            >
+              <span className="folder-tab font-mono text-[11px] tracking-widest uppercase">Case no. 0001</span>
+              <PaperClip className="absolute -top-5 left-6 h-16 w-6 rotate-6" />
+              <h1 className="mt-2">
+                <span className="sr-only">Wasn’t Me</span>
+                {/* Stamped across the cover: lands big and crooked, then sits. */}
+                <motion.span
+                  aria-hidden
+                  className="stamp inline-block border-4 border-accent px-3 py-1 font-display text-6xl leading-none tracking-wide text-accent uppercase min-[380px]:text-7xl"
+                  style={{ rotate: '-5deg' }}
+                  initial={play ? { scale: 2.2, opacity: 0, rotate: -14 } : false}
+                  animate={{ scale: 1, opacity: 0.92, rotate: -5 }}
+                  transition={{ duration: 0.22, delay: 0.25, ease: [0.3, 1.4, 0.6, 1] }}
+                >
+                  Wasn’t me
+                </motion.span>
+              </h1>
+              {/* The typed case label, struck on left to right. */}
+              <motion.dl
+                className="mt-5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-sm text-ink"
+                initial={play ? { clipPath: 'inset(0 100% 0 0)' } : false}
+                animate={{ clipPath: 'inset(0 0% 0 0)' }}
+                transition={{ duration: 0.6, delay: 0.45, ease: 'linear' }}
+              >
+                <dt className="text-muted">SUBJECT</dt>
+                <dd>a whodunit for the group chat</dd>
+                <dt className="text-muted">SUSPECTS</dt>
+                <dd>3–6 of you, or bots</dd>
+                <dt className="text-muted">FILED</dt>
+                <dd>no app, no login</dd>
+              </motion.dl>
+              <CoffeeRing className="absolute -right-6 -bottom-8 size-32 sm:size-36" />
+            </motion.div>
+
+            {/* The incident report, pulled out from under the folder as it opens. */}
+            <motion.section
+              aria-label="Start or join a room"
+              className="paper relative z-20 -mt-6 ml-2 flex flex-col gap-5 px-4 pt-5 pb-6 sm:ml-6 sm:px-6"
+              style={{ rotate: '0.8deg' }}
+              initial={play ? { y: -70, opacity: 0 } : false}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 26, delay: 0.55 }}
+            >
+              <header className="flex items-baseline justify-between gap-3 border-b border-dashed border-line pb-2">
+                <span className="font-display text-xl tracking-wide uppercase">Incident report</span>
+                <span className="shrink-0 font-mono text-[10px] tracking-widest text-muted uppercase">Form WM-1</span>
+              </header>
+
+              <div className="flex flex-col gap-2">
+                <p className="font-mono text-xs tracking-wide text-muted uppercase">1. Open a new case</p>
+                <motion.div
+                  className="flex"
+                  tabIndex={-1}
+                  whileTap={busy ? undefined : { scale: 0.97, y: 2 }}
+                  transition={{ type: 'spring', stiffness: 700, damping: 16 }}
+                >
+                  <button className="btn-primary min-h-14 w-full text-lg" onClick={() => createRoom()} disabled={busy}>
+                    {busy ? (
+                      <>
+                        Opening incident<span className="sr-only">…</span>
+                        <LoadingDots className="-ml-1 mb-1" />
+                      </>
+                    ) : (
+                      'Create room'
+                    )}
+                  </button>
+                </motion.div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <p className="font-mono text-xs tracking-wide text-muted uppercase">2. Or join a friend’s case</p>
+                <form onSubmit={join} className="flex items-end gap-3">
+                  <label htmlFor="code" className="sr-only">
+                    Room code
+                  </label>
+                  <span aria-hidden className="shrink-0 pb-2 font-mono text-sm text-ink">
+                    ROOM NO.
+                  </span>
+                  <div ref={codeBox} className="relative min-w-0 flex-1">
+                    <CodeSlots value={code} focused={codeFocused} invalid={error === CODE_ERROR} />
+                    {/* The real input lies over the blanks; its own text is see-through. */}
+                    <input
+                      id="code"
+                      aria-describedby={error ? 'join-error' : undefined}
+                      aria-invalid={error === CODE_ERROR || undefined}
+                      inputMode="text"
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      placeholder="CODE"
+                      maxLength={4}
+                      value={code}
+                      onFocus={() => setCodeFocused(true)}
+                      onBlur={() => setCodeFocused(false)}
+                      // Join stays disabled until all four letters are in, and a form whose submit button
+                      // is disabled ignores Enter. Run the check here so a short code still says why.
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.nativeEvent.isComposing && code.length !== 4) join(e);
+                      }}
+                      // A pasted invite link (or the whole invite message) would otherwise be cut to its
+                      // first four characters by maxLength and come out as "HTTP". Take the code from it.
+                      onPaste={(e) => {
+                        const pasted = codeFromPaste(e.clipboardData.getData('text'));
+                        if (!pasted) return;
+                        e.preventDefault();
+                        setError(null);
+                        setCode(pasted);
+                      }}
+                      onChange={(e) => {
+                        setError(null);
+                        setCode(
+                          e.target.value
+                            .toUpperCase()
+                            .split('')
+                            .filter((ch) => ROOM_CODE_ALPHABET.includes(ch))
+                            .join(''),
+                        );
+                      }}
+                      className="absolute inset-0 size-full bg-transparent text-center font-mono text-xl text-transparent caret-transparent uppercase outline-offset-4 selection:bg-transparent placeholder:text-transparent"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className={`btn-ghost min-w-18 shrink-0 ${code.length === 4 ? 'text-accent!' : ''}`}
+                    disabled={busy || code.length !== 4}
+                  >
+                    Join
+                  </button>
+                </form>
+                {error && (
+                  <motion.p
+                    key={tries}
+                    id="join-error"
+                    role="alert"
+                    className="font-hand text-lg leading-tight text-bad"
+                    initial={{ opacity: 0, x: 0 }}
+                    animate={{ opacity: 1, x: [0, -6, 6, -4, 4, 0] }}
+                    transition={{ duration: 0.35, ease: 'easeInOut' }}
+                  >
+                    {error}
+                  </motion.p>
+                )}
+              </div>
+            </motion.section>
+          </div>
+
+          {/* Two more things on the desk: a tag for a game against bots, tied on with string,
+              and the case manual. */}
+          <motion.div
+            className="grid grid-cols-2 items-start gap-4 px-1"
+            initial={play ? { opacity: 0, y: 16 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.85, ease: 'easeOut' }}
+          >
+            <div className="relative pt-4">
+              <TagString className="absolute -top-1 -left-3 h-9 w-14" />
+              <button
+                type="button"
+                onClick={() => createRoom(true)}
+                disabled={busy}
+                className="press relative flex min-h-20 w-full flex-col items-start justify-center gap-0.5 bg-panel py-2 pr-3 pl-8 text-left shadow-[2px_4px_10px_rgb(60_40_20/0.25)] disabled:opacity-60"
+                style={{ rotate: '-3deg', clipPath: 'polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%)' }}
+              >
+                {/* The reinforced hole the string goes through. */}
+                <span aria-hidden className="absolute top-1/2 left-3.5 size-3 -translate-y-1/2 rounded-full border-2 border-line bg-bg" />
+                <span className="font-display text-lg leading-none tracking-wide uppercase">Play vs bots</span>
+                <span className="font-hand text-base leading-tight text-pen">2 bots, start now</span>
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={goToManual}
+              className="press relative mt-3 flex min-h-20 w-full flex-col items-start justify-center gap-0.5 rounded-r-md border-l-8 border-accent bg-panel-2 py-2 pr-3 pl-3 text-left shadow-[2px_4px_10px_rgb(60_40_20/0.25)]"
+              style={{ rotate: '2deg' }}
+            >
+              <span className="font-mono text-[10px] tracking-widest text-muted uppercase">Case manual</span>
+              <span className="font-display text-lg leading-none tracking-wide uppercase">How to play</span>
+              <span className="font-hand text-base leading-tight text-pen">new here? 2 min read</span>
             </button>
           </motion.div>
-        </form>
-        {error && (
-          <motion.p
-            key={tries}
-            id="join-error"
-            role="alert"
-            className="text-sm text-bad"
-            initial={{ opacity: 0, x: 0 }}
-            animate={{ opacity: 1, x: [0, -6, 6, -4, 4, 0] }}
-            transition={{ duration: 0.35, ease: 'easeInOut' }}
-          >
-            ⚠️ {error}
-          </motion.p>
-        )}
-      </motion.section>
 
-      {/* Two stickers slapped under the actions: a quick bot game, and the rules below. */}
-      <div className="-mt-2 grid grid-cols-2 gap-3 sm:gap-4 lg:max-w-xl">
-        <StickerCard
-          icon="🤖"
-          title="Play vs bots"
-          sub="start right now"
-          tone="accent"
-          tilt={-2}
-          delay={intro ? 1.1 : 0}
-          onClick={() => createRoom(true)}
-          disabled={busy}
-        />
-        <StickerCard
-          icon="📖"
-          title="New here?"
-          sub="How it works"
-          tone="ok"
-          tilt={2}
-          delay={intro ? 1.2 : 0}
-          onClick={() => {
-            const how = document.getElementById('how');
-            how?.closest('section')?.scrollIntoView({ behavior: fewer ? 'auto' : 'smooth', block: 'start' });
-            // Take keyboard and screen-reader users along too, not just the scroll position.
-            how?.focus({ preventScroll: true });
-          }}
-        />
-      </div>
+          <footer className="flex flex-wrap justify-center gap-2 lg:justify-start">
+            <FeedbackButton className="btn-ghost px-3 text-xs" label="Send feedback" />
+            <FewerAnimationsButton />
+          </footer>
+        </div>
 
-      <section aria-labelledby="how" className="flex scroll-mt-6 flex-col gap-4">
-        <div>
-          <span className="marker text-lg">pehli baar? no tension.</span>
-          <h2 id="how" tabIndex={-1} className="mt-1 text-2xl font-black tracking-tight outline-none">
+        {/* The manual itself: typed procedure on ruled paper, beside the folder on a wide desk. */}
+        <section aria-labelledby="how" className="paper ruled relative min-w-0 scroll-mt-6 border-l-2 border-accent/30 px-4 pt-6 pb-8 sm:px-8" style={{ rotate: '-0.4deg' }}>
+          <span aria-hidden className="tape absolute -top-3 left-1/2 h-6 w-24 -translate-x-1/2 rotate-2" />
+          <p className="font-mono text-[11px] tracking-widest text-muted uppercase">Case manual · form WM-0</p>
+          <h2 id="how" tabIndex={-1} className="mb-5 font-display text-3xl tracking-wide uppercase outline-none">
             How to play
           </h2>
-        </div>
-        <RulesQuick />
-        <RulesDetails layout="page" />
-      </section>
-
-      <motion.footer
-        className="flex flex-wrap justify-center gap-2"
-        initial={{ opacity: 0, y: 24, scale: 0.9 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ type: 'spring', bounce: 0.55, duration: 0.6, delay: intro ? 0.9 : 0.1, opacity: { duration: 0.2, delay: intro ? 0.9 : 0.1 } }}
-      >
-        <FeedbackButton className="btn-ghost px-3 text-xs" label="💬 Send feedback" />
-        <FewerAnimationsButton />
-      </motion.footer>
+          <RulesManual layout="page" />
+        </section>
+      </div>
     </motion.main>
   );
 }
