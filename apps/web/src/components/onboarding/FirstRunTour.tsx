@@ -270,7 +270,8 @@ function TourLayer({ step, onStep, onClose }: { step: number; onStep: (n: number
         animate={{ top: cardTop, left: cardLeft }}
         transition={slide}
       >
-        <div className="flex items-end gap-2">
+        {/* Live: focus stays on Next from step to step, so nothing else would read the new step out. */}
+        <div className="flex items-end gap-2" aria-live="polite">
           <Alibi size={60} mood={s.mood} title={null} className="shrink-0" />
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
