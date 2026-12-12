@@ -45,6 +45,7 @@ export async function caseFileImage({ tab, lines }: { tab: string; lines: string
     // Alibi, from the same SVG as the favicon (AlibiShapes rendered to a file).
     readFile(join(process.cwd(), 'src/app/icon.svg')),
   ]);
+  const fonts = [anton, elite].filter((f): f is Font => !!f);
   const alibi = `data:image/svg+xml;base64,${svg.toString('base64')}`;
   const display = anton ? 'Anton' : 'sans-serif';
   const typewriter = elite ? 'Special Elite' : 'monospace';
@@ -116,7 +117,8 @@ export async function caseFileImage({ tab, lines }: { tab: string; lines: string
                 borderRadius: 14,
                 color: RED,
                 fontFamily: display,
-                fontSize: 128,
+                // The fallback sans is much wider than Anton: smaller, so the stamp stays on the folder.
+                fontSize: anton ? 128 : 96,
                 lineHeight: 1.1,
                 whiteSpace: 'nowrap',
                 letterSpacing: 4,
@@ -160,6 +162,8 @@ export async function caseFileImage({ tab, lines }: { tab: string; lines: string
         <img src={alibi} width={360} height={341} style={{ position: 'absolute', right: 40, bottom: 34 }} alt="" />
       </div>
     ),
-    { ...OG_SIZE, fonts: [anton, elite].filter((f): f is Font => !!f) },
+    // An empty `fonts` list would replace the renderer's built-in font and leave it with none at all
+    // (it throws "No fonts are loaded"), so with neither Google font it gets no list and uses its own.
+    { ...OG_SIZE, ...(fonts.length ? { fonts } : {}) },
   );
 }
