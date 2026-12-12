@@ -147,12 +147,12 @@ function SpeechBubble({ bubble, still }: { bubble: Bubble; still: boolean }) {
   return (
     <motion.p
       {...pop}
-      className="absolute right-0 bottom-0 w-max max-w-[min(15rem,calc(100vw-2rem))] origin-bottom-right rounded-2xl border-2 border-accent bg-ink px-3 py-2 text-sm leading-snug font-extrabold text-bg shadow-xl"
+      className="absolute right-0 bottom-0 w-max max-w-[min(15rem,calc(100vw-2rem))] origin-bottom-right -rotate-1 rounded-[1.25rem_1.25rem_0.4rem_1.25rem] border-2 border-ink/80 bg-panel px-3 py-1.5 font-hand text-lg leading-tight text-ink shadow-[0_4px_10px_rgb(28_26_23/0.3)]"
     >
       {bubble.text}
       <span
         aria-hidden
-        className="absolute -bottom-[7px] right-6 size-3 rotate-45 border-r-2 border-b-2 border-accent bg-ink"
+        className="absolute -bottom-[7px] right-6 size-3 rotate-45 border-r-2 border-b-2 border-ink/80 bg-panel"
       />
     </motion.p>
   );

@@ -89,11 +89,12 @@ function Sheet({ item, soundOn, fewer }: { item: FeedbackItem; soundOn: boolean;
       initial={enter.initial}
       animate={enter.animate}
       exit={enter.exit}
-      className={`relative w-full border-t-4 select-none shadow-[0_-12px_40px_rgb(0_0_0/0.5)] ${tone.border}`}
+      className={`relative w-full select-none drop-shadow-[0_-8px_18px_rgb(28_26_23/0.35)] ${tone.border}`}
     >
       {/* The panel runs on below the screen edge, so the overshoot never shows a gap underneath. */}
-      <div aria-hidden className="absolute inset-x-0 top-0 -bottom-16 bg-panel">
-        <div className={`size-full ${tone.tint}`} />
+      <div aria-hidden className="torn absolute inset-x-0 -top-2 -bottom-16 bg-panel">
+        {/* A torn-off note: ruled-paper tint, with a coloured rule along its top edge. */}
+        <div className={`size-full border-t-4 ${tone.border} ${tone.tint}`} />
       </div>
       <motion.div
         // Bad news gets a hard head-shake once the sheet has landed.
@@ -122,11 +123,11 @@ function Sheet({ item, soundOn, fewer }: { item: FeedbackItem; soundOn: boolean;
             initial={fewer ? false : { scale: 0.6, opacity: 0 }}
             animate={fewer ? undefined : { scale: [0.6, 1.15, 1], opacity: 1 }}
             transition={{ delay: 0.12, duration: 0.45, times: [0, 0.6, 1], ease: 'easeOut' }}
-            className={`origin-left text-2xl leading-tight font-black text-balance break-words ${tone.text}`}
+            className={`origin-left font-display text-2xl leading-tight tracking-wide text-balance break-words uppercase ${tone.text}`}
           >
             {item.headline}
           </motion.p>
-          <p className="mt-1 text-sm break-words text-ink">{item.detail}</p>
+          <p className="mt-1 font-hand text-lg leading-snug break-words text-ink">{item.detail}</p>
         </div>
       </motion.div>
     </motion.div>
