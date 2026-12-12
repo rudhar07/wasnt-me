@@ -327,12 +327,14 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
       {/* The sign-off strip, held along the bottom edge so Start is always in reach. */}
       <div className="sticky bottom-0 z-30 mt-auto">
         <div className="paper torn px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-        <div className="mx-auto flex w-full max-w-md items-center gap-3 sm:max-w-2xl lg:max-w-5xl">
+        {/* Side by side when the status gets a fair width next to Start; on a narrow phone it
+            goes on its own line above a full-width Start instead of a column a word wide. */}
+        <div className="mx-auto flex w-full max-w-md flex-wrap items-center gap-x-3 gap-y-2 sm:max-w-2xl lg:max-w-5xl">
           {isHost ? (
             <>
-              <p className={`min-w-0 flex-1 font-mono text-xs leading-snug ${ready ? 'text-ok' : 'text-muted'}`}>{startStatus(here, away)}</p>
-              <div className="relative shrink-0">
-                <button className="btn-primary min-h-12 px-5 text-base" disabled={!ready} onClick={start}>
+              <p className={`min-w-0 grow-[999] basis-36 font-mono text-xs leading-snug ${ready ? 'text-ok' : 'text-muted'}`}>{startStatus(here, away)}</p>
+              <div className="relative shrink-0 grow">
+                <button className="btn-primary min-h-12 w-full px-5 text-base" disabled={!ready} onClick={start}>
                   {startLabel}
                 </button>
                 {/* Pressing Start slams a CASE OPEN stamp onto the strip. */}
