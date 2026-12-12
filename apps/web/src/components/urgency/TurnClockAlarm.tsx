@@ -35,7 +35,7 @@ export function TurnClockAlarm({ secs }: { secs: number | null }) {
             transition={fewer ? { duration: 0.2 } : { duration: frantic ? 0.5 : 1, repeat: Infinity, ease: 'easeInOut' }}
           />
           <motion.span
-            className="absolute -top-3 right-2 flex items-center gap-1 rounded-full border-2 border-bad bg-bg px-2 font-mono text-xs leading-5 font-black text-bad tabular-nums shadow-lg shadow-bad/30"
+            className="absolute -top-3 right-2 flex items-center gap-1 rounded-sm border-2 border-bad bg-panel px-2 font-mono text-xs leading-5 font-black text-bad tabular-nums shadow-lg shadow-bad/30"
             initial={{ scale: 0.2, y: 10, rotate: -20 }}
             animate={{ scale: 1, y: 0, rotate: 0 }}
             transition={{ type: 'spring', stiffness: 600, damping: 11 }}

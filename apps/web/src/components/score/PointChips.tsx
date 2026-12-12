@@ -17,7 +17,7 @@ export function PointChips({ chips }: { chips: number[] | undefined }) {
       {chips.map((n, i) => (
         <motion.span
           key={i}
-          className="absolute left-0 z-20 rounded-full bg-ok px-2 py-0.5 font-mono text-base font-black whitespace-nowrap text-bg shadow-[0_3px_0_#16794f]"
+          className="absolute left-0 z-20 rounded-sm bg-ok px-2 py-0.5 font-mono text-base font-black whitespace-nowrap text-panel shadow-[0_3px_6px_rgb(28_26_23/0.3)]"
           // Bursts up big off the total, hangs there a beat, then floats away.
           initial={{ opacity: 0, y: 6, scale: 0.4 }}
           animate={{ opacity: [0, 1, 1, 0], y: [6, -34, -40, -64], scale: [0.4, 1.7, 1.4, 1.1], rotate: [0, -8, 4, 0] }}

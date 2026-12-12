@@ -25,7 +25,7 @@ export function CaseFiledStamp({ filed }: { filed: boolean }) {
     <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center" aria-hidden>
       <div
         ref={scope}
-        className="rounded-lg border-[3px] border-ok bg-bg/90 px-4 py-1 font-mono text-base font-black tracking-[0.2em] text-ok uppercase shadow-lg shadow-black/40"
+        className="-rotate-6 rounded-sm border-[3px] border-accent bg-panel/85 px-4 py-1 font-mono text-base font-black tracking-[0.2em] text-accent uppercase mix-blend-multiply"
         // Only motion rotates it: a CSS `rotate` here would stack on top (about -12deg) and
         // tip the stamp off the bottom of a phone's action bar.
         style={{ opacity: 0 }}

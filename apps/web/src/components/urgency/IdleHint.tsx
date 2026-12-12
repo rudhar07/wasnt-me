@@ -29,7 +29,7 @@ export function IdleHint({ text, after = 15_000, stay = 6_000 }: { text: string;
           transition={{ type: 'spring', stiffness: 460, damping: 10 }}
           role="status"
         >
-          <span className="relative rounded-full border border-accent/50 bg-panel px-3 py-1.5 font-mono text-xs text-ink shadow-lg shadow-black/40">
+          <span className="relative -rotate-1 bg-sticky px-3 py-1.5 font-hand text-base leading-tight text-ink shadow-[0_3px_6px_rgb(28_26_23/0.3)]">
             <motion.span
               className="inline-block"
               animate={{ y: [0, -5, 0], rotate: [0, -12, 0] }}

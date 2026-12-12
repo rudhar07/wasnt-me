@@ -11,7 +11,7 @@ export function SkipTag() {
   return (
     <motion.span
       aria-hidden
-      className="pointer-events-none absolute -top-1.5 right-1 z-10 rounded-full border border-bad/60 bg-panel px-1.5 font-mono text-[9px] leading-[14px] font-bold tracking-wider text-bad uppercase"
+      className="pointer-events-none absolute -top-1.5 right-1 z-10 -rotate-6 rounded-sm border border-bad/60 bg-panel px-1.5 font-mono text-[9px] leading-[14px] font-bold tracking-wider text-bad uppercase"
       initial={{ opacity: 0, scale: 0.4, rotate: -12 }}
       animate={{ opacity: 1, scale: 1, rotate: -6 }}
       exit={{ opacity: 0, scale: 0.6 }}
