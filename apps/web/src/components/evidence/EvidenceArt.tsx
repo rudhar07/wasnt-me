@@ -211,7 +211,8 @@ export function EvidenceArt({
   const headed = kind === 'calendar' || kind === 'bag';
   return (
     <span
-      className={`@container/face paper-scope relative flex w-full flex-col rounded-[2px] bg-paper text-paper-ink ${PAD[size]} ${kind === 'polaroid' ? 'pb-0' : ''} ${className}`}
+      data-art={kind}
+      className={`@container/face peer/art paper-scope relative flex w-full flex-col rounded-[2px] bg-paper text-paper-ink ${PAD[size]} ${kind === 'polaroid' ? 'pb-0' : ''} ${className}`}
       style={{ backgroundImage: FACE_BG, boxShadow: 'var(--shadow-paper)', ...style }}
     >
       {fixing === 'tape' && <Tape seed={card.id} />}
@@ -264,12 +265,19 @@ export function CardThumb({ card, kind, className = 'size-9' }: { card: Card; ki
   );
 }
 
+/**
+ * Where a corner tag sits: over the card's top corner, or, on a time card (whose red calendar
+ * strip carries the hour right across the top), just under that strip so the hour stays readable.
+ * Keyed off the <EvidenceArt> before it in the same parent.
+ */
+const TAG_SPOT = '-top-1.5 -right-1.5 peer-data-[art=calendar]/art:top-5 sm:peer-data-[art=calendar]/art:top-[22px]';
+
 /** The "MINE" tag on a card's corner (cards in your hand): a strip of red label tape, typed. */
 export function MineSticky({ className = '' }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={`pointer-events-none absolute -top-1.5 -right-1.5 z-[3] block rotate-[6deg] rounded-[1px] bg-accent px-1.5 py-[3px] font-mono text-[10px] leading-none tracking-wider text-accent-ink shadow-[1px_2px_3px_rgb(0_0_0/0.35)] ${className}`}
+      className={`pointer-events-none absolute ${TAG_SPOT} z-[3] block rotate-[6deg] rounded-[1px] bg-accent px-1.5 py-[3px] font-mono text-[10px] leading-none tracking-wider text-accent-ink shadow-[1px_2px_3px_rgb(0_0_0/0.35)] ${className}`}
     >
       MINE
     </span>
@@ -281,7 +289,7 @@ export function TableTag({ className = '' }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={`paper-scope pointer-events-none absolute -top-1.5 -right-1.5 z-[3] block -rotate-[5deg] rounded-[1px] border border-pen bg-paper-2 px-1 py-[3px] font-mono text-[9px] leading-none tracking-wider text-pen shadow-[1px_2px_3px_rgb(0_0_0/0.35)] ${className}`}
+      className={`paper-scope pointer-events-none absolute ${TAG_SPOT} z-[3] block -rotate-[5deg] rounded-[1px] border border-pen bg-paper-2 px-1 py-[3px] font-mono text-[9px] leading-none tracking-wider text-pen shadow-[1px_2px_3px_rgb(0_0_0/0.35)] ${className}`}
     >
       FACE UP
     </span>
