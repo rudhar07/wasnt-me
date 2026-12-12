@@ -77,8 +77,12 @@ export function StatCards({ game, replay, soundOn }: { game: PlayerView; replay:
           animate={{ opacity: 1, scale: 1, y: 0, rotate: 0 }}
           transition={{ type: 'spring', stiffness: 420, damping: 13, delay: FIRST + i * GAP, opacity: { duration: 0.12, delay: FIRST + i * GAP } }}
         >
-          <p className={`${TONES[s.tone].band} py-1 font-mono text-[10px] tracking-[0.18em] text-panel uppercase`}>{s.label}</p>
-          <p className={`flex items-center justify-center gap-1.5 py-2.5 font-display text-3xl ${TONES[s.tone].text}`}>
+          {/* The rolling digits read out one by one ("2 4"): say the stat once, as words. */}
+          <span className="sr-only">
+            {s.label}: {s.value}
+          </span>
+          <p aria-hidden className={`${TONES[s.tone].band} py-1 font-mono text-[10px] tracking-[0.18em] text-panel uppercase`}>{s.label}</p>
+          <p aria-hidden className={`flex items-center justify-center gap-1.5 py-2.5 font-display text-3xl ${TONES[s.tone].text}`}>
             <motion.span
               aria-hidden
               className="inline-flex"
