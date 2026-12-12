@@ -67,7 +67,7 @@ export function Landing() {
     }
   }
 
-  function join(e: React.FormEvent) {
+  function join(e: React.SyntheticEvent) {
     e.preventDefault();
     // A room is already being made: joining now would get yanked into it when it's ready.
     if (busy) return;
@@ -287,6 +287,11 @@ export function Landing() {
               value={code}
               onFocus={() => setCodeFocused(true)}
               onBlur={() => setCodeFocused(false)}
+              // Join stays disabled until all four letters are in, and a form whose submit button
+              // is disabled ignores Enter. Run the check here so a short code still says why.
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing && code.length !== 4) join(e);
+              }}
               onChange={(e) => {
                 setError(null);
                 setCode(
