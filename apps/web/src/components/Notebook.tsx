@@ -181,7 +181,9 @@ export function Notebook({
           </h2>
           <p className="mt-0.5 font-hand text-[15px] leading-snug text-pen short:hidden">
             {game.settings.notebookMode === 'rookie' ? 'Shown cards mark themselves.' : 'Only your hand marks itself.'}{' '}
-            <span className="inline-flex items-center gap-0.5 whitespace-nowrap align-middle">
+            {/* The drawn marks mean nothing read aloud; say what a tap does instead. */}
+            <span className="sr-only">Each tap on a box steps it through: doesn’t have it, has it, suspect, blank.</span>
+            <span aria-hidden className="inline-flex items-center gap-0.5 whitespace-nowrap align-middle">
               Tap: <MarkGlyph mark="x" className={`size-4 ${MARK_TONE.x}`} /> → <MarkGlyph mark="check" className={`size-4 ${MARK_TONE.check}`} /> →{' '}
               <MarkGlyph mark="maybe" className={`size-4 ${MARK_TONE.maybe}`} /> → ·
             </span>
