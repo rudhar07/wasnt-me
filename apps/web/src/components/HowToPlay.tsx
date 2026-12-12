@@ -48,7 +48,16 @@ function useRulesSeen(): boolean {
 }
 
 /** A "How to play" button plus the full rules. Usable anywhere: landing, lobby, in game. */
-export function HowToPlayButton({ className = 'btn-ghost', label = '📖 How to play' }: { className?: string; label?: string }) {
+export function HowToPlayButton({
+  className = 'btn-ghost',
+  label = '📖 How to play',
+  notice,
+}: {
+  className?: string;
+  label?: string;
+  /** Shown at the top of the open rules: in a game, the clock they now cover. */
+  notice?: React.ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const seen = useRulesSeen();
   return (
@@ -67,6 +76,8 @@ export function HowToPlayButton({ className = 'btn-ghost', label = '📖 How to 
         {label}
       </button>
       <Modal open={open} title={<RulesHeader />} labelledBy="how-to-play-title" onClose={() => setOpen(false)}>
+        {/* Pinned, so it stays in view however far down the rules you read. */}
+        {notice && <div className="sticky -top-4 z-10 -mt-3 bg-panel pt-4 sm:-top-5 sm:pt-5">{notice}</div>}
         <HowToPlay />
         <button className="btn-primary mt-5 w-full" onClick={() => setOpen(false)}>
           Got it

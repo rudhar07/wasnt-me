@@ -86,6 +86,17 @@ export function TopBar({
     if (urgent && chip.current) animateChip(chip.current, { scale: [1, 1.18, 1] }, { duration: 0.3, ease: 'easeOut' });
   }, [secs, urgent, chip, animateChip]);
 
+  // My own clock, for a dialog that covers this bar.
+  const clockNotice = (testId: string) =>
+    myClock && secs !== null ? (
+      <p
+        className={`mb-3 rounded-lg px-3 py-2 text-center text-sm font-semibold tabular-nums ${urgent ? 'bg-bad/20 text-bad' : hurry ? 'bg-warn/15 text-warn' : 'bg-panel-2'}`}
+        data-testid={testId}
+      >
+        ⏰ {game.phase === 'AWAITING_DISPROVE' ? 'Show a card' : 'Your turn'}: {secs}s left
+      </p>
+    ) : null;
+
   return (
     <header className="relative border-b border-line bg-panel pt-[env(safe-area-inset-top)]">
       <TimeUpFlash secs={secs} />
@@ -161,22 +172,18 @@ export function TopBar({
               </>
             )}
           </span>
-          <HowToPlayButton className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-lg text-lg hover:bg-panel-2" label="❓" />
+          {/* The rules cover this bar too, and get read mid-turn: same clock inside them. */}
+          <HowToPlayButton
+            className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-lg text-lg hover:bg-panel-2"
+            label="❓"
+            notice={clockNotice('rules-clock')}
+          />
           <FeedbackButton
             room={code}
             className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-lg text-lg hover:bg-panel-2"
             label="💬"
             // The form covers this bar: keep my own clock in view inside it, or the turn runs out unseen.
-            notice={
-              myClock && secs !== null ? (
-                <p
-                  className={`mb-3 rounded-lg px-3 py-2 text-center text-sm font-semibold tabular-nums ${urgent ? 'bg-bad/20 text-bad' : hurry ? 'bg-warn/15 text-warn' : 'bg-panel-2'}`}
-                  data-testid="feedback-clock"
-                >
-                  ⏰ {game.phase === 'AWAITING_DISPROVE' ? 'Show a card' : 'Your turn'}: {secs}s left
-                </p>
-              ) : null
-            }
+            notice={clockNotice('feedback-clock')}
           />
           <button
             className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-lg text-lg hover:bg-panel-2"
