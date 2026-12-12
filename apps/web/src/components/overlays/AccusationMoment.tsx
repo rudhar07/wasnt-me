@@ -7,13 +7,14 @@ import { puffFrom } from '@/lib/confetti';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { Burst, Sparkles } from '../moments/Burst';
 import { MiniCard } from './MiniCard';
+import { Ink } from '../icons/Ink';
 
 export type Outcome = 'closed' | 'pip' | 'out';
 
 export const STAMP: Record<Outcome, { text: string; tone: string; ink: string }> = {
-  closed: { text: 'CASE CLOSED ✅', tone: 'border-ok text-ok', ink: 'var(--color-ok)' },
-  pip: { text: 'PIP 📎', tone: 'border-accent text-accent-text', ink: 'var(--color-bad)' },
-  out: { text: 'OUT 🔒', tone: 'border-accent text-accent-text', ink: 'var(--color-bad)' },
+  closed: { text: 'CASE CLOSED', tone: 'border-ok text-ok', ink: 'var(--color-ok)' },
+  pip: { text: 'ON A PIP', tone: 'border-accent text-accent-text', ink: 'var(--color-bad)' },
+  out: { text: 'OUT', tone: 'border-accent text-accent-text', ink: 'var(--color-bad)' },
 };
 
 /** Beats of the accusation, in seconds. A shorter cut when the game has just ended, so the reveal isn't kept waiting. */
@@ -101,7 +102,8 @@ export function AccusationMoment({ game, cards, outcome, quick }: { game: Player
         animate={{ opacity: [0, 1, 1, 0], scale: [0.6, 1.2, 1.1, 1], x: [0, -4, 4, -4, 4, 0] }}
         transition={{ duration: roll + 0.15, ease: 'linear' }}
       >
-        🥁 ACCUSATION
+        <Ink name="gavel" size={22} weight="bold" className="mr-2" />
+        ACCUSATION
       </motion.div>
       <div className="relative flex gap-2">
         {cards.map((id, i) => (

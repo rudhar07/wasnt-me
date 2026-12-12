@@ -46,7 +46,7 @@ export function NobodyMoment({ game, player, cards }: { game: PlayerView; player
             animate={{ opacity: [0, 0, 1, 1, 0], scale: [2.6, 2.6, 0.95, 1, 1] }}
             transition={{ duration: s, times: [0, NOBODY_STAMP_AT - 0.08, NOBODY_STAMP_AT, 0.9, 1], ease: 'easeIn' }}
           >
-            NOBODY HAD ONE 🤐
+            NOBODY HAD ONE
           </motion.div>
         </div>
       </div>
