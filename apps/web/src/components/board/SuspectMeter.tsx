@@ -75,10 +75,13 @@ export function SuspectMeter({
   ruledOut,
   solved,
   selection,
+  lockedOut = false,
 }: {
   cats: Category[];
   ruledOut: Set<string>;
   solved: boolean;
+  /** Out of accusations after a wrong one: the nudge mustn't tell them to accuse. */
+  lockedOut?: boolean;
   /** The cards picked on the board, so their segments light up in the accent colour. */
   selection: Selection;
 }) {
@@ -116,7 +119,7 @@ export function SuspectMeter({
               >
                 🕵️
               </motion.span>
-              Looks solved, accuse?
+              {lockedOut ? 'Looks solved.' : 'Looks solved, accuse?'}
             </motion.div>
           ) : (
             <motion.div

@@ -81,7 +81,7 @@ export function Board({
         </div>
 
         <div className="min-w-0 short:flex-1">
-          <SuspectMeter cats={cats} ruledOut={ruledOut} solved={solved} selection={selection} />
+          <SuspectMeter cats={cats} ruledOut={ruledOut} solved={solved} selection={selection} lockedOut={!!game.players.find((p) => p.id === game.me?.id)?.lockedOut} />
         </div>
       </div>
 
