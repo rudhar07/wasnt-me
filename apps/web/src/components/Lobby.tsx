@@ -254,7 +254,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                         </span>
                         {isHost && m.id !== room.you?.id && (
                           <button
-                            className="-mx-1 mt-0.5 min-h-9 self-start px-1 font-mono text-xs text-bad underline decoration-dotted underline-offset-4 hover:decoration-solid"
+                            className="-mx-1 -mb-1 min-h-11 min-w-11 self-start px-1 text-left font-mono text-xs text-bad underline decoration-dotted underline-offset-4 hover:decoration-solid"
                             onClick={() => send({ type: 'kick', playerId: m.id })}
                             aria-label={`${m.bot ? 'Remove' : 'Kick'} ${m.name}`}
                           >
@@ -295,7 +295,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                         {/* Someone watching can be just as unwelcome as someone seated. */}
                         {isHost && m.id !== room.you?.id && (
                           <button
-                            className="flex size-9 items-center justify-center font-mono text-sm text-bad"
+                            className="-my-2 flex size-11 items-center justify-center font-mono text-sm text-bad"
                             onClick={() => send({ type: 'kick', playerId: m.id })}
                             aria-label={`Kick ${m.name}`}
                             title="Kick"
