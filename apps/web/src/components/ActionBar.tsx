@@ -152,7 +152,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   if (actions.makeTheory || actions.endTurn || actions.accuse) {
     return (
       <Swap id={actions.makeTheory ? 'theory' : 'after-theory'}>
-        <div className="relative flex flex-col gap-2 short:flex-row short:items-center short:gap-3" data-testid="action-bar">
+        <div className="@container relative flex flex-col gap-2 short:flex-row short:items-center short:gap-3" data-testid="action-bar">
           <TurnClockAlarm secs={turnSecs} />
           {/* The alarm's "7s" tag sits on the bar's top edge: hold a little room for it, or it
               lands on top of Accuse. (The pinned turn note above says what to pick.) */}
@@ -169,7 +169,8 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
             {actions.makeTheory && (
               // One hop and glow the moment the last row is picked: "you can go now".
               <ReadyNudge ready={complete} className="flex-1">
-                {/* Narrow phones drop "Make" so the label stays on one line; the name stays whole. */}
+                {/* A narrow bar (a small phone, or the board column of a 1024px tablet) drops "Make" so the
+                    label stays on one line and Accuse stays on screen; the name stays whole. */}
                 <button
                   className={`btn-primary flex-1 font-display tracking-wider whitespace-nowrap uppercase px-3 ${SQUASH}`}
                   disabled={!complete}
@@ -185,7 +186,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                     transition={complete && !fewer ? { duration: 1.4, repeat: Infinity, ease: 'easeInOut', delay: 0.55 } : { duration: 0.2 }}
                   >
                     <Icon as={MagnifyingGlass} wide />
-                    <span className="hidden min-[380px]:inline">Make </span>theory
+                    <span className="hidden @min-[22rem]:inline">Make </span>theory
                   </motion.span>
                 </button>
               </ReadyNudge>
@@ -270,11 +271,11 @@ function Icon({
   wide = false,
 }: {
   as: React.ComponentType<{ className?: string; weight?: 'bold' | 'regular'; 'aria-hidden'?: boolean }>;
-  /** Only where there's room: the narrowest phones keep the bar's three buttons on one line. */
+  /** Only where there's room: a narrow bar keeps its three buttons on one line. */
   wide?: boolean;
 }) {
   return (
-    <C aria-hidden weight="bold" className={`mr-1.5 size-[1.1em] shrink-0 align-[-0.15em] ${wide ? 'hidden min-[380px]:inline' : 'inline'}`} />
+    <C aria-hidden weight="bold" className={`mr-1.5 size-[1.1em] shrink-0 align-[-0.15em] ${wide ? 'hidden @min-[22rem]:inline' : 'inline'}`} />
   );
 }
 
