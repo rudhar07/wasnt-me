@@ -3,13 +3,14 @@
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import { serverConfig } from '@/lib/config';
+import { Ink, type InkName } from './icons/Ink';
 import { Modal } from './ui';
 
 const CATEGORIES = [
-  ['bug', '🐞 Bug'],
-  ['idea', '💡 Idea'],
-  ['other', '💬 Other'],
-] as const;
+  ['bug', 'bug', 'Bug'],
+  ['idea', 'idea', 'Idea'],
+  ['other', 'chat', 'Other'],
+] as const satisfies readonly (readonly [string, InkName, string])[];
 
 /**
  * A "Send feedback" button plus its form. Feedback goes to the admin dashboard; nothing personal is sent.
@@ -18,12 +19,16 @@ const CATEGORIES = [
 export function FeedbackButton({
   room,
   className = 'btn-ghost',
-  label = '💬 Feedback',
+  label = (
+    <>
+      <Ink name="chat" /> Feedback
+    </>
+  ),
   notice,
 }: {
   room?: string;
   className?: string;
-  label?: string;
+  label?: React.ReactNode;
   notice?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -65,7 +70,11 @@ function FeedbackForm({ room, notice, onClose }: { room?: string | undefined; no
   }
 
   return (
-    <Modal open title="💬 Send feedback" labelledBy="feedback-title" onClose={onClose}>
+    <Modal open title={
+        <>
+          <Ink name="chat" className="mr-1.5" /> Send feedback
+        </>
+      } labelledBy="feedback-title" onClose={onClose}>
       {notice}
       {state === 'sent' ? (
         <motion.div
@@ -77,14 +86,14 @@ function FeedbackForm({ room, notice, onClose }: { room?: string | undefined; no
         >
           <motion.span
             aria-hidden
-            className="flex size-14 items-center justify-center rounded-full bg-ok/15 text-3xl"
+            className="flex size-14 items-center justify-center rounded-full bg-ok/15 text-ok"
             initial={{ scale: 0, rotate: -30 }}
             animate={{ scale: 1, rotate: 0 }}
             transition={{ type: 'spring', stiffness: 600, damping: 15, delay: 0.05 }}
           >
-            ✅
+            <Ink name="check" size={34} />
           </motion.span>
-          <p className="text-lg font-semibold">Thanks! Alibi has filed it. 🗂️</p>
+          <p className="text-lg font-semibold">Thanks! Alibi has filed it.</p>
           <button className="btn-primary self-stretch" onClick={onClose} autoFocus>
             Back to the game
           </button>
@@ -92,7 +101,7 @@ function FeedbackForm({ room, notice, onClose }: { room?: string | undefined; no
       ) : (
         <form className="flex flex-col gap-4" onSubmit={submit} data-testid="feedback-form">
           <div role="radiogroup" aria-label="Type" className="grid grid-cols-3 gap-2">
-            {CATEGORIES.map(([id, label], i) => (
+            {CATEGORIES.map(([id, icon, label], i) => (
               <button
                 type="button"
                 key={id}
@@ -103,7 +112,11 @@ function FeedbackForm({ room, notice, onClose }: { room?: string | undefined; no
                 onClick={() => setCategory(id)}
                 className={`press min-h-11 rounded-lg border text-sm ${category === id ? 'border-accent bg-accent/15' : 'border-line bg-panel-2'}`}
               >
-                <Pop on={category === id}>{label}</Pop>
+                <Pop on={category === id}>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Ink name={icon} /> {label}
+                  </span>
+                </Pop>
               </button>
             ))}
           </div>
@@ -122,10 +135,10 @@ function FeedbackForm({ room, notice, onClose }: { room?: string | undefined; no
                   onKeyDown={(e) => radioKey(e, n - 1, 5, (j) => setRating(j + 1))}
                   // A radio stays chosen when tapped again (it used to clear the rating).
                   onClick={() => setRating(n)}
-                  className={`press size-11 rounded-lg border text-lg ${rating !== null && n <= rating ? 'border-warn bg-warn/15' : 'border-line bg-panel-2 grayscale'}`}
+                  className={`press size-11 rounded-lg border text-lg ${rating !== null && n <= rating ? 'border-warn bg-warn/15 text-warn' : 'border-line bg-panel-2 text-muted'}`}
                 >
                   <Pop on={rating !== null && n <= rating} delay={(n - 1) * 0.03}>
-                    ⭐
+                    <Ink name="star" size={20} weight={rating !== null && n <= rating ? 'fill' : 'regular'} />
                   </Pop>
                 </button>
               ))}
@@ -147,7 +160,8 @@ function FeedbackForm({ room, notice, onClose }: { room?: string | undefined; no
           <p className="text-xs text-muted">We don’t send your name. {room ? `Room ${room} is attached so we can find the game.` : ''}</p>
           {state === 'error' && (
             <p role="alert" className="text-sm text-bad">
-              ⚠️ {error}
+              <Ink name="warning" className="mr-1" />
+              {error}
             </p>
           )}
           <button type="submit" className="btn-primary" disabled={message.trim().length < 3 || state === 'sending'}>
