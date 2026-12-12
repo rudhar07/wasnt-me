@@ -73,9 +73,12 @@ syncMotionLibrary(readMotionPref());
 
 const osListeners = new Set<() => void>();
 const onOsChange = () => osListeners.forEach((l) => l());
+// The same query object for adding and removing the one listener.
+let osQuery: MediaQueryList | null | undefined;
 
 function subscribeOs(onChange: () => void): () => void {
-  const query = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  if (osQuery === undefined) osQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;
+  const query = osQuery;
   if (!osListeners.size) query?.addEventListener('change', onOsChange);
   osListeners.add(onChange);
   return () => {
