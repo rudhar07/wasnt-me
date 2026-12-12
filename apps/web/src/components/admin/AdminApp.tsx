@@ -428,18 +428,34 @@ function useList<T>(api: Api, path: string, setItems: React.Dispatch<React.SetSt
   const [next, setNext] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const seq = useRef(0);
-  const load = useCallback(async () => {
-    const n = ++seq.current;
-    try {
-      const page = await api<Page<T>>(path);
-      if (n !== seq.current) return;
-      setItems(page.items);
-      setNext(page.more && page.next ? page.next : null);
-      setError('');
-    } catch (e) {
-      if (n === seq.current) setError(e instanceof Error ? e.message : 'Failed to load.');
-    }
-  }, [api, path, setItems]);
+  // How many rows are on screen, so a refresh after a change can bring back the older pages
+  // already opened with Show older instead of dropping back to the newest page.
+  const shown = useRef(0);
+  const shownFor = useRef(path);
+  const load = useCallback(
+    async (keepShown = false) => {
+      const n = ++seq.current;
+      const want = keepShown && shownFor.current === path ? shown.current : 0;
+      try {
+        let page = await api<Page<T>>(path);
+        let all = page.items;
+        while (all.length < want && page.more && page.next) {
+          page = await api<Page<T>>(`${path}&before=${encodeURIComponent(page.next)}`);
+          if (n !== seq.current) return;
+          all = [...all, ...page.items];
+        }
+        if (n !== seq.current) return;
+        shown.current = all.length;
+        shownFor.current = path;
+        setItems(all);
+        setNext(page.more && page.next ? page.next : null);
+        setError('');
+      } catch (e) {
+        if (n === seq.current) setError(e instanceof Error ? e.message : 'Failed to load.');
+      }
+    },
+    [api, path, setItems],
+  );
   const loadMore = async () => {
     if (!next) return;
     const n = seq.current;
@@ -447,6 +463,7 @@ function useList<T>(api: Api, path: string, setItems: React.Dispatch<React.SetSt
     try {
       const page = await api<Page<T>>(`${path}&before=${encodeURIComponent(next)}`);
       if (n !== seq.current) return; // the list was reloaded or refiltered meanwhile
+      shown.current += page.items.length;
       setItems((have) => [...(have ?? []), ...page.items]);
       setNext(page.more && page.next ? page.next : null);
     } catch (e) {
@@ -540,13 +557,14 @@ function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onCha
   const [open, setOpen] = useState<number | null>(null);
   const { load, error, busy, run, more } = useList(api, `errors?status=${status}`, setItems);
   useEffect(() => {
-    void load();
+    // The minute's auto-refresh keeps the older pages you opened; a new filter starts over.
+    void load(true);
   }, [load, reloadKey]);
 
   const toggle = (row: ErrorRow) =>
     run(row.id, async () => {
       await api(`errors/${row.id}`, { method: 'PATCH', body: JSON.stringify({ resolved: !row.resolved }) });
-      await load();
+      await load(true);
       onChange();
     });
 
@@ -602,13 +620,14 @@ function Feedback({ api, reloadKey, onChange }: { api: Api; reloadKey: number; o
   const [items, setItems] = useState<FeedbackRow[] | null>(null);
   const { load, error, busy, run, more } = useList(api, `feedback?status=${status}`, setItems);
   useEffect(() => {
-    void load();
+    // The minute's auto-refresh keeps the older pages you opened; a new filter starts over.
+    void load(true);
   }, [load, reloadKey]);
 
   const patch = (id: number, body: { status?: string; note?: string }) =>
     run(id, async () => {
       await api(`feedback/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
-      await load();
+      await load(true);
       onChange();
     });
 
