@@ -61,6 +61,8 @@ export type ErrorCode =
   | 'NOT_JOINED'
   | 'ROOM_NOT_FOUND'
   | 'ROOM_FULL'
+  /** Too many open sockets in the room right now (not a seat problem; try again). */
+  | 'TOO_MANY_CONNECTIONS'
   | 'KICKED'
   | 'LEFT'
   | 'NOT_HOST'

@@ -214,7 +214,8 @@ export class RoomCore {
     }
     if (!this.conns.has(connId) && this.conns.size >= MAX_CONNECTIONS) {
       // Every update is rendered and sent once per socket; a flood of idle ones would multiply that.
-      this.sendError(connId, 'ROOM_FULL', 'This room is full.');
+      // Not ROOM_FULL: the page treats that as final, and a seated player refused here still has their seat.
+      this.sendError(connId, 'TOO_MANY_CONNECTIONS', 'Too many open connections to this room. Retrying…');
       this.transport.close(connId, 4009, 'Too many connections');
       return;
     }
