@@ -50,6 +50,10 @@ export function Landing() {
   const router = useRouter();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  // The buttons come from the server before the page's scripts run: a tap then does nothing at
+  // all. Keep the room buttons off until the page is live, so an early tap waits instead.
+  const [live, setLive] = useState(false);
+  useEffect(() => setLive(true), []);
   // Set once the room is ready, so the page sinks back as the room loads in. (It shrinks rather
   // than grows: a full-width page scaled up would spill past the edge of a narrow phone.)
   const [leaving, setLeaving] = useState(false);
@@ -205,7 +209,7 @@ export function Landing() {
               whileTap={busy ? undefined : { scale: 0.97, y: 2 }}
               transition={{ type: 'spring', stiffness: 700, damping: 16 }}
             >
-              <button className="btn-primary min-h-14 w-full text-lg" onClick={() => createRoom()} disabled={busy}>
+              <button className="btn-primary min-h-14 w-full text-lg" onClick={() => createRoom()} disabled={busy || !live}>
                 {busy ? (
                   <>
                     Opening incident<span className="sr-only">…</span>
@@ -309,7 +313,7 @@ export function Landing() {
             <button
               type="button"
               onClick={() => createRoom(true)}
-              disabled={busy}
+              disabled={busy || !live}
               className="press relative flex min-h-20 w-full flex-col items-start justify-center gap-1 bg-manila py-2 pr-3 pl-8 text-left shadow-[2px_4px_10px_rgb(0_0_0/0.5)] disabled:opacity-60"
               style={{ rotate: '-3deg', clipPath: 'polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%)' }}
             >
