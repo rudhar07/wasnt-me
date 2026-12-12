@@ -4,6 +4,7 @@ import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Modal } from './ui';
+import { Ink } from './icons/Ink';
 
 /**
  * Who the host passes to if you leave now, as the server picks: the next player round the
@@ -54,25 +55,38 @@ export function LeaveButton({
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}>
-        <span aria-hidden>🚪</span>
+        <Ink name="door" />
         <span>Leave room</span>
       </button>
-      <Modal open={open} title="🚪 Leave this room?" labelledBy="leave-title" onClose={() => setOpen(false)}>
+      <Modal open={open} title={
+          <>
+            <Ink name="door" className="mr-1.5" /> Leave this room?
+          </>
+        } labelledBy="leave-title" onClose={() => setOpen(false)}>
         <div className="flex flex-col gap-4">
           <ul className="flex flex-col gap-1 text-sm text-muted">
             {inGame && (
-              <li>{lockedOut ? '🃏 Your cards go face-up for everyone.' : '🃏 Your cards go face-up for everyone and you’re out of this case.'}</li>
-            )}
-            {isHost && (
-              <li>
-                {nextHost === undefined
-                  ? '👑 The next player becomes host straight away.'
-                  : nextHost === null
-                    ? '👑 Nobody else is here, so whoever comes in next becomes host.'
-                    : `👑 ${nextHost} becomes host straight away.`}
+              <li className="flex gap-1.5">
+                <Ink name="card" className="mt-0.5" />
+                <span>{lockedOut ? 'Your cards go face-up for everyone.' : 'Your cards go face-up for everyone and you’re out of this case.'}</span>
               </li>
             )}
-            <li>🔑 You can come back with the room code.</li>
+            {isHost && (
+              <li className="flex gap-1.5">
+                <Ink name="crown" className="mt-0.5" />
+                <span>
+                  {nextHost === undefined
+                    ? 'The next player becomes host straight away.'
+                    : nextHost === null
+                      ? 'Nobody else is here, so whoever comes in next becomes host.'
+                      : `${nextHost} becomes host straight away.`}
+                </span>
+              </li>
+            )}
+            <li className="flex gap-1.5">
+              <Ink name="key" className="mt-0.5" />
+              <span>You can come back with the room code.</span>
+            </li>
           </ul>
           <div className="flex gap-2">
             <button className="btn-ghost flex-1" onClick={() => setOpen(false)} autoFocus>
