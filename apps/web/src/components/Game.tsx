@@ -26,7 +26,7 @@ import { Reveal } from './Reveal';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { LeaveButton } from './LeaveButton';
 import { LogGrip } from './log/LogGrip';
-import { logMax, useLogSize } from './log/useLogSize';
+import { logDefault, logMax, useLogSize } from './log/useLogSize';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { TopBar } from './TopBar';
 import { focusActionArea } from './ui';
@@ -194,7 +194,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const [logDrag, setLogDrag] = useState(false);
   const logRef = useRef<HTMLElement>(null);
   const logNow = () => logRef.current?.getBoundingClientRect().height ?? 200;
-  const logOpen = logH !== null && logH > 260;
+  // Opened up past the layout's own height (by Expand or by hand). Measured against the window
+  // as it is: on a short one Expand only has a little room to give, and must still read Shrink.
+  const logOpen = logH !== null && logH > logDefault() + 24;
   const fewer = useFewerAnimations();
   const gridStyle = {
     ...(phoneBar ? { paddingBottom: phoneBar + 88 } : {}),
