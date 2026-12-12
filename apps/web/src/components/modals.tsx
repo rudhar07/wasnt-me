@@ -5,6 +5,9 @@ import { AnimatePresence, motion, type Variants } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { chatTime, clueMessage, logQuestions, senderIcon, type LogQuestion, type LogResult } from '@/lib/clues';
 import { nameOf } from '@/lib/events';
+import { buzz } from '@/lib/haptics';
+import { useFewerAnimations } from '@/lib/motionPref';
+import { HoldStamp } from './gestures/HoldStamp';
 import { Burst } from './moments/Burst';
 import { FLIP_AT, FlipReveal } from './moments/FlipReveal';
 import { FlyAway } from './moments/FlyAway';
@@ -218,10 +221,14 @@ export function AccuseModal({
 }) {
   const [sel, setSel] = useState<Selection>(initial);
   const [step, setStep] = useState<'pick' | 'confirm'>('pick');
+  // The rubber stamp has landed on the folder (a held stamp waits a beat so you see it land).
+  const [stamped, setStamped] = useState(false);
+  const fewer = useFewerAnimations();
   useEffect(() => {
     if (open) {
       setSel(initial);
       setStep('pick');
+      setStamped(false);
     }
     // Only reset when the modal opens.
   }, [open]);
@@ -283,15 +290,37 @@ export function AccuseModal({
             </motion.div>
           ) : (
             <motion.div key="confirm" custom={dir} variants={stepSlide} initial="enter" animate="center" exit="exit" className="flex flex-col gap-4">
-              {/* The accusation gives one nervous shudder as it slides in: this is the point of no return. */}
-              <motion.p
-                className="rounded-lg border-2 border-bad/60 bg-bad/10 p-4 text-center text-lg font-bold"
-                initial={{ x: 0, rotate: 0 }}
-                animate={{ x: [0, -3, 3, -2, 1, 0], rotate: [0, -1, 1, -0.5, 0, 0] }}
-                transition={{ duration: 0.35, ease: 'easeInOut', delay: 0.2 }}
+              {/* The accusation in a manila folder; it gives one nervous shudder as it slides in (the
+                  point of no return), and the stamp lands on it. */}
+              <motion.div
+                className="relative"
+                initial={false}
+                animate={stamped && !fewer ? { x: [0, -7, 6, -4, 2, 0], y: [0, 3, -2, 1, 0, 0] } : { x: 0, y: 0 }}
+                transition={{ duration: 0.35, ease: 'easeOut' }}
               >
-                {selectionText(c, game.categories, sel)}
-              </motion.p>
+                <motion.p
+                  className="folder relative rotate-[-1deg] rounded-sm bg-manila p-4 pt-5 text-center text-lg font-bold text-ink shadow-[0_6px_14px_rgba(0,0,0,0.25)]"
+                  initial={{ x: 0, rotate: -1 }}
+                  animate={{ x: [0, -3, 3, -2, 1, 0], rotate: [-1, -2, 0, -1.5, -1, -1] }}
+                  transition={{ duration: 0.35, ease: 'easeInOut', delay: 0.2 }}
+                >
+                  {selectionText(c, game.categories, sel)}
+                </motion.p>
+                <AnimatePresence>
+                  {stamped && (
+                    <motion.span
+                      aria-hidden
+                      className="stamp pointer-events-none absolute top-1/2 left-1/2 rounded-sm border-4 border-accent px-3 py-1 font-display text-3xl tracking-wider text-accent uppercase"
+                      style={{ x: '-50%', y: '-50%' }}
+                      initial={fewer ? { opacity: 0.85, rotate: -12 } : { opacity: 0, scale: 2.4, rotate: -24 }}
+                      animate={{ opacity: 0.85, scale: 1, rotate: -12 }}
+                      transition={{ type: 'spring', stiffness: 700, damping: 26 }}
+                    >
+                      Accused
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </motion.div>
               <ul className="flex flex-col gap-1 text-sm text-muted">
                 <li>✅ Right: you win the case.</li>
                 <li>❌ Wrong: everyone sees your accusation and you’re put on a PIP. Skip 2 turns.</li>
@@ -300,13 +329,22 @@ export function AccuseModal({
                   {accusationsLeft === 1 ? '. After this one you can only disprove.' : '.'}
                 </li>
               </ul>
-              <div className="flex gap-2">
-                <button className="btn-ghost flex-1" onClick={() => setStep('pick')} autoFocus>
+              <div className="flex items-center justify-between gap-3">
+                <button className="btn-ghost flex-1" onClick={() => setStep('pick')} autoFocus disabled={stamped}>
                   Back
                 </button>
-                <button className="btn-primary flex-1" data-testid="confirm-accuse" onClick={() => onConfirm(sel)}>
-                  Accuse
-                </button>
+                {/* Hold to stamp (touch, pen, Enter/Space); a mouse click still confirms at once. */}
+                <HoldStamp
+                  label="Accuse"
+                  hint="Hold to stamp"
+                  testId="confirm-accuse"
+                  onFire={(held) => {
+                    if (!held) return onConfirm(sel);
+                    setStamped(true);
+                    buzz('stamp');
+                    window.setTimeout(() => onConfirm(sel), fewer ? 250 : 480);
+                  }}
+                />
               </div>
             </motion.div>
           )}
