@@ -91,6 +91,9 @@ function chipsFor(from: BoardSnap, to: BoardSnap, gains: Gains | undefined): Gai
 
 function rankMoves(from: BoardSnap, to: BoardSnap): Record<string, number> {
   const out: Record<string, number> = {};
+  // Before the first game everyone is level on nothing, ranked by seat: there were no places to
+  // move from, so nobody went "down 2" just for not scoring in the room's first case.
+  if (from.games === 0) return out;
   for (const [id, row] of Object.entries(to.rows)) {
     const was = from.rows[id];
     if (was && was.rank !== row.rank) out[id] = was.rank - row.rank;
