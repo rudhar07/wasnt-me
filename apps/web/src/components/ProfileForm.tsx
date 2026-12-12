@@ -6,6 +6,7 @@ import { motion, useAnimate, useReducedMotion, type Variants } from 'motion/reac
 import { useRef, useState } from 'react';
 import { randomAvatar, type Profile } from '@/lib/identity';
 import { Alibi } from './Mascot';
+import { Ink } from './icons/Ink';
 
 // Each part of the form slides up in turn when the screen opens.
 const FORM: Variants = { show: { transition: { staggerChildren: 0.06, delayChildren: 0.05 } } };
@@ -80,7 +81,7 @@ export function ProfileForm({
             animate={{ scale: [0, 1.2, 1, 1, 1, 1, 1], rotate: [0, 0, 26, -14, 26, -14, 0] }}
             transition={{ duration: 1.3, delay: 0.6, times: [0, 0.12, 0.3, 0.48, 0.66, 0.84, 1], ease: 'easeInOut' }}
           >
-            👋
+            <Ink name="wave" size={26} weight="bold" />
           </motion.span>
         </motion.div>
         <p className="font-mono text-xs tracking-widest text-muted uppercase">Room {code} · personnel file</p>
@@ -99,7 +100,7 @@ export function ProfileForm({
               animate={{ rotate: [0, 18, -8, 14, 0] }}
               transition={{ duration: 0.6, delay: 0.3 }}
             >
-              👋
+              <Ink name="wave" size={22} weight="bold" />
             </motion.span>
           </motion.p>
         )}

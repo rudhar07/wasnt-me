@@ -16,6 +16,7 @@ import { useSoloBots } from './lobby/useSoloBots';
 import { Scoreboard } from './Scoreboard';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { LeaveButton, nextHostAfter } from './LeaveButton';
+import { Ink } from './icons/Ink';
 
 /**
  * What the sign-off strip says next to Start: why you can't start yet, or who's in. `here`
@@ -241,7 +242,9 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                           {m.id === room.you?.id && <span className="shrink-0 whitespace-pre text-muted"> (you)</span>}
                         </span>
                         <span className="flex min-h-5 flex-wrap items-center gap-x-2 font-mono text-[11px] text-muted">
-                          {m.bot && <span title={m.bot === 'sharp' ? 'Uses full deduction' : 'Only uses cards it has seen'}>🤖 {m.bot} bot</span>}
+                          {m.bot && <span title={m.bot === 'sharp' ? 'Uses full deduction' : 'Only uses cards it has seen'} className="inline-flex items-center gap-1">
+                              <Ink name="robot" size={12} /> {m.bot} bot
+                            </span>}
                           {m.isHost && (
                             <span className="text-accent-text" title="Host">
                               ★ host
