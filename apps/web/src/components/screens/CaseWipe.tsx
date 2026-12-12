@@ -15,7 +15,7 @@ export function CaseWipe({ label, reverse = false, onDone }: { label: string; re
   return (
     <motion.div
       aria-hidden
-      className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-[#d9b36c] shadow-2xl"
+      className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-manila shadow-2xl"
       initial={{ x: off }}
       animate={{ x: [off, '0%', '0%', out] }}
       transition={{ duration: 0.46, times: [0, 0.3, 0.72, 1], ease: 'easeInOut' }}
@@ -23,7 +23,7 @@ export function CaseWipe({ label, reverse = false, onDone }: { label: string; re
     >
       {/* The stamp slams down as the panel lands: in big, squashes past flat, springs back. */}
       <motion.span
-        className="rounded border-4 border-[#8a1c1c] px-4 py-1 font-mono text-2xl font-black tracking-widest text-[#8a1c1c] uppercase"
+        className="stamp border-4 border-accent px-4 py-1 font-display text-4xl tracking-wider text-accent uppercase"
         initial={{ scale: 2.6, opacity: 0, rotate: -22 }}
         animate={{ scale: [2.6, 0.82, 1.1, 1], opacity: [0, 1, 1, 1], rotate: [-22, -4, -8, -6] }}
         transition={{ duration: 0.24, delay: 0.1, times: [0, 0.45, 0.75, 1], ease: 'easeOut' }}

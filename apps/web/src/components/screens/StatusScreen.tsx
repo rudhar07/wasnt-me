@@ -25,7 +25,9 @@ export function StatusScreen({
   action: string;
 }) {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-3 px-4 text-center">
+    <main className="desk flex min-h-dvh w-full items-center justify-center px-4 py-8">
+    <div className="paper relative flex w-full max-w-sm flex-col items-center gap-3 px-5 pt-8 pb-6 text-center" style={{ rotate: '-1deg' }}>
+      <span aria-hidden className="tape absolute -top-3 left-1/2 h-6 w-24 -translate-x-1/2 -rotate-2" />
       <div className="relative flex items-end gap-1">
         <motion.div
           className="mb-2"
@@ -60,7 +62,7 @@ export function StatusScreen({
         </motion.span>
       </div>
       <motion.h1
-        className="text-2xl font-bold"
+        className="font-display text-3xl tracking-wide uppercase"
         initial={{ opacity: 0, y: 30, scale: 0.6 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: 'spring', bounce: 0.55, duration: 0.6, delay: 0.35, opacity: { duration: 0.15, delay: 0.35 } }}
@@ -75,7 +77,7 @@ export function StatusScreen({
       >
         {body}
       </motion.p>
-      {/* The way out pops in, then glows (cta-breathe) rather than hopping, so taps land. */}
+      {/* The way out pops in, then holds still so taps land. */}
       <motion.div
         className="mt-2"
         initial={{ opacity: 0, scale: 0.4 }}
@@ -85,10 +87,11 @@ export function StatusScreen({
           scale: { type: 'spring', stiffness: 520, damping: 11, delay: 0.6 },
         }}
       >
-        <Link href={href} className="btn-primary cta-breathe">
+        <Link href={href} className="btn-primary">
           {action}
         </Link>
       </motion.div>
+    </div>
     </main>
   );
 }

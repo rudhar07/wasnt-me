@@ -8,7 +8,9 @@ import { reportError } from '@/lib/report';
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => reportError('react', error, error.digest), [error]);
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
+    <main className="desk flex min-h-dvh w-full items-center justify-center px-4 py-8">
+    <div className="paper relative flex w-full max-w-sm flex-col items-center gap-4 px-5 pt-8 pb-6 text-center" style={{ rotate: '1deg' }}>
+      <span aria-hidden className="tape absolute -top-3 left-1/2 h-6 w-24 -translate-x-1/2 rotate-2" />
       {/* Alibi panics: a nervous wobble in bursts, with a little jitter in between. */}
       <motion.div
         initial={{ scale: 0.6, opacity: 0 }}
@@ -23,7 +25,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         <Alibi size={110} mood="panic" animated title={null} />
       </motion.div>
       <motion.h1
-        className="text-2xl font-bold"
+        className="font-display text-3xl tracking-wide uppercase"
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, delay: 0.1, ease: 'easeOut' }}
@@ -31,7 +33,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         Something broke. Wasn’t us.{' '}
         {/* The confession lands a beat later, sheepishly. */}
         <motion.span
-          className="inline-block text-accent"
+          className="inline-block font-hand text-2xl normal-case tracking-normal text-accent"
           initial={{ opacity: 0, scale: 0.6, rotate: -12 }}
           animate={{ opacity: 1, scale: 1, rotate: -3 }}
           transition={{ type: 'spring', bounce: 0.55, duration: 0.5, delay: 0.9 }}
@@ -60,6 +62,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
           Reload
         </button>
       </motion.div>
+    </div>
     </main>
   );
 }

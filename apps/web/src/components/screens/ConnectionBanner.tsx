@@ -34,7 +34,7 @@ export function ConnectionBanner({ lost }: { lost: boolean }) {
         <motion.div
           key="banner"
           role="status"
-          className="pointer-events-none fixed inset-x-0 top-0 z-[55] px-4 py-1 pt-[max(0.25rem,env(safe-area-inset-top))] text-center font-mono text-xs font-semibold text-black shadow-lg"
+          className="pointer-events-none fixed inset-x-0 top-0 z-[55] px-4 py-1 pt-[max(0.25rem,env(safe-area-inset-top))] text-center font-mono text-xs text-black shadow-lg"
           initial={{ y: '-100%', backgroundColor: WARN }}
           animate={{ y: 0, backgroundColor: lost ? WARN : OK }}
           exit={{ y: '-100%' }}
