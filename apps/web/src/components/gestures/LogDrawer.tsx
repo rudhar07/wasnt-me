@@ -186,7 +186,8 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
             Shut
           </button>
         </div>
-        <ol className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
+        {/* Focusable, so a keyboard can scroll it with the arrow keys (Tab stays inside the drawer). */}
+        <ol tabIndex={0} aria-label="Incident log, newest first" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
           {shown &&
             lines.map((l, i) =>
               l.icon === 'turn' ? (
