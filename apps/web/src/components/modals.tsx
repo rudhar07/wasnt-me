@@ -299,7 +299,7 @@ export function AccuseModal({
                 transition={{ duration: 0.35, ease: 'easeOut' }}
               >
                 <motion.p
-                  className="folder relative rotate-[-1deg] rounded-sm bg-manila p-4 pt-5 text-center text-lg font-bold text-ink shadow-[0_6px_14px_rgba(0,0,0,0.25)]"
+                  className="folder relative rotate-[-1deg] rounded-sm bg-[#D9B779] p-4 pt-5 text-center text-lg font-bold text-[#1C1A17] shadow-[0_6px_14px_rgba(0,0,0,0.25)]"
                   initial={{ x: 0, rotate: -1 }}
                   animate={{ x: [0, -3, 3, -2, 1, 0], rotate: [-1, -2, 0, -1.5, -1, -1] }}
                   transition={{ duration: 0.35, ease: 'easeInOut', delay: 0.2 }}
@@ -310,7 +310,7 @@ export function AccuseModal({
                   {stamped && (
                     <motion.span
                       aria-hidden
-                      className="stamp pointer-events-none absolute top-1/2 left-1/2 rounded-sm border-4 border-accent px-3 py-1 font-display text-3xl tracking-wider text-accent uppercase"
+                      className="stamp pointer-events-none absolute top-1/2 left-1/2 rounded-sm border-4 border-[#C8281E] bg-transparent px-3 py-1 font-display text-3xl tracking-wider text-[#C8281E] uppercase"
                       style={{ x: '-50%', y: '-50%' }}
                       initial={fewer ? { opacity: 0.85, rotate: -12 } : { opacity: 0, scale: 2.4, rotate: -24 }}
                       animate={{ opacity: 0.85, scale: 1, rotate: -12 }}
