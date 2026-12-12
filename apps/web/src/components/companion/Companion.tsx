@@ -49,12 +49,15 @@ export function Companion({
   clockOffset,
   notesSolved,
   hush = false,
+  away = false,
 }: {
   game: PlayerView;
   clockOffset: number;
   notesSolved: boolean;
   /** Something bigger has the stage (the Your turn splash, a table moment): no speech bubble. */
   hush?: boolean;
+  /** The feedback sheet (with its own Alibi) covers his spot: step out of sight until it's gone. */
+  away?: boolean;
 }) {
   const barHeight = useBottomBarHeight();
   const { mood, bubble, move, hurry, lookAt, tipHat, poke } = useCompanion(game, clockOffset, notesSolved);
@@ -78,13 +81,13 @@ export function Companion({
     <div
       // Until the bar is measured (and on wide screens) the classes place it: ~150px bar on phones.
       // A sideways phone has no spare height: he would sit on top of the board's cards, so he sits out.
-      className="pointer-events-none fixed right-3 bottom-[calc(10rem+env(safe-area-inset-bottom))] z-30 lg:right-[490px] lg:bottom-5 short:hidden"
+      className={`pointer-events-none fixed right-3 bottom-[calc(10rem+env(safe-area-inset-bottom))] z-30 lg:right-[490px] lg:bottom-5 short:hidden ${away ? 'invisible' : ''}`}
       style={barHeight !== null ? { bottom: barHeight + GAP } : undefined}
     >
       {/* Always in the page, so screen readers hear each new line as it pops in. */}
       {/* Ambient chatter: kept out of screen readers, which already get the game's own status lines. */}
       <div aria-hidden className="absolute right-0 bottom-full mb-2">
-        <AnimatePresence>{bubble && !hush && <SpeechBubble key={bubble.id} bubble={bubble} still={still} />}</AnimatePresence>
+        <AnimatePresence>{bubble && !hush && !away && <SpeechBubble key={bubble.id} bubble={bubble} still={still} />}</AnimatePresence>
       </div>
       <button type="button" aria-label="Alibi" onClick={poke} className="pointer-events-auto block touch-manipulation rounded-full">
         <span ref={scope} className="block origin-bottom">

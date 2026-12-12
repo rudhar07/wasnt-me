@@ -17,6 +17,7 @@ import { leftIn } from './board/SuspectMeter';
 import { Companion } from './companion/Companion';
 import { EventLog } from './EventLog';
 import { FeedbackSheet } from './feedback/FeedbackSheet';
+import { useFeedback } from './feedback/useFeedback';
 import { HandPanel } from './HandPanel';
 import { AccuseModal, DisproveModal, InboxModal, LogResultModal, RunLogsModal, ShownModal } from './modals';
 import { Notebook } from './Notebook';
@@ -212,6 +213,13 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
 
   const over = game.phase === 'GAME_OVER';
 
+  // Held while a dialog covers the bottom of the screen; it shows once that closes.
+  const feedbackHeld =
+    showShown || !!freshLogResult || (actions.disprove && !disproveHidden) || (accuseOpen && actions.accuse) || (logsOpen && actions.runLogs) || inboxOpen;
+  // The same queue the sheet runs (same game, same hold, same clock), read here so Alibi can step
+  // aside while the sheet's own Alibi has the bottom of the screen: the sheet covers his spot.
+  const feedbackUp = !!useFeedback(game, feedbackHeld).item;
+
   // Desktop: the incident log can be dragged taller from its top edge (remembered per browser).
   const [logH, setLogH] = useLogSize();
   const [logDrag, setLogDrag] = useState(false);
@@ -251,13 +259,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           : ''}
       </span>
       <TableMoments game={game} soundOn={soundOn} onPlaying={setMomentOn} />
-      {/* Held while a dialog covers the bottom of the screen; it shows once that closes. */}
-      <FeedbackSheet
-        game={game}
-        soundOn={soundOn}
-        held={showShown || !!freshLogResult || (actions.disprove && !disproveHidden) || (accuseOpen && actions.accuse) || (logsOpen && actions.runLogs) || inboxOpen}
-      />
-      <Companion game={game} clockOffset={clockOffset} notesSolved={notesSolved} hush={momentOn || bannerPending} />
+      <FeedbackSheet game={game} soundOn={soundOn} held={feedbackHeld} />
+      <Companion game={game} clockOffset={clockOffset} notesSolved={notesSolved} hush={momentOn || bannerPending} away={feedbackUp} />
 
       {/* Mobile tabs */}
       <nav className="sticky top-0 z-20 grid grid-cols-4 border-b border-line bg-bg/95 backdrop-blur lg:hidden" aria-label="Game sections">
