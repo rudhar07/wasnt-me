@@ -1,10 +1,10 @@
 'use client';
 
 import { motion } from 'motion/react';
+import { useFewerAnimations } from '@/lib/motionPref';
 
 /**
- * The room code as a typewriter field on a paper slip: four blanks, each letter struck on as
- * you type. Purely visual: the real input sits on top (with see-through text) and does all the
+ * The room code as four boxes on the form, one per letter, each struck on as you type. Purely visual: the real input sits on top (with see-through text) and does all the
  * typing, so keyboards, autofill, screen readers and tests still talk to one <input>.
  */
 export function CodeSlots({
@@ -20,16 +20,17 @@ export function CodeSlots({
   invalid?: boolean;
   placeholder?: string;
 }) {
+  const fewer = useFewerAnimations();
   return (
-    <div aria-hidden className="grid h-full grid-cols-4 gap-2">
+    <div aria-hidden className="grid h-full grid-cols-4 gap-1.5 min-[360px]:gap-2">
       {Array.from(placeholder).map((_, i) => {
         const ch = value[i];
         const next = focused && i === value.length;
         return (
           <div
             key={i}
-            className={`relative flex min-h-12 items-end justify-center border-b-2 pb-1 font-mono text-3xl leading-none uppercase transition-colors duration-150 ${
-              invalid ? 'border-bad text-bad' : next ? 'border-accent' : 'border-ink/70'
+            className={`relative flex min-h-14 items-center justify-center rounded-[3px] border-2 bg-bg/70 font-mono text-3xl leading-none text-ink uppercase shadow-[inset_0_2px_5px_rgb(0_0_0/0.55)] transition-colors duration-150 ${
+              invalid ? 'border-bad text-bad' : next ? 'border-accent-text' : ch ? 'border-muted' : 'border-line'
             }`}
           >
             {ch ? (
@@ -46,9 +47,9 @@ export function CodeSlots({
               </motion.span>
             ) : next ? (
               <motion.span
-                className="mb-0.5 h-7 w-0.5 bg-accent"
-                animate={{ opacity: [1, 1, 0, 0] }}
-                transition={{ duration: 1, times: [0, 0.5, 0.55, 1], repeat: Infinity }}
+                className="h-7 w-0.5 bg-accent-text"
+                animate={fewer ? { opacity: 1 } : { opacity: [1, 1, 0, 0] }}
+                transition={fewer ? { duration: 0 } : { duration: 1, times: [0, 0.5, 0.55, 1], repeat: Infinity }}
               />
             ) : null}
           </div>
