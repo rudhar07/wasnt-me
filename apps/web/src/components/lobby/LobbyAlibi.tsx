@@ -16,10 +16,9 @@ function linesFor(need: number, isHost: boolean): string[] {
 }
 
 /**
- * Alibi keeps you company in the lobby: hops on the spot, waves, and every few seconds says
- * something in a speech bubble. Purely decorative (the bubble is hidden from screen readers,
+ * Alibi peeks over the case folder and every few seconds sticks up a new note. Purely decorative (the note is hidden from screen readers,
  * since the page already says how many players are needed). With fewer animations it just
- * stands there and the bubble stays put.
+ * stands there and the note stays put.
  */
 export function LobbyAlibi({ need, isHost }: { need: number; isHost: boolean }) {
   const fewer = useFewerAnimations();
@@ -53,38 +52,32 @@ export function LobbyAlibi({ need, isHost }: { need: number; isHost: boolean }) 
   const show = fewer || talking;
 
   return (
-    <div aria-hidden className="pointer-events-none mt-4 flex h-14 items-end gap-1">
-      {/* The hop: up, a squash on landing, then a pause before the next one. */}
-      <motion.span
-        className="inline-flex shrink-0 origin-bottom"
-        animate={fewer ? { y: 0, scaleY: 1, scaleX: 1 } : { y: [0, -14, 0, 0, 0], scaleY: [1, 1.08, 0.8, 1.06, 1], scaleX: [1, 0.94, 1.15, 0.97, 1] }}
-        transition={fewer ? { duration: 0 } : { duration: 0.7, times: [0, 0.35, 0.6, 0.8, 1], repeat: Infinity, repeatDelay: 1.6, ease: 'easeOut' }}
-      >
-        <Alibi size={48} mood={mood} animated title={null} />
-      </motion.span>
-      {/* The wave: the hand rocks from the wrist, then rests a moment. */}
-      <motion.span
-        className="mb-6 -ml-2 inline-block shrink-0 origin-[70%_80%] text-xl leading-none"
-        animate={fewer ? { rotate: 0 } : { rotate: [0, 26, -12, 26, -12, 0, 0] }}
-        transition={fewer ? { duration: 0 } : { duration: 1.6, times: [0, 0.15, 0.3, 0.45, 0.6, 0.75, 1], repeat: Infinity, repeatDelay: 0.8, ease: 'easeInOut' }}
-      >
-        👋
-      </motion.span>
-      <span className="relative mb-6 min-w-0 flex-1">
+    <div aria-hidden className="pointer-events-none flex items-end gap-1">
+      {/* A sticky note stuck to the folder, rewritten every few seconds. */}
+      <span className="relative mb-8 min-w-0">
         <AnimatePresence mode="wait" initial={false}>
           {show && (
             <motion.span
               key={line}
-              className="relative inline-block max-w-full origin-bottom-left rounded-xl rounded-bl-sm border border-line bg-panel-2 px-3 py-1.5 text-xs font-semibold text-ink shadow-[0_4px_0_0_var(--color-line)]"
-              initial={{ opacity: 0, scale: 0.3, y: 10, rotate: -8 }}
-              animate={{ opacity: 1, scale: 1, y: 0, rotate: 0, transition: { type: 'spring', stiffness: 520, damping: 13 } }}
-              exit={{ opacity: 0, scale: 0.6, y: -6, transition: { duration: 0.15, ease: 'easeIn' } }}
+              className="inline-block max-w-40 bg-sticky px-2.5 py-1.5 font-hand text-lg leading-tight text-ink shadow-[1px_3px_6px_rgb(60_40_20/0.3)]"
+              style={{ rotate: '-4deg' }}
+              initial={{ opacity: 0, y: 6, rotate: -10 }}
+              animate={{ opacity: 1, y: 0, rotate: -4, transition: { duration: 0.2, ease: 'easeOut' } }}
+              exit={{ opacity: 0, transition: { duration: 0.12 } }}
             >
               {line}
             </motion.span>
           )}
         </AnimatePresence>
       </span>
+      {/* Peeking over the folder's edge, bobbing up for a look now and then. */}
+      <motion.span
+        className="inline-flex shrink-0 origin-bottom"
+        animate={fewer ? { y: 0 } : { y: [0, -10, -10, 0, 0] }}
+        transition={fewer ? { duration: 0 } : { duration: 2.2, times: [0, 0.15, 0.6, 0.75, 1], repeat: Infinity, repeatDelay: 1.4, ease: 'easeInOut' }}
+      >
+        <Alibi size={64} mood={mood} animated title={null} />
+      </motion.span>
     </div>
   );
 }

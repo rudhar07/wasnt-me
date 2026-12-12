@@ -2,31 +2,49 @@
 
 import { findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Settings } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
-import { AnimatePresence, motion, type Variants } from 'motion/react';
-import { useCallback, useId, useRef } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useCallback, useRef, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { FeedbackButton } from './Feedback';
-import { Boot, BootFlicker, BootScan, BotLabel, JoinGlow, useArrivals } from './lobby/BotBoot';
-import { ChangeFlash, useChangeFlash } from './lobby/ChangeFlash';
+import { HowToPlayButton } from './HowToPlay';
+import { CaseSheet } from './lobby/CaseSheet';
+import { CircleOne, FormRow, TickBox } from './lobby/FormControls';
 import { InvitePanel } from './lobby/InvitePanel';
 import { useLonelyNudge } from './lobby/InviteNudge';
 import { LobbyAlibi } from './lobby/LobbyAlibi';
-import { SeatMeter } from './lobby/SeatMeter';
-import { WaveHello } from './lobby/WaveHello';
-import { LobbyHero, startStatus } from './lobby/LobbyHero';
-import { StartPill } from './lobby/StartPill';
-import { useOutOfView } from './lobby/useOutOfView';
 import { useSoloBots } from './lobby/useSoloBots';
 import { Scoreboard } from './Scoreboard';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { LeaveButton, nextHostAfter } from './LeaveButton';
-import { AvatarBadge } from './ui';
 
+/**
+ * What the sign-off strip says next to Start: why you can't start yet, or who's in. `here`
+ * counts players who are connected (and bots); the `away` ones sit the game out, as the server
+ * deals them no cards.
+ */
+function startStatus(here: number, away = 0): string {
+  if (here < MIN_PLAYERS) {
+    return away > 0
+      ? `${away} away: needs ${MIN_PLAYERS}+ players here to start`
+      : `Needs ${MIN_PLAYERS}+ players: invite friends or add a bot`;
+  }
+  return away > 0 ? `${here} ready · ${away} away sits out` : `${here} ready · ${MIN_PLAYERS}–${MAX_PLAYERS} players`;
+}
+
+// Each polaroid lies at its own slight angle, the same one every time.
+const TILTS = [-3, 2, -1.5, 3, -2.5, 1.5];
+
+/**
+ * The lobby: the case folder lying open on the desk. The cover sheet shows the case and the
+ * host's form; the players are polaroids clipped along the other side; the room code is a
+ * torn slip; and a sign-off strip along the bottom holds Start.
+ */
 export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m: ClientMessage) => boolean | void; onEditProfile: () => void }) {
   const isHost = !!room.you?.isHost;
   const players = room.members.filter((m) => m.role === 'player');
   const spectators = room.members.filter((m) => m.role === 'spectator');
   const host = room.members.find((m) => m.isHost);
+  const hostName = host?.name ?? 'the host';
   const c = findCase(room.settings.caseId);
   const update = (s: Partial<Settings>) => send({ type: 'updateSettings', settings: s });
   // The server leaves anyone who's away out of the game, so only players who are here (and
@@ -43,11 +61,10 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
     need > 0
       ? `Need ${need} more player${need > 1 ? 's' : ''}${away > 0 ? ' here' : ''}`
       : room.gamesPlayed > 0
-        ? '🔁 Start rematch'
-        : '🚨 Start the investigation';
+        ? 'Start rematch'
+        : 'Start the investigation';
   const alone = room.members.length === 1;
   const nudge = useLonelyNudge(alone);
-  const isArrival = useArrivals(room.members.map((m) => m.id));
   const fewer = useFewerAnimations();
   const humans = room.members.filter((m) => !m.bot).length;
   const inviteUp = humans < 3;
@@ -55,475 +72,317 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   // One start per tap burst: a second tap before the game screen arrives would get "Only in
   // the lobby." back from the server.
   const startedAt = useRef(0);
+  const [stamped, setStamped] = useState(0);
   const start = () => {
     if (Date.now() - startedAt.current < 1200) return;
-    if (send({ type: 'start' }) !== false) startedAt.current = Date.now();
+    if (send({ type: 'start' }) !== false) {
+      startedAt.current = Date.now();
+      setStamped((n) => n + 1);
+    }
   };
-  // When the big Start button scrolls away (the host is down in the settings), a floating
-  // pill offers Start right where they are.
-  const [startRef, startOut] = useOutOfView<HTMLDivElement>();
   // Came in through "Play vs bots": two sharp bots join so you can start right away.
   const soloBots = useSoloBots(room, send);
   // The room code takes focus once per visit here (arriving, back from a game or the profile
-  // form), not each time the invite panel remounts in its new spot.
+  // form), not each time the invite slip remounts in its new spot.
   const focusClaimed = useRef(false);
   const claimFocus = useCallback(() => !focusClaimed.current && (focusClaimed.current = true), []);
   const invite = <InvitePanel code={room.code} nudge={nudge} alone={alone} claimFocus={claimFocus} />;
+  const optional = c?.categories.filter((cat) => cat.optional) ?? [];
+  const optionalLabel = `Include ${optional.map((cat) => cat.label).join(' & ')}`;
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6 pb-28 md:max-w-3xl">
-      <LobbyHero
-        c={shown}
-        settings={room.settings}
-        isHost={isHost}
-        hostName={host?.name ?? 'the host'}
-        spectating={room.you?.role === 'spectator'}
-        players={here}
-        away={away}
-        ready={ready}
-        startLabel={startLabel}
-        onStart={start}
-        startRef={startRef}
-      >
-        {soloBots && room.members.some((m) => m.bot) && (
-          <motion.p
-            role="status"
-            className="text-center text-xs font-semibold text-ok"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25, ease: 'easeOut' }}
-          >
-            🤖 Bots added: start whenever you’re ready
-          </motion.p>
-        )}
-      </LobbyHero>
+    <main className="desk flex min-h-dvh w-full flex-col overflow-x-clip">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 pt-4 pb-8 sm:max-w-2xl lg:max-w-5xl">
+        <nav aria-label="Room" className="flex items-center justify-between gap-2">
+          <span className="truncate font-mono text-xs tracking-widest text-muted uppercase">Room {room.code} · briefing</span>
+          <span className="flex shrink-0 gap-2">
+            <button className="btn-ghost px-3 text-xs" onClick={onEditProfile}>
+              Edit me
+            </button>
+            <HowToPlayButton className="btn-ghost px-3 text-xs" label="Case manual" />
+          </span>
+        </nav>
 
-      {/* Still short on people: the invite sits right under the hero. Once the crew is here it
-          moves down below the settings, out of the way but still there for latecomers. */}
-      {inviteUp && invite}
+        {/* Still short on people: the invite slip sits on top. Once the crew is here it moves
+            down below the folder, out of the way but still there for latecomers. */}
+        {inviteUp && invite}
 
-      <section className="panel p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="panel-title">
-            Players{' '}
-            {/* The count ticks up (or down) with a big springy pop as people come and go. */}
-            <motion.span
-              key={players.length}
-              className={`inline-block ${ready ? 'text-ok' : ''}`}
-              initial={{ scale: 2.4, y: -8, rotate: -20 }}
-              animate={{ scale: 1, y: 0, rotate: 0 }}
-              transition={{ type: 'spring', stiffness: 500, damping: 10 }}
-            >
-              {players.length}
-            </motion.span>
-            /{MAX_PLAYERS}
-          </h2>
-          <button className="btn-ghost px-3 text-xs" onClick={onEditProfile}>
-            ✏️ Edit me
-          </button>
-        </div>
-        <SeatMeter seats={MAX_PLAYERS} min={MIN_PLAYERS} leakerMin={room.settings.leakerMode ? LEAKER_MIN_PLAYERS : undefined} players={players} />
-        {/* relative: popLayout pins a leaving row in place here while it spins away. */}
-        <ul className="relative flex flex-col gap-2" data-testid="player-list">
-          {/* New players drop in from above and land with a squash, leavers spin away, and the rest
-              slide to close the gap. popLayout lifts a leaver out of the flow at once, so the others
-              start moving while it's still twirling. With fewer animations, rows just appear and go. */}
-          <AnimatePresence initial={false} mode="popLayout">
-            {players.map((m) => (
-              <motion.li
-                key={m.id}
-                layout="position"
-                variants={ROW}
-                initial={fewer ? false : 'drop'}
-                animate="land"
-                exit={fewer ? SNAP_OUT : 'gone'}
-                transition={{ layout: fewer ? { duration: 0 } : ROW_SLIDE }}
-                className={`relative flex min-h-12 origin-bottom items-center gap-3 rounded-lg px-3 py-2 ${
-                  m.connected ? 'bg-panel-2' : 'border border-dashed border-line bg-panel-2/40'
-                }`}
-              >
-                {/* A bot added just now boots up: scanline, flickering eyes, "booting…", then its level. */}
-                <Boot boot={!!m.bot && isArrival(m.id)}>
-                  {(booting) => (
-                    <>
-                      {booting && <BootScan />}
-                      {!m.bot && m.id !== room.you?.id && isArrival(m.id) && <JoinGlow />}
-                      <BootFlicker booting={booting}>
-                        <AvatarBadge avatar={m.avatar} dim={!m.connected} />
-                      </BootFlicker>
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        {/* Someone away fades back, so the row reads as an empty-ish seat at a glance. */}
-                        {/* Only the name gets cut short, so a long one never hides "(you)". */}
-                        <span className={`flex min-w-0 font-medium ${m.connected ? '' : 'text-muted'}`}>
+        <div className="relative pt-12">
+          {/* Alibi peeks over the folder's top edge, sticking notes on it. */}
+          <div className="absolute top-0 right-3 z-0 sm:right-8">
+            <LobbyAlibi need={need} isHost={isHost} />
+          </div>
+          <div className="folder relative z-10 grid gap-5 p-3 pt-5 sm:p-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+            <span className="folder-tab font-mono text-[11px] tracking-widest uppercase">Case open · {room.code}</span>
+
+            <CaseSheet c={shown} settings={room.settings} assignedBy={isHost ? 'you' : hostName}>
+              <fieldset className="mt-1 border-t border-dashed border-line pt-1">
+                <legend className="sr-only">Settings</legend>
+                <p aria-hidden className="pt-2 font-mono text-[11px] tracking-widest text-muted uppercase">
+                  Particulars {!isHost && <span className="normal-case">· filled in by the host</span>}
+                </p>
+                <div className="flex flex-col divide-y divide-dashed divide-line">
+                  <FormRow flash={!isHost} watch={room.settings.caseId} label="Case">
+                    {/* appearance-none: iOS Safari ignores min-height on a natively drawn select. */}
+                    <div className="relative">
+                      <select
+                        className="min-h-11 w-full max-w-60 appearance-none border-0 border-b-2 border-ink/70 bg-transparent py-1 pr-7 pl-1 font-mono text-sm disabled:opacity-100"
+                        aria-label="Case"
+                        value={room.settings.caseId}
+                        disabled={!isHost}
+                        onChange={(e) => update({ caseId: e.target.value })}
+                      >
+                        {listCases().map((k) => (
+                          <option key={k.id} value={k.id}>
+                            {k.title}
+                          </option>
+                        ))}
+                      </select>
+                      {isHost && (
+                        <span aria-hidden className="pointer-events-none absolute top-1/2 right-1 -translate-y-1/2 text-muted">
+                          ▾
+                        </span>
+                      )}
+                    </div>
+                  </FormRow>
+                  {optional.length > 0 && (
+                    <FormRow flash={!isHost} watch={room.settings.includeOptional} label={optionalLabel}>
+                      <TickBox label={optionalLabel} checked={room.settings.includeOptional} disabled={!isHost} onChange={(v) => update({ includeOptional: v })} />
+                    </FormRow>
+                  )}
+                  <FormRow
+                    flash={!isHost}
+                    watch={room.settings.notebookMode}
+                    label="Notebook"
+                    hint={room.settings.notebookMode === 'rookie' ? 'Auto-marks your hand, face-up cards and cards shown to you.' : 'Auto-marks only your own hand.'}
+                  >
+                    <CircleOne
+                      label="Notebook"
+                      value={room.settings.notebookMode}
+                      disabled={!isHost}
+                      options={[
+                        ['rookie', 'Rookie'],
+                        ['detective', 'Detective'],
+                      ]}
+                      onChange={(v) => update({ notebookMode: v })}
+                    />
+                  </FormRow>
+                  <FormRow flash={!isHost} watch={room.settings.turnSeconds} label="Turn timer">
+                    <CircleOne
+                      label="Turn timer"
+                      value={room.settings.turnSeconds}
+                      disabled={!isHost}
+                      options={TURN_SECONDS_OPTIONS.map((s) => [s, s ? `${s}s` : 'Off'] as const)}
+                      onChange={(v) => update({ turnSeconds: v })}
+                    />
+                  </FormRow>
+                  <FormRow
+                    flash={!isHost}
+                    watch={room.settings.leakerMode}
+                    label="Leaker mode"
+                    hint={
+                      players.length < LEAKER_MIN_PLAYERS
+                        ? `Needs ${LEAKER_MIN_PLAYERS}+ players. One secret player may lie twice.`
+                        : 'One secret player may pretend they can’t disprove, twice. Vote them out at the end.'
+                    }
+                  >
+                    <TickBox label="Leaker mode" checked={room.settings.leakerMode} disabled={!isHost} onChange={(v) => update({ leakerMode: v })} />
+                  </FormRow>
+                </div>
+              </fieldset>
+            </CaseSheet>
+
+            <section aria-labelledby="personnel" className="flex min-w-0 flex-col gap-3 px-1 pb-2">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 id="personnel" className="font-display text-xl tracking-wide uppercase">
+                  Detectives{' '}
+                  <motion.span
+                    key={players.length}
+                    className={`inline-block ${ready ? 'text-ok' : 'text-accent'}`}
+                    initial={fewer ? false : { scale: 1.8, rotate: -12 }}
+                    animate={{ scale: 1, rotate: 0 }}
+                    transition={{ duration: 0.18, ease: 'easeOut' }}
+                  >
+                    {players.length}
+                  </motion.span>
+                  /{MAX_PLAYERS}
+                </h2>
+                <Headcount filled={players.length} />
+              </div>
+              {/* relative: popLayout pins a leaving polaroid in place while it goes. */}
+              <ul className="relative grid grid-cols-2 gap-x-3 gap-y-4 min-[480px]:grid-cols-3" data-testid="player-list">
+                {/* A new player's photo is tossed onto the folder and settles at its angle; a leaver
+                    is pulled off. With fewer animations they just appear and go. */}
+                <AnimatePresence initial={false} mode="popLayout">
+                  {players.map((m, i) => {
+                    const tilt = TILTS[i % TILTS.length]!;
+                    return (
+                      <motion.li
+                        key={m.id}
+                        layout="position"
+                        initial={fewer ? false : { opacity: 0, y: -40, scale: 1.15, rotate: tilt - 12 }}
+                        animate={{ opacity: 1, y: 0, scale: 1, rotate: tilt }}
+                        exit={fewer ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -30, rotate: tilt + 10, transition: { duration: 0.2 } }}
+                        transition={{ type: 'spring', stiffness: 380, damping: 24, layout: fewer ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 40 } }}
+                        className="polaroid relative flex min-w-0 flex-col p-2 pb-1.5"
+                      >
+                        <span aria-hidden className="tape absolute -top-2.5 left-1/2 h-5 w-14 -translate-x-1/2 rotate-2" />
+                        <span
+                          aria-hidden
+                          className={`relative grid aspect-[5/4] place-items-center overflow-hidden text-5xl leading-none ${m.connected ? '' : 'opacity-50 grayscale'}`}
+                          style={{ background: m.avatar.color }}
+                        >
+                          {m.avatar.emoji}
+                          {m.bot && <PhotoStamp text="Robot" />}
+                          {!m.connected && <PhotoStamp text="Away" />}
+                        </span>
+                        <span className={`mt-1 flex min-w-0 items-baseline font-hand text-xl leading-tight ${m.connected ? '' : 'text-muted'}`}>
                           <span className="truncate">{m.name}</span>
                           {m.id === room.you?.id && <span className="shrink-0 whitespace-pre text-muted"> (you)</span>}
                         </span>
-                        {m.bot && (
-                          <BotLabel booting={booting} title={m.bot === 'sharp' ? 'Uses full deduction' : 'Only uses cards it has seen'}>
-                            🤖 {m.bot} bot
-                          </BotLabel>
+                        <span className="flex min-h-5 flex-wrap items-center gap-x-2 font-mono text-[11px] text-muted">
+                          {m.bot && <span title={m.bot === 'sharp' ? 'Uses full deduction' : 'Only uses cards it has seen'}>🤖 {m.bot} bot</span>}
+                          {m.isHost && (
+                            <span className="text-accent" title="Host">
+                              ★ host
+                            </span>
+                          )}
+                          {!m.connected && <span className="sr-only">away</span>}
+                        </span>
+                        {isHost && m.id !== room.you?.id && (
+                          <button
+                            className="-mx-1 mt-0.5 min-h-9 self-start px-1 font-mono text-xs text-bad underline decoration-dotted underline-offset-4 hover:decoration-solid"
+                            onClick={() => send({ type: 'kick', playerId: m.id })}
+                            aria-label={`${m.bot ? 'Remove' : 'Kick'} ${m.name}`}
+                          >
+                            {m.bot ? 'Remove' : 'Kick'}
+                          </button>
                         )}
-                      </span>
-                      {/* Someone who just walked in waves hello. */}
-                      <WaveHello show={!m.bot && isArrival(m.id)} />
-                    </>
-                  )}
-                </Boot>
-                <AnimatePresence initial={false}>
-                  {m.isHost && (
-                    <motion.span key="host" {...chipPop} className="chip border-warn/50 text-warn" title="Host">
-                      👑 host
-                    </motion.span>
-                  )}
-                  {!m.connected && (
-                    <motion.span key="away" {...chipPop} className="chip border-line text-muted">
-                      📵 away
-                    </motion.span>
-                  )}
-                </AnimatePresence>
-                {isHost && m.id !== room.you?.id && (
-                  // Quiet until you point at it: a red outline button on every row drowned out Start.
-                  <button
-                    className="btn min-w-0 shrink-0 border border-line/70 px-3 text-xs font-semibold text-bad/90 hover:border-bad/60 hover:bg-bad/10"
-                    onClick={() => send({ type: 'kick', playerId: m.id })}
-                    aria-label={`${m.bot ? 'Remove' : 'Kick'} ${m.name}`}
-                  >
-                    {m.bot ? 'Remove' : 'Kick'}
-                  </button>
-                )}
-              </motion.li>
-            ))}
-          </AnimatePresence>
-        </ul>
-        {/* The bot buttons fold away once the table is full, and unfold if a seat frees up. */}
-        <AnimatePresence initial={false}>
-          {isHost && players.length < MAX_PLAYERS && (
-            <motion.div
-              key="add-bots"
-              className="overflow-hidden"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0, pointerEvents: 'none' }}
-              transition={{ duration: 0.22, ease: 'easeOut' }}
-            >
-              {/* The question on its own line, then two equal buttons, so nothing wraps on a phone. */}
-              <div className="flex flex-col gap-2 pt-3 pb-1 sm:flex-row sm:items-center" data-testid="add-bots">
-                <span className="text-xs text-muted sm:mr-auto">Short on detectives?</span>
-                <div className="grid grid-cols-2 gap-2 sm:flex">
-                  <button className="btn-ghost px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'easy' })}>
-                    + 🤖 Easy bot
-                  </button>
-                  <button className="btn-ghost px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'sharp' })}>
-                    + 🤖 Sharp bot
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-        <AnimatePresence initial={false}>
-          {spectators.length > 0 && (
-            <motion.div
-              key="spectators"
-              className="overflow-hidden"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.22, ease: 'easeOut' }}
-            >
-              <h3 className="panel-title mt-4 mb-2">Spectators</h3>
-              <ul className="flex flex-wrap gap-2">
-                {/* Watchers pop in as chips and pop out when they go. */}
-                <AnimatePresence initial={false}>
-                  {spectators.map((m) => (
-                    <motion.li key={m.id} layout="position" {...chipPop} className="chip border-line text-muted">
-                      {m.avatar.emoji} {m.name}
-                      {/* Someone watching can be just as unwelcome as someone seated. */}
-                      {isHost && m.id !== room.you?.id && (
-                        <button
-                          className="-my-1 -mr-1.5 flex size-7 items-center justify-center rounded text-bad/90 hover:bg-bad/10"
-                          onClick={() => send({ type: 'kick', playerId: m.id })}
-                          aria-label={`Kick ${m.name}`}
-                          title="Kick"
-                        >
-                          ✕
-                        </button>
-                      )}
-                    </motion.li>
-                  ))}
+                      </motion.li>
+                    );
+                  })}
                 </AnimatePresence>
               </ul>
-            </motion.div>
-          )}
-        </AnimatePresence>
-        {/* Alibi hangs about, hopping and chatting, unless he's already up in the invite panel
-            or, for everyone but the host, already waiting in the hero. */}
-        {isHost && !(nudge && alone) && <LobbyAlibi need={need} isHost={isHost} />}
-      </section>
-
-      <section className="panel p-4">
-        <h2 className="panel-title mb-3">Settings {!isHost && <span className="normal-case">· host only</span>}</h2>
-        {/* Thin rules between settings, and every control lines up on the right, even when it
-            drops under a long hint. */}
-        <div className="flex flex-col divide-y divide-line/60">
-          <Setting flash={!isHost} watch={room.settings.caseId} label="Case">
-            {/* appearance-none: iOS Safari ignores min-height on a natively drawn select. */}
-            <div className="relative">
-              <select
-                className="min-h-11 w-full appearance-none rounded-lg border border-line bg-panel-2 py-2 pr-9 pl-3"
-                aria-label="Case"
-                value={room.settings.caseId}
-                disabled={!isHost}
-                onChange={(e) => update({ caseId: e.target.value })}
-              >
-                {listCases().map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {k.title}
-                  </option>
-                ))}
-              </select>
-              <span aria-hidden className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted">
-                ▾
-              </span>
-            </div>
-          </Setting>
-          {c?.categories.some((cat) => cat.optional) && (
-            <Setting flash={!isHost} watch={room.settings.includeOptional} label={`Include ${c.categories.filter((cat) => cat.optional).map((cat) => cat.label).join(' & ')}`}>
-              <Toggle
-                label={`Include ${c.categories.filter((cat) => cat.optional).map((cat) => cat.label).join(' & ')}`}
-                checked={room.settings.includeOptional}
-                disabled={!isHost}
-                onChange={(v) => update({ includeOptional: v })}
-              />
-            </Setting>
-          )}
-          <Setting flash={!isHost} watch={room.settings.notebookMode} label="Notebook" hint={room.settings.notebookMode === 'rookie' ? 'Auto-marks your hand, face-up cards and cards shown to you.' : 'Auto-marks only your own hand.'}>
-            <Segmented
-              label="Notebook"
-              value={room.settings.notebookMode}
-              disabled={!isHost}
-              options={[
-                ['rookie', 'Rookie'],
-                ['detective', 'Detective'],
-              ]}
-              onChange={(v) => update({ notebookMode: v })}
-            />
-          </Setting>
-          <Setting flash={!isHost} watch={room.settings.turnSeconds} label="Turn timer">
-            <Segmented
-              label="Turn timer"
-              value={room.settings.turnSeconds}
-              disabled={!isHost}
-              options={TURN_SECONDS_OPTIONS.map((s) => [s, s ? `${s}s` : 'Off'] as const)}
-              onChange={(v) => update({ turnSeconds: v })}
-            />
-          </Setting>
-          <Setting flash={!isHost} watch={room.settings.leakerMode}
-            label="Leaker mode"
-            hint={
-              players.length < LEAKER_MIN_PLAYERS
-                ? `Needs ${LEAKER_MIN_PLAYERS}+ players. One secret player may lie twice.`
-                : 'One secret player may pretend they can’t disprove, twice. Vote them out at the end.'
-            }
-          >
-            <Toggle label="Leaker mode" checked={room.settings.leakerMode} disabled={!isHost} onChange={(v) => update({ leakerMode: v })} />
-          </Setting>
+              {soloBots && room.members.some((m) => m.bot) && (
+                <p role="status" className="font-hand text-lg leading-tight text-pen">
+                  Bots added: start whenever you’re ready
+                </p>
+              )}
+              {/* The bot tags go away once the table is full, and come back if a seat frees up. */}
+              {isHost && players.length < MAX_PLAYERS && (
+                <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center" data-testid="add-bots">
+                  <span className="font-hand text-lg leading-none text-pen sm:mr-auto">short on detectives?</span>
+                  <div className="grid grid-cols-2 gap-2 sm:flex">
+                    <button className="btn-ghost px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'easy' })}>
+                      + Easy bot
+                    </button>
+                    <button className="btn-ghost px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'sharp' })}>
+                      + Sharp bot
+                    </button>
+                  </div>
+                </div>
+              )}
+              {spectators.length > 0 && (
+                <div className="pt-1">
+                  <h3 className="font-mono text-[11px] tracking-widest text-muted uppercase">Observers</h3>
+                  <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                    {spectators.map((m) => (
+                      <li key={m.id} className="flex items-center gap-1 font-hand text-lg leading-tight">
+                        <span aria-hidden>{m.avatar.emoji}</span> {m.name}
+                        {/* Someone watching can be just as unwelcome as someone seated. */}
+                        {isHost && m.id !== room.you?.id && (
+                          <button
+                            className="flex size-9 items-center justify-center font-mono text-sm text-bad"
+                            onClick={() => send({ type: 'kick', playerId: m.id })}
+                            aria-label={`Kick ${m.name}`}
+                            title="Kick"
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          </div>
         </div>
-      </section>
 
-      {!inviteUp && invite}
+        {!inviteUp && invite}
 
-      {room.gamesPlayed > 0 && <Scoreboard room={room} />}
+        {room.gamesPlayed > 0 && <Scoreboard room={room} />}
 
-      <div className="flex flex-wrap justify-center gap-2">
-        <FeedbackButton room={room.code} className="btn-ghost px-3 text-xs" label="💬 Send feedback" />
-        <FewerAnimationsButton />
-        <LeaveButton send={send} isHost={isHost} inGame={false} nextHost={nextHostAfter(room)} />
+        <div className="flex flex-wrap justify-center gap-2">
+          <FeedbackButton room={room.code} className="btn-ghost px-3 text-xs" label="Send feedback" />
+          <FewerAnimationsButton />
+          <LeaveButton send={send} isHost={isHost} inGame={false} nextHost={nextHostAfter(room)} />
+        </div>
       </div>
 
-      {isHost && <StartPill show={startOut} c={shown} ready={ready} status={startStatus(here, away)} onStart={start} />}
+      {/* The sign-off strip, held along the bottom edge so Start is always in reach. */}
+      <div className="paper torn sticky bottom-0 z-30 mt-auto px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <div className="mx-auto flex w-full max-w-md items-center gap-3 sm:max-w-2xl lg:max-w-5xl">
+          {isHost ? (
+            <>
+              <p className={`min-w-0 flex-1 font-mono text-xs leading-snug ${ready ? 'text-ok' : 'text-muted'}`}>{startStatus(here, away)}</p>
+              <div className="relative shrink-0">
+                <button className="btn-primary min-h-12 px-5 text-base" disabled={!ready} onClick={start}>
+                  {startLabel}
+                </button>
+                {/* Pressing Start slams a CASE OPEN stamp onto the strip. */}
+                <AnimatePresence>
+                  {stamped > 0 && !fewer && (
+                    <motion.span
+                      key={stamped}
+                      aria-hidden
+                      className="stamp pointer-events-none absolute -top-8 right-2 border-4 border-accent px-2 font-display text-2xl tracking-wide text-accent uppercase"
+                      initial={{ scale: 2.4, opacity: 0, rotate: -18 }}
+                      animate={{ scale: 1, opacity: 0.9, rotate: -8 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.16, ease: [0.3, 1.4, 0.6, 1] }}
+                    >
+                      Case open
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </div>
+            </>
+          ) : (
+            <p className="min-w-0 flex-1 font-mono text-sm text-ink">
+              {room.you?.role === 'spectator' ? 'Observing. ' : ''}Waiting for {hostName} to start
+              <span aria-hidden className="typing-dots">
+                …
+              </span>
+            </p>
+          )}
+        </div>
+      </div>
     </main>
   );
 }
 
-/**
- * A player's row: drops from above, hits the floor with a squash, bounces once and settles.
- * Keyframes run only for rows that arrive while you watch (the list skips its first render).
- */
-/** How the other rows glide up or down when someone joins or leaves. */
-const ROW_SLIDE = { type: 'spring', stiffness: 520, damping: 40 } as const;
-/** A leaving row with fewer animations: gone at once. */
-const SNAP_OUT = { opacity: 0, transition: { duration: 0 } };
-
-const ROW: Variants = {
-  drop: { opacity: 0, y: -56, scaleX: 0.8, scaleY: 1.25 },
-  land: {
-    opacity: [0, 1, 1, 1, 1],
-    y: [-56, 0, -12, 0, 0],
-    scaleX: [0.8, 1.12, 0.96, 1.03, 1],
-    scaleY: [1.25, 0.78, 1.06, 0.98, 1],
-    transition: { duration: 0.7, times: [0, 0.38, 0.6, 0.82, 1], ease: 'easeOut' },
-  },
-  // Leaving: a little puff up, then it spins away to nothing. Centred, so it twirls on the spot.
-  gone: {
-    opacity: [1, 1, 0],
-    scale: [1, 1.08, 0],
-    rotate: [0, -8, 200],
-    originY: 0.5,
-    transition: { duration: 0.42, times: [0, 0.25, 1], ease: 'easeIn' },
-  },
-};
-
-/** A status chip that pops in when it appears and fades away when it goes. */
-const chipPop = {
-  initial: { opacity: 0, scale: 0, rotate: -25 },
-  animate: { opacity: 1, scale: 1, rotate: 0 },
-  exit: { opacity: 0, scale: 0, rotate: 20 },
-  transition: { type: 'spring', stiffness: 560, damping: 12 },
-} as const;
-
-function Setting({
-  label,
-  hint,
-  watch,
-  flash = false,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  /** The value this row controls; when it changes and `flash` is set, the row lights up. */
-  watch?: unknown;
-  flash?: boolean;
-  children: React.ReactNode;
-}) {
-  const changed = useChangeFlash(watch, flash);
+/** A rubber stamp inked across a polaroid's photo. */
+function PhotoStamp({ text }: { text: string }) {
   return (
-    <div className="relative isolate flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0 [&>*:last-child]:ml-auto">
-      <ChangeFlash n={changed} />
-      <div className="min-w-0">
-        <div className="text-sm font-medium">{label}</div>
-        {/* When the hint's wording changes (Rookie to Detective, Leaker unlocking), the new one fades in. */}
-        {hint && (
-          <motion.div
-            key={hint}
-            className="text-xs text-muted"
-            initial={{ opacity: 0, x: -6 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-          >
-            {hint}
-          </motion.div>
-        )}
-      </div>
-      {children}
-    </div>
+    <span className="stamp absolute right-1 bottom-2 border-2 border-accent bg-panel/70 px-1 font-display text-sm leading-tight tracking-wider text-accent uppercase" style={{ rotate: '-12deg' }}>
+      {text}
+    </span>
   );
 }
 
-function Toggle({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
+/** Six printed boxes, one per seat, ticked in pen as detectives arrive; a mark at the minimum. */
+function Headcount({ filled }: { filled: number }) {
   return (
-    <button
-      role="switch"
-      aria-label={label}
-      aria-checked={checked}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={`btn min-w-20 border font-mono text-xs ${checked ? 'border-accent bg-accent/15 text-accent' : 'border-line bg-panel-2 text-muted'}`}
-    >
-      {/* A little track whose knob springs across when the switch flips. */}
-      <span aria-hidden className={`relative h-4 w-7 shrink-0 rounded-full transition-colors ${checked ? 'bg-accent/40' : 'bg-line'}`}>
-        <motion.span
-          className={`absolute top-0.5 left-0.5 size-3 rounded-full ${checked ? 'bg-accent' : 'bg-muted'}`}
-          initial={false}
-          animate={{ x: checked ? 12 : 0 }}
-          // Loose enough that the knob overshoots the end of the track and springs back.
-          transition={{ type: 'spring', stiffness: 600, damping: 13 }}
-        />
-      </span>
-      <motion.span
-        key={checked ? 'on' : 'off'}
-        aria-hidden
-        className="inline-block"
-        initial={{ scale: 0.3, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 600, damping: 11, opacity: { duration: 0.1 } }}
-      >
-        {checked ? 'ON' : 'OFF'}
-      </motion.span>
-    </button>
-  );
-}
-
-function Segmented<T extends string | number>({
-  label,
-  value,
-  options,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: ReadonlyArray<readonly [T, string]>;
-  disabled?: boolean;
-  onChange: (v: T) => void;
-}) {
-  const group = useId();
-  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  // One Tab stop for the whole group (the picked option); arrows, Home and End move and pick,
-  // like a native radio group.
-  const current = Math.max(
-    0,
-    options.findIndex(([v]) => v === value),
-  );
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    const n = options.length;
-    // Step from the focused option: the server's answer to the last press may not be back yet.
-    const focused = buttons.current.findIndex((b) => b === document.activeElement);
-    const from = focused >= 0 ? focused : current;
-    const next =
-      e.key === 'ArrowRight' || e.key === 'ArrowDown'
-        ? (from + 1) % n
-        : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
-          ? (from - 1 + n) % n
-          : e.key === 'Home'
-            ? 0
-            : e.key === 'End'
-              ? n - 1
-              : null;
-    if (next === null || disabled) return;
-    e.preventDefault();
-    buttons.current[next]?.focus();
-    if (next !== from) onChange(options[next]![0]);
-  };
-  return (
-    <div role="radiogroup" aria-label={label} className="flex overflow-hidden rounded-lg border border-line bg-panel-2" onKeyDown={onKeyDown}>
-      {options.map(([v, label], i) => (
-        <button
-          key={String(v)}
-          ref={(el) => {
-            buttons.current[i] = el;
-          }}
-          role="radio"
-          aria-checked={v === value}
-          tabIndex={i === current ? 0 : -1}
-          disabled={disabled}
-          onClick={() => onChange(v)}
-          className={`relative min-h-11 min-w-12 px-3 font-mono text-xs font-semibold transition-colors disabled:cursor-not-allowed ${
-            v === value ? 'text-accent-ink' : 'text-muted'
-          } ${disabled && v !== value ? 'opacity-50' : ''}`}
-        >
-          {/* The highlight slides from the old choice to the new one. */}
-          {v === value && (
-            <motion.span
-              layoutId={`seg-${group}`}
-              transition={{ type: 'spring', stiffness: 520, damping: 18 }}
-              className="absolute inset-0 bg-accent"
-              aria-hidden
-            />
-          )}
-          <span className="relative">{label}</span>
-        </button>
+    <span aria-hidden className="flex shrink-0 items-center gap-1">
+      {Array.from({ length: MAX_PLAYERS }, (_, i) => (
+        <span key={i} className="flex items-center gap-1">
+          {i === MIN_PLAYERS && <span className="h-5 w-px bg-accent" title={`${MIN_PLAYERS} min`} />}
+          <span className="relative grid size-4 place-items-center border border-ink/60 bg-panel font-hand text-base leading-none text-pen">
+            {i < filled ? '✓' : ''}
+          </span>
+        </span>
       ))}
-    </div>
+    </span>
   );
 }

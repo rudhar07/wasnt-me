@@ -3,9 +3,11 @@
 import { motion } from 'motion/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { LonelyHint, Wiggle } from './InviteNudge';
-import { SplitFlapCode } from './SplitFlapCode';
 
-/** The room code, big, with Copy / Share / WhatsApp buttons to pull your crew in. */
+/**
+ * The invite: a slip torn off a pad, with the room code typed big, the link typed under it,
+ * and Copy / Share / WhatsApp to pull your crew in.
+ */
 export function InvitePanel({
   code,
   nudge,
@@ -37,28 +39,45 @@ export function InvitePanel({
 
   // Coming in from the profile form or a rematch, the button you pressed is gone and focus
   // has fallen back to the page. Pick it up at the room code, without scrolling anywhere.
-  // Once per visit to the lobby (`claimFocus` says whether this mount may): the panel also
-  // remounts when it moves above or below the settings as people come and go, and that must
-  // not yank a screen reader's place back up to the code.
+  // Once per visit to the lobby (`claimFocus` says whether this mount may): the slip also
+  // remounts when it moves around the lobby as people come and go, and that must not yank a
+  // screen reader's place back up to the code.
   useEffect(() => {
     const a = document.activeElement;
     if (claimFocus() && (!a || a === document.body)) codePanel.current?.focus({ preventScroll: true });
   }, [claimFocus]);
 
   return (
-    <section ref={codePanel} tabIndex={-1} aria-labelledby={codeLabel} className="panel p-4 text-center">
-      <p id={codeLabel} className="panel-title">
-        Room code
-      </p>
-      <SplitFlapCode
-        code={code}
-        bump={copies}
-        className="mt-2 font-mono text-5xl font-black whitespace-nowrap text-accent min-[360px]:text-6xl"
-        data-testid="room-code"
-      />
-      {/* Alone for a while? The invite buttons give one little wiggle to point the way.
-            min-w-0 all the way down keeps each button inside its third of the row. */}
-      <div className="mt-4 grid grid-cols-3 gap-2">
+    <section
+      ref={codePanel}
+      tabIndex={-1}
+      aria-labelledby={codeLabel}
+      className="paper torn relative px-4 pt-5 pb-4"
+      style={{ rotate: '1deg' }}
+    >
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <div className="min-w-0">
+          <p id={codeLabel} className="font-mono text-xs tracking-widest text-muted uppercase">
+            Room code
+          </p>
+          {/* Typed on: each letter strikes in turn. Copying it strikes them again. */}
+          <span data-testid="room-code" className="block font-mono text-5xl leading-none tracking-[0.18em] whitespace-nowrap text-ink min-[360px]:text-6xl">
+            {code.split('').map((ch, i) => (
+              <motion.span
+                key={`${copies}-${i}`}
+                className="inline-block"
+                initial={{ opacity: 0, y: -4, scale: 1.2 }}
+                animate={{ opacity: 1, y: 0, scale: 1, rotate: i % 2 ? 1 : -1 }}
+                transition={{ duration: 0.08, delay: 0.1 + i * 0.09, ease: 'easeOut' }}
+              >
+                {ch}
+              </motion.span>
+            ))}
+          </span>
+        </div>
+        <span className="max-w-full truncate pb-1 font-mono text-xs text-muted">{link.replace(/^https?:\/\//, '')}</span>
+      </div>
+      <div className="mt-4 grid grid-cols-3 gap-2 border-t border-dashed border-line pt-3">
         <Wiggle on={nudge} index={0}>
           <button
             className="btn-ghost min-w-0 px-1 text-xs whitespace-nowrap sm:px-2 sm:text-sm"
@@ -73,14 +92,7 @@ export function InvitePanel({
               }
             }}
           >
-            <motion.span
-              key={copied ? 'copied' : 'copy'}
-              initial={copied ? { scale: 0.6, opacity: 0 } : false}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 600, damping: 18 }}
-            >
-              {copied ? '✅ Copied' : '🔗 Copy'}
-            </motion.span>
+            {copied ? 'Copied ✓' : 'Copy link'}
           </button>
         </Wiggle>
         <Wiggle on={nudge} index={1}>
@@ -89,7 +101,7 @@ export function InvitePanel({
             disabled={!canShare}
             onClick={() => navigator.share?.({ title: "Wasn't Me", text: shareText, url: link }).catch(() => undefined)}
           >
-            📤 Share
+            Share
           </button>
         </Wiggle>
         <Wiggle on={nudge} index={2}>
@@ -99,10 +111,7 @@ export function InvitePanel({
             target="_blank"
             rel="noopener noreferrer"
           >
-            {/* On narrow phones the emoji is for screen readers only, so the label fits its third. */}
-            <span>
-              <span className="sr-only sm:not-sr-only">💬 </span>WhatsApp
-            </span>
+            WhatsApp
           </a>
         </Wiggle>
       </div>

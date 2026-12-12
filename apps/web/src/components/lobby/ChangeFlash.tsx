@@ -25,7 +25,7 @@ export function useChangeFlash(value: unknown, enabled: boolean): number {
   return n;
 }
 
-/** Goes inside a `relative isolate` row: a glow behind it plus a little "host changed this" tag. Never catches clicks. */
+/** Goes inside a `relative isolate` row: a highlighter swipe behind it plus a scribbled "host changed this". Never catches clicks. */
 export function ChangeFlash({ n }: { n: number }) {
   return (
     <>
@@ -33,24 +33,23 @@ export function ChangeFlash({ n }: { n: number }) {
         <motion.span
           key={n}
           aria-hidden
-          className="pointer-events-none absolute -inset-2 -z-10 rounded-lg bg-warn/15 ring-2 ring-warn/70"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: [0, 1, 1, 0] }}
-          transition={{ duration: SHOW_MS / 1000, times: [0, 0.1, 0.6, 1] }}
+          className="pointer-events-none absolute -inset-x-2 inset-y-0 -z-10 origin-left bg-sticky/45"
+          initial={{ scaleX: 0, opacity: 1 }}
+          animate={{ scaleX: 1, opacity: [1, 1, 1, 0] }}
+          transition={{ scaleX: { duration: 0.25, ease: 'easeOut' }, opacity: { duration: SHOW_MS / 1000, times: [0, 0.1, 0.7, 1] } }}
         />
       )}
       <AnimatePresence>
         {n > 0 && (
           <motion.span
             key="tag"
-            className="pointer-events-none absolute -top-3 right-0 z-10 rounded bg-warn px-1.5 py-px font-mono text-[9px] font-bold tracking-wide text-bg uppercase"
-            // Slaps on like a sticker: tiny and tilted, then oversized, then settled.
-            initial={{ opacity: 0, y: 8, scale: 0.2, rotate: -12 }}
-            animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
-            exit={{ opacity: 0, y: -6, scale: 0.6 }}
-            transition={{ type: 'spring', stiffness: 560, damping: 11, opacity: { duration: 0.1 } }}
+            className="pointer-events-none absolute -top-3 right-0 z-10 font-hand text-base leading-none text-pen"
+            initial={{ opacity: 0, rotate: -6 }}
+            animate={{ opacity: 1, rotate: -3 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
           >
-            👑 host changed this
+            host changed this
           </motion.span>
         )}
       </AnimatePresence>

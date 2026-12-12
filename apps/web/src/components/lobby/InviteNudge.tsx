@@ -21,7 +21,7 @@ export function Wiggle({ on, index, children }: { on: boolean; index: number; ch
     <motion.div
       className="grid min-w-0"
       initial={false}
-      animate={on ? { rotate: [0, -12, 10, -6, 3, 0], y: [0, -12, 0, -4, 0, 0], scale: [1, 1.12, 0.96, 1.04, 1, 1] } : { rotate: 0, y: 0, scale: 1 }}
+      animate={on ? { rotate: [0, -6, 5, -3, 0], y: [0, -6, 0, -2, 0] } : { rotate: 0, y: 0 }}
       transition={{ duration: 0.75, delay: index * 0.12, ease: 'easeInOut' }}
     >
       {children}
@@ -36,7 +36,7 @@ export function LonelyHint({ show }: { show: boolean }) {
       {show && (
         <motion.p
           key="hint"
-          className="overflow-hidden text-xs text-muted"
+          className="overflow-hidden font-hand text-lg leading-tight text-pen"
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: 'auto' }}
           exit={{ opacity: 0, height: 0 }}
