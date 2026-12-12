@@ -27,16 +27,18 @@ export function writeMotionPref(pref: MotionPref): void {
   listeners.forEach((l) => l());
 }
 
-function subscribe(onChange: () => void): () => void {
-  listeners.add(onChange);
+// One window listener for every subscriber (there are hundreds on the game screen, one per card).
+function onStorage(e: StorageEvent) {
   // Another tab flipped it: follow along here too.
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === MOTION_PREF_KEY || e.key === null) onChange();
-  };
-  window.addEventListener('storage', onStorage);
+  if (e.key === MOTION_PREF_KEY || e.key === null) listeners.forEach((l) => l());
+}
+
+function subscribe(onChange: () => void): () => void {
+  if (!listeners.size) window.addEventListener('storage', onStorage);
+  listeners.add(onChange);
   return () => {
     listeners.delete(onChange);
-    window.removeEventListener('storage', onStorage);
+    if (!listeners.size) window.removeEventListener('storage', onStorage);
   };
 }
 
@@ -69,10 +71,17 @@ export function syncMotionLibrary(pref: MotionPref): void {
 // Before anything renders, so the very first useReducedMotion() calls already see it.
 syncMotionLibrary(readMotionPref());
 
+const osListeners = new Set<() => void>();
+const onOsChange = () => osListeners.forEach((l) => l());
+
 function subscribeOs(onChange: () => void): () => void {
   const query = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-  query?.addEventListener('change', onChange);
-  return () => query?.removeEventListener('change', onChange);
+  if (!osListeners.size) query?.addEventListener('change', onOsChange);
+  osListeners.add(onChange);
+  return () => {
+    osListeners.delete(onChange);
+    if (!osListeners.size) query?.removeEventListener('change', onOsChange);
+  };
 }
 
 /** Outside React: true when "Fewer animations" is on or the phone asks for reduced motion. */
