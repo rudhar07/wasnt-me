@@ -5,7 +5,8 @@
 import confetti from 'canvas-confetti';
 import { prefersFewerAnimations } from './motionPref';
 
-export const CONFETTI_COLORS = ['#ff5a36', '#3ddc97', '#ffb020', '#7dd3fc'];
+// The desk's own colours: evidence red, its lighter type red, aged paper and lamp amber.
+export const CONFETTI_COLORS = ['#a3322a', '#e07a64', '#cfc2a5', '#d9a04a'];
 
 /** Never more than this many pieces in the air at once, across every effect. */
 const BUDGET = 150;
@@ -63,7 +64,7 @@ export function celebrate(): void {
   shoot({ ...base, angle: 120, origin: { x: 1, y: 1 } });
   later(350, () => {
     if (prefersFewerAnimations()) return;
-    shoot({ shapes: ['star'], colors: ['#ffb020', '#3ddc97'], scalar: 1.6, particleCount: 16, spread: 160, startVelocity: 35, origin: { y: 0.3 } });
+    shoot({ shapes: ['star'], colors: ['#d9a04a', '#7dbe8e'], scalar: 1.6, particleCount: 16, spread: 160, startVelocity: 35, origin: { y: 0.3 } });
   });
 }
 
