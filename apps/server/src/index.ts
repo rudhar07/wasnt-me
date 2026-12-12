@@ -14,6 +14,7 @@ import {
   setErrorResolved,
   updateFeedback,
 } from './admin';
+import { runAlarm } from './alarm';
 import { generateRoomCode } from './codes';
 import { errorFields, log, parseClientReport } from './log';
 import { ROOM_CODE_RE, type ServerMessage } from './protocol';
@@ -47,6 +48,9 @@ export class RoomServer extends Server<Env> {
   static override options = { hibernate: false };
 
   private core: RoomCore | null = null;
+
+  /** Alarm runs that failed in a row (sets how long to wait before the next retry). */
+  private alarmFailures = 0;
 
   /**
    * The live socket for each connection id. partysocket reuses its id on every reconnect attempt,
@@ -138,11 +142,19 @@ export class RoomServer extends Server<Env> {
   }
 
   override async onAlarm(): Promise<void> {
-    await this.guard('alarm', async () => {
-      if (!this.core) return;
-      this.core.tick(Date.now());
-      await this.save();
-    });
+    this.alarmFailures = await runAlarm(
+      {
+        run: async () => {
+          if (!this.core) return;
+          this.core.tick(Date.now());
+          await this.save();
+        },
+        setAlarm: (at) => this.ctx.storage.setAlarm(at),
+        report: (err) => this.reportServerError('room.alarm', err),
+        now: () => Date.now(),
+      },
+      this.alarmFailures,
+    );
   }
 
   private async handleConnect(conn: Connection): Promise<void> {
