@@ -3,6 +3,7 @@
 import { useAnimate } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { Ink } from '@/components/icons/Ink';
 
 /**
  * Wraps the action bar and makes the whole thing jump for joy when it becomes your turn:
@@ -45,7 +46,7 @@ export function TurnJump({ turn, children }: { turn: string | null; children: Re
           // Only motion rotates it, so a CSS rotate can't stack on top.
           style={{ opacity: 0 }}
         >
-          👉 Your turn!
+          <Ink name="point" className="rotate-90" /> Your turn!
         </div>
       </div>
     </>
