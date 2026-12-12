@@ -71,7 +71,7 @@ export function EventLog({ game, expand }: { game: PlayerView; expand?: { open: 
       <div className="relative flex min-h-0 flex-1 flex-col">
         <ol
           ref={list}
-          className="relative min-h-0 flex-1 overflow-y-auto p-2 font-mono text-xs leading-relaxed"
+          className="relative min-h-0 flex-1 overflow-y-auto p-2 font-ui text-[13px] leading-relaxed"
           aria-live="polite"
           data-testid="event-log"
           onScroll={(e) => {
@@ -88,7 +88,7 @@ export function EventLog({ game, expand }: { game: PlayerView; expand?: { open: 
                 key={`${game.gameId}:${l.seq}`}
                 initial={fewer || l.seq <= seenAtMount ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="mt-2 flex items-center gap-2 px-2 pt-1 pb-0.5 text-[10px] tracking-widest text-muted uppercase first:mt-0"
+                className="mt-2 flex items-center gap-2 px-2 pt-1 pb-0.5 font-mono text-[10px] tracking-widest text-muted uppercase first:mt-0"
               >
                 <span className="shrink-0">{l.text}</span>
                 <span aria-hidden className="h-px flex-1 bg-line" />

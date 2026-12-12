@@ -172,7 +172,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
                   initial={fewer || l.seq <= seenAt ? false : { y: -40, opacity: 0, rotate: -3 }}
                   animate={{ y: 0, opacity: 1, rotate: i % 2 ? 0.6 : -0.6 }}
                   transition={{ type: 'spring', stiffness: 520, damping: 30 }}
-                  className={`index-card ruled relative mt-1.5 flex gap-2 rounded-sm bg-paper text-paper-ink px-3 py-2 font-mono text-xs leading-relaxed shadow-[0_2px_4px_rgba(0,0,0,0.2)] ${TONE[l.tone]}`}
+                  className={`index-card ruled relative mt-1.5 flex gap-2 rounded-sm bg-paper text-paper-ink px-3 py-2 font-ui text-[13px] leading-relaxed shadow-[0_2px_4px_rgba(0,0,0,0.2)] ${TONE[l.tone]}`}
                 >
                   <span aria-hidden className="flex w-5 shrink-0 justify-center pt-px">
                   <Ink name={l.icon} size={15} />
