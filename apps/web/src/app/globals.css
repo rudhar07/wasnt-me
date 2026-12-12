@@ -288,9 +288,16 @@ body {
 }
 
 :focus-visible {
-  /* A pen circle: evidence red, a little away from the thing. */
-  outline: 2px dashed var(--color-accent);
+  /* A pen circle a little away from the thing, drawn in the ink of the surface it sits on:
+     chalk on the desk, panels, manila folders and cork (>= 5.6:1), dark ink inside a paper
+     object (~9.8:1). Evidence red can't do that: ~2.9:1 on the desk, ~1:1 on the cork. */
+  outline: 2px dashed var(--color-ink);
   outline-offset: 3px;
+}
+/* A paper object that takes focus itself: its ring lands on the dark surface round it, not
+   on the paper, so it stays chalk. */
+:where(.polaroid, .index-card, .sticky-note, .card-back, .paper-slip, .bg-manila, .bg-sticky, .bg-paper, .bg-paper-2, .paper-scope):focus-visible {
+  outline-color: #ece3d0;
 }
 
 /* Alibi: blink every few seconds, tip the hat on demand. */
