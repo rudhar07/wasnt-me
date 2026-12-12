@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import type { Toast } from '@/lib/useRoom';
 import { Alibi } from './Mascot';
 import { LoadingDots, splitEllipsis } from './screens/LoadingDots';
+import { CardIcon } from '@/lib/cardIcons';
 
 export function AvatarBadge({ avatar, size = 'md', dim = false }: { avatar: AvatarData; size?: 'sm' | 'md' | 'lg'; dim?: boolean }) {
   const px = size === 'sm' ? 'size-7 text-base' : size === 'lg' ? 'size-14 text-3xl' : 'size-10 text-xl';
@@ -24,9 +25,7 @@ export function AvatarBadge({ avatar, size = 'md', dim = false }: { avatar: Avat
 export function CardFace({ card, compact = false }: { card: Card; compact?: boolean }) {
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <span aria-hidden className={compact ? 'text-lg' : 'text-2xl'}>
-        {card.emoji}
-      </span>
+      <CardIcon cardId={card.id} size={compact ? 18 : 24} className="shrink-0" />
       <span className={`min-w-0 leading-tight ${compact ? 'text-xs' : 'text-sm'} font-medium`}>{card.name}</span>
     </span>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { activeCategories, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
+import { activeCategories, categoryOfCard, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { AnimatePresence, motion, type Variants } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { chatTime, clueMessage, logQuestions, senderIcon, type LogQuestion, type LogResult } from '@/lib/clues';
@@ -14,6 +14,8 @@ import { FlyAway } from './moments/FlyAway';
 import { NobodyMoment } from './moments/NobodyMoment';
 import { CardFace, Modal, useCountdown } from './ui';
 import { Ink } from './icons/Ink';
+import { CardIcon } from '@/lib/cardIcons';
+import { artFor, CardThumb } from './evidence/EvidenceArt';
 
 export function DisproveModal({
   open,
@@ -175,13 +177,13 @@ export function ShownModal({ open, game, onClose }: { open: boolean; game: Playe
           // Arrives face-down, then turns over.
           <FlipReveal className="flex items-center justify-center gap-3 rounded-xl border-2 border-accent bg-accent/10 p-6">
             <motion.span
-              className="text-5xl"
+              className="flex"
               aria-hidden
               initial={{ scale: 0.4, rotate: -15 }}
               animate={{ scale: 1, rotate: 0 }}
               transition={{ type: 'spring', stiffness: 600, damping: 14, delay: FLIP_AT + 0.2 }}
             >
-              {card.emoji}
+              <CardThumb card={card} kind={artFor(categoryOfCard(c, card.id))} className="size-16" />
             </motion.span>
             <span id="shown-what" className="text-xl font-bold" data-testid="shown-card">
               {card.name}
@@ -286,7 +288,7 @@ export function AccuseModal({
                             on ? 'border-accent bg-accent/15' : 'border-line bg-panel-2'
                           }`}
                         >
-                          <span aria-hidden>{card.emoji}</span>
+                          <CardIcon cardId={card.id} size={14} />
                           <span className="min-w-0">{card.short}</span>
                           {on && (
                             <motion.span
