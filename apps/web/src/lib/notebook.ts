@@ -81,6 +81,21 @@ export function saveNotebook(code: string, gameId: string, data: NotebookData): 
   writeJson(notebookKey(code, gameId), data);
 }
 
+/**
+ * The automatic marks this browser last showed for a game. A card shown to you while the page
+ * was closed only turns up as a difference against this, so a reload can still let that fact
+ * replace the guess you'd pencilled into the cell.
+ */
+const autoSeenKey = (gameId: string): string => `wm:notebook-auto:${gameId}`;
+
+export function loadAutoSeen(gameId: string): Marks | null {
+  return readJson<Marks>(autoSeenKey(gameId));
+}
+
+export function saveAutoSeen(gameId: string, auto: Marks): void {
+  writeJson(autoSeenKey(gameId), auto);
+}
+
 /** Displayed mark: the player's own mark wins over an automatic one. */
 export function displayMark(user: Marks, auto: Marks, key: string): Mark {
   return key in user ? user[key]! : (auto[key] ?? '');

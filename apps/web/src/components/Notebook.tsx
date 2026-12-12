@@ -9,7 +9,9 @@ import {
   displayMark,
   MARK_LABEL,
   MARK_SYMBOL,
+  loadAutoSeen,
   nextMark,
+  saveAutoSeen,
   allNarrowed,
   rowSource,
   stillInPlay,
@@ -73,10 +75,15 @@ export function Notebook({
   // A fact that arrives now (a card shown to you, a hand laid open) beats the guess you'd
   // pencilled into that cell before: drop the guess so the cell shows what you were shown,
   // or a "?" in the Answer? column would keep a card in play that you've just seen.
-  const prevAuto = useRef(auto);
+  // What was seen before survives a reload (stored per game), so a card shown while the tab was
+  // closed still counts as new when the page comes back.
+  const prevAuto = useRef<{ gameId: string; auto: Marks } | null>(null);
   useEffect(() => {
-    const before = prevAuto.current;
-    prevAuto.current = auto;
+    const prev = prevAuto.current;
+    const fresh = !prev || prev.gameId !== game.gameId;
+    const before = fresh ? (loadAutoSeen(game.gameId) ?? auto) : prev.auto;
+    prevAuto.current = { gameId: game.gameId, auto };
+    if (fresh || JSON.stringify(before) !== JSON.stringify(auto)) saveAutoSeen(game.gameId, auto);
     const stale = Object.keys(auto).filter((k) => auto[k] !== before[k] && k in data.marks && data.marks[k] !== auto[k]);
     if (!stale.length) return;
     const marks = { ...data.marks };
