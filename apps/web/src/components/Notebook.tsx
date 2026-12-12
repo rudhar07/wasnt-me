@@ -177,12 +177,12 @@ export function Notebook({
   return (
     <div className="panel relative flex min-h-0 flex-1 flex-col" data-testid="notebook">
       <CrackedBanner solved={solved} gameId={game.gameId} />
-      <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
+      <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2 short:py-0.5">
         <div className="min-w-0">
           <h2 id={headingId} className="panel-title">
             Detective notebook
           </h2>
-          <p className="mt-0.5 text-[11px] leading-snug text-muted">
+          <p className="mt-0.5 text-[11px] leading-snug text-muted short:hidden">
             {game.settings.notebookMode === 'rookie' ? 'Shown cards mark themselves.' : 'Only your hand marks itself.'}{' '}
             <span className="whitespace-nowrap">
               Tap: <span className="text-muted">✗</span> → <span className="text-ok">✓</span> → <span className="text-warn">?</span> → ·
@@ -209,8 +209,11 @@ export function Notebook({
       <ProgressBar done={progressDone} total={outMax} solved={solved} />
 
       {/* On phones the box gets its own height so it scrolls itself and the sticky
-          column headers stay in view (on desktop the grid row bounds it). */}
-      <div className="max-h-[calc(100dvh-14rem)] min-h-0 flex-1 overflow-auto lg:max-h-none">
+          column headers stay in view (on desktop the grid row bounds it). A phone on its side
+          has so little height that the page's own chrome takes most of it: there the box fills
+          what's left under the sticky tabs and above the action bar once the page is scrolled
+          to it, or it showed barely two rows. */}
+      <div className="max-h-[calc(100dvh-14rem)] min-h-0 flex-1 overflow-auto short:max-h-[calc(100dvh-11.5rem)] lg:max-h-none">
         <table
           ref={table}
           aria-labelledby={headingId}
@@ -231,7 +234,8 @@ export function Notebook({
                   title={col.label}
                   className={`min-w-11 border-b border-line p-1 text-center font-mono text-[10px] leading-tight ${col.me ? 'text-accent' : col.id === ANSWER_COL ? 'text-ink' : 'text-muted'} ${col.id === ANSWER_COL ? STICKY_ANSWER_HEAD : ''}`}
                 >
-                  <div aria-hidden className="text-base">
+                  {/* On a phone on its side, names only: the header row is height the rows need. */}
+                  <div aria-hidden className="text-base short:hidden">
                     {col.emoji}
                   </div>
                   <div className="max-w-12 truncate">{col.me ? 'you' : col.label}</div>

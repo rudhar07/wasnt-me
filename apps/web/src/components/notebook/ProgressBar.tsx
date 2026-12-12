@@ -33,7 +33,7 @@ export function ProgressBar({ done, total, solved }: { done: number; total: numb
     animate(scope.current, { scaleY: [1, 1.7, 0.85, 1.1, 1], scaleX: [1, 1.015, 1] }, { duration: 0.45, ease: 'easeOut' });
   }, [done, fewer, animate, scope]);
   return (
-    <div className="px-3 py-2">
+    <div className="px-3 py-2 short:py-1">
       <div
         ref={scope}
         role="progressbar"
