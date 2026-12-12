@@ -136,8 +136,10 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     return () => setBannerDue(null);
   }, [myTurnNow, turnKey]);
   const [bannerDone, setBannerDone] = useState<string | null>(null);
+  // The tips dialog holds it back too: it hides the banner, and the turn's one splash would
+  // otherwise run out unseen behind it on the first turn.
   useEffect(() => {
-    if (bannerDue === null || momentOn || bannerDone === bannerDue) return;
+    if (bannerDue === null || momentOn || inboxOpen || bannerDone === bannerDue) return;
     setBanner(bannerDue);
     const t = window.setTimeout(() => {
       setBanner(null);
@@ -147,7 +149,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       window.clearTimeout(t);
       setBanner(null);
     };
-  }, [bannerDue, bannerDone, momentOn]);
+  }, [bannerDue, bannerDone, momentOn, inboxOpen]);
   // Alibi keeps his chatter in while the banner is due or up: it has its own Alibi.
   const bannerPending = myTurnNow && bannerDone !== turnKey && !inboxOpen;
 
