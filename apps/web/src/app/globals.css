@@ -540,16 +540,22 @@ html[data-motion='reduced'] *::after {
     }
   }
 }
-/* The back of a card in table overlays: says nothing about which card it is. Paper with a
-   red cross-hatch, like the back of an old playing card. */
+/* The back of a card in table overlays: says nothing about which card it is. A sealed manila
+   evidence envelope: the flap's V across the top and a red seal where it closes. */
 @utility card-back {
-  @apply rounded-[4px] border-2 border-accent/70;
-  background-color: var(--color-panel);
+  @apply rounded-[4px];
+  background-color: var(--color-manila);
   background-image:
-    repeating-linear-gradient(45deg, rgb(200 40 30 / 0.2) 0 5px, transparent 5px 10px),
-    repeating-linear-gradient(-45deg, rgb(200 40 30 / 0.14) 0 5px, transparent 5px 10px);
+    radial-gradient(circle at 50% 46%, #e0574c 0 5px, var(--color-accent) 5px 7px, transparent 7.5px),
+    linear-gradient(to bottom right, transparent calc(50% - 1px), rgb(110 74 42 / 0.45) calc(50% - 1px) 50%, transparent 50%),
+    linear-gradient(to bottom left, transparent calc(50% - 1px), rgb(110 74 42 / 0.45) calc(50% - 1px) 50%, transparent 50%),
+    linear-gradient(180deg, #e2c389, var(--color-manila) 45%, #c9a463);
+  background-size: 100% 100%, 50% 92%, 50% 92%, 100% 100%;
+  background-position: 0 0, 0 0, 100% 0, 0 0;
+  background-repeat: no-repeat;
   box-shadow:
-    inset 0 0 0 4px var(--color-panel),
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    inset 0 0 0 1px rgb(110 74 42 / 0.25),
     var(--shadow-lift);
 }
 /* A manila case file for theories in table overlays. */
