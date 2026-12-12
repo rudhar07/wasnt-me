@@ -285,7 +285,7 @@ function TourLayer({ step, onStep, onClose }: { step: number; onStep: (n: number
               <p id={`${id}-title`} className="font-mono text-[11px] tracking-widest text-muted uppercase">
                 {s.title} · {step + 1} of {STEPS.length}
               </p>
-              <p id={`${id}-text`} className="font-hand text-xl leading-tight text-paper-ink">
+              <p id={`${id}-text`} className="mt-0.5 font-ui text-base leading-snug text-paper-ink">
                 {s.text}
               </p>
             </motion.div>
