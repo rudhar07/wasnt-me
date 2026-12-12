@@ -1,6 +1,6 @@
 // Detective notebook: pure helpers (no React). The notebook only ever lives in this browser.
 import type { CardId, NotebookMode, PlayerId, PlayerView } from '@wasnt-me/engine';
-import { readJson, writeJson } from './storage';
+import { readJson, removeStorage, writeJson } from './storage';
 
 export type Mark = '' | 'x' | 'check' | 'maybe';
 /** Tap order: blank → ✗ → ✓ → ? → blank */
@@ -94,6 +94,39 @@ export function loadAutoSeen(gameId: string): Marks | null {
 
 export function saveAutoSeen(gameId: string, auto: Marks): void {
   writeJson(autoSeenKey(gameId), auto);
+}
+
+/**
+ * Notebooks are kept for the last few games this browser played, newest first. Without this, two
+ * keys per game piled up in localStorage forever, until it was full and new notes silently stopped
+ * surviving a reload.
+ */
+const RECENT_KEY = 'wm:notebook-games';
+const KEEP_GAMES = 20;
+const NOTEBOOK_KEY = /^wm:notebook(?:-auto)?:(?:[^:]*:)?([^:]+)$/;
+
+/** Note that this game's notebook is in use, and clear out notebooks of games long gone. */
+export function rememberNotebookGame(gameId: string): void {
+  const list = readJson<string[]>(RECENT_KEY);
+  const before = Array.isArray(list) ? list.filter((g) => typeof g === 'string') : [];
+  if (before[0] === gameId) return;
+  const keep = [gameId, ...before.filter((g) => g !== gameId)].slice(0, KEEP_GAMES);
+  writeJson(RECENT_KEY, keep);
+  // Only once the list is full: until then, a notebook missing from it may be a game still
+  // running in a tab that loaded before this list existed.
+  if (keep.length < KEEP_GAMES) return;
+  const keepSet = new Set(keep);
+  try {
+    const stale: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      const id = key?.match(NOTEBOOK_KEY)?.[1];
+      if (key && id && !keepSet.has(id)) stale.push(key);
+    }
+    stale.forEach(removeStorage);
+  } catch {
+    // Storage blocked: nothing stored to clear.
+  }
 }
 
 /** Displayed mark: the player's own mark wins over an automatic one. */

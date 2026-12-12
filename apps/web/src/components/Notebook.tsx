@@ -11,6 +11,7 @@ import {
   MARK_SYMBOL,
   loadAutoSeen,
   nextMark,
+  rememberNotebookGame,
   saveAutoSeen,
   allNarrowed,
   rowSource,
@@ -81,6 +82,7 @@ export function Notebook({
   useEffect(() => {
     const prev = prevAuto.current;
     const fresh = !prev || prev.gameId !== game.gameId;
+    if (fresh) rememberNotebookGame(game.gameId);
     const before = fresh ? (loadAutoSeen(game.gameId) ?? auto) : prev.auto;
     prevAuto.current = { gameId: game.gameId, auto };
     if (fresh || JSON.stringify(before) !== JSON.stringify(auto)) saveAutoSeen(game.gameId, auto);
