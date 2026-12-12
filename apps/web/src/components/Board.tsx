@@ -3,7 +3,7 @@
 import { activeCategories, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { useRef } from 'react';
 import { nameOf } from '@/lib/events';
-import { askingOrder, theoriesIn } from '@/lib/theories';
+import { askingOrder, outcomeText, theoriesIn } from '@/lib/theories';
 import { CategoryRow } from './board/CategoryRow';
 import { ReadyPill } from './board/ReadyPill';
 import { leftIn, SuspectMeter } from './board/SuspectMeter';
@@ -113,6 +113,8 @@ export function Board({
           onPick={(card) => onSelect((prev) => ({ ...prev, [cat.id]: card }))}
         />
       ))}
+
+      <MyTheories game={game} />
     </div>
   );
 }
@@ -162,5 +164,45 @@ function AskingChain({ game }: { game: PlayerView }) {
         );
       })}
     </ol>
+  );
+}
+
+/**
+ * Every theory I've made this game and how it went, newest first, so nobody has to dig
+ * through the incident log for them. Folded away until opened.
+ */
+function MyTheories({ game }: { game: PlayerView }) {
+  const meId = game.me?.id ?? null;
+  if (!meId) return null;
+  const mine = theoriesIn(game)
+    .filter((t) => t.player === meId)
+    .reverse();
+  if (!mine.length) return null;
+  const c = getCase(game.caseId);
+  return (
+    <details className="group rounded-lg border border-line bg-panel-2 text-sm" data-testid="my-theories">
+      <summary className="press flex min-h-11 cursor-pointer list-none items-center justify-between px-3 font-mono text-xs text-muted">
+        <span>
+          📋 My theories <span className="text-ink">({mine.length})</span>
+        </span>
+        <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
+      </summary>
+      <ol className="flex flex-col gap-2 border-t border-line px-3 py-2">
+        {mine.map((t) => (
+          <li key={t.seq} data-testid="my-theory">
+            <div className="flex items-baseline gap-2">
+              <span className="shrink-0 font-mono text-xs text-muted">Turn {t.turn}</span>
+              <span className="font-semibold">{selectionText(c, game.categories, t.theory)}</span>
+            </div>
+            <div className="text-muted">
+              {outcomeText(game, t)}
+              {t.passed.length > 0 && (
+                <span className="text-xs"> · passed: {t.passed.map((id) => nameOf(game, id, meId)).join(', ')}</span>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </details>
   );
 }
