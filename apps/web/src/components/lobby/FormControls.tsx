@@ -51,7 +51,7 @@ function InkTick({ on }: { on: boolean }) {
     <svg aria-hidden viewBox="0 0 24 24" className="absolute -top-1.5 -right-1 size-7 overflow-visible" fill="none">
       <motion.path
         d="M3 13 C6 15 8 18 9.5 20 C12 13 16 7 23 2"
-        stroke="var(--color-pen, #23407A)"
+        stroke="var(--color-pen, #3b3022)"
         strokeWidth="3"
         strokeLinecap="round"
         strokeLinejoin="round"

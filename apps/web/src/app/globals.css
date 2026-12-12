@@ -60,7 +60,7 @@
   --color-manila-dark-2: #4a3c29;
   --color-cork: #6e5233;
   --color-frame: #3a2717;
-  --color-pen: #8fa8d8; /* handwriting on a dark surface */
+  --color-pen: #cfc2a5; /* handwriting on a dark surface: the paper colour, not a stray blue */
   --color-sticky: #cfc2a5; /* sticky notes are the paper too: one paper colour */
   --color-tape: rgb(207 194 165 / 0.4);
   --color-photo: #2a2520;
@@ -255,7 +255,7 @@
     --color-line: #9c8b6a;
     --color-accent: #82241d;
     --color-accent-text: #82241d;
-    --color-pen: #23407a;
+    --color-pen: #3b3022; /* handwriting on paper: dark sepia */
     --color-ok: #2e6b43;
     --color-warn: #7a4a06;
     --color-bad: #82241d;
