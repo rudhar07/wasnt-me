@@ -127,7 +127,7 @@ function CardList({
           <motion.li
             key={id}
             {...item?.(i)}
-            className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-line bg-panel-2 px-3 py-1.5"
+            className={`paper flex min-h-11 items-center justify-between gap-2 rounded-sm bg-panel px-3 py-1.5 shadow-[0_2px_5px_rgba(0,0,0,0.18)] ${i % 3 === 0 ? '-rotate-1' : i % 3 === 1 ? 'rotate-[0.6deg]' : ''}`}
             data-card={id}
           >
             {card ? <CardFace card={card} compact /> : id}
