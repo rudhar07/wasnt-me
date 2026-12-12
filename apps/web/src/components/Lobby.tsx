@@ -124,10 +124,11 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                 </p>
                 <div className="flex flex-col divide-y divide-dashed divide-line">
                   <FormRow flash={!isHost} watch={room.settings.caseId} label="Case">
-                    {/* appearance-none: iOS Safari ignores min-height on a natively drawn select. */}
+                    {/* appearance-none: iOS Safari ignores min-height on a natively drawn select. text-base:
+                        under 16px, iOS zooms the whole page in when the select is tapped. */}
                     <div className="relative">
                       <select
-                        className="field min-h-11 w-full max-w-60 appearance-none py-1 pr-7 pl-1 font-mono text-sm disabled:opacity-100"
+                        className="field min-h-11 w-full max-w-60 appearance-none py-1 pr-7 pl-1 font-mono text-base disabled:opacity-100"
                         aria-label="Case"
                         value={room.settings.caseId}
                         disabled={!isHost}
