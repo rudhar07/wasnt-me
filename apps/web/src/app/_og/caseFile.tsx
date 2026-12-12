@@ -1,0 +1,165 @@
+import { ImageResponse } from 'next/og';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+// The link preview (WhatsApp/iMessage/Slack/X): a manila case file lying on the night desk under
+// the lamp, stamped WASN'T ME, with Alibi peeking over its edge. Shared by the home page image
+// and each room's invite image (which types the room code on the folder tab).
+
+export const OG_SIZE = { width: 1200, height: 630 };
+export const OG_TYPE = 'image/png';
+
+const DESK = '#0B0907';
+const PAPER = '#CFC2A5';
+const PAPER_LO = '#A89A7C';
+const INK = '#1C1A17';
+const RED = '#A3322A';
+
+type Font = { name: string; data: ArrayBuffer; style: 'normal'; weight: 400 };
+
+/**
+ * One Google font, subset to the characters drawn. Asked for without a browser user agent, Google
+ * serves TrueType (which the image renderer reads; it can't read woff2). Any failure (offline
+ * build, Google down) just leaves the font out, and the image falls back to the default sans.
+ */
+async function googleFont(family: string, text: string): Promise<Font | null> {
+  try {
+    const url = `https://fonts.googleapis.com/css2?family=${family.replace(/ /g, '+')}&text=${encodeURIComponent(text)}`;
+    const css = await (await fetch(url, { signal: AbortSignal.timeout(4000) })).text();
+    const src = css.match(/src: url\((.+?)\) format\('(?:opentype|truetype)'\)/)?.[1];
+    if (!src) return null;
+    const res = await fetch(src, { signal: AbortSignal.timeout(4000) });
+    if (!res.ok) return null;
+    return { name: family, data: await res.arrayBuffer(), style: 'normal', weight: 400 };
+  } catch {
+    return null;
+  }
+}
+
+export async function caseFileImage({ tab, lines }: { tab: string; lines: string[] }): Promise<ImageResponse> {
+  const stamp = "WASN'T ME";
+  const typed = [tab, ...lines, 'WHO · HOW · WHERE · WHEN'].join('');
+  const [anton, elite, svg] = await Promise.all([
+    googleFont('Anton', stamp),
+    googleFont('Special Elite', typed),
+    // Alibi, from the same SVG as the favicon (AlibiShapes rendered to a file).
+    readFile(join(process.cwd(), 'src/app/icon.svg')),
+  ]);
+  const alibi = `data:image/svg+xml;base64,${svg.toString('base64')}`;
+  const display = anton ? 'Anton' : 'sans-serif';
+  const typewriter = elite ? 'Special Elite' : 'monospace';
+
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: '100%',
+          height: '100%',
+          display: 'flex',
+          position: 'relative',
+          background: `radial-gradient(ellipse 70% 80% at 42% 45%, #2a2118 0%, #17120D 45%, ${DESK} 100%)`,
+        }}
+      >
+        {/* The folder: a back flap with its tab, then the front cover a little lower. */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 70,
+            top: 64,
+            width: 860,
+            height: 520,
+            display: 'flex',
+            flexDirection: 'column',
+            transform: 'rotate(-2deg)',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignSelf: 'flex-start',
+              flexShrink: 0,
+              marginLeft: 36,
+              padding: '12px 30px 10px',
+              lineHeight: 1.1,
+              background: PAPER_LO,
+              borderTopLeftRadius: 14,
+              borderTopRightRadius: 14,
+              color: INK,
+              fontFamily: typewriter,
+              fontSize: 34,
+              letterSpacing: 3,
+            }}
+          >
+            {tab}
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              flexGrow: 1,
+              padding: '40px 56px 36px',
+              minHeight: 0,
+              background: `linear-gradient(170deg, #D9CDB2 0%, ${PAPER} 55%, #BFB193 100%)`,
+              borderRadius: 10,
+              borderTopLeftRadius: 0,
+              boxShadow: '0 30px 60px rgba(0,0,0,0.55), 0 4px 10px rgba(0,0,0,0.4)',
+              color: INK,
+            }}
+          >
+            {/* The rubber stamp. */}
+            <div
+              style={{
+                display: 'flex',
+                alignSelf: 'flex-start',
+                padding: '4px 34px 10px',
+                border: `9px solid ${RED}`,
+                borderRadius: 14,
+                color: RED,
+                fontFamily: display,
+                fontSize: 128,
+                lineHeight: 1.1,
+                whiteSpace: 'nowrap',
+                letterSpacing: 4,
+                transform: 'rotate(-5deg)',
+                opacity: 0.92,
+              }}
+            >
+              {stamp}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', marginTop: 44, maxWidth: 560 }}>
+              {lines.map((l, i) => (
+                <div
+                  key={l}
+                  style={{
+                    display: 'flex',
+                    fontFamily: typewriter,
+                    fontSize: i === 0 ? 40 : 32,
+                    lineHeight: 1.25,
+                    marginTop: i === 0 ? 0 : 10,
+                    color: i === 0 ? INK : '#4a3f30',
+                  }}
+                >
+                  {l}
+                </div>
+              ))}
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                marginTop: 'auto',
+                fontFamily: typewriter,
+                fontSize: 26,
+                letterSpacing: 6,
+                color: RED,
+              }}
+            >
+              WHO · HOW · WHERE · WHEN
+            </div>
+          </div>
+        </div>
+        <img src={alibi} width={360} height={341} style={{ position: 'absolute', right: 40, bottom: 34 }} alt="" />
+      </div>
+    ),
+    { ...OG_SIZE, fonts: [anton, elite].filter((f): f is Font => !!f) },
+  );
+}
