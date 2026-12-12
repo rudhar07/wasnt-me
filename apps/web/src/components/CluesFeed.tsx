@@ -60,11 +60,11 @@ export function CluesFeed({ game }: { game: PlayerView }) {
                 <span className="font-mono text-xs font-bold text-accent-text">{clue.sender}</span>
                 <span className="font-mono text-[10px] text-muted">{chatTime(i)}</span>
               </div>
-              <p className="text-sm leading-snug">{clueMessage(game.caseId, clue)}</p>
+              <p className="font-ui text-sm leading-snug">{clueMessage(game.caseId, clue)}</p>
             </div>
           </motion.li>
         ))}
-        {me.clues.length === 0 && <li className="text-sm text-muted">No tips this time. You’re on your own.</li>}
+        {me.clues.length === 0 && <li className="font-ui text-sm text-muted">No tips this time. You’re on your own.</li>}
       </ul>
       {logs.length > 0 && (
         <div className="border-t border-line bg-black/30 p-3 font-mono text-xs" data-testid="log-results">
