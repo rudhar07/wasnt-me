@@ -201,6 +201,12 @@
 
 :root {
   color-scheme: dark;
+  /* The wide-screen hand and notebook columns. Full width from about 1140px; below that both
+     give way a little so the board column between them keeps room for Make theory, Logs and
+     Accuse side by side (at 1024px the fixed 280px + 460px left Accuse cut off). Alibi's spot
+     left of the notebook follows its width. */
+  --hand-w: clamp(240px, calc(100vw - 860px), 280px);
+  --nb-w: clamp(380px, calc(100vw - 680px), 460px);
 }
 
 html,

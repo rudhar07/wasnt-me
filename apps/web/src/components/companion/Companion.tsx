@@ -42,7 +42,7 @@ const GAP = 10;
 /**
  * Alibi, always on the game screen: a little companion floating bottom-right on phones (just
  * above the action bar) and, on wide screens, in the strip Game keeps free at the right end of
- * the log row (left of the 460px notebook), where he covers no card, line or button.
+ * the log row (left of the notebook, var(--nb-w) wide), where he covers no card, line or button.
  */
 export function Companion({
   game,
@@ -81,7 +81,7 @@ export function Companion({
     <div
       // Until the bar is measured (and on wide screens) the classes place it: ~150px bar on phones.
       // A sideways phone has no spare height: he would sit on top of the board's cards, so he sits out.
-      className={`pointer-events-none fixed right-3 bottom-[calc(10rem+env(safe-area-inset-bottom))] z-30 lg:right-[490px] lg:bottom-5 short:hidden ${away ? 'invisible' : ''}`}
+      className={`pointer-events-none fixed right-3 bottom-[calc(10rem+env(safe-area-inset-bottom))] z-30 lg:right-[calc(var(--nb-w)+30px)] lg:bottom-5 short:hidden ${away ? 'invisible' : ''}`}
       style={barHeight !== null ? { bottom: barHeight + GAP } : undefined}
     >
       {/* Always in the page, so screen readers hear each new line as it pops in. */}
