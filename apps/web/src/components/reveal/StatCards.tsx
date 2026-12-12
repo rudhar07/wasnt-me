@@ -4,11 +4,12 @@ import { POINTS, type PlayerView } from '@wasnt-me/engine';
 import { motion } from 'motion/react';
 import { useEffect } from 'react';
 import { play } from '@/lib/sound';
+import { Ink, type InkName } from '../icons/Ink';
 import { CountUp } from '../score/CountUp';
 
 interface Stat {
   label: string;
-  icon: string;
+  icon: InkName;
   value: number;
   tone: Tone;
 }
@@ -30,21 +31,21 @@ export function statsOf(game: PlayerView): Stat[] {
   const turns = game.log.reduce((t, l) => Math.max(t, l.turn), 0);
   const theories = events.filter((e) => e.type === 'theory' && (!me || e.player === me)).length;
   const shown = events.filter((e) => e.type === 'disproved' && (!me || e.to === me)).length;
-  const turnStat: Stat = { label: 'Turns', icon: '⏱️', value: turns, tone: 'ok' };
+  const turnStat: Stat = { label: 'Turns', icon: 'alarm', value: turns, tone: 'ok' };
   if (!me) {
     const accusations = events.filter((e) => e.type === 'accused').length;
     return [
       turnStat,
-      { label: 'Theories', icon: '🔎', value: theories, tone: 'accent' },
-      { label: 'Cards shown', icon: '🃏', value: shown, tone: 'sky' },
-      { label: 'Accusations', icon: '⚖️', value: accusations, tone: 'warn' },
+      { label: 'Theories', icon: 'search', value: theories, tone: 'accent' },
+      { label: 'Cards shown', icon: 'card', value: shown, tone: 'sky' },
+      { label: 'Accusations', icon: 'scales', value: accusations, tone: 'warn' },
     ];
   }
   const points = game.scores?.[me] ?? (game.result?.winner === me ? POINTS.solved : 0);
   return [
-    { label: 'Points', icon: '⭐', value: points, tone: 'warn' },
-    { label: 'Theories', icon: '🔎', value: theories, tone: 'accent' },
-    { label: 'Cards seen', icon: '🃏', value: shown, tone: 'sky' },
+    { label: 'Points', icon: 'star', value: points, tone: 'warn' },
+    { label: 'Theories', icon: 'search', value: theories, tone: 'accent' },
+    { label: 'Cards seen', icon: 'card', value: shown, tone: 'sky' },
     turnStat,
   ];
 }
@@ -80,12 +81,12 @@ export function StatCards({ game, replay, soundOn }: { game: PlayerView; replay:
           <p className={`flex items-center justify-center gap-1.5 py-2.5 font-display text-3xl ${TONES[s.tone].text}`}>
             <motion.span
               aria-hidden
-              className="inline-block text-2xl"
+              className="inline-flex"
               initial={replay ? false : { scale: 0, rotate: -90 }}
               animate={{ scale: 1, rotate: 0 }}
               transition={{ type: 'spring', stiffness: 500, damping: 10, delay: FIRST + i * GAP + 0.15 }}
             >
-              {s.icon}
+              <Ink name={s.icon} size={26} weight="bold" />
             </motion.span>
             <CountUp value={s.value} from={replay ? s.value : 0} delay={FIRST + i * GAP + 0.1} duration={0.7} />
           </p>

@@ -7,6 +7,7 @@ import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { hindsightLine, nameOf } from '@/lib/events';
 import { useSoundSetting } from '@/lib/sound';
 import { FeedbackButton } from './Feedback';
+import { Ink, type InkName } from './icons/Ink';
 import { Scoreboard } from './Scoreboard';
 import { gainsOf } from './score/gains';
 import { useAfter } from './score/useAfter';
@@ -51,11 +52,12 @@ export function Reveal({
   const winnerLine =
     result?.reason === 'solved'
       ? result.winner === meId
-        ? '🏆 You cracked the case.'
-        : `🏆 ${nameOf(game, result.winner)} cracked the case.`
+        ? 'You cracked the case.'
+        : `${nameOf(game, result.winner)} cracked the case.`
       : result?.reason === 'cold'
-        ? '🧊 Everyone ran out of accusations. Nobody wins this one.'
-        : '🏚️ The game ended early.';
+        ? 'Everyone ran out of accusations. Nobody wins this one.'
+        : 'The game ended early.';
+  const winnerIcon: InkName = result?.reason === 'solved' ? 'trophy' : result?.reason === 'cold' ? 'cold' : 'emptyRoom';
   const winner = result?.reason === 'solved' ? game.players.find((p) => p.id === result.winner) : undefined;
   // The sealed case file opens, the answer cards come out, then the rest of the report slides in.
   const { reached, instant, replay } = useRevealSequence(game.gameId, game.categories.length);
@@ -104,7 +106,7 @@ export function Reveal({
       <SkipHint show={!settled} />
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
         <div className="flex justify-end gap-2">
-          <FeedbackButton room={code} className="btn-ghost min-w-11 shrink-0 px-3 text-xs" label="💬" />
+          <FeedbackButton room={code} className="btn-ghost min-w-11 shrink-0 px-3 text-xs" label={<Ink name="chat" size={18} weight="bold" />} />
           <button className="btn-ghost shrink-0 px-3 text-xs" onClick={onClose}>
             View board
           </button>
@@ -142,7 +144,10 @@ export function Reveal({
             transition={snap ?? { type: 'spring', stiffness: 420, damping: 16, delay: 0.25 }}
           >
             {winner && <AvatarBadge avatar={winner.avatar} size="sm" />}
-            <span className="min-w-0">{winnerLine}</span>
+            <span className="min-w-0">
+              <Ink name={winnerIcon} className="mr-1.5" />
+              {winnerLine}
+            </span>
           </motion.p>
         </div>
 
@@ -221,7 +226,7 @@ export function Reveal({
                   const line = hindsightLine(game, h);
                   return (
                     <li key={h.player} className="flex gap-2">
-                      <span aria-hidden>{line.icon}</span>
+                      <Ink name={line.icon} size={20} className="mt-0.5" />
                       <span>{line.text}</span>
                     </li>
                   );
@@ -248,7 +253,8 @@ export function Reveal({
                 onClick={() => send({ type: 'rematch' })}
                 data-testid="rematch"
               >
-                {game.vote?.open ? '🗳️ Waiting for votes…' : '🔁 Rematch'}
+                <Ink name={game.vote?.open ? 'vote' : 'rematch'} size={20} className="mr-2" />
+                {game.vote?.open ? 'Waiting for votes…' : 'Rematch'}
               </button>
             </Beckon>
           ) : (
@@ -274,7 +280,10 @@ function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room:
     return (
       <section className="paper p-4 shadow-[inset_0_4px_0_var(--color-warn)]" data-testid="leaker-vote">
         <div className="mb-1 flex items-center justify-between gap-2">
-          <h2 className="panel-title text-warn">🗳️ Who was the Leaker?</h2>
+          <h2 className="panel-title text-warn">
+            <Ink name="vote" className="mr-1.5" />
+            Who was the Leaker?
+          </h2>
           {/* The clock is what makes people hurry: a chip they can't miss, red in the last 10s. */}
           <span
             className={`shrink-0 rounded-full border px-2.5 py-1 font-mono text-xs font-bold tabular-nums ${
@@ -333,7 +342,10 @@ function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room:
   }
   return (
     <section className="paper p-4 shadow-[inset_0_4px_0_var(--color-warn)]" data-testid="leaker-result">
-      <h2 className="panel-title mb-2 text-warn">🤫 The Leaker</h2>
+      <h2 className="panel-title mb-2 text-warn">
+        <Ink name="secret" className="mr-1.5" />
+        The Leaker
+      </h2>
       <p className="text-lg font-bold" data-testid="leaker-name">
         {leaker ? `${nameOf(game, leaker, meId)} ${leaker === meId ? 'were' : 'was'} the Leaker.` : 'Nobody leaked.'}
       </p>
@@ -341,7 +353,8 @@ function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room:
         {lies.length === 0 && <li>{leaker === meId ? 'You' : 'They'} never actually lied. Sneaky in a different way.</li>}
         {lies.map((l, i) => (
           <li key={i}>
-            🤥 Turn {l.turn}: claimed {leaker === meId ? 'you' : 'they'} couldn’t disprove{' '}
+            <Ink name="lie" className="mr-1" />
+            Turn {l.turn}: claimed {leaker === meId ? 'you' : 'they'} couldn’t disprove{' '}
             {l.theorist === meId ? 'your' : `${nameOf(game, l.theorist, meId)}’s`} theory
             {l.theory ? ` (${selectionText(c, game.categories, l.theory)})` : ''}. {leaker === meId ? 'You' : 'They'} could.
           </li>
@@ -351,7 +364,7 @@ function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room:
         <ul className="mt-3 flex flex-col gap-1 text-sm">
           {Object.entries(vote.votes).map(([voter, suspect]) => (
             <li key={voter}>
-              {suspect === leaker ? '✅' : '❌'} {nameOf(game, voter, meId)} voted for {suspect === meId ? 'you' : nameOf(game, suspect, meId)}
+              <span className={suspect === leaker ? 'text-ok' : 'text-bad'}>{suspect === leaker ? '✓' : '✗'}</span> {nameOf(game, voter, meId)} voted for {suspect === meId ? 'you' : nameOf(game, suspect, meId)}
             </li>
           ))}
         </ul>

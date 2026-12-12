@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { Alibi, type AlibiMood } from '../Mascot';
 import { Sunburst } from './Sunburst';
+import { Ink } from '../icons/Ink';
 
 /** How the game went for this player: won it, someone else did, or nobody did. */
 export type HeroOutcome = 'win' | 'lose' | 'shrug';
@@ -96,12 +97,12 @@ export function Hero({ outcome, landed, instant }: { outcome: HeroOutcome; lande
       <AnimatePresence>
         {landed && outcome === 'lose' && (
           <motion.span
-            className="pointer-events-none absolute -top-1 right-0 text-3xl select-none"
+            className="pointer-events-none absolute -top-1 right-0 text-muted select-none"
             initial={instant ? false : { opacity: 0, y: -16, scale: 0.4 }}
             animate={still ? { opacity: 0.9 } : { opacity: 0.9, y: [0, -4, 0], x: [-3, 3, -3], scale: 1 }}
             transition={still ? { duration: 0 } : cloudDrift(instant ? 0 : 1.2)}
           >
-            🌧️
+            <Ink name="rain" size={30} weight="bold" />
           </motion.span>
         )}
       </AnimatePresence>
