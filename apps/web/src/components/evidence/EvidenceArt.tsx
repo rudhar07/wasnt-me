@@ -118,7 +118,9 @@ type ArtProps = {
 
 const PAD: Record<ArtSize, string> = { board: 'p-1 sm:p-1.5', mini: 'p-1', zoom: 'p-3' };
 const LABEL: Record<ArtSize, string> = {
-  board: 'min-h-[2lh] px-0.5 pt-1 pb-1 text-[12px] short:min-h-0',
+  // Shrinks (down to 10px) with the card, so a long word like "Rehearsal" or "Observatory" fits
+  // on one line of a narrow card instead of being split mid-word; 12px once there's room.
+  board: 'min-h-[2lh] px-0.5 pt-1 pb-1 text-[length:clamp(10px,calc((100cqi_-_4px)/6.4),12px)] short:min-h-0',
   mini: 'px-0.5 pt-1 pb-0.5 text-[12px]',
   zoom: 'px-1 pt-2.5 pb-1 text-lg',
 };
