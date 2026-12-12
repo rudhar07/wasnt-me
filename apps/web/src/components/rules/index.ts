@@ -1,2 +1,1 @@
-export { RulesQuick } from './RulesQuick';
-export { RulesDetails } from './RulesDetails';
+export { RulesManual } from './RulesManual';
