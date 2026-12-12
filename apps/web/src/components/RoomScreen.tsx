@@ -52,7 +52,7 @@ export function RoomScreen({ code }: { code: string }) {
   }
 
   const [screen, body] = pickScreen();
-  // Editing your profile from the lobby you're still in the room: keep its toasts ("👑 You're
+  // Editing your profile from the lobby you're still in the room: keep its toasts ("You're
   // now the host", someone leaving) and the connection strip, or they're gone before you're back.
   const inRoom = mounted && screen !== 'gone' && (screen !== 'profile' || (editing && !!snapshot?.room.you));
 
