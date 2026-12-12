@@ -32,10 +32,10 @@ import { StarBurst } from './notebook/StarBurst';
 import { StrikeLine } from './notebook/StrikeLine';
 
 const MARK_STYLE: Record<Mark, string> = {
-  // Pencil dot for blank, red marker for ✗, pen-blue handwriting for ✓ and ?.
-  '': 'text-muted/40 font-hand',
-  x: 'text-accent-text font-marker',
-  check: 'text-pen font-hand text-2xl font-bold',
+  // Pencil dot for blank, a thick red marker ✗, a bold green ✓, pen-blue handwriting for ?.
+  '': 'text-muted/60 font-hand',
+  x: 'text-accent-text font-marker text-xl [text-shadow:0_0_1px_currentColor,0_0_1px_currentColor]',
+  check: 'text-ok font-hand text-2xl font-bold [text-shadow:0_0_1px_currentColor,0_0_1px_currentColor]',
   maybe: 'text-pen font-hand text-2xl',
 };
 
@@ -180,7 +180,7 @@ export function Notebook({
   return (
     <div className="paper torn notepad relative flex min-h-0 flex-1 -rotate-[0.4deg] flex-col pt-2 short:pt-0" data-testid="notebook">
       <CrackedBanner solved={solved} gameId={game.gameId} />
-      <div className="flex items-center justify-between gap-2 border-b-2 border-pen/40 px-3 py-2 short:py-0.5">
+      <div className="flex items-center justify-between gap-2 border-b-2 border-ink/40 px-3 py-2 short:py-0.5">
         <div className="min-w-0">
           <h2 id={headingId} className="font-display text-lg leading-none tracking-wide text-ink uppercase short:text-sm">
             Detective notebook
@@ -227,7 +227,7 @@ export function Notebook({
         >
           <thead className="sticky top-0 z-10 bg-panel font-mono">
             <tr>
-              <th scope="col" className="sticky left-0 z-20 min-w-28 border-b-2 border-pen/40 bg-panel p-2 text-left font-mono text-[10px] text-muted uppercase shadow-[inset_-2px_0_0_rgb(200_40_30/0.5)]">
+              <th scope="col" className="sticky left-0 z-20 min-w-28 border-b-2 border-ink/40 bg-panel p-2 text-left font-mono text-[10px] text-muted uppercase shadow-[inset_-2px_0_0_rgb(224_122_100/0.45)]">
                 Card
               </th>
               {cols.map((col) => (
@@ -235,7 +235,7 @@ export function Notebook({
                   key={col.id}
                   scope="col"
                   title={col.label}
-                  className={`min-w-11 border-b-2 border-pen/40 p-1 text-center font-mono text-[10px] leading-tight ${col.me ? 'text-accent-text' : col.id === ANSWER_COL ? 'text-ink' : 'text-muted'} ${col.id === ANSWER_COL ? STICKY_ANSWER_HEAD : ''}`}
+                  className={`min-w-11 border-b-2 border-ink/40 p-1 text-center font-mono text-[10px] leading-tight ${col.me ? 'text-accent-text' : col.id === ANSWER_COL ? 'text-ink' : 'text-muted'} ${col.id === ANSWER_COL ? STICKY_ANSWER_HEAD : ''}`}
                 >
                   {/* On a phone on its side, names only: the header row is height the rows need. */}
                   <div aria-hidden className="text-base short:hidden">
@@ -253,7 +253,7 @@ export function Notebook({
               return (
                 <Fragment key={cat.id}>
                   <tr>
-                    <th colSpan={cols.length + 1} scope="colgroup" className="relative border-b border-pen/25 bg-panel px-2 pt-2 pb-0.5 text-left font-mono text-[10px] tracking-widest text-ink uppercase underline decoration-accent/50 underline-offset-2">
+                    <th colSpan={cols.length + 1} scope="colgroup" className="relative border-b border-ink/30 bg-panel px-2 pt-2 pb-0.5 text-left font-mono text-[10px] tracking-widest text-ink uppercase underline decoration-accent/50 underline-offset-2">
                       <OnceGlow on={left.length === 1} />
                       {/* A full-width cell can't stick, so the label inside it does. */}
                       <span className="sticky left-2 inline-block">
@@ -286,7 +286,7 @@ export function Notebook({
                         <tr key={card.id} data-testid={`nb-row-${card.id}`}>
                           <th
                             scope="row"
-                            className={`sticky left-0 z-[5] border-b border-pen/20 px-2 py-1 text-left font-normal shadow-[inset_-2px_0_0_rgb(200_40_30/0.5)] transition-[background-color,box-shadow] duration-300 ${lone ? LONE_ROW : 'bg-panel'}`}
+                            className={`sticky left-0 z-[5] border-b border-ink/20 px-2 py-1 text-left font-normal shadow-[inset_-2px_0_0_rgb(224_122_100/0.45)] transition-[background-color,box-shadow] duration-300 ${lone ? LONE_ROW : 'bg-panel'}`}
                           >
                             {/* The th is sticky (so positioned): the flash sits inside it. */}
                             <OnceGlow on={lone} />
@@ -305,7 +305,7 @@ export function Notebook({
                           {cols.map((col) => {
                             const m = mark(card.id, col.id);
                             return (
-                              <td key={col.id} className={`border-b border-pen/20 p-0 text-center ${col.id === ANSWER_COL ? STICKY_ANSWER_CELL : ''}`}>
+                              <td key={col.id} className={`border-b border-ink/20 p-0 text-center ${col.id === ANSWER_COL ? STICKY_ANSWER_CELL : ''}`}>
                                 <button
                                   className={`press relative h-11 w-full min-w-11 scroll-mt-14 scroll-ml-28 text-lg ${col.id === ANSWER_COL ? '' : 'scroll-mr-11'} ${MARK_STYLE[m]} hover:bg-sticky/25 ${col.id === ANSWER_COL ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-sticky/15') : ''}`}
                                   data-cell={cellKey(card.id, col.id)}
