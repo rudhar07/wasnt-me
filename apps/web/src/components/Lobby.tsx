@@ -126,7 +126,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                     {/* appearance-none: iOS Safari ignores min-height on a natively drawn select. */}
                     <div className="relative">
                       <select
-                        className="min-h-11 w-full max-w-60 appearance-none border-0 border-b-2 border-ink/70 bg-transparent py-1 pr-7 pl-1 font-mono text-sm disabled:opacity-100"
+                        className="field min-h-11 w-full max-w-60 appearance-none py-1 pr-7 pl-1 font-mono text-sm disabled:opacity-100"
                         aria-label="Case"
                         value={room.settings.caseId}
                         disabled={!isHost}
@@ -321,7 +321,8 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
       </div>
 
       {/* The sign-off strip, held along the bottom edge so Start is always in reach. */}
-      <div className="paper torn sticky bottom-0 z-30 mt-auto px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <div className="sticky bottom-0 z-30 mt-auto">
+        <div className="paper torn px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <div className="mx-auto flex w-full max-w-md items-center gap-3 sm:max-w-2xl lg:max-w-5xl">
           {isHost ? (
             <>
@@ -356,6 +357,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
               </span>
             </p>
           )}
+        </div>
         </div>
       </div>
     </main>

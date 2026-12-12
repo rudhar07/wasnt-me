@@ -59,7 +59,7 @@ export function LobbyAlibi({ need, isHost }: { need: number; isHost: boolean }) 
           {show && (
             <motion.span
               key={line}
-              className="inline-block max-w-40 bg-sticky px-2.5 py-1.5 font-hand text-lg leading-tight text-ink shadow-[1px_3px_6px_rgb(60_40_20/0.3)]"
+              className="sticky-note inline-block max-w-40 bg-sticky px-2.5 py-1.5 font-hand text-lg leading-tight text-ink shadow-[1px_3px_6px_rgb(60_40_20/0.3)]"
               style={{ rotate: '-4deg' }}
               initial={{ opacity: 0, y: 6, rotate: -10 }}
               animate={{ opacity: 1, y: 0, rotate: -4, transition: { duration: 0.2, ease: 'easeOut' } }}
