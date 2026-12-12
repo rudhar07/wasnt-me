@@ -757,7 +757,7 @@ export class RoomCore {
     const next = this.nextHostCandidate();
     if (!next || next.id === this.s.hostId) return false;
     this.s.hostId = next.id;
-    this.toastAll(`👑 ${next.name} is now the host.`, 'info');
+    this.toastAll(`${next.name} is now the host.`, 'info');
     return true;
   }
 
@@ -998,7 +998,7 @@ export class RoomCore {
       // Only someone who's here can take over. With nobody here, whoever arrives next becomes host on join.
       if (next) {
         this.s.hostId = next.id;
-        this.toastAll(`👑 ${next.name} is now the host.`, 'info');
+        this.toastAll(`${next.name} is now the host.`, 'info');
       }
     }
   }
