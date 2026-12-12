@@ -24,7 +24,7 @@ export function RulesManual({ layout = 'dialog', headingLevel = 3 }: { layout?: 
         <span className="stamp mr-2 inline-block align-middle font-display text-base tracking-wider text-accent-text" style={{ rotate: '-3deg' }}>
           The goal
         </span>
-        <span className="font-sans">
+        <span className="font-ui text-[0.95rem]">
           <Rich text={RULES.goal} />
         </span>
       </p>
@@ -49,7 +49,7 @@ export function RulesManual({ layout = 'dialog', headingLevel = 3 }: { layout?: 
                   <span aria-hidden className="w-7 shrink-0 font-mono text-xs leading-[1.6rem] text-ink/70">
                     {i + 1}.{j + 1}
                   </span>
-                  <span className="min-w-0 leading-[1.6rem]">
+                  <span className="min-w-0 font-ui text-[0.95rem] leading-[1.6rem]">
                     <Rich text={line} />
                   </span>
                 </li>
