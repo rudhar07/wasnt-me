@@ -22,6 +22,7 @@ import {
 } from '@/lib/notebook';
 import { CrackedBanner } from './notebook/CrackedBanner';
 import { Knock } from './notebook/Knock';
+import { CardIcon } from '@/lib/cardIcons';
 import { LeftPill } from './notebook/LeftPill';
 import { MarkGlyph } from './notebook/MarkGlyph';
 import { MarkStamp } from './notebook/MarkStamp';
@@ -304,6 +305,7 @@ export function Notebook({
                             <PlusOne on={out} />
                             <div className={`flex items-center transition-colors duration-300 ${out ? 'text-muted' : lone ? 'text-ok' : 'text-ink'}`}>
                               {/* Wraps just the name, so the strike is only as long as the words. */}
+                              <CardIcon cardId={card.id} size={18} className="mr-1.5 shrink-0 opacity-80" />
                               <Knock on={out} className="relative min-w-0 items-center">
                                 <span className={`truncate text-[15px] leading-tight ${out ? 'font-normal' : 'font-bold'}`}>{card.short}</span>
                                 <StrikeLine out={out} />
