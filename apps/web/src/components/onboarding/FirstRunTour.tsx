@@ -110,14 +110,18 @@ export function FirstRunTour({ game, held }: { game: PlayerView; held: boolean }
   }, []);
 
   const playing = !!game.me && game.phase !== 'GAME_OVER';
+  // Never on my own turn: my clock would keep running while I read. It steps aside when my
+  // turn comes round and picks up again on someone else's.
+  const myTurn = !!game.me && game.turn.playerId === game.me.id;
+  const busy = held || myTurn;
   // Start on the first calm moment, once.
   useEffect(() => {
-    if (done || step !== null || !playing || held) return;
+    if (done || step !== null || !playing || busy) return;
     const t = window.setTimeout(() => {
       if (!document.querySelector('[role="dialog"][aria-modal="true"]')) setStep(0);
     }, START_DELAY_MS);
     return () => window.clearTimeout(t);
-  }, [done, step, playing, held]);
+  }, [done, step, playing, busy]);
 
   const finish = useCallback(() => {
     writeStorage(TOUR_DONE_KEY, '1');
@@ -132,7 +136,7 @@ export function FirstRunTour({ game, held }: { game: PlayerView; held: boolean }
 
   if (done || step === null || !playing) return null;
   // Something needs the player: hide (keeping the step) and come back once it's dealt with.
-  if (held) return null;
+  if (busy) return null;
   return <TourLayer step={step} onStep={setStep} onClose={finish} />;
 }
 
