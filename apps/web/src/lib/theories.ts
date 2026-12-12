@@ -52,16 +52,18 @@ export function earlierTheory(game: PlayerView, theory: Selection): TheoryRecord
 
 /**
  * Who gets asked about a theory, in order: everyone after the theorist going round by seat.
- * Players who have left are skipped, unless they already answered this theory.
+ * Players who have left are skipped, unless they already answered this theory: passed, or
+ * showed the card (one who leaves while asked has a card shown for them as they go).
  */
 export function askingOrder(game: PlayerView, theorist: PlayerId, passed: PlayerId[]): PlayerId[] {
   const seated = [...game.players].sort((a, b) => a.seat - b.seat);
   const i = seated.findIndex((p) => p.id === theorist);
   if (i < 0) return [];
+  const showed = game.lastTheory?.theorist === theorist ? game.lastTheory.disprover : null;
   const order: PlayerId[] = [];
   for (let step = 1; step < seated.length; step++) {
     const p = seated[(i + step) % seated.length]!;
-    if (!p.left || passed.includes(p.id)) order.push(p.id);
+    if (!p.left || passed.includes(p.id) || p.id === showed) order.push(p.id);
   }
   return order;
 }
