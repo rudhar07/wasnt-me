@@ -36,8 +36,11 @@ function cuesOf(m: Moment): Array<[Sfx, number]> {
  * Purely decorative: pointer-events-none, under dialogs (z-40), hidden from screen readers
  * (the event log already says what happened).
  */
-export function TableMoments({ game, soundOn }: { game: PlayerView; soundOn: boolean }) {
+export function TableMoments({ game, soundOn, onPlaying }: { game: PlayerView; soundOn: boolean; onPlaying?: (on: boolean) => void }) {
   const { moment, done } = useTableMoments(game);
+  // Lets the game hold its own splashes (Your turn, Alibi's chatter) off the moment.
+  const playing = !!moment;
+  useEffect(() => onPlaying?.(playing), [playing, onPlaying]);
   // Live: follows the Fewer animations setting and the phone setting mid-game.
   const reduced = useFewerAnimations();
 

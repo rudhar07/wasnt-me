@@ -44,7 +44,18 @@ const GAP = 10;
  * above the action bar) and, on wide screens, in the strip Game keeps free at the right end of
  * the log row (left of the 460px notebook), where he covers no card, line or button.
  */
-export function Companion({ game, clockOffset, notesSolved }: { game: PlayerView; clockOffset: number; notesSolved: boolean }) {
+export function Companion({
+  game,
+  clockOffset,
+  notesSolved,
+  hush = false,
+}: {
+  game: PlayerView;
+  clockOffset: number;
+  notesSolved: boolean;
+  /** Something bigger has the stage (the Your turn splash, a table moment): no speech bubble. */
+  hush?: boolean;
+}) {
   const barHeight = useBottomBarHeight();
   const { mood, bubble, move, hurry, lookAt, tipHat, poke } = useCompanion(game, clockOffset, notesSolved);
   const still = useFewerAnimations();
@@ -73,7 +84,7 @@ export function Companion({ game, clockOffset, notesSolved }: { game: PlayerView
       {/* Always in the page, so screen readers hear each new line as it pops in. */}
       {/* Ambient chatter: kept out of screen readers, which already get the game's own status lines. */}
       <div aria-hidden className="absolute right-0 bottom-full mb-2">
-        <AnimatePresence>{bubble && <SpeechBubble key={bubble.id} bubble={bubble} still={still} />}</AnimatePresence>
+        <AnimatePresence>{bubble && !hush && <SpeechBubble key={bubble.id} bubble={bubble} still={still} />}</AnimatePresence>
       </div>
       <button type="button" aria-label="Alibi" onClick={poke} className="pointer-events-auto block touch-manipulation rounded-full">
         <span ref={scope} className="block origin-bottom">

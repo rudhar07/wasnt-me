@@ -112,19 +112,33 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     return () => window.cancelAnimationFrame(id);
   }, [focusKey]);
 
-  // "Your turn" banner.
+  // "Your turn" banner. It waits for a table moment on screen (the card just shown, the last
+  // theory's case file) to finish instead of landing on top of it.
   const myTurnNow = !!me && game.turn.playerId === me.id && game.phase === 'TURN';
+  const [momentOn, setMomentOn] = useState(false);
+  const [bannerDue, setBannerDue] = useState<number | null>(null);
   useEffect(() => {
     if (!myTurnNow) return;
-    setBanner(game.turn.number);
-    const t = window.setTimeout(() => setBanner(null), 1900);
+    setBannerDue(game.turn.number);
     // A quick Make theory or Accuse ends the turn inside the 1.9s: take the banner down with it,
     // or it would hang over everyone else's turns until mine comes round again.
+    return () => setBannerDue(null);
+  }, [myTurnNow, game.turn.number]);
+  const [bannerDone, setBannerDone] = useState<number | null>(null);
+  useEffect(() => {
+    if (bannerDue === null || momentOn || bannerDone === bannerDue) return;
+    setBanner(bannerDue);
+    const t = window.setTimeout(() => {
+      setBanner(null);
+      setBannerDone(bannerDue);
+    }, 1900);
     return () => {
       window.clearTimeout(t);
       setBanner(null);
     };
-  }, [myTurnNow, game.turn.number]);
+  }, [bannerDue, bannerDone, momentOn]);
+  // Alibi keeps his chatter in while the banner is due or up: it has its own Alibi.
+  const bannerPending = myTurnNow && bannerDone !== game.turn.number && !inboxOpen;
 
   // New game (rematch) → fresh selection and the notebook stored for this game id.
   useEffect(() => {
@@ -225,14 +239,14 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             : 'Your notes are down to one card in every category. Looks solved, accuse?'
           : ''}
       </span>
-      <TableMoments game={game} soundOn={soundOn} />
+      <TableMoments game={game} soundOn={soundOn} onPlaying={setMomentOn} />
       {/* Held while a dialog covers the bottom of the screen; it shows once that closes. */}
       <FeedbackSheet
         game={game}
         soundOn={soundOn}
         held={showShown || !!freshLogResult || (actions.disprove && !disproveHidden) || (accuseOpen && actions.accuse) || (logsOpen && actions.runLogs) || inboxOpen}
       />
-      <Companion game={game} clockOffset={clockOffset} notesSolved={notesSolved} />
+      <Companion game={game} clockOffset={clockOffset} notesSolved={notesSolved} hush={momentOn || bannerPending} />
 
       {/* Mobile tabs */}
       <nav className="sticky top-0 z-20 grid grid-cols-4 border-b border-line bg-bg/95 backdrop-blur lg:hidden" aria-label="Game sections">
