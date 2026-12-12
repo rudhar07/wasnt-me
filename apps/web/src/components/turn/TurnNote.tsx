@@ -91,6 +91,7 @@ export function TurnNote({
           // My clock, right on the note: what to do and how long I have, in one glance.
           <span
             className={`inline-flex shrink-0 items-center gap-1 rounded-full border-2 px-2 py-1 font-ui text-base font-bold tabular-nums short:py-0 short:text-sm ${urgent ? 'border-bad bg-bad/15 text-bad' : hurry ? 'border-warn text-warn' : 'border-ink/70 text-ink'}`}
+            role="timer"
             aria-label={`${secs} seconds left`}
           >
             <Timer aria-hidden weight="bold" className="size-4" />

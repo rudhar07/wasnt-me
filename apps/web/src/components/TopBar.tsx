@@ -98,6 +98,9 @@ export function TopBar({
           <span
             ref={chip}
             className={`watch relative inline-flex min-h-8 min-w-12 shrink-0 items-center justify-center rounded-full border-[3px] px-2 py-0.5 font-mono text-sm font-bold tabular-nums shadow-[inset_0_0_0_2px_var(--color-panel),0_2px_3px_rgb(28_26_23/0.3)] transition-colors duration-500 before:absolute before:-top-[7px] before:left-1/2 before:h-[5px] before:w-2 before:-translate-x-1/2 before:rounded-t-sm before:bg-current ${urgent ? 'border-bad bg-bad/15 text-bad' : hurry ? 'border-warn bg-warn/10 text-warn' : 'border-ink bg-panel-2 text-ink'}`}
+            // A named timer, so it reads as "42 seconds left" (a plain span's label is ignored and
+            // the rolling digits came out as "4 2 s"). Timers aren't live: no spoken tick.
+            role="timer"
             aria-label={secs === null ? 'No timer' : `${secs} seconds left`}
           >
             {secs === null ? (
