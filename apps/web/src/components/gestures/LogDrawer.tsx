@@ -11,9 +11,9 @@ const SHOWN = 40;
 
 const TONE: Record<EventLine['tone'], string> = {
   normal: '',
-  muted: 'text-[#5B4A36]',
-  good: 'text-[#2E7D4F]',
-  bad: 'text-[#C8281E]',
+  muted: 'text-[#4A3D2C]',
+  good: 'text-[#2E6B43]',
+  bad: 'text-[#82241D]',
   private: '',
 };
 
@@ -91,7 +91,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
           type="button"
           aria-label="Open the incident drawer"
           aria-expanded={open}
-          className="pointer-events-auto absolute right-3 top-0 flex h-9 touch-none items-end gap-1 rounded-b-md bg-[#D9B779] px-3 pb-1.5 font-mono text-xs tracking-[0.2em] text-[#1C1A17] uppercase shadow-[0_4px_8px_rgba(0,0,0,0.25)] select-none"
+          className="pointer-events-auto absolute right-3 top-0 flex h-9 touch-none items-end gap-1 rounded-b-md bg-manila-dark-2 px-3 pb-1.5 font-mono text-xs tracking-[0.2em] text-ink uppercase shadow-[0_4px_8px_rgba(0,0,0,0.25)] select-none"
           onPointerDown={(e) => {
             if (e.button !== 0) return;
             dragged.current = false;
@@ -108,7 +108,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
         >
           Log
           {unread > 0 && (
-            <span aria-hidden className="ml-0.5 rounded-full bg-[#C8281E] px-1.5 text-[10px] tracking-normal text-[#FBF7EE]">
+            <span aria-hidden className="ml-0.5 rounded-full bg-accent px-1.5 text-[10px] tracking-normal text-accent-ink">
               {unread > 9 ? '9+' : unread}
             </span>
           )}
@@ -138,7 +138,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
         aria-hidden={!shown}
         inert={!shown}
         data-testid="log-drawer"
-        className={`fixed inset-x-0 top-0 z-40 flex h-[72dvh] flex-col rounded-b-xl bg-[#D9B779] text-[#1C1A17] shadow-[0_12px_30px_rgba(0,0,0,0.45)] lg:hidden ${shown ? '' : 'invisible'}`}
+        className={`fixed inset-x-0 top-0 z-40 flex h-[72dvh] flex-col rounded-b-xl bg-manila-dark text-ink shadow-[0_12px_30px_rgba(0,0,0,0.45)] lg:hidden ${shown ? '' : 'invisible'}`}
         style={{ y }}
         drag="y"
         dragControls={controls}
@@ -154,7 +154,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
       >
         <div className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
           <h2 className="font-mono text-sm tracking-[0.25em] uppercase">Incident log</h2>
-          <button type="button" className="press min-h-9 rounded-sm bg-[#FBF7EE] px-3 py-1 font-mono text-xs tracking-widest uppercase shadow-[0_2px_4px_rgba(0,0,0,0.25)]" onClick={() => settle(false)}>
+          <button type="button" className="press min-h-9 rounded-sm bg-paper text-paper-ink px-3 py-1 font-mono text-xs tracking-widest uppercase shadow-[0_2px_4px_rgba(0,0,0,0.25)]" onClick={() => settle(false)}>
             Shut
           </button>
         </div>
@@ -162,7 +162,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
           {shown &&
             lines.map((l, i) =>
               l.icon === '▸' ? (
-                <li key={`${game.gameId}:${l.seq}`} className="px-2 pt-3 pb-1 font-mono text-[10px] tracking-widest text-[#1C1A17]/75 uppercase">
+                <li key={`${game.gameId}:${l.seq}`} className="px-2 pt-3 pb-1 font-mono text-[10px] tracking-widest text-ink/75 uppercase">
                   {l.text}
                 </li>
               ) : (
@@ -171,7 +171,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
                   initial={fewer || l.seq <= seenAt ? false : { y: -40, opacity: 0, rotate: -3 }}
                   animate={{ y: 0, opacity: 1, rotate: i % 2 ? 0.6 : -0.6 }}
                   transition={{ type: 'spring', stiffness: 520, damping: 30 }}
-                  className={`index-card ruled relative mt-1.5 flex gap-2 rounded-sm bg-[#FBF7EE] text-[#1C1A17] px-3 py-2 font-mono text-xs leading-relaxed shadow-[0_2px_4px_rgba(0,0,0,0.2)] ${TONE[l.tone]}`}
+                  className={`index-card ruled relative mt-1.5 flex gap-2 rounded-sm bg-paper text-paper-ink px-3 py-2 font-mono text-xs leading-relaxed shadow-[0_2px_4px_rgba(0,0,0,0.2)] ${TONE[l.tone]}`}
                 >
                   <span aria-hidden className="w-5 shrink-0 text-center">
                     {l.icon}
@@ -179,7 +179,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
                   <span>
                     {l.tone === 'private' && <span className="sr-only">Private: </span>}
                     {l.text}
-                    {l.tone === 'private' && <span className="ml-1 text-[10px] text-[#C8281E]">🔒 private</span>}
+                    {l.tone === 'private' && <span className="ml-1 text-[10px] text-[#82241D]">🔒 private</span>}
                   </span>
                 </motion.li>
               ),
@@ -191,7 +191,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
           className="flex h-8 shrink-0 cursor-grab touch-none items-center justify-center"
           onPointerDown={(e) => controls.start(e)}
         >
-          <span className="h-1.5 w-16 rounded-full bg-[#1C1A17]/35" />
+          <span className="h-1.5 w-16 rounded-full bg-ink/35" />
         </div>
       </motion.div>
     </>

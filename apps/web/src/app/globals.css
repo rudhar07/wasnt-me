@@ -255,7 +255,7 @@
    text-accent nested in a card stays paper and dark red. In the base layer so a text-* utility
    still wins. */
 @layer base {
-  :where(.polaroid, .index-card, .sticky-note, .card-back, .paper-slip, .bg-manila, .bg-sticky, .bg-paper, .bg-paper-2) {
+  :where(.polaroid, .index-card, .sticky-note, .card-back, .paper-slip, .bg-manila, .bg-sticky, .bg-paper, .bg-paper-2, .paper-scope) {
     color-scheme: light;
     --color-panel: var(--color-paper);
     --color-panel-2: var(--color-paper-2);

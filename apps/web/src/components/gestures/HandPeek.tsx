@@ -91,7 +91,7 @@ export function HandPeek({ game, bottom, hidden }: { game: PlayerView; bottom: n
                     role="listitem"
                     data-peek-card
                     onClick={() => setLift(i)}
-                    className="polaroid paper absolute bottom-0 left-0 flex h-36 w-[104px] origin-bottom flex-col items-center justify-between rounded-sm bg-[#FBF7EE] text-[#1C1A17] p-2 pb-3 text-center shadow-[0_8px_18px_rgba(0,0,0,0.35)]"
+                    className="polaroid absolute bottom-0 left-0 flex h-36 w-[104px] origin-bottom flex-col items-center justify-between rounded-sm bg-paper text-paper-ink p-2 pb-3 text-center shadow-[0_8px_18px_rgba(0,0,0,0.35)]"
                     style={{ zIndex: up ? 50 : i }}
                     initial={fewer ? false : { y: 160, x: mid * step, rotate: 0, opacity: 0 }}
                     animate={{
@@ -108,7 +108,7 @@ export function HandPeek({ game, bottom, hidden }: { game: PlayerView; bottom: n
                       {card?.emoji}
                     </span>
                     <span className="font-hand text-base leading-tight">{card?.name ?? id}</span>
-                    <span className="font-mono text-[9px] tracking-wider text-[#5B4A36] uppercase">{cat?.label}</span>
+                    <span className="font-mono text-[9px] tracking-wider text-muted uppercase">{cat?.label}</span>
                   </motion.div>
                 );
               })}
@@ -122,7 +122,7 @@ export function HandPeek({ game, bottom, hidden }: { game: PlayerView; bottom: n
         type="button"
         aria-label="Peek at your hand"
         aria-expanded={open}
-        className="press fixed left-1/2 z-[31] flex h-7 w-28 -translate-x-1/2 touch-none items-start justify-center gap-1.5 rounded-t-lg bg-[#FBF7EE] pt-1.5 font-mono text-[10px] tracking-widest text-[#5B4A36] uppercase shadow-[0_-3px_8px_rgba(0,0,0,0.18)] select-none lg:hidden"
+        className="press fixed left-1/2 z-[31] flex h-7 w-28 -translate-x-1/2 touch-none items-start justify-center gap-1.5 rounded-t-lg bg-paper pt-1.5 font-mono text-[10px] tracking-widest text-[#4A3D2C] uppercase shadow-[0_-3px_8px_rgba(0,0,0,0.18)] select-none lg:hidden"
         style={{ bottom: bottom - 2 }}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
@@ -161,7 +161,7 @@ export function HandPeek({ game, bottom, hidden }: { game: PlayerView; bottom: n
           else setMode('pinned');
         }}
       >
-        <span aria-hidden className="mt-0.5 h-1 w-6 rounded-full bg-[#CDBB97]" />
+        <span aria-hidden className="mt-0.5 h-1 w-6 rounded-full bg-[#9C8B6A]" />
         Hand
       </button>
     </>

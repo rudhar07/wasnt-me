@@ -7,7 +7,7 @@ export function MiniCard({ caseId, id }: { caseId: string; id: CardId }) {
   const card = findCard(c, id);
   if (!card)
     return (
-      <div className="flex h-24 w-16 items-center justify-center bg-panel font-mono text-xs text-ink shadow-xl sm:h-28 sm:w-20">{id}</div>
+      <div className="flex h-24 w-16 items-center justify-center paper-slip font-mono text-xs shadow-xl sm:h-28 sm:w-20">{id}</div>
     );
   const cat = categoryOfCard(c, id);
   const index = c.categories.find((k) => k.id === cat)?.cards.findIndex((k) => k.id === id) ?? -1;

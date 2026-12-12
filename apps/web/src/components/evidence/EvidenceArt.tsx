@@ -9,11 +9,9 @@ import type { CSSProperties, ReactNode } from 'react';
 
 /** Colours with fallbacks, so the art reads right even before the desk tokens are loaded. */
 const C = {
-  photo: 'var(--color-photo, #3A3530)',
-  manila: 'var(--color-manila, #D9B779)',
+  photo: 'var(--color-photo, #2A2520)',
   pen: 'var(--color-pen, #23407A)',
-  tape: 'var(--color-tape, #F1E6B8)',
-  sticky: 'var(--color-sticky, #F5D547)',
+  tape: 'var(--color-tape, rgb(207 194 165 / 0.4))',
 } as const;
 
 export type ArtKind = 'polaroid' | 'bag' | 'plan' | 'calendar';
@@ -52,8 +50,8 @@ export function Pin({ red = false, className = '' }: { red?: boolean; className?
       className={`pointer-events-none absolute top-0 left-1/2 z-[2] block -translate-x-1/2 -translate-y-1/2 rounded-full ${red ? 'size-3.5' : 'size-3'} ${className}`}
       style={{
         background: red
-          ? 'radial-gradient(circle at 35% 30%, #F28A80 0 18%, #C8281E 45%, #7E140E 100%)'
-          : 'radial-gradient(circle at 35% 30%, #FFF3C4 0 18%, #D9B779 45%, #8A6A2E 100%)',
+          ? 'radial-gradient(circle at 35% 30%, #C8675A 0 18%, #A3322A 45%, #5A1712 100%)'
+          : 'radial-gradient(circle at 35% 30%, #CFC2A5 0 18%, #8E7449 45%, #4A3C29 100%)',
         boxShadow: '1px 2px 2px rgb(0 0 0 / 0.45)',
       }}
     />
@@ -66,7 +64,7 @@ export function Tape({ corner = 'tr', className = '' }: { corner?: 'tl' | 'tr'; 
     <span
       aria-hidden
       className={`pointer-events-none absolute z-[2] block h-3 w-8 ${corner === 'tr' ? '-top-1 -right-2 rotate-[35deg]' : '-top-1 -left-2 -rotate-[35deg]'} ${className}`}
-      style={{ background: C.tape, opacity: 0.85, boxShadow: '0 1px 1px rgb(0 0 0 / 0.15)' }}
+      style={{ background: C.tape, boxShadow: '0 1px 1px rgb(0 0 0 / 0.3)' }}
     />
   );
 }
@@ -92,14 +90,14 @@ const handSize = (size: ArtProps['size']) => (size === 'mini' ? 'text-sm' : 'tex
 export function Polaroid({ card, face, caption, size = 'board', dim, className = '', style }: ArtProps) {
   return (
     <span
-      className={`relative flex w-full flex-col bg-panel p-1 pb-0.5 shadow-[0_2px_4px_rgb(0_0_0/0.25),0_6px_12px_-6px_rgb(0_0_0/0.35)] ${className}`}
+      className={`relative flex w-full flex-col bg-paper p-1 pb-0.5 shadow-[0_2px_4px_rgb(0_0_0/0.25),0_6px_12px_-6px_rgb(0_0_0/0.35)] ${className}`}
       style={style}
     >
       <Tape />
       <span
         className={`flex w-full items-center justify-center overflow-hidden ${size === 'mini' ? 'aspect-square' : 'aspect-[5/4] short:aspect-[2/1]'} ${dim ? 'grayscale' : ''}`}
         style={{
-          background: `radial-gradient(circle at 50% 35%, rgb(255 255 255 / 0.16), transparent 65%), ${C.photo}`,
+          background: `radial-gradient(circle at 50% 35%, rgb(207 194 165 / 0.08), transparent 65%), ${C.photo}`,
           opacity: dim ? 0.55 : 1,
         }}
       >
@@ -114,15 +112,15 @@ export function Polaroid({ card, face, caption, size = 'board', dim, className =
 export function EvidenceBag({ card, face, caption, exhibit, size = 'board', dim, className = '', style }: ArtProps & { exhibit?: string }) {
   return (
     <span
-      className={`relative flex w-full flex-col items-stretch rounded-[3px] border border-white/70 shadow-[0_2px_4px_rgb(0_0_0/0.2),inset_0_0_0_3px_rgb(255_255_255/0.25)] ${className}`}
+      className={`relative flex w-full flex-col items-stretch paper-scope rounded-[3px] border border-paper/50 shadow-[0_2px_4px_rgb(0_0_0/0.35),inset_0_0_0_3px_rgb(207_194_165/0.2)] ${className}`}
       style={{
         background:
-          'linear-gradient(115deg, rgb(255 255 255 / 0.55) 0 18%, rgb(255 255 255 / 0.2) 30% 70%, rgb(255 255 255 / 0.5) 85%), rgb(214 222 226 / 0.35)',
+          'linear-gradient(115deg, rgb(207 194 165 / 0.6) 0 18%, rgb(207 194 165 / 0.4) 30% 70%, rgb(207 194 165 / 0.55) 85%), rgb(196 182 151 / 0.45)',
         ...style,
       }}
     >
       {/* The zip and the red seal under it. */}
-      <span aria-hidden className="block h-[3px] w-full bg-white/80" />
+      <span aria-hidden className="block h-[3px] w-full bg-paper/70" />
       <span aria-hidden className="block h-1.5 w-full bg-accent" />
       <span aria-hidden className="mt-0.5 text-center font-mono text-[7px] leading-none tracking-[0.2em] text-accent-text">EVIDENCE</span>
       <span className={`flex items-center justify-center ${size === 'mini' ? 'py-1.5' : 'py-1.5 short:py-0.5'} ${dim ? 'opacity-50 grayscale' : ''}`}>
@@ -130,8 +128,8 @@ export function EvidenceBag({ card, face, caption, exhibit, size = 'board', dim,
       </span>
       {/* The exhibit tag, tied on at the bottom. */}
       <span
-        className="relative mx-1 mb-1 flex flex-col items-center rounded-[2px] px-1 py-0.5 text-center shadow-[0_1px_2px_rgb(0_0_0/0.25)]"
-        style={{ background: C.manila }}
+        className="relative mx-1 mb-1 flex bg-manila flex-col items-center rounded-[2px] px-1 py-0.5 text-center shadow-[0_1px_2px_rgb(0_0_0/0.25)]"
+       
       >
         <span aria-hidden className="absolute top-1/2 left-1 size-1.5 -translate-y-1/2 rounded-full bg-panel/80" />
         {exhibit && <span className="font-mono text-[7px] leading-none tracking-wider text-ink/80">EXHIBIT {exhibit}</span>}
@@ -145,7 +143,7 @@ export function EvidenceBag({ card, face, caption, exhibit, size = 'board', dim,
 export function FloorPlan({ card, face, caption, size = 'board', dim, className = '', style }: ArtProps) {
   return (
     <span
-      className={`relative flex w-full flex-col bg-panel p-1 shadow-[0_2px_4px_rgb(0_0_0/0.22)] ${className}`}
+      className={`relative flex w-full flex-col bg-paper p-1 shadow-[0_2px_4px_rgb(0_0_0/0.22)] ${className}`}
       style={style}
     >
       <Tape corner="tl" />
@@ -173,7 +171,7 @@ export function FloorPlan({ card, face, caption, size = 'board', dim, className 
 /** A time: a page torn off a desk calendar, red header and ring holes on top. */
 export function CalendarPage({ card, face, caption, size = 'board', dim, className = '', style }: ArtProps) {
   return (
-    <span className={`relative flex w-full flex-col bg-panel shadow-[0_2px_4px_rgb(0_0_0/0.22)] ${className}`} style={style}>
+    <span className={`relative flex w-full flex-col bg-paper shadow-[0_2px_4px_rgb(0_0_0/0.22)] ${className}`} style={style}>
       <span aria-hidden className="flex h-3 items-center justify-center gap-2.5 bg-accent">
         {[0, 1, 2].map((i) => (
           <span key={i} className="size-1.5 rounded-full bg-bg/90 shadow-[inset_0_1px_1px_rgb(0_0_0/0.4)]" />
@@ -209,8 +207,7 @@ export function MineSticky({ className = '' }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={`font-marker pointer-events-none absolute -top-1.5 -right-1.5 z-[3] block rotate-[8deg] px-1.5 py-0.5 text-[10px] leading-none text-ink shadow-[1px_2px_3px_rgb(0_0_0/0.3)] ${className}`}
-      style={{ background: C.sticky }}
+      className={`font-marker pointer-events-none absolute -top-1.5 -right-1.5 z-[3] block rotate-[8deg] px-1.5 py-0.5 text-[10px] leading-none bg-sticky text-ink shadow-[1px_2px_3px_rgb(0_0_0/0.3)] ${className}`}
     >
       MINE
     </span>
@@ -222,7 +219,7 @@ export function TableTag({ className = '' }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={`pointer-events-none absolute -top-1.5 -right-1.5 z-[3] block -rotate-[6deg] border bg-panel px-1 py-0.5 font-mono text-[7px] leading-none tracking-wider shadow-[1px_2px_3px_rgb(0_0_0/0.25)] ${className}`}
+      className={`pointer-events-none absolute -top-1.5 -right-1.5 z-[3] block -rotate-[6deg] border bg-paper px-1 py-0.5 font-mono text-[7px] leading-none tracking-wider shadow-[1px_2px_3px_rgb(0_0_0/0.25)] ${className}`}
       style={{ color: C.pen, borderColor: C.pen }}
     >
       ON THE TABLE

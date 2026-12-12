@@ -127,11 +127,11 @@ function CardList({
           <motion.li
             key={id}
             {...item?.(i)}
-            className={`paper flex min-h-11 items-center justify-between gap-2 rounded-sm bg-[#FBF7EE] text-[#1C1A17] px-3 py-1.5 shadow-[0_2px_5px_rgba(0,0,0,0.18)] ${i % 3 === 0 ? '-rotate-1' : i % 3 === 1 ? 'rotate-[0.6deg]' : ''}`}
+            className={`paper-slip flex min-h-11 items-center justify-between gap-2 rounded-sm bg-paper text-paper-ink px-3 py-1.5 shadow-[0_2px_5px_rgba(0,0,0,0.18)] ${i % 3 === 0 ? '-rotate-1' : i % 3 === 1 ? 'rotate-[0.6deg]' : ''}`}
             data-card={id}
           >
             {card ? <CardFace card={card} compact /> : id}
-            <span className="font-mono text-[10px] text-[#5B4A36] uppercase">{cat?.label}</span>
+            <span className="font-mono text-[10px] text-muted uppercase">{cat?.label}</span>
           </motion.li>
         );
       })}

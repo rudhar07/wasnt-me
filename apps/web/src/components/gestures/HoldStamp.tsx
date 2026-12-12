@@ -127,11 +127,11 @@ export function HoldStamp({
             strokeLinecap="round"
             strokeDasharray={RING}
             style={{ strokeDashoffset: offset }}
-            className="text-[#C8281E]"
+            className="text-accent-text"
           />
         </svg>
         {/* The stamp's rubber face: a red ink pad with the word in paper colour. */}
-        <span className="grid size-[80px] place-items-center rounded-full border-4 border-double border-[#FBF7EE]/70 bg-[#C8281E] font-mono text-sm font-bold tracking-widest text-[#FBF7EE] uppercase shadow-[0_4px_0_rgba(0,0,0,0.35),inset_0_-3px_0_rgba(0,0,0,0.2)]">
+        <span className="grid size-[80px] place-items-center rounded-full border-4 border-double border-accent-ink/50 bg-accent font-mono text-sm font-bold tracking-widest text-accent-ink uppercase shadow-[0_4px_0_rgba(0,0,0,0.35),inset_0_-3px_0_rgba(0,0,0,0.2)]">
           {label}
         </span>
       </motion.button>
