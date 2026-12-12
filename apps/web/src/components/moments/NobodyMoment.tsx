@@ -41,8 +41,8 @@ export function NobodyMoment({ cards, children }: { cards: Card[]; children: Rea
           aria-hidden
           className="relative flex flex-1 flex-wrap justify-center gap-2 overflow-hidden rounded-xl border border-line bg-panel-2 p-3"
           // One warning pulse of the frame as the cards start to shake.
-          initial={{ boxShadow: '0 0 0 0 rgb(255 176 32 / 0)' }}
-          animate={{ boxShadow: ['0 0 0 0 rgb(255 176 32 / 0)', '0 0 0 4px rgb(255 176 32 / 0.45)', '0 0 0 10px rgb(255 176 32 / 0)'] }}
+          initial={{ boxShadow: '0 0 0 0 rgb(217 160 74 / 0)' }}
+          animate={{ boxShadow: ['0 0 0 0 rgb(217 160 74 / 0)', '0 0 0 4px rgb(217 160 74 / 0.45)', '0 0 0 10px rgb(217 160 74 / 0)'] }}
           transition={{ duration: 0.5, ease: 'easeOut', delay: SHIVER_AT }}
         >
           {cards.map((card, i) => (

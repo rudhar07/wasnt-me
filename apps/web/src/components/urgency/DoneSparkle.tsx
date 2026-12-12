@@ -32,7 +32,7 @@ export function DoneSparkle({ className = '', children }: { className?: string; 
         <motion.span
           className="absolute inset-0 rounded-lg"
           initial={{ opacity: 0 }}
-          animate={{ opacity: [0, 1, 0], boxShadow: ['0 0 0 0 rgb(255 176 32 / 0.9)', '0 0 0 6px rgb(255 176 32 / 0.5)', '0 0 0 16px rgb(255 176 32 / 0)'] }}
+          animate={{ opacity: [0, 1, 0], boxShadow: ['0 0 0 0 rgb(217 160 74 / 0.9)', '0 0 0 6px rgb(217 160 74 / 0.5)', '0 0 0 16px rgb(217 160 74 / 0)'] }}
           transition={{ duration: 0.7, delay: 0.15, ease: 'easeOut' }}
         />
         {SPARKS.map((s, i) => (

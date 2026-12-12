@@ -17,7 +17,7 @@ export function WaitingGlow() {
       animate={reduced ? { opacity: 0.6 } : { opacity: [0.25, 0.9, 0.25] }}
       exit={{ opacity: 0 }}
       transition={reduced ? { duration: 0.2 } : { duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-      style={{ boxShadow: 'inset 0 0 10px 0 rgb(255 176 32 / 0.45), 0 0 6px 0 rgb(255 176 32 / 0.35)' }}
+      style={{ boxShadow: 'inset 0 0 10px 0 rgb(217 160 74 / 0.45), 0 0 6px 0 rgb(217 160 74 / 0.35)' }}
     />
   );
 }
