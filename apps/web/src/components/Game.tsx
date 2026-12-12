@@ -127,7 +127,12 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const [disproveHidden, setDisproveHidden] = useState(false);
   const [shownDismissed, setShownDismissed] = useState<string | null>(null);
   const [revealOpen, setRevealOpen] = useState(true);
-  const [seenLog, setSeenLog] = useState(0);
+  // Lines already there when the page opened (a reload, a spectator arriving mid-game) aren't
+  // news: only what lands after counts towards the LOG tab's unread badge. Kept per game, so a
+  // new game reached without a remount counts from its start.
+  const [seen, setSeen] = useState(() => ({ gameId: game.gameId, n: game.log.length }));
+  const seenLog = seen.gameId === game.gameId ? seen.n : 0;
+  const setSeenLog = useCallback((n: number) => setSeen({ gameId: game.gameId, n }), [game.gameId]);
   const [logsOpen, setLogsOpen] = useState(false);
   // The turn ran out (or passed) with Accuse or Run logs open: forget it, or it would reopen
   // by itself next turn and hold back feedback the whole round.
@@ -284,7 +289,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const unread = game.log.length - seenLog;
   useEffect(() => {
     if (tab === 'log') setSeenLog(game.log.length);
-  }, [tab, game.log.length]);
+  }, [tab, game.log.length, setSeenLog]);
 
   const over = game.phase === 'GAME_OVER';
 
