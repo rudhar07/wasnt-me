@@ -35,6 +35,7 @@ import { useFewerAnimations } from '@/lib/motionPref';
 import { TopBar } from './TopBar';
 import { TurnNote } from './turn/TurnNote';
 import { focusActionArea } from './ui';
+import { Ink } from './icons/Ink';
 
 /**
  * "Tips seen" flags are kept for the last few games only, newest first: one key per game used
@@ -511,7 +512,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           className="btn-primary fixed right-3 bottom-24 z-40 shadow-xl lg:right-auto lg:bottom-4 lg:left-3"
           onClick={() => setRevealOpen(true)}
         >
-          📄 Incident report
+          <Ink name="files" /> Incident report
         </button>
       )}
     </div>
