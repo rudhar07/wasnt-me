@@ -702,6 +702,13 @@ describe('expiry, limits and validation', () => {
     expect(sanitizeName('👨\u200D👩\u200D👧 Fam')).toBe('👨\u200D👩\u200D👧 Fam');
     expect(sanitizeName('Dev 🧑\u200D💻')).toBe('Dev 🧑\u200D💻');
     expect(sanitizeName('a\u200Db')).toBe('ab');
+    // Characters that draw nothing can't make a name nobody can see.
+    for (const blank of ['\u3164\u3164', '\u2800\u2800', '\u115F\u1160', '\uFFA0\uFFA0', '\u0300\u0301', '\uFE0F\uFE0F', '\u034F\u034F']) {
+      expect(sanitizeName(blank)).toBeNull();
+    }
+    expect(sanitizeName('Jo\u3164\u3164')).toBe('Jo');
+    expect(sanitizeName('Zo\u00EB \u2764\uFE0F')).toBe('Zo\u00EB \u2764\uFE0F');
+    expect(sanitizeName('Cafe\u0301')).toBe('Caf\u00E9');
   });
 
   it('room codes avoid look-alike letters and the blocklist', () => {

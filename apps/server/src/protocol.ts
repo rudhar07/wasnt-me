@@ -208,14 +208,26 @@ const CONTROL_OR_INVISIBLE = /(?!\u200D)[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
 /** A ZWJ that doesn't sit between two pictographs (allowing a VS16 or skin tone before it). */
 const STRAY_ZWJ = /(?<!\p{Extended_Pictographic}[\uFE0F\u{1F3FB}-\u{1F3FF}]?)\u200D|\u200D(?!\p{Extended_Pictographic})/gu;
 
+/** Letters and symbols that draw as blank space but aren't whitespace (Hangul fillers, Braille blank, CGJ). */
+const BLANK_LOOKING = /[ᅟᅠㅤﾠ⠀͏]/gu;
+/** Something that actually shows up: a letter, digit, punctuation mark or symbol (not just accents or selectors). */
+const VISIBLE = /[\p{L}\p{N}\p{P}\p{S}]/u;
+
 /**
  * Trim, strip control/invisible characters and angle brackets, collapse whitespace.
- * Returns null if the result isn't 2–16 characters long.
+ * Returns null if the result isn't 2–16 characters long or has nothing visible in it.
  */
 export function sanitizeName(raw: string): string | null {
-  const cleaned = raw.normalize('NFC').replace(CONTROL_OR_INVISIBLE, '').replace(STRAY_ZWJ, '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
+  const cleaned = raw
+    .normalize('NFC')
+    .replace(CONTROL_OR_INVISIBLE, '')
+    .replace(STRAY_ZWJ, '')
+    .replace(BLANK_LOOKING, '')
+    .replace(/[<>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
   const len = Array.from(cleaned).length;
-  if (len < NAME_MIN || len > NAME_MAX) return null;
+  if (len < NAME_MIN || len > NAME_MAX || !VISIBLE.test(cleaned)) return null;
   return cleaned;
 }
 
