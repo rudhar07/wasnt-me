@@ -9,8 +9,10 @@ const courier = Courier_Prime({ subsets: ['latin'], weight: ['400', '700'], vari
 const typewriter = Special_Elite({ subsets: ['latin'], weight: '400', variable: '--font-special-elite' });
 const anton = Anton({ subsets: ['latin'], weight: '400', variable: '--font-anton' });
 const caveat = Caveat({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-caveat' });
-// Red marker marks only: the ✗, RULED OUT, MINE.
-const marker = Permanent_Marker({ subsets: ['latin'], weight: '400', variable: '--font-permanent-marker' });
+// Red marker marks only: the ✗ and RULED OUT on ruled-out cards. Not preloaded: nothing on the
+// landing page or lobby uses it, and on a slow phone network its 29 KB held up the scripts that
+// make the page's buttons work. It loads the first time a card is ruled out instead.
+const marker = Permanent_Marker({ subsets: ['latin'], weight: '400', variable: '--font-permanent-marker', preload: false });
 // A clean, very legible sans for dense UI: the notebook grid, card lists, small data.
 const ui = Atkinson_Hyperlegible({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-atkinson' });
 const fontVars = [courier, typewriter, anton, caveat, marker, ui].map((f) => f.variable).join(' ');
