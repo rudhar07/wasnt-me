@@ -6,18 +6,19 @@ import { useFewerAnimations } from '@/lib/motionPref';
 import { Burst, Sparkles } from '../moments/Burst';
 import { focusActionArea } from '../ui';
 import { Shimmer } from '../urgency/Shimmer';
+import { Ink, type InkName } from '../icons/Ink';
 
-/** Party bits thrown up from the banner: emoji, how far sideways (px), how high (px), spin. */
-const BITS: [string, number, number, number][] = [
-  ['🎉', -110, -46, -200],
-  ['⭐', -70, -64, 160],
-  ['🔎', -28, -72, -120],
-  ['✨', 26, -70, 140],
-  ['⭐', 72, -60, -180],
-  ['🎊', 112, -44, 220],
+/** Party bits thrown up from the banner: ink icon, how far sideways (px), how high (px), spin. */
+const BITS: [InkName, number, number, number][] = [
+  ['sparkle', -110, -46, -200],
+  ['star', -70, -64, 160],
+  ['search', -28, -72, -120],
+  ['sparkle', 26, -70, 140],
+  ['star', 72, -60, -180],
+  ['sparkle', 112, -44, 220],
 ];
 
-/** A handful of emoji confetti that leap up and out of the banner and tumble down. */
+/** A handful of ink confetti that leap up and out of the banner and tumble down. */
 function Confetti() {
   const fewer = useFewerAnimations();
   if (fewer) return null;
@@ -26,12 +27,12 @@ function Confetti() {
       {BITS.map(([e, x, y, spin], i) => (
         <motion.span
           key={i}
-          className="absolute text-lg leading-none"
+          className="absolute leading-none text-warn"
           initial={{ x: 0, y: 0, scale: 0, opacity: 0, rotate: 0 }}
           animate={{ x: [0, x * 0.8, x], y: [0, y, y + 70], scale: [0, 1.3, 0.8], opacity: [1, 1, 0], rotate: spin }}
           transition={{ duration: 1.1, times: [0, 0.4, 1], ease: 'easeOut', delay: 0.12 + i * 0.03 }}
         >
-          {e}
+          <Ink name={e} size={18} weight={e === 'search' ? 'bold' : 'fill'} />
         </motion.span>
       ))}
     </span>
@@ -131,7 +132,7 @@ export function CrackedBanner({ solved, gameId }: { solved: boolean; gameId: str
               animate={{ rotate: [0, -25, 20, -15, 10, 0], scale: [1, 1.5, 1.3, 1.4, 1.2, 1] }}
               transition={{ duration: 0.9, delay: 0.25, repeat: 2, repeatDelay: 0.6, ease: 'easeInOut' }}
             >
-              🎉
+              <Ink name="search" size={20} weight="bold" />
             </motion.span>
             You’ve cracked it, accuse!
             <span aria-hidden className="ml-1 text-xs font-normal text-muted">
