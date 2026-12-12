@@ -88,11 +88,11 @@ export function Companion({
       </div>
       <button type="button" aria-label="Alibi" onClick={poke} className="pointer-events-auto block touch-manipulation rounded-full">
         <span ref={scope} className="block origin-bottom">
-          {/* Clock nearly out: a nervous tremble. */}
+          {/* Clock nearly out: a nervous tremble, a few shakes and then still (he's a button: no endless shaking under a finger). */}
           <motion.span
             className="relative block"
             animate={hurry && !still ? { x: [0, -3, 3, -3, 3, 0], rotate: [0, -5, 5, -4, 4, 0] } : { x: 0, rotate: 0 }}
-            transition={hurry && !still ? { duration: 0.45, repeat: Infinity, ease: 'linear' } : { duration: 0.2 }}
+            transition={hurry && !still ? { duration: 0.45, repeat: 3, ease: 'linear' } : { duration: 0.2 }}
           >
             {/* Idle life: a slow bob with breathing inside it. */}
             <span className={`block ${still ? '' : 'alibi-bob'}`}>
@@ -123,7 +123,7 @@ function SweatDrops() {
           style={{ left, rotate: 45 }}
           initial={{ x: 0, y: 0, opacity: 0 }}
           animate={{ x: [0, dx * 0.5, dx], y: [0, -6, 18], opacity: [0, 1, 0] }}
-          transition={{ duration: 0.9, delay, repeat: Infinity, repeatDelay: 0.15, ease: 'easeIn' }}
+          transition={{ duration: 0.9, delay, repeat: 2, repeatDelay: 0.15, ease: 'easeIn' }}
         />
       ))}
     </span>
