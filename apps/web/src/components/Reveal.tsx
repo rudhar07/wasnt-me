@@ -22,6 +22,7 @@ import { Stamp } from './reveal/Stamp';
 import { StatCards } from './reveal/StatCards';
 import { DEAL_GAP, useRevealSequence } from './reveal/useRevealSequence';
 import { AvatarBadge, isTopDialog, trapTab, useCountdown } from './ui';
+import { artFor, CardThumb } from './evidence/EvidenceArt';
 
 export function Reveal({
   code,
@@ -175,9 +176,7 @@ export function Reveal({
                   data-testid={`reveal-${catId}`}
                 >
                   <span className="font-mono text-[10px] tracking-widest text-muted uppercase">{label}</span>
-                  <span className="text-4xl" aria-hidden>
-                    {card?.emoji}
-                  </span>
+                  {card && <CardThumb card={card} kind={artFor(catId)} className="size-16" />}
                   <span className="font-hand text-xl leading-tight">{card?.name}</span>
                 </motion.div>
               );
