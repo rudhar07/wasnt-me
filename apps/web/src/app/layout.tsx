@@ -20,13 +20,19 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "Wasn't Me",
   description: 'Someone did it. Everyone says it wasn’t them. A multiplayer deduction party game for 3–6 players.',
+  // The picture is ./opengraph-image (the case file on the desk); Next adds it to both cards.
   openGraph: {
-    title: "Wasn't Me",
-    description: 'Someone did it. Everyone says it wasn’t them. Create a room, share the code, find out whodunit.',
+    title: "Wasn't Me · Someone did it.",
+    description: 'Everyone says it wasn’t them. Open a case, send the code, find out who, how, where and when.',
     siteName: "Wasn't Me",
     type: 'website',
+    url: '/',
   },
-  twitter: { card: 'summary_large_image' },
+  twitter: {
+    card: 'summary_large_image',
+    title: "Wasn't Me · Someone did it.",
+    description: 'Everyone says it wasn’t them. Open a case, send the code, find out who, how, where and when.',
+  },
 };
 
 export const viewport: Viewport = {
