@@ -118,12 +118,14 @@ export function HandPeek({ game, bottom, hidden }: { game: PlayerView; bottom: n
         )}
       </AnimatePresence>
 
-      {/* The grab handle: a paper tab poking up from behind the action bar. */}
+      {/* The grab handle: a paper tab poking up from behind the action bar, a full finger tall
+          (the panels leave room under it to scroll clear). Not on a sideways phone: there the
+          board is a strip barely taller than this tab, and the Hand tab is right above it. */}
       <button
         type="button"
         aria-label="Peek at your hand"
         aria-expanded={open}
-        className="press fixed left-1/2 z-[31] flex h-7 w-28 -translate-x-1/2 touch-none items-start justify-center gap-1.5 rounded-t-lg bg-paper pt-1.5 font-mono text-[10px] tracking-widest text-[#4A3D2C] uppercase shadow-[0_-3px_8px_rgba(0,0,0,0.18)] select-none lg:hidden"
+        className="press fixed left-1/2 z-[31] flex h-11 w-28 -translate-x-1/2 touch-none items-start justify-center gap-1.5 rounded-t-lg bg-paper pt-2.5 font-mono text-[10px] tracking-widest text-[#4A3D2C] uppercase shadow-[0_-3px_8px_rgba(0,0,0,0.18)] select-none lg:hidden short:hidden"
         style={{ bottom: bottom - 2 }}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
