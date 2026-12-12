@@ -309,7 +309,7 @@ function LeakerVote({ game, send, clockOffset }: { game: PlayerView; send: (m: C
               ))}
           </div>
         ) : (
-          <p className="text-sm text-muted">Spectators don’t vote. Results in a moment…</p>
+          <p className="text-sm text-muted">{game.me ? 'You left the game, so you don’t vote.' : 'Spectators don’t vote.'} Results in a moment…</p>
         )}
       </section>
     );
