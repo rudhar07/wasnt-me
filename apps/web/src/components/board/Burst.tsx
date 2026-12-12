@@ -56,7 +56,7 @@ export function Confetti({ count = 14, reach = 44 }: { count?: number; reach?: n
 }
 
 /**
- * A little grey "poof" of smoke puffs drifting out and fading, for a card that's just been
+ * A smudge of red marker and ink spatter blotting out from a card that's just been
  * ruled out. Same rules as Sparkles: one-shot, decorative, gone with Fewer animations.
  */
 export function Poof({ count = 6, reach = 24 }: { count?: number; reach?: number }) {
@@ -71,7 +71,7 @@ export function Poof({ count = 6, reach = 24 }: { count?: number; reach?: number
         return (
           <motion.span
             key={i}
-            className={`absolute rounded-full bg-muted/50 ${i % 2 ? 'size-3' : 'size-4'}`}
+            className={`absolute rounded-full blur-[1.5px] ${i % 2 ? 'size-3 bg-accent/45' : 'size-4 bg-ink/30'}`}
             initial={{ x: 0, y: 0, scale: 0.3, opacity: 0.9 }}
             animate={{ x: Math.cos(a) * r, y: Math.sin(a) * r - 8, scale: [0.3, 1.4, 1.8], opacity: [0.9, 0.6, 0] }}
             transition={{ duration: 0.6, ease: 'easeOut' }}
