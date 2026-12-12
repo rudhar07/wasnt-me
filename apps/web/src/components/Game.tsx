@@ -219,7 +219,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const logOpen = logH !== null && logH > logDefault() + 24;
   const fewer = useFewerAnimations();
   const gridStyle = {
-    ...(phoneBar ? { paddingBottom: phoneBar + 88 } : {}),
+    // Clear of the action bar, plus Alibi's spot above it (a sideways phone has no Alibi, and
+    // the extra room there only let the page scroll the notebook up under the tabs).
+    ...(phoneBar ? { '--bar-h': `${phoneBar}px` } : {}),
     // Never squeezes the board out, even if the window gets shorter after resizing.
     ...(logH ? { '--log-h': `clamp(96px, ${logH}px, calc(100dvh - 440px))` } : {}),
   } as React.CSSProperties;
@@ -302,7 +304,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           it shows barely one row of cards and the hand column runs out after three. */}
       <div
         style={gridStyle}
-        className={`grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 short:px-2 short:pt-2 pb-44 lg:grid-cols-[280px_minmax(0,1fr)_minmax(340px,460px)] lg:grid-rows-[minmax(0,1fr)_var(--log-h)] lg:pb-3 lg:[--log-h:200px] lg:[@media(max-height:900px)]:[--log-h:132px] ${logDrag ? 'cursor-row-resize select-none' : fewer ? '' : 'lg:transition-[grid-template-rows] lg:duration-300 lg:ease-out'}`}>
+        className={`grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 short:px-2 short:pt-2 ${phoneBar ? 'pb-[calc(var(--bar-h)+88px)] short:pb-[calc(var(--bar-h)+4px)]' : 'pb-44'} lg:grid-cols-[280px_minmax(0,1fr)_minmax(340px,460px)] lg:grid-rows-[minmax(0,1fr)_var(--log-h)] lg:pb-3 lg:[--log-h:200px] lg:[@media(max-height:900px)]:[--log-h:132px] ${logDrag ? 'cursor-row-resize select-none' : fewer ? '' : 'lg:transition-[grid-template-rows] lg:duration-300 lg:ease-out'}`}>
         <aside className={panel('hand', 'lg:row-span-1 lg:overflow-y-auto')}>
           <HandPanel game={game} />
           {/* The landing and lobby have this too, but a game can't be left to reach them. */}
