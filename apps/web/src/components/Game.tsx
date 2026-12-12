@@ -226,8 +226,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const logRef = useRef<HTMLElement>(null);
   const logNow = () => logRef.current?.getBoundingClientRect().height ?? 200;
   // Opened up past the layout's own height (by Expand or by hand). Measured against the window
-  // as it is: on a short one Expand only has a little room to give, and must still read Shrink.
-  const logOpen = logH !== null && logH > logDefault() + 24;
+  // as it is: on a short one Expand only has a little room to give, and must still read Shrink
+  // (a 1280x720 screen less the browser's bars leaves under 24px past the default: tallest counts).
+  const logOpen = logH !== null && (logH > logDefault() + 24 || logH >= logMax());
   const fewer = useFewerAnimations();
   const gridStyle = {
     // Clear of the action bar, plus Alibi's spot above it (a sideways phone has no Alibi, and
