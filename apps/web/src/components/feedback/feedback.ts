@@ -75,7 +75,10 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
         seq,
         tone: 'warn',
         headline: 'Nobody had it!',
-        detail: 'Nobody could disprove your theory. Interesting…',
+        // Say what it means, as the rules do: a first game doesn't know what to make of it.
+        detail: game.leakerMode
+          ? 'Nobody showed a card. Each one is the answer, in your hand or face-up… unless the Leaker lied.'
+          : 'Nobody could show a card. Each one is the answer, in your hand or face-up.',
         mood: 'smug',
         sfx: 'whoosh',
         delayMs: 0,
