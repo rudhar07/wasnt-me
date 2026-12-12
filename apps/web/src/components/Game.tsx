@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { myLogResults } from '@/lib/clues';
 import { useGameSounds, useSoundSetting } from '@/lib/sound';
-import { readStorage, writeStorage } from '@/lib/storage';
+import { readJson, readStorage, removeStorage, writeJson, writeStorage } from '@/lib/storage';
 import { ANSWER_COL, autoMarks, cellKey, displayMark, loadNotebook, notebookKey, saveNotebook, type NotebookData } from '@/lib/notebook';
 import type { Snapshot } from '@/lib/useRoom';
 import { ActionBar } from './ActionBar';
@@ -31,6 +31,34 @@ import { logDefault, logMax, useLogSize } from './log/useLogSize';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { TopBar } from './TopBar';
 import { focusActionArea } from './ui';
+
+/**
+ * "Tips seen" flags are kept for the last few games only, newest first: one key per game used
+ * to pile up in localStorage forever (the notebook prunes its own keys the same way).
+ */
+const INBOX_RECENT = 'wm:inbox-games';
+const INBOX_KEEP = 20;
+function forgetOldInboxes(gameId: string): void {
+  const list = readJson<string[]>(INBOX_RECENT);
+  const before = Array.isArray(list) ? list.filter((g) => typeof g === 'string') : [];
+  if (before[0] === gameId) return;
+  const keep = [gameId, ...before.filter((g) => g !== gameId)].slice(0, INBOX_KEEP);
+  writeJson(INBOX_RECENT, keep);
+  // Only once the list is full: until then a flag missing from it may belong to a game still
+  // running in another tab that was dismissed before this list existed.
+  if (keep.length < INBOX_KEEP) return;
+  const keepSet = new Set(keep);
+  try {
+    const stale: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (key?.startsWith('wm:inbox:') && !keepSet.has(key.slice('wm:inbox:'.length))) stale.push(key);
+    }
+    stale.forEach(removeStorage);
+  } catch {
+    // Storage blocked: nothing stored to clear.
+  }
+}
 
 type Tab = 'board' | 'notebook' | 'log' | 'hand';
 const TABS: Array<[Tab, string, string]> = [
@@ -106,6 +134,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   }, [game.gameId]);
   const closeInbox = () => {
     writeStorage(`wm:inbox:${game.gameId}`, '1');
+    forgetOldInboxes(game.gameId);
     setInboxOpen(false);
   };
 
