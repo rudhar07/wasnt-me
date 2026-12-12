@@ -283,6 +283,12 @@ export class RoomCore {
       return;
     }
     const msg = parsed.msg;
+    // A liveness check, from anyone (joined or not). It isn't activity: an idle tab left open
+    // mustn't keep a dead room from expiring.
+    if (msg.type === 'ping') {
+      this.transport.send(connId, { type: 'pong' });
+      return;
+    }
     if (msg.type !== 'join' && !conn.memberId) {
       this.sendError(connId, 'NOT_JOINED', 'Join the room first.');
       return;
@@ -521,6 +527,9 @@ export class RoomCore {
         });
         return true;
       }
+      case 'ping':
+        // Answered in receive() before it gets here.
+        return false;
       case 'makeTheory':
         return this.gameAction(connId, me.id, { type: 'makeTheory', theory: msg.theory }, now);
       case 'disprove':

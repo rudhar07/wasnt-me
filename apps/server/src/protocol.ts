@@ -49,7 +49,9 @@ export type ClientMessage =
   | { type: 'addBot'; level: BotLevel }
   /** Leaker only, when asked to disprove: pretend you can't. */
   | { type: 'lie' }
-  | { type: 'leave' };
+  | { type: 'leave' }
+  /** "Are you still there?": answered with a pong, so a page can tell a silently dead socket. */
+  | { type: 'ping' };
 
 export type ClientMessageType = ClientMessage['type'];
 
@@ -108,7 +110,8 @@ export interface RoomView {
 export type ServerMessage =
   | { type: 'view'; serverNow: number; room: RoomView; game: PlayerView | null }
   | { type: 'error'; code: ErrorCode; message: string }
-  | { type: 'toast'; message: string; tone: 'info' | 'warn' | 'good' };
+  | { type: 'toast'; message: string; tone: 'info' | 'warn' | 'good' }
+  | { type: 'pong' };
 
 // ---------------------------------------------------------------------------
 // Validation
@@ -187,6 +190,7 @@ export function parseClientMessage(raw: unknown): Parsed {
     case 'rematch':
     case 'lie':
     case 'leave':
+    case 'ping':
       return { ok: true, msg: { type: raw.type } };
     case 'addBot':
       return raw.level === 'easy' || raw.level === 'sharp' ? { ok: true, msg: { type: 'addBot', level: raw.level } } : bad('Bad bot level.');

@@ -48,12 +48,23 @@ export interface Snapshot {
 
 let toastSeq = 0;
 
+/**
+ * A socket can die without closing (Wi-Fi to mobile data, a dead zone, a sleeping router): it
+ * stays "open", sends vanish, and nothing says so. After this long with no word from the
+ * server, or straight after sending something, the page asks "still there?"...
+ */
+const QUIET_MS = 15_000;
+/** ...and reconnects if no answer comes back within this long. */
+const PONG_WAIT_MS = 6_000;
+
 /** One websocket per room page. The server sends full snapshots; we just keep the latest. */
 export function useRoom(code: string, profile: Profile | null) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [status, setStatus] = useState<ConnectionStatus>('connecting');
   const [toasts, setToasts] = useState<Toast[]>([]);
   const socketRef = useRef<PartySocket | null>(null);
+  /** Asks the server for a pong now (unless already waiting for one). */
+  const probeRef = useRef<() => void>(() => {});
   const profileRef = useRef<Profile | null>(profile);
   profileRef.current = profile;
 
@@ -100,6 +111,25 @@ export function useRoom(code: string, profile: Profile | null) {
     // largest recent sample. It expires after a minute so a real clock change still lands.
     let best: { offset: number; at: number } | null = null;
     let connection = 0;
+    // When the server last said anything, and when we asked "still there?" (null: not waiting).
+    let heardAt = Date.now();
+    let pingAt: number | null = null;
+    const probe = () => {
+      if (terminal || pingAt !== null || ws.readyState !== WebSocket.OPEN) return;
+      pingAt = Date.now();
+      ws.send(JSON.stringify({ type: 'ping' } satisfies ClientMessage));
+    };
+    probeRef.current = probe;
+    const heartbeat = window.setInterval(() => {
+      if (terminal || ws.readyState !== WebSocket.OPEN) return;
+      if (pingAt !== null && Date.now() - pingAt > PONG_WAIT_MS) {
+        // Silent for too long: drop this socket and dial again (the banner shows meanwhile).
+        pingAt = null;
+        ws.reconnect();
+      } else if (Date.now() - heardAt > QUIET_MS) {
+        probe();
+      }
+    }, 2000);
 
     const goneHome = () => {
       terminal = true;
@@ -111,6 +141,8 @@ export function useRoom(code: string, profile: Profile | null) {
       // You left from another tab while this one was offline: don't rejoin.
       if (leftSince(code, markAtOpen)) return goneHome();
       connection++;
+      heardAt = Date.now();
+      pingAt = null;
       // A fresh socket hasn't rejoined yet: ROOM_FULL on this join would mean our seat is gone.
       joined = false;
       setStatus('open');
@@ -120,12 +152,20 @@ export function useRoom(code: string, profile: Profile | null) {
       if (!terminal) setStatus('reconnecting');
     });
     ws.addEventListener('message', (e: MessageEvent) => {
+      // Anything at all from the server proves the socket is alive.
+      const waiting = pingAt !== null;
+      heardAt = Date.now();
+      pingAt = null;
       let msg: ServerMessage;
       try {
         msg = JSON.parse(String(e.data)) as ServerMessage;
       } catch {
         return;
       }
+      if (msg.type === 'pong') return;
+      // A server from before pings existed answers one with "Unknown message type": that's
+      // still an answer, and not something to show the player.
+      if (waiting && msg.type === 'error' && msg.code === 'BAD_MESSAGE' && msg.message === 'Unknown message type.') return;
       if (msg.type === 'view') {
         const at = Date.now();
         const sample = msg.serverNow - at;
@@ -157,15 +197,18 @@ export function useRoom(code: string, profile: Profile | null) {
     // Phones drop sockets when the screen locks; reconnect the moment the page is back
     // instead of waiting for the backoff timer.
     const wake = () => {
-      if (!terminal && document.visibilityState === 'visible' && ws.readyState !== WebSocket.OPEN && ws.readyState !== WebSocket.CONNECTING) {
-        ws.reconnect();
-      }
+      if (terminal || document.visibilityState !== 'visible') return;
+      if (ws.readyState !== WebSocket.OPEN && ws.readyState !== WebSocket.CONNECTING) ws.reconnect();
+      // Still "open" after a sleep can mean dead without a close: make sure.
+      else if (ws.readyState === WebSocket.OPEN) probe();
     };
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('online', wake);
 
     return () => {
       terminal = true;
+      window.clearInterval(heartbeat);
+      probeRef.current = () => {};
       document.removeEventListener('visibilitychange', wake);
       window.removeEventListener('online', wake);
       ws.close();
@@ -187,6 +230,8 @@ export function useRoom(code: string, profile: Profile | null) {
         return false;
       }
       ws.send(JSON.stringify(msg));
+      // If the socket died quietly, this would vanish: check now rather than in a while.
+      probeRef.current();
       return true;
     },
     [pushToast],

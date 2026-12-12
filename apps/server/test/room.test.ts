@@ -650,6 +650,20 @@ describe('expiry, limits and validation', () => {
     expect(t.closed.get('c1')).toBe(4004);
   });
 
+  it('answers a ping with a pong, joined or not, without keeping the room alive', () => {
+    const { t, room } = setup(['Arjun'], 0);
+    room.connect('x', 0);
+    const viewsBefore = t.sent.get('c1')!.length;
+    room.receive('x', JSON.stringify({ type: 'ping' }), 10);
+    room.receive('c1', JSON.stringify({ type: 'ping' }), ROOM_TTL_MS - 10);
+    expect(t.sent.get('x')!.at(-1)).toEqual({ type: 'pong' });
+    expect(t.sent.get('c1')!.at(-1)).toEqual({ type: 'pong' });
+    expect(t.sent.get('c1')!.length).toBe(viewsBefore + 1);
+    expect(t.errors('x')).toEqual([]);
+    room.tick(ROOM_TTL_MS);
+    expect(room.expired).toBe(true);
+  });
+
   it('caps message size and rate', () => {
     const { t, room } = setup(['Arjun'], 0);
     room.receive('c1', 'x'.repeat(5000), 0);
