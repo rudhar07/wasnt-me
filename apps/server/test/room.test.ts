@@ -719,6 +719,12 @@ describe('expiry, limits and validation', () => {
     expect(sanitizeName('Jo\u3164\u3164')).toBe('Jo');
     expect(sanitizeName('Zo\u00EB \u2764\uFE0F')).toBe('Zo\u00EB \u2764\uFE0F');
     expect(sanitizeName('Cafe\u0301')).toBe('Caf\u00E9');
+    // Subdivision flags (Scotland, Wales, England) are a black flag plus invisible tag letters: keep them whole.
+    const scotland = '\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}';
+    expect(sanitizeName(`Al ${scotland}`)).toBe(`Al ${scotland}`);
+    // Stray tag letters anywhere else still go.
+    expect(sanitizeName('Bo\u{E0020}b\u{E0041}')).toBe('Bob');
+    expect(sanitizeName(`Al \u{E0067}\u{E0062}\u{E007F}`)).toBe('Al');
   });
 
   it('room codes avoid look-alike letters and the blocklist', () => {

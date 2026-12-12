@@ -204,7 +204,9 @@ export function parseClientMessage(raw: unknown): Parsed {
 }
 
 // U+200D (zero-width joiner) is kept here so emoji like 👨‍👩‍👧 or 🧑‍💻 survive; stray ones go below.
-const CONTROL_OR_INVISIBLE = /(?!\u200D)[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
+// So is a whole subdivision flag (🏴 + tag letters + cancel tag, e.g. Scotland): its tags are Cf too,
+// and without them it shows as a plain black flag. Tag letters anywhere else are removed.
+const CONTROL_OR_INVISIBLE = /(\u{1F3F4}[\u{E0020}-\u{E007E}]{1,12}\u{E007F})|(?!\u200D)[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
 /** A ZWJ that doesn't sit between two pictographs (allowing a VS16 or skin tone before it). */
 const STRAY_ZWJ = /(?<!\p{Extended_Pictographic}[\uFE0F\u{1F3FB}-\u{1F3FF}]?)\u200D|\u200D(?!\p{Extended_Pictographic})/gu;
 
@@ -220,7 +222,7 @@ const VISIBLE = /[\p{L}\p{N}\p{P}\p{S}]/u;
 export function sanitizeName(raw: string): string | null {
   const cleaned = raw
     .normalize('NFC')
-    .replace(CONTROL_OR_INVISIBLE, '')
+    .replace(CONTROL_OR_INVISIBLE, (_, flag: string | undefined) => flag ?? '')
     .replace(STRAY_ZWJ, '')
     .replace(BLANK_LOOKING, '')
     .replace(/[<>]/g, '')
