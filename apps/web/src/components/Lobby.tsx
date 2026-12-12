@@ -332,7 +332,27 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
         <div className="mx-auto flex w-full max-w-md flex-wrap items-center gap-x-3 gap-y-2 sm:max-w-2xl lg:max-w-5xl">
           {isHost ? (
             <>
-              <p className={`min-w-0 grow-[999] basis-36 font-mono text-xs leading-snug ${ready ? 'text-ok' : 'text-muted'}`}>{startStatus(here, away)}</p>
+              <p className={`min-w-0 grow-[999] basis-36 font-mono text-xs leading-snug ${ready ? 'text-ok' : 'text-muted'}`}>
+                {/* On a phone the bot tags are a long scroll below this: "add a bot" takes you there. */}
+                {here < MIN_PLAYERS && away === 0 && players.length < MAX_PLAYERS ? (
+                  <>
+                    Needs {MIN_PLAYERS}+ players: invite friends or{' '}
+                    <button
+                      type="button"
+                      className="-my-3 inline-flex min-h-11 items-center text-ink underline decoration-dotted underline-offset-4 hover:decoration-solid"
+                      onClick={() => {
+                        const bots = document.querySelector<HTMLElement>('[data-testid="add-bots"]');
+                        bots?.scrollIntoView({ block: 'center', behavior: fewer ? 'auto' : 'smooth' });
+                        bots?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+                      }}
+                    >
+                      add a bot
+                    </button>
+                  </>
+                ) : (
+                  startStatus(here, away)
+                )}
+              </p>
               <div className="relative shrink-0 grow">
                 <button className="btn-primary min-h-12 w-full px-5 text-base" disabled={!ready} onClick={start}>
                   {startLabel}
