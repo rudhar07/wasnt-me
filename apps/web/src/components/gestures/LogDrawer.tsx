@@ -148,7 +148,8 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
           <motion.div
             key="dim"
             aria-hidden
-            className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+            // touch-none here and on the drawer's header: a swipe there mustn't scroll the table behind.
+            className="fixed inset-0 z-40 touch-none bg-black/40 lg:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -180,7 +181,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
         }}
         onDragEnd={onDragEnd}
       >
-        <div className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
+        <div className="flex touch-none items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
           <h2 className="font-mono text-sm tracking-[0.25em] uppercase">Incident log</h2>
           <button ref={shutRef} type="button" className="press min-h-11 rounded-sm bg-paper text-paper-ink px-3 py-1 font-mono text-xs tracking-widest uppercase shadow-[0_2px_4px_rgba(0,0,0,0.25)]" onClick={() => settle(false)}>
             Shut
