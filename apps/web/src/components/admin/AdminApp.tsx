@@ -450,6 +450,19 @@ function ListError({ error }: { error: string }) {
   );
 }
 
+// The server hands back at most this many rows per list, newest first.
+const LIST_CAP = 200;
+
+/** Says so when a list came back full, so older rows aren't mistaken for not existing. */
+function CutOff({ n }: { n: number | undefined }) {
+  if (!n || n < LIST_CAP) return null;
+  return (
+    <p className="rounded-lg border border-warn/60 bg-warn/10 p-3 text-sm text-warn" data-testid="admin-cutoff">
+      Showing the newest {LIST_CAP} only. Any older ones aren’t listed here.
+    </p>
+  );
+}
+
 function Filter<T extends string>({ value, options, onChange }: { value: T; options: Array<[T, string]>; onChange: (v: T) => void }) {
   // A radio group is one Tab stop: arrow keys move between the choices (and pick them).
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -501,6 +514,7 @@ function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onCha
       <ListError error={error} />
       {items === null && !error && <p className="text-muted">Loading…</p>}
       {items?.length === 0 && !error && <p className="text-muted">No bugs here. 🎉</p>}
+      <CutOff n={items?.length} />
       <ul className="flex flex-col gap-2">
         {items?.map((e) => (
           <li key={e.id} className="panel p-3">
@@ -562,6 +576,7 @@ function Feedback({ api, reloadKey, onChange }: { api: Api; reloadKey: number; o
       <ListError error={error} />
       {items === null && !error && <p className="text-muted">Loading…</p>}
       {items?.length === 0 && !error && <p className="text-muted">Nothing here yet.</p>}
+      <CutOff n={items?.length} />
       <ul className="flex flex-col gap-2">
         {items?.map((f) => (
           <FeedbackItem key={f.id} f={f} busy={busy.has(f.id)} onPatch={(b) => void patch(f.id, b)} />
