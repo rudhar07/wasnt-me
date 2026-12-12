@@ -283,7 +283,8 @@ function LeakerVote({ game, send, clockOffset }: { game: PlayerView; send: (m: C
           </span>
         </div>
         <p className="mb-3 text-sm text-muted">
-          {game.me?.isLeaker ? 'You were. Vote for someone else to blend in.' : 'Right guess: +1.'}{' '}
+          {/* Only for someone who has a vote to cast: a spectator or a leaver scores nothing here. */}
+          {canVote && <>{game.me?.isLeaker ? 'You were. Vote for someone else to blend in.' : 'Right guess: +1.'} </>}
           <span className="whitespace-nowrap font-mono text-xs">
             {vote.voted.length}/{eligible.length} voted
           </span>
