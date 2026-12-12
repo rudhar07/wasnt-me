@@ -61,7 +61,9 @@ export function HandPeek({ game, bottom, hidden }: { game: PlayerView; bottom: n
         {open && (
           <motion.div
             key="peek"
-            className="fixed inset-0 z-40 lg:hidden"
+            // touch-none: a finger sliding across the fan lifts cards; without it the browser
+            // takes the slide as a scroll of the page behind (and cancels the pointer).
+            className="fixed inset-0 z-40 touch-none overscroll-none lg:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
