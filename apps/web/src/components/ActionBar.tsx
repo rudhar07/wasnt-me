@@ -148,7 +148,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
             </p>
           )}
           {repeat && (
-            <p className="sticky mx-auto -rotate-1 px-2 py-1 text-center font-hand text-base leading-tight text-ink short:mx-0 short:max-w-44 short:shrink-0 short:text-left" data-testid="repeat-theory" role="status">
+            <p className="mx-auto w-fit -rotate-1 bg-sticky px-2 shadow-[0_2px_3px_rgb(28_26_23/0.25)] py-1 text-center font-hand text-base leading-tight text-ink short:mx-0 short:max-w-44 short:shrink-0 short:text-left" data-testid="repeat-theory" role="status">
               ↺ You tried this on turn {repeat.turn}. {outcomeText(game, repeat)}.
             </p>
           )}
