@@ -204,10 +204,19 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     setNotebook(merged);
     saveNotebook(code, game.gameId, merged);
   };
+  const notebookNow = useRef(notebook);
+  useEffect(() => {
+    notebookNow.current = notebook;
+  }, [notebook]);
   useEffect(() => {
     const key = notebookKey(code, game.gameId);
     const onStorage = (e: StorageEvent) => {
-      if (e.key === key) setNotebook(loadNotebook(code, game.gameId));
+      if (e.key !== key) return;
+      // Removed, not changed: another tab tidying up old games' notebooks counted this one as
+      // old. Put it back rather than wiping the marks on screen (and the next save would only
+      // have written this tab's latest change on top of nothing).
+      if (e.newValue === null) saveNotebook(code, game.gameId, notebookNow.current);
+      else setNotebook(loadNotebook(code, game.gameId));
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
