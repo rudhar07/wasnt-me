@@ -290,7 +290,8 @@ function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room:
               (secs ?? 0) <= 10 ? 'border-bad/60 bg-bad/10 text-bad' : 'border-warn/50 bg-warn/10 text-warn'
             }`}
           >
-            ⏱ {secs ?? 0}s
+            <Ink name="alarm" className="mr-1" />
+            {secs ?? 0}s
           </span>
         </div>
         <p className="mb-3 text-sm text-muted">

@@ -51,7 +51,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
           ? {
               seq,
               tone: 'warn',
-              headline: 'Too slow! ⏰',
+              headline: 'Too slow!',
               detail: `Time ran out, so ${name(e.to)} got ${card(e.card)} at random.`,
               mood: 'panic',
               sfx: 'tick',
@@ -122,7 +122,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
       out.push({
         seq,
         tone: 'warn',
-        headline: 'Time’s up! ⏰',
+        headline: 'Time’s up!',
         detail: e.type === 'turnSkipped' ? 'You took too long, so your turn was skipped.' : 'You took too long, so your turn ended.',
         mood: 'panic',
         sfx: 'tick',

@@ -56,7 +56,11 @@ export function DisproveModal({
   const theorist = nameOf(game, p.theorist);
 
   return (
-    <Modal open title="🃏 Disprove this" labelledBy="disprove-title" onClose={onHide}>
+    <Modal open title={
+        <>
+          <Ink name="card" className="mr-1.5" /> Disprove this
+        </>
+      } labelledBy="disprove-title" onClose={onHide}>
       <div data-testid="disprove-modal" className="flex flex-col gap-3">
         <p className="rounded-lg border border-line bg-panel-2 p-3 text-sm">
           <span className="text-muted">{theorist}’s theory:</span>{' '}
@@ -134,9 +138,14 @@ export function DisproveModal({
             !sent && secs !== null && secs <= 5 ? 'font-bold text-warn motion-safe:animate-pulse' : 'text-muted'
           }`}
         >
-          {p.auto
-            ? `Showing in ${secs ?? 0}s…`
-            : `⏰ ${secs ?? 0}s left. If time runs out, a random matching card is shown.`}
+          {p.auto ? (
+            `Showing in ${secs ?? 0}s…`
+          ) : (
+            <>
+              <Ink name="alarm" className="mr-1" />
+              {`${secs ?? 0}s left. If time runs out, a random matching card is shown.`}
+            </>
+          )}
         </p>
         {/* Spoken once: the text stays the same for the whole last-five-seconds window. */}
         <span className="sr-only" aria-live="polite">
