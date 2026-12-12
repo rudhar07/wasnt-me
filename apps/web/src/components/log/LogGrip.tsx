@@ -21,7 +21,7 @@ export function LogGrip({
   onResize: (h: number | null, save?: boolean) => void;
   onDragging: (on: boolean) => void;
 }) {
-  const drag = useRef<{ y: number; h: number; last: number } | null>(null);
+  const drag = useRef<{ y: number; h: number; last: number; moved: boolean } | null>(null);
 
   return (
     <div
@@ -39,13 +39,14 @@ export function LogGrip({
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
         const h = current();
-        drag.current = { y: e.clientY, h, last: h };
+        drag.current = { y: e.clientY, h, last: h, moved: false };
         onDragging(true);
       }}
       onPointerMove={(e) => {
         const d = drag.current;
         if (!d) return;
         d.last = d.h + (d.y - e.clientY);
+        d.moved = true;
         onResize(d.last, false);
       }}
       onPointerUp={() => {
@@ -53,11 +54,16 @@ export function LogGrip({
         if (!d) return;
         drag.current = null;
         onDragging(false);
-        onResize(d.last);
+        // A plain click (or the first half of the reset double-click) isn't a resize: it would
+        // pin the default height in place, and the log would stop following the window.
+        if (d.moved) onResize(d.last);
       }}
       onPointerCancel={() => {
+        const d = drag.current;
         drag.current = null;
         onDragging(false);
+        // Keep what the drag reached on screen, and remember it.
+        if (d?.moved) onResize(d.last);
       }}
       onDoubleClick={() => onResize(null)}
       onKeyDown={(e) => {
