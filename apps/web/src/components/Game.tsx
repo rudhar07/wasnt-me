@@ -76,7 +76,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     if (!canRunLogsNow) setLogsOpen(false);
   }, [canRunLogsNow]);
   const [inboxOpen, setInboxOpen] = useState(false);
-  const [banner, setBanner] = useState<number | null>(null);
+  const [banner, setBanner] = useState<string | null>(null);
   const [soundOn, setSoundOn] = useSoundSetting();
   useGameSounds(game, soundOn);
 
@@ -123,15 +123,18 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   // theory's case file) to finish instead of landing on top of it.
   const myTurnNow = !!me && game.turn.playerId === me.id && game.phase === 'TURN';
   const [momentOn, setMomentOn] = useState(false);
-  const [bannerDue, setBannerDue] = useState<number | null>(null);
+  // Keyed by game as well as turn: turn numbers start again in a new game, and a reconnect
+  // straight into one would otherwise skip the splash on any turn number already done.
+  const turnKey = `${game.gameId}:${game.turn.number}`;
+  const [bannerDue, setBannerDue] = useState<string | null>(null);
   useEffect(() => {
     if (!myTurnNow) return;
-    setBannerDue(game.turn.number);
+    setBannerDue(turnKey);
     // A quick Make theory or Accuse ends the turn inside the 1.9s: take the banner down with it,
     // or it would hang over everyone else's turns until mine comes round again.
     return () => setBannerDue(null);
-  }, [myTurnNow, game.turn.number]);
-  const [bannerDone, setBannerDone] = useState<number | null>(null);
+  }, [myTurnNow, turnKey]);
+  const [bannerDone, setBannerDone] = useState<string | null>(null);
   useEffect(() => {
     if (bannerDue === null || momentOn || bannerDone === bannerDue) return;
     setBanner(bannerDue);
@@ -145,7 +148,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     };
   }, [bannerDue, bannerDone, momentOn]);
   // Alibi keeps his chatter in while the banner is due or up: it has its own Alibi.
-  const bannerPending = myTurnNow && bannerDone !== game.turn.number && !inboxOpen;
+  const bannerPending = myTurnNow && bannerDone !== turnKey && !inboxOpen;
 
   // New game (rematch) → fresh selection (the notebook is swapped above).
   useEffect(() => {
