@@ -19,7 +19,12 @@ export function EventLog({ game, expand }: { game: PlayerView; expand?: { open: 
   const list = useRef<HTMLOListElement>(null);
   const fewer = useFewerAnimations();
   // Only lines logged while you're watching slide in; the history you load into just sits there.
-  const [seenAtMount] = useState(() => (game.log.length ? game.log[game.log.length - 1]!.seq : 0));
+  // Log numbers start again in every game: a reconnect straight into a new one takes its history
+  // as the new starting point, or none of its lines would slide in until it passed the old count.
+  const lastSeq = () => (game.log.length ? game.log[game.log.length - 1]!.seq : 0);
+  const [seenFrom, setSeenFrom] = useState(() => ({ gameId: game.gameId, seq: lastSeq() }));
+  if (seenFrom.gameId !== game.gameId) setSeenFrom({ gameId: game.gameId, seq: lastSeq() });
+  const seenAtMount = seenFrom.gameId === game.gameId ? seenFrom.seq : lastSeq();
   // Follow new lines only while you're at the bottom. Scrolled up to read back, you stay put
   // and a "new lines" pill counts what arrived.
   const atBottom = useRef(true);
@@ -79,7 +84,7 @@ export function EventLog({ game, expand }: { game: PlayerView; expand?: { open: 
             // "Turn 3 · Arjun" is a chapter break, not an event: a thin rule that splits the log into turns.
             l.icon === '▸' ? (
               <motion.li
-                key={l.seq}
+                key={`${game.gameId}:${l.seq}`}
                 initial={fewer || l.seq <= seenAtMount ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 className="mt-2 flex items-center gap-2 px-2 pt-1 pb-0.5 text-[10px] tracking-widest text-muted uppercase first:mt-0"
@@ -89,7 +94,7 @@ export function EventLog({ game, expand }: { game: PlayerView; expand?: { open: 
               </motion.li>
             ) : (
               <motion.li
-                key={l.seq}
+                key={`${game.gameId}:${l.seq}`}
                 // A new line slides in from the left and fades up. Opacity and transform only, so
                 // the list's height (and the scroll to the newest line) is right from the first frame.
                 initial={fewer || l.seq <= seenAtMount ? false : { opacity: 0, x: -12 }}
