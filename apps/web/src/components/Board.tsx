@@ -162,7 +162,7 @@ function AskingChain({ game }: { game: PlayerView }) {
                     ? 'font-bold text-ink'
                     : state === 'showed'
                       ? 'font-bold text-accent-text'
-                      : 'text-muted opacity-60'
+                      : 'text-muted'
               }`}
             >
               {name}
@@ -203,7 +203,7 @@ function MyTheories({ game }: { game: PlayerView }) {
       />
       <summary className="press flex min-h-11 cursor-pointer list-none items-center justify-between px-3 font-mono text-xs tracking-wide text-ink uppercase">
         <span>
-          <ClipboardText aria-hidden size={16} weight="bold" className="mr-1 inline-block align-[-3px]" />My theories <span className="font-hand text-base text-accent-text normal-case">({mine.length})</span>
+          <ClipboardText aria-hidden size={16} weight="bold" className="mr-1 inline-block align-[-3px]" />My theories <span className="font-hand text-base text-ink normal-case">({mine.length})</span>
         </span>
         <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
       </summary>
