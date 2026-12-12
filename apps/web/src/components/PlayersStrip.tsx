@@ -52,12 +52,14 @@ export function PlayersStrip({
   // On a phone only a few chips fit; follow the turn so whoever holds it is on screen.
   useKeepInView(list, '[data-turn-active]', over ? null : game.turn.playerId);
   return (
-    <div className="border-b border-line bg-panel/60">
+    <div className="relative">
       {/* layoutScroll: scrolling the strip sideways isn't mistaken for chips moving. */}
       {/* Namespaced so the baton's layoutId can't pair up with anything outside the strip. */}
       <LayoutGroup id="players-strip">
-        <motion.ul ref={list} layoutScroll className="relative flex gap-2 overflow-x-auto px-3 py-2 short:py-1.5" aria-label="Players">
-          {game.players.map((p) => {
+        <motion.ul ref={list} layoutScroll className="relative flex gap-3 overflow-x-auto px-3 pt-3 pb-2 short:pt-1.5 short:pb-1" aria-label="Players">
+          {game.players.map((p, i) => {
+            // Out of the game (left, or locked out by wrong accusations): taped over as suspended.
+            const suspended = p.left || p.lockedOut;
             const active = p.id === game.turn.playerId && !over;
             const disproving = game.pending?.disprover === p.id;
             const online = connected.get(p.id) ?? false;
@@ -71,7 +73,7 @@ export function PlayersStrip({
                 // "position" so the text inside isn't stretched while it moves.
                 layout="position"
                 // Someone who left drains to grey rather than just blinking out.
-                animate={{ scale: active ? 1.1 : 1, opacity: p.left ? 0.5 : 1, filter: p.left ? 'grayscale(1)' : 'grayscale(0)' }}
+                animate={{ scale: active ? 1.1 : 1, rotate: active ? 0 : TILTS[i % TILTS.length], opacity: p.left ? 0.6 : 1, filter: p.left ? 'grayscale(1)' : 'grayscale(0)' }}
                 // A loose spring, so the chip overshoots as it grows and wobbles back.
                 transition={{
                   type: 'spring',
@@ -83,8 +85,9 @@ export function PlayersStrip({
                 data-testid={`player-${p.name}`}
                 data-turn-active={active || undefined}
                 // isolate: the turn pill sits under the chip's content but over its background.
-                className={`relative isolate flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-2 py-1 short:min-h-9 short:py-0.5 ${p.wrongAccusations ? 'animate-shake' : ''} ${
-                  disproving && !active ? 'border-warn bg-warn/10' : 'border-line bg-panel-2'
+                // A small mugshot polaroid: the avatar against a height chart, a number plate with the name.
+                className={`relative isolate flex min-h-11 shrink-0 items-center gap-2 rounded-[2px] bg-panel p-1 pr-2 shadow-[0_2px_4px_rgb(28_26_23/0.25)] short:min-h-9 short:py-0.5 ${p.wrongAccusations ? 'animate-shake' : ''} ${
+                  disproving && !active ? 'ring-2 ring-warn' : ''
                 }`}
               >
                 {active && <TurnPill fewer={fewer} />}
@@ -94,7 +97,7 @@ export function PlayersStrip({
                 <AnimatePresence>{disproving && <WaitingGlow key="waiting" />}</AnimatePresence>
                 <AnimatePresence>{skip ? <SkipTag key={skip.key} /> : active && thinking && <ThinkingDots key="thinking" />}</AnimatePresence>
                 {/* The badge dims when someone drops off; ease it rather than snapping. */}
-                <span className="relative inline-flex shrink-0 *:transition-[opacity,filter] *:duration-500">
+                <span className="mugshot relative inline-flex shrink-0 rounded-[1px] p-1 *:transition-[opacity,filter] *:duration-500 short:p-0.5" style={HEIGHT_CHART}>
                   {active && <TurnRing fewer={fewer} />}
                   {/* When the turn lands on someone, their avatar leaps up, squashes on landing and bounces.
                       Someone who just made a theory, showed a card, ran the logs or accused does a quick hop. */}
@@ -103,24 +106,25 @@ export function PlayersStrip({
                   </AvatarMoves>
                   {active && turnClock !== null && <CountdownRing deadline={turnClock} totalSeconds={game.settings.turnSeconds} clockOffset={clockOffset} />}
                 </span>
+                {suspended && <SuspendedTape />}
                 <div className="flex flex-col leading-tight short:flex-row short:items-center short:gap-1.5">
                   {/* Only the name gets cut short, so a long one never hides "(you)" or the bot mark. */}
-                  <span className="flex max-w-24 min-w-0 text-xs font-semibold">
+                  <span className="flex max-w-28 min-w-0 rounded-[1px] bg-ink px-1 py-px font-mono text-[11px] text-panel">
                     {active && (
                       <span className="shrink-0 whitespace-pre" aria-label="Current turn">
                         ▶{' '}
                       </span>
                     )}
                     <span className="truncate">{p.name}</span>
-                    {p.id === meId && <span className="shrink-0 whitespace-pre text-muted"> (you)</span>}
+                    {p.id === meId && <span className="shrink-0 whitespace-pre text-sticky"> (you)</span>}
                     {p.bot && (
-                      <span className="shrink-0 whitespace-pre text-muted" title={`${p.bot} bot`}>
+                      <span className="shrink-0 whitespace-pre" title={`${p.bot} bot`}>
                         {' '}
                         🤖
                       </span>
                     )}
                   </span>
-                  <span className="flex gap-1.5 font-mono text-[10px] text-muted">
+                  <span className="mt-0.5 flex gap-1.5 font-mono text-[10px] text-muted short:mt-0">
                     <span title="Cards in hand">🃏{p.handCount}</span>
                     {/* Others always see "showing…" so an honest pass still looks like a lie to them. */}
                     {disproving && (
@@ -166,6 +170,27 @@ export function PlayersStrip({
         </motion.ul>
       </LayoutGroup>
     </div>
+  );
+}
+
+/** Each polaroid sits a little crooked on the desk; whoever's up is straightened under the lamp. */
+const TILTS = [-2, 1.5, -1, 2.5, -2.5, 1];
+
+/** Height-chart lines behind a mugshot. */
+const HEIGHT_CHART: React.CSSProperties = {
+  backgroundColor: 'var(--color-photo)',
+  backgroundImage: 'repeating-linear-gradient(to bottom, rgb(251 247 238 / 0.35) 0 1px, transparent 1px 6px)',
+};
+
+/** A strip of tape across the polaroid: this player is out of the case. */
+function SuspendedTape() {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 -rotate-12 bg-sticky/90 px-2 py-px font-mono text-[10px] font-bold tracking-[0.2em] whitespace-nowrap text-ink shadow-sm"
+    >
+      SUSPENDED
+    </span>
   );
 }
 
@@ -218,7 +243,8 @@ function TurnPill({ fewer }: { fewer: boolean }) {
     <motion.span
       layoutId="turn-pill"
       aria-hidden
-      className="pointer-events-none absolute -inset-px -z-10 rounded-lg border border-accent bg-accent/10 shadow-[0_0_10px_1px_rgb(255_90_54/0.45)]"
+      // The desk lamp's warm pool of light falls on whoever's turn it is.
+      className="pointer-events-none absolute -inset-2 -z-10 rounded-full bg-[radial-gradient(ellipse_at_center,rgb(245_213_71/0.55),rgb(245_213_71/0.18)_55%,transparent_75%)]"
       transition={fewer ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 32 }}
     />
   );
@@ -233,11 +259,11 @@ function TurnRing({ fewer }: { fewer: boolean }) {
     <motion.span
       aria-hidden
       className="pointer-events-none absolute inset-0 rounded-full"
-      initial={{ boxShadow: '0 0 0 0px rgb(255 90 54 / 0.8)' }}
+      initial={{ boxShadow: '0 0 0 0px rgb(200 40 30 / 0.8)' }}
       animate={
         fewer
-          ? { boxShadow: '0 0 0 3px rgb(255 90 54 / 0.6)' }
-          : { boxShadow: ['0 0 0 0px rgb(255 90 54 / 0.85)', '0 0 0 9px rgb(255 90 54 / 0)', '0 0 0 9px rgb(255 90 54 / 0)'] }
+          ? { boxShadow: '0 0 0 3px rgb(200 40 30 / 0.6)' }
+          : { boxShadow: ['0 0 0 0px rgb(200 40 30 / 0.85)', '0 0 0 9px rgb(200 40 30 / 0)', '0 0 0 9px rgb(200 40 30 / 0)'] }
       }
       transition={fewer ? { duration: 0 } : { duration: 1.3, times: [0, 0.7, 1], repeat: Infinity, ease: 'easeOut' }}
     />
