@@ -47,7 +47,7 @@ export function Scoreboard({
     if (leader) wasLeader.current = leader;
   }, [leader]);
   return (
-    <section className="paper relative -rotate-[0.3deg] p-4 font-mono" data-testid="scoreboard">
+    <section className="paper relative -rotate-[0.3deg] p-4 font-ui" data-testid="scoreboard">
       {/* You won this case (or just went top): a burst of confetti as your row arrives, every time. */}
       {burst && meId && (burst.tookLead === meId || burst.won.includes(meId)) && <Sprinkle key={burst.key} />}
       <h2 className="mb-3 border-b-2 border-accent/50 pb-1 font-display text-lg tracking-wide uppercase">

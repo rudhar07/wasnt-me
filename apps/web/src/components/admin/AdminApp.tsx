@@ -195,7 +195,7 @@ function Dashboard({ password, onLogout, onRejected }: { password: string; onLog
   ];
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6" data-testid="admin">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6 font-ui" data-testid="admin">
       <header className="flex flex-wrap items-center gap-3">
         <Alibi size={40} title={null} />
         <h1 className="text-xl font-bold">Wasn’t Me · Admin</h1>
