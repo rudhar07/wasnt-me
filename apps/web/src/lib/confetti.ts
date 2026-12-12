@@ -13,7 +13,6 @@ const BUDGET = 150;
 const LIFE = 3400;
 
 let fire: confetti.CreateTypes | null = null;
-let emoji: confetti.Shape[] | null = null;
 let live: { n: number; until: number }[] = [];
 const timers = new Set<number>();
 
@@ -29,11 +28,6 @@ function cannon(): confetti.CreateTypes | null {
   document.body.appendChild(canvas);
   fire = confetti.create(canvas, { resize: true, useWorker: true, disableForReducedMotion: true });
   return fire;
-}
-
-function emojiShapes(): confetti.Shape[] {
-  if (!emoji) emoji = ['🃏', '🔎', '🎉'].map((text) => confetti.shapeFromText({ text, scalar: 2 }));
-  return emoji;
 }
 
 /** How many more pieces fit under the budget right now; books them if any. */
@@ -61,7 +55,7 @@ function later(ms: number, run: () => void): void {
   timers.add(id);
 }
 
-/** The big win: a cannon from each bottom corner, then a scatter of case emoji. */
+/** The big win: a cannon from each bottom corner, then a scatter of gold and green stars. */
 export function celebrate(): void {
   if (typeof window === 'undefined' || prefersFewerAnimations()) return;
   const base = { colors: CONFETTI_COLORS, particleCount: 55, spread: 55, startVelocity: 55 };
@@ -69,7 +63,7 @@ export function celebrate(): void {
   shoot({ ...base, angle: 120, origin: { x: 1, y: 1 } });
   later(350, () => {
     if (prefersFewerAnimations()) return;
-    shoot({ shapes: emojiShapes(), scalar: 2, particleCount: 16, spread: 160, startVelocity: 35, origin: { y: 0.3 } });
+    shoot({ shapes: ['star'], colors: ['#ffb020', '#3ddc97'], scalar: 1.6, particleCount: 16, spread: 160, startVelocity: 35, origin: { y: 0.3 } });
   });
 }
 
