@@ -1,9 +1,17 @@
 'use client';
 
-import type { ClientMessage } from '@wasnt-me/server/protocol';
+import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Modal } from './ui';
+
+/**
+ * Who the host passes to if you leave now, as the server picks: the first player round the
+ * table who's here (not a bot), then a spectator who's here. Null when there's nobody.
+ */
+export function nextHostAfter(room: RoomView): string | null {
+  return room.members.find((m) => !m.bot && m.connected && m.id !== room.you?.id)?.name ?? null;
+}
 
 /**
  * "Leave room", after a quick check. Leaving takes you out for good (not just away), so the
@@ -14,11 +22,17 @@ export function LeaveButton({
   send,
   isHost,
   inGame,
+  nextHost,
+  lockedOut = false,
   className = 'btn-ghost px-3 text-xs',
 }: {
   send: (m: ClientMessage) => boolean | void;
   isHost: boolean;
   inGame: boolean;
+  /** From nextHostAfter: who takes over as host (null: nobody's here). Left out: not named. */
+  nextHost?: string | null;
+  /** Out of guesses already: leaving no longer takes you out of the case. */
+  lockedOut?: boolean;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -38,8 +52,18 @@ export function LeaveButton({
       <Modal open={open} title="🚪 Leave this room?" labelledBy="leave-title" onClose={() => setOpen(false)}>
         <div className="flex flex-col gap-4">
           <ul className="flex flex-col gap-1 text-sm text-muted">
-            {inGame && <li>🃏 Your cards go face-up for everyone and you’re out of this case.</li>}
-            {isHost && <li>👑 The next player becomes host straight away.</li>}
+            {inGame && (
+              <li>{lockedOut ? '🃏 Your cards go face-up for everyone.' : '🃏 Your cards go face-up for everyone and you’re out of this case.'}</li>
+            )}
+            {isHost && (
+              <li>
+                {nextHost === undefined
+                  ? '👑 The next player becomes host straight away.'
+                  : nextHost === null
+                    ? '👑 Nobody else is here, so whoever comes in next becomes host.'
+                    : `👑 ${nextHost} becomes host straight away.`}
+              </li>
+            )}
             <li>🔑 You can come back with the room code.</li>
           </ul>
           <div className="flex gap-2">
