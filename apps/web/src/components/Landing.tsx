@@ -119,16 +119,16 @@ export function Landing() {
       <div className="mx-auto grid w-full max-w-md gap-x-12 gap-y-8 px-4 pt-4 pb-12 sm:max-w-xl lg:max-w-6xl lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)] lg:px-8 lg:pt-8 short:gap-y-6">
         <div className="flex min-w-0 flex-col gap-6">
           {/* A typed strip along the top edge of the desk, with the manual close at hand. */}
-          <nav aria-label="Site" className="flex items-center justify-between gap-2 font-mono text-xs tracking-widest text-muted uppercase">
+          <nav aria-label="Site" className="flex items-center justify-between gap-2 font-mono text-xs tracking-widest text-[#CDBB97] uppercase">
             <span className="truncate">Desk 4 · night shift</span>
             <HowToPlayButton className="btn-ghost shrink-0 px-3 text-xs normal-case" label="Case manual" />
           </nav>
 
           {/* The case folder, closed, with Alibi peeking over its top edge from behind. */}
-          <div className="relative mt-10 short:mt-6">
+          <div className="relative mt-20 short:mt-14">
             <motion.div
-              className="pointer-events-none absolute -top-14 right-5 z-0 sm:right-10"
-              initial={play ? { y: 56 } : false}
+              className="pointer-events-none absolute -top-24 right-3 z-0 sm:right-8"
+              initial={play ? { y: 90 } : false}
               animate={busy ? { y: [0, -10, 0] } : { y: 0 }}
               transition={
                 busy
@@ -136,7 +136,7 @@ export function Landing() {
                   : { type: 'spring', stiffness: 260, damping: 16, delay: 0.7 }
               }
             >
-              <Alibi size={84} animated tipHat={busy} mood={error ? 'panic' : 'smug'} title={null} />
+              <Alibi size={128} animated tipHat={busy} mood={error ? 'panic' : 'smug'} title={null} />
             </motion.div>
             <motion.div
               className="folder relative z-10 px-5 pt-6 pb-10 sm:px-7"

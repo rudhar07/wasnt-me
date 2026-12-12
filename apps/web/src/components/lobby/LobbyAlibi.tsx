@@ -54,7 +54,7 @@ export function LobbyAlibi({ need, isHost }: { need: number; isHost: boolean }) 
   return (
     <div aria-hidden className="pointer-events-none flex items-end gap-1">
       {/* A sticky note stuck to the folder, rewritten every few seconds. */}
-      <span className="relative mb-8 min-w-0">
+      <span className="relative mb-14 min-w-0">
         <AnimatePresence mode="wait" initial={false}>
           {show && (
             <motion.span
@@ -76,7 +76,7 @@ export function LobbyAlibi({ need, isHost }: { need: number; isHost: boolean }) 
         animate={fewer ? { y: 0 } : { y: [0, -10, -10, 0, 0] }}
         transition={fewer ? { duration: 0 } : { duration: 2.2, times: [0, 0.15, 0.6, 0.75, 1], repeat: Infinity, repeatDelay: 1.4, ease: 'easeInOut' }}
       >
-        <Alibi size={64} mood={mood} animated title={null} />
+        <Alibi size={96} mood={mood} animated title={null} />
       </motion.span>
     </div>
   );

@@ -71,7 +71,7 @@ export function ProfileForm({
           animate={{ y: [-70, 0, -16, 0, 0], opacity: [0, 1, 1, 1, 1], scaleY: [1.2, 0.72, 1.1, 0.95, 1], scaleX: [0.85, 1.2, 0.94, 1.04, 1] }}
           transition={{ duration: 0.75, times: [0, 0.35, 0.58, 0.8, 1], ease: 'easeOut' }}
         >
-          <Alibi size={64} mood={clean ? 'smug' : 'shrug'} tipHat={!!clean} animated title={null} />
+          <Alibi size={88} mood={clean ? 'smug' : 'shrug'} tipHat={!!clean} animated title={null} />
           {/* ...and gives you a big wave once he's landed. */}
           <motion.span
             aria-hidden
@@ -83,10 +83,10 @@ export function ProfileForm({
             👋
           </motion.span>
         </motion.div>
-        <p className="font-mono text-xs tracking-widest text-muted uppercase">Room {code} · personnel file</p>
+        <p className="font-mono text-xs tracking-widest text-[#CDBB97] uppercase">Room {code} · personnel file</p>
         {initial && (
           <motion.p
-            className="mt-3 font-hand text-xl leading-tight text-pen"
+            className="mt-3 font-hand text-2xl leading-tight text-[#F1E8D4]"
             initial={{ opacity: 0, y: 8, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: 'spring', stiffness: 500, damping: 22, delay: 0.1 }}
@@ -104,7 +104,7 @@ export function ProfileForm({
           </motion.p>
         )}
         <motion.h1
-          className="mt-2 font-display text-3xl tracking-wide uppercase"
+          className="mt-2 font-display text-3xl tracking-wide text-[#F1E8D4] uppercase"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: 0.12, ease: 'easeOut' }}

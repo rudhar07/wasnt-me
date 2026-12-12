@@ -94,7 +94,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
     <main className="desk flex min-h-dvh w-full flex-col overflow-x-clip">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 pt-4 pb-8 sm:max-w-2xl lg:max-w-5xl">
         <nav aria-label="Room" className="flex items-center justify-between gap-2">
-          <span className="truncate font-mono text-xs tracking-widest text-muted uppercase">Room {room.code} · briefing</span>
+          <span className="truncate font-mono text-xs tracking-widest text-[#CDBB97] uppercase">Room {room.code} · briefing</span>
           <span className="flex shrink-0 gap-2">
             <button className="btn-ghost px-3 text-xs" onClick={onEditProfile}>
               Edit me
@@ -107,7 +107,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
             down below the folder, out of the way but still there for latecomers. */}
         {inviteUp && invite}
 
-        <div className="relative pt-12">
+        <div className="relative pt-20">
           {/* Alibi peeks over the folder's top edge, sticking notes on it. */}
           <div className="absolute top-0 right-3 z-0 sm:right-8">
             <LobbyAlibi need={need} isHost={isHost} />
