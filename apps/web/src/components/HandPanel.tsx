@@ -2,6 +2,7 @@ import { findCard, getCase, type CardId, type PlayerView } from '@wasnt-me/engin
 import { motion, stagger, type Variants } from 'motion/react';
 import { useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { Ink } from '@/components/icons/Ink';
 import { CluesFeed } from './CluesFeed';
 import { artFor, CardThumb } from './evidence/EvidenceArt';
 
@@ -29,7 +30,7 @@ export function HandPanel({ game }: { game: PlayerView }) {
         )}
         {leavers.map((p) => (
           <div key={p.id} className="mt-3">
-            <h3 className="mb-1 font-mono text-[11px] text-muted">🚪 {p.name} left. Their cards:</h3>
+            <h3 className="mb-1 font-mono text-[11px] text-muted"><Ink name="door" size={12} className="mr-1" />{p.name} left. Their cards:</h3>
             <CardList ids={p.revealedHand ?? []} caseId={c.id} />
           </div>
         ))}
