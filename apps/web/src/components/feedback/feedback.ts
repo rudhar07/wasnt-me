@@ -39,7 +39,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
       out.push({
         seq,
         tone: 'good',
-        headline: 'Nice! New clue 🔍',
+        headline: 'Nice! New clue',
         detail: `${name(e.by)} showed you ${card(e.card)}.${e.left ? ' (Picked for them: they left.)' : e.timedOut ? ' (Their timer picked it.)' : ''}`,
         mood: 'triumph',
         sfx: null, // the game already plays "shown" for this
@@ -60,7 +60,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
           : {
               seq,
               tone: 'info',
-              headline: 'Sent! 🤝',
+              headline: 'Sent!',
               detail: `You showed ${name(e.to)} ${card(e.card)}.`,
               mood: 'smug',
               sfx: null, // the table already plays a slide for the card
@@ -71,7 +71,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
       out.push({
         seq,
         tone: 'warn',
-        headline: 'Nobody had it! 🤫',
+        headline: 'Nobody had it!',
         detail: 'Nobody could disprove your theory. Interesting…',
         mood: 'smug',
         sfx: 'whoosh',
@@ -89,7 +89,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
           ? {
               seq,
               tone: 'bad',
-              headline: 'Out of guesses 🔒',
+              headline: 'Out of guesses',
               detail: 'Wrong! No more accusations, but you still have to disprove.',
               mood: 'caught',
               sfx: null, // the game already plays "wrong" for this
@@ -98,7 +98,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
           : {
               seq,
               tone: 'bad',
-              headline: 'Oops! On a PIP 📎',
+              headline: 'Oops! On a PIP',
               detail: turns > 1 ? `Wrong combo. You skip ${turns} turns.` : 'Wrong combo. You skip your next turn.',
               mood: 'caught',
               sfx: null, // the game already plays "wrong" for this
@@ -112,7 +112,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
       out.push({
         seq,
         tone: 'info',
-        headline: e.answer ? 'Logs say YES ✅' : 'Logs say NO ❌',
+        headline: e.answer ? 'Logs say YES ✓' : 'Logs say NO ✗',
         detail: question ? `“${question}”` : 'The logs answered your question.',
         mood: 'smug',
         sfx: null, // the game already plays "shown" for this
@@ -134,7 +134,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
           ? {
               seq,
               tone: 'bad',
-              headline: 'Still on a PIP 📎',
+              headline: 'Still on a PIP',
               detail: `Turn skipped. ${e.pipLeft} more to go.`,
               mood: 'caught',
               sfx: 'tick',
@@ -143,7 +143,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
           : {
               seq,
               tone: 'good',
-              headline: 'PIP served! 💪',
+              headline: 'PIP served!',
               detail: 'That was your last skipped turn. Back in action next round.',
               mood: 'triumph',
               sfx: 'tick',
@@ -154,7 +154,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
       out.push({
         seq,
         tone: 'warn',
-        headline: 'Bluffed! 🤥',
+        headline: 'Bluffed!',
         detail: 'You pretended you couldn’t disprove. Nobody knows. Yet.',
         mood: 'smug',
         sfx: 'whoosh',

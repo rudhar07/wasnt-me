@@ -12,6 +12,7 @@ import { play } from '@/lib/sound';
 import { Alibi } from '../Mascot';
 import type { FeedbackItem, FeedbackTone } from './feedback';
 import { useFeedback } from './useFeedback';
+import { Ink } from '../icons/Ink';
 
 const TONE: Record<FeedbackTone, { border: string; tint: string; text: string }> = {
   good: { border: 'border-ok', tint: 'bg-ok/15', text: 'text-ok' },
@@ -134,7 +135,8 @@ function Sheet({ item, soundOn, fewer }: { item: FeedbackItem; soundOn: boolean;
   );
 }
 
-const SPARKS = ['⭐', '✨', '■', '⭐', '●', '✨', '■', '⭐', '●', '✨', '■', '●'];
+// Ink stars and sparkles mixed with plain confetti specks.
+const SPARKS = ['star', 'sparkle', '■', 'star', '●', 'sparkle', '■', 'star', '●', 'sparkle', '■', '●'] as const;
 const SPARK_COLORS = ['text-ok', 'text-warn', 'text-accent-text', 'text-pen'];
 
 /** Stars and confetti flung out of Alibi as it lands. Spread evenly, with a little wobble. */
@@ -160,7 +162,7 @@ function Burst({ tone }: { tone: 'good' | 'info' }) {
             transition={{ delay: 0.32 + (i % 4) * 0.03, duration: 0.85, ease: 'easeOut' }}
             className={`absolute -translate-1/2 text-base leading-none font-black ${SPARK_COLORS[i % SPARK_COLORS.length]}`}
           >
-            {s}
+            {s === 'star' || s === 'sparkle' ? <Ink name={s} size={16} weight="fill" /> : s}
           </motion.span>
         );
       })}
