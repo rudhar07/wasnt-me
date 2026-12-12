@@ -4,6 +4,7 @@ import { findCase } from '@wasnt-me/engine';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { serverConfig } from '@/lib/config';
 import { Alibi } from '../Mascot';
+import { Ink, type InkName } from '../icons/Ink';
 
 const KEY = 'wm:admin';
 
@@ -147,7 +148,8 @@ function Login({ notice, onLogin }: { notice: string; onLogin: (p: string) => vo
         </label>
         {error && (
           <p role="alert" className="text-sm text-bad">
-            ⚠️ {error}
+            <Ink name="warning" className="mr-1" />
+          {error}
           </p>
         )}
         <button className="btn-primary" disabled={!value || busy}>
@@ -186,10 +188,10 @@ function Dashboard({ password, onLogout, onRejected }: { password: string; onLog
     return () => window.clearInterval(t);
   }, [refresh]);
 
-  const tabs: Array<[Tab, string, number | null]> = [
-    ['overview', '📊 Overview', null],
-    ['bugs', '🐞 Bugs', summary?.openErrors.n ?? null],
-    ['feedback', '💬 Feedback', summary?.newFeedback ?? null],
+  const tabs: Array<[Tab, InkName, string, number | null]> = [
+    ['overview', 'chart', 'Overview', null],
+    ['bugs', 'bug', 'Bugs', summary?.openErrors.n ?? null],
+    ['feedback', 'chat', 'Feedback', summary?.newFeedback ?? null],
   ];
 
   return (
@@ -213,11 +215,12 @@ function Dashboard({ password, onLogout, onRejected }: { password: string; onLog
       </header>
       {error && (
         <p role="alert" className="rounded-lg border border-bad/60 bg-bad/10 p-3 text-sm text-bad">
-          ⚠️ {error}
+          <Ink name="warning" className="mr-1" />
+          {error}
         </p>
       )}
       <nav className="flex gap-1 overflow-x-auto border-b border-line sm:gap-2" aria-label="Admin sections">
-        {tabs.map(([t, label, badge]) => (
+        {tabs.map(([t, icon, label, badge]) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -226,6 +229,7 @@ function Dashboard({ password, onLogout, onRejected }: { password: string; onLog
               tab === t ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'
             }`}
           >
+            <Ink name={icon} />
             {label}
             {badge ? <span className="rounded-full bg-accent px-1.5 font-mono text-[10px] text-accent-ink">{badge}</span> : null}
           </button>
@@ -472,7 +476,8 @@ function ListError({ error }: { error: string }) {
   if (!error) return null;
   return (
     <p role="alert" className="rounded-lg border border-bad/60 bg-bad/10 p-3 text-sm text-bad">
-      ⚠️ {error}
+      <Ink name="warning" className="mr-1" />
+          {error}
     </p>
   );
 }
@@ -550,7 +555,7 @@ function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onCha
       <Filter value={status} onChange={setStatus} options={[['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All']]} />
       <ListError error={error} />
       {items === null && !error && <p className="text-muted">Loading…</p>}
-      {items?.length === 0 && !error && <p className="text-muted">No bugs here. 🎉</p>}
+      {items?.length === 0 && !error && <p className="text-muted">No bugs here.</p>}
       <ul className="flex flex-col gap-2">
         {items?.map((e) => (
           <li key={e.id} className="panel p-3">
@@ -590,7 +595,7 @@ function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onCha
   );
 }
 
-const CATEGORY_LABEL: Record<string, string> = { bug: '🐞 Bug', idea: '💡 Idea', other: '💬 Other' };
+const CATEGORY_LABEL: Record<string, [InkName, string]> = { bug: ['bug', 'Bug'], idea: ['idea', 'Idea'], other: ['chat', 'Other'] };
 
 function Feedback({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onChange: () => void }) {
   const [status, setStatus] = useState<'new' | 'read' | 'done' | 'all'>('new');
@@ -628,7 +633,15 @@ function FeedbackItem({ f, busy, onPatch }: { f: FeedbackRow; busy: boolean; onP
   return (
     <li className="panel min-w-0 p-3" data-testid="admin-feedback-item">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="chip border-line">{CATEGORY_LABEL[f.category] ?? f.category}</span>
+        <span className="chip border-line">
+          {CATEGORY_LABEL[f.category] ? (
+            <>
+              <Ink name={CATEGORY_LABEL[f.category]![0]} size={12} /> {CATEGORY_LABEL[f.category]![1]}
+            </>
+          ) : (
+            f.category
+          )}
+        </span>
         {f.rating && <span className="chip border-warn/60 text-warn" aria-label={`${f.rating} out of 5`}>{'★'.repeat(f.rating)}</span>}
         <span className="chip border-line text-muted">{f.status}</span>
         <span className="ml-auto font-mono text-[11px] text-muted">
