@@ -43,7 +43,7 @@ async function settleTheory(pages: Page[], theorist: Page) {
       const modal = p.getByTestId('disprove-modal');
       if (await modal.isVisible()) {
         const choice = modal.locator('button[data-testid^="disprove-"]:enabled').first();
-        if (await choice.count()) await choice.click().catch(() => undefined);
+        if (await choice.count()) await choice.click({ timeout: 3000 }).catch(() => undefined);
       }
     }
     if (await theorist.getByTestId('shown-modal').isVisible()) {
@@ -187,7 +187,7 @@ test('one human plus three bots: a different case, Leaker mode, the vote and a r
     const disprove = me.getByTestId('disprove-modal');
     if (await disprove.isVisible()) {
       const card = disprove.locator('button[data-testid^="disprove-"]:enabled:not([data-testid="disprove-lie"])').first();
-      if (await card.count()) await card.click().catch(() => undefined);
+      if (await card.count()) await card.click({ timeout: 3000 }).catch(() => undefined); // it can be shown for you first
     } else if (await me.getByTestId('shown-modal').isVisible()) {
       await me.getByRole('button', { name: 'Got it' }).click({ timeout: 3000 }).catch(() => undefined);
     } else if (await me.getByRole('button', { name: /End turn/ }).isVisible()) {
