@@ -1,6 +1,6 @@
 'use client';
 
-import { activeCategories, categoryOfCard, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
+import { activeCategories, categoryOfCard, findCard, getCase, PIP_TURNS, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { AnimatePresence, motion, type Variants } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { chatTime, clueMessage, logQuestions, senderIcon, type LogQuestion, type LogResult } from '@/lib/clues';
@@ -352,7 +352,12 @@ export function AccuseModal({
                 </li>
                 <li className="flex gap-1.5">
                   <Ink name="wrong" className="mt-0.5 text-bad" />
-                  <span>Wrong: everyone sees your accusation and you’re put on a PIP. Skip 2 turns.</span>
+                  <span>
+                    {/* The last accusation never earns a PIP: a wrong one locks you out instead. */}
+                    {accusationsLeft === 1
+                      ? 'Wrong: everyone sees your accusation and you’re out of accusations for the rest of the case.'
+                      : `Wrong: everyone sees your accusation and you’re put on a PIP. Skip ${PIP_TURNS} turns.`}
+                  </span>
                 </li>
                 <li className="flex gap-1.5">
                   <Ink name="lock" className="mt-0.5" />
