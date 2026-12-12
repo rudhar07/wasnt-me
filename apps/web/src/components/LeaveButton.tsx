@@ -64,7 +64,7 @@ export function LeaveButton({
           </>
         } labelledBy="leave-title" onClose={() => setOpen(false)}>
         <div className="flex flex-col gap-4">
-          <ul className="flex flex-col gap-1 text-sm text-muted">
+          <ul className="font-ui flex flex-col gap-1 text-sm text-muted">
             {inGame && (
               <li className="flex gap-1.5">
                 <Ink name="card" className="mt-0.5" />

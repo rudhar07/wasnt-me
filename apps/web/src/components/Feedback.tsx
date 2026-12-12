@@ -157,7 +157,7 @@ function FeedbackForm({ room, notice, onClose }: { room?: string | undefined; no
               placeholder="e.g. The timer froze after someone left…"
             />
           </label>
-          <p className="text-xs text-muted">We don’t send your name. {room ? `Room ${room} is attached so we can find the game.` : ''}</p>
+          <p className="font-ui text-xs text-muted">We don’t send your name. {room ? `Room ${room} is attached so we can find the game.` : ''}</p>
           {state === 'error' && (
             <p role="alert" className="text-sm text-bad">
               <Ink name="warning" className="mr-1" />

@@ -62,14 +62,14 @@ export function DisproveModal({
         </>
       } labelledBy="disprove-title" onClose={onHide}>
       <div data-testid="disprove-modal" className="flex flex-col gap-3">
-        <p className="rounded-lg border border-line bg-panel-2 p-3 text-sm">
+        <p className="font-ui rounded-lg border border-line bg-panel-2 p-3 text-sm">
           <span className="text-muted">{theorist}’s theory:</span>{' '}
           <span className="font-semibold">{selectionText(c, game.categories, p.theory)}</span>
         </p>
         {p.auto ? (
-          <p className="text-sm text-warn">Only one of your cards matches, so it’ll be shown automatically.</p>
+          <p className="font-ui text-sm text-warn">Only one of your cards matches, so it’ll be shown automatically.</p>
         ) : (
-          <p className="text-sm text-muted">Pick one card to show {theorist}. Everyone else only sees that you showed a card.</p>
+          <p className="font-ui text-sm text-muted">Pick one card to show {theorist}. Everyone else only sees that you showed a card.</p>
         )}
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {game.me.hand.map((id, i) => {
@@ -204,8 +204,8 @@ export function ShownModal({ open, game, onClose }: { open: boolean; game: Playe
             </p>
           </NobodyMoment>
         )}
-        {card && game.settings.notebookMode === 'rookie' && <p className="text-xs text-muted">Marked in your notebook.</p>}
-        {card && game.settings.notebookMode === 'detective' && <p className="text-xs text-muted">Detective mode: write it down in your notebook!</p>}
+        {card && game.settings.notebookMode === 'rookie' && <p className="font-ui text-xs text-muted">Marked in your notebook.</p>}
+        {card && game.settings.notebookMode === 'detective' && <p className="font-ui text-xs text-muted">Detective mode: write it down in your notebook!</p>}
         {/* Focus lands here, so the card (or the nobody note) is read out as its description. */}
         <button className="btn-primary" onClick={onClose} autoFocus aria-describedby="shown-what">
           Got it
@@ -343,7 +343,7 @@ export function AccuseModal({
                   )}
                 </AnimatePresence>
               </motion.div>
-              <ul className="flex flex-col gap-1 text-sm text-muted">
+              <ul className="font-ui flex flex-col gap-1 text-sm text-muted">
                 <li className="flex gap-1.5">
                   <Ink name="check" className="mt-0.5 text-ok" />
                   <span>Right: you win the case.</span>
@@ -411,7 +411,7 @@ export function RunLogsModal({
         </>
       } labelledBy="logs-title" onClose={onClose}>
       <div className="flex flex-col gap-3" data-testid="logs-modal">
-        <p className="text-sm text-muted">
+        <p className="font-ui text-sm text-muted">
           Ask the server one yes/no question about what really happened. Only you see the answer. It uses up your turn.{' '}
           <span className="font-semibold text-ink">{logsLeft} left</span> this game.
         </p>
@@ -493,8 +493,8 @@ export function LogResultModal({ result, onClose }: { result: LogResult | null; 
             {result.answer ? 'YES ✓' : 'NO ✗'}
           </motion.p>
         </motion.div>
-        <p className="text-sm">{result.detail}</p>
-        <p className="text-xs text-muted">Saved under “Your log queries” in the Hand tab. Nobody else saw the question or the answer.</p>
+        <p className="font-ui text-sm">{result.detail}</p>
+        <p className="font-ui text-xs text-muted">Saved under “Your log queries” in the Hand tab. Nobody else saw the question or the answer.</p>
         <button className="btn-primary font-sans" onClick={onClose} autoFocus>
           Got it
         </button>
@@ -517,7 +517,7 @@ export function InboxModal({ open, game, onClose }: { open: boolean; game: Playe
         {game.me.isLeaker ? (
           // The secret role is slipped to you like a note: it pops up and gives a sly little tilt.
           <motion.div
-            className="rounded-lg border border-warn/60 bg-warn/10 p-3 text-sm"
+            className="font-ui rounded-lg border border-warn/60 bg-warn/10 p-3 text-sm"
             data-testid="leaker-briefing"
             initial={{ opacity: 0, scale: 0.92, rotate: 0 }}
             animate={{ opacity: 1, scale: 1, rotate: [0, -1.5, 1, 0] }}
@@ -531,14 +531,14 @@ export function InboxModal({ open, game, onClose }: { open: boolean; game: Playe
           </motion.div>
         ) : (
           game.leakerMode && (
-            <div className="rounded-lg border border-line bg-panel-2 p-3 text-sm">
+            <div className="font-ui rounded-lg border border-line bg-panel-2 p-3 text-sm">
               <Ink name="detective" className="mr-1" />
               <b>Leaker mode is on.</b> Someone at this table may falsely say they can’t disprove (twice). Trust “couldn’t
               disprove” with care. Spot them in the vote after the reveal for <b>+1</b>.
             </div>
           )
         )}
-        {n > 0 && <p className="text-sm text-muted">Private tips. They’re true, and only you can see them.</p>}
+        {n > 0 && <p className="font-ui text-sm text-muted">Private tips. They’re true, and only you can see them.</p>}
         <ul className={`flex flex-col gap-3 rounded-lg border border-line bg-panel-2/50 p-3 ${n === 0 ? 'hidden' : ''}`}>
           {game.me.clues.map((clue, i) => (
             <motion.li
@@ -557,7 +557,7 @@ export function InboxModal({ open, game, onClose }: { open: boolean; game: Playe
                   <span className="font-mono text-xs font-bold text-accent-text">{clue.sender}</span>
                   <span className="font-mono text-[10px] text-muted">{chatTime(i)}</span>
                 </div>
-                <p className="text-sm leading-snug">{clueMessage(game.caseId, clue)}</p>
+                <p className="font-ui text-sm leading-snug">{clueMessage(game.caseId, clue)}</p>
               </div>
             </motion.li>
           ))}
