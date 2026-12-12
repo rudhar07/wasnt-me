@@ -1,29 +1,35 @@
 'use client';
 
+import { Boot, Door, FileX, MagnifyingGlass, type Icon } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
 import { Alibi, type AlibiMood } from '../Mascot';
 import { MissingCaseFile } from './MissingCaseFile';
+
+/** The ink-line badge stamped beside Alibi, by what happened. */
+const ICONS = { missing: FileX, removed: Boot, full: Door, search: MagnifyingGlass } satisfies Record<string, Icon>;
+export type StatusIcon = keyof typeof ICONS;
 
 /**
  * A dead-end screen (room gone, removed, full, unknown page): Alibi bobbing in a fitting mood,
  * the explanation, and a way back.
  */
 export function StatusScreen({
-  emoji,
+  icon,
   title,
   body,
   mood = 'shrug',
   href = '/',
   action,
 }: {
-  emoji: string;
+  icon: StatusIcon;
   title: string;
   body: string;
   mood?: AlibiMood;
   href?: string;
   action: string;
 }) {
+  const Badge = ICONS[icon];
   return (
     <main className="desk flex min-h-dvh w-full items-center justify-center px-4 py-8">
     <div className="paper relative flex w-full max-w-sm flex-col items-center gap-3 px-5 pt-8 pb-6 text-center" style={{ rotate: '-1deg' }}>
@@ -53,12 +59,12 @@ export function StatusScreen({
         </motion.div>
         <motion.span
           aria-hidden
-          className="absolute -right-3 -bottom-1 text-4xl"
+          className="absolute -right-4 -bottom-1 flex size-12 items-center justify-center rounded-full border-2 border-accent-text bg-panel text-accent-text shadow-[var(--shadow-paper)]"
           initial={{ scale: 0, rotate: -60 }}
           animate={{ scale: 1, rotate: 0 }}
           transition={{ type: 'spring', stiffness: 500, damping: 9, delay: 0.45 }}
         >
-          {emoji}
+          <Badge weight="bold" className="size-7" />
         </motion.span>
       </div>
       <motion.h1

@@ -79,14 +79,14 @@ export function RoomScreen({ code }: { code: string }) {
     if (!mounted) return ['splash', <Splash text="Loading…" />];
     if (status === 'left') return ['gone', <Splash text="Leaving…" />];
     if (status === 'not-found' || status === 'kicked' || status === 'full') {
-      const [emoji, title, text, mood] = (
+      const [icon, title, text, mood] = (
         {
-          'not-found': ['🕳️', 'Room not found', "That room doesn't exist, or it expired after 30 quiet minutes.", 'shrug'],
-          kicked: ['🥾', 'You were removed', 'The host removed you from this room.', 'caught'],
-          full: ['🚪', 'Room is full', 'This room has no space left.', 'shrug'],
+          'not-found': ['missing', 'Room not found', "That room doesn't exist, or it expired after 30 quiet minutes.", 'shrug'],
+          kicked: ['removed', 'You were removed', 'The host removed you from this room.', 'caught'],
+          full: ['full', 'Room is full', 'This room has no space left.', 'shrug'],
         } as const
       )[status];
-      return ['gone', <StatusScreen emoji={emoji} title={title} body={text} mood={mood} action="Back to start" />];
+      return ['gone', <StatusScreen icon={icon} title={title} body={text} mood={mood} action="Back to start" />];
     }
 
     if (!profile || editing) {
