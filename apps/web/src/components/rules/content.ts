@@ -9,12 +9,14 @@ import {
   PIP_TURNS,
   POINTS,
 } from '@wasnt-me/engine';
+import { Cards, Detective, HandPointing, type Icon } from '@phosphor-icons/react';
 
 /** How a picture card's icon moves while it sits there. */
 export type QuickAnim = 'tap' | 'wiggle' | 'bounce' | 'spin' | 'float' | 'pulse' | 'slide';
 
 export interface QuickCard {
-  icon: string;
+  /** An ink-line icon, drawn in the text colour. */
+  icon: Icon;
   /** Six words at most. */
   text: string;
   anim: QuickAnim;
@@ -35,9 +37,9 @@ const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times
 
 export const RULES: Rules = {
   quick: [
-    { icon: '🕵️', text: 'Guess Who, How, Where, When', anim: 'wiggle' },
-    { icon: '🤫', text: 'Others secretly show a card', anim: 'tap' },
-    { icon: '☝️', text: 'Rule cards out, then accuse', anim: 'bounce' },
+    { icon: Detective, text: 'Guess Who, How, Where, When', anim: 'wiggle' },
+    { icon: Cards, text: 'Others secretly show a card', anim: 'tap' },
+    { icon: HandPointing, text: 'Rule cards out, then accuse', anim: 'bounce' },
   ],
   win: 'First to name every hidden card wins',
   goal:
