@@ -1,5 +1,6 @@
 'use client';
 
+import { useTurnClock } from './turn/useTurnClock';
 import type { Avatar as AvatarData, Card } from '@wasnt-me/engine';
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, type TargetAndTransition, type Transition } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
@@ -34,16 +35,9 @@ export function CardFace({ card, compact = false }: { card: Card; compact?: bool
 
 /** Seconds left until a server deadline, ticking locally. */
 export function useCountdown(deadline: number | null, clockOffset: number): number | null {
-  // The state only forces re-renders; the time is read fresh on every render, so a new
-  // deadline never shows a stale, too-high value for the first tick.
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    if (deadline === null) return;
-    const id = window.setInterval(() => setTick((t) => t + 1), 250);
-    return () => window.clearInterval(id);
-  }, [deadline]);
-  if (deadline === null) return null;
-  return Math.max(0, Math.ceil((deadline - (Date.now() + clockOffset)) / 1000));
+  // On the game screen's one shared tick, so a dialog's clock never reads a different second
+  // from the top bar and the turn note.
+  return useTurnClock(deadline, clockOffset);
 }
 
 export function Modal({
