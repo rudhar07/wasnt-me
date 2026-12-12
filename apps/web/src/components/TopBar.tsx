@@ -33,15 +33,16 @@ export function TopBar({
   const myTurn = !!meId && game.turn.playerId === meId;
 
   // What to do now is spelled out on the pinned turn note (TurnNote); this bar keeps the clock.
-  const { deadline, total } = turnStatus(game);
+  const { deadline, total, mine } = turnStatus(game);
   const secs = useTurnClock(deadline, clockOffset);
   const pct = deadline !== null && secs !== null && total > 0 ? Math.min(100, (secs / total) * 100) : 100;
   const urgent = secs !== null && secs <= 10;
   // The chip turns amber with the bar, before it goes red. On short clocks (30 s) pct < 35
   // only starts at 10 s, the same moment it goes red, so always give amber the 5 s before that.
   const hurry = secs !== null && (pct < 35 || secs <= 15);
-  // Alibi only sweats over my own clock: my turn, or a card I have to show.
-  const myClock = game.phase === 'AWAITING_DISPROVE' ? game.pending?.disprover === meId : myTurn && game.phase !== 'GAME_OVER';
+  // Alibi only sweats over my own clock: my turn, or a card I have to show. Not while I'm
+  // passing (none of the cards, or I've just lied in Leaker mode): there's nothing to do.
+  const myClock = mine;
   const myClockPanic = myClock && urgent;
   // Pulse the timer chip on every tick of the last ten seconds.
   const [chip, animateChip] = useAnimate<HTMLSpanElement>();
