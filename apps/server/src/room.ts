@@ -851,7 +851,15 @@ export class RoomCore {
     if (!plan || !g || now < plan.at) return false;
     this.botPlan = null;
     const level = this.member(plan.bot)?.bot;
-    const action = plan.action ?? (level ? botAction(viewFor(g, plan.bot), level, this.rng) : null);
+    let action: Action | null = plan.action ?? null;
+    if (!action && level) {
+      try {
+        action = botAction(viewFor(g, plan.bot), level, this.rng);
+      } catch {
+        // A bot that can't think must not take the room's timers down with it (handled below).
+        action = null;
+      }
+    }
     if (action && action.type !== 'lie' && plan.showAt !== undefined && now < plan.showAt) {
       // Decided early (see planBot); show the card at the normal time.
       this.botPlan = { key: plan.key, bot: plan.bot, at: plan.showAt, action };
@@ -860,6 +868,10 @@ export class RoomCore {
     const r = action ? applyAction(g, plan.bot, action, { now, rng: this.rng, timeScale: RoomCore.botDelayScale }) : null;
     if (!r || 'error' in r) {
       this.botSkipKey = plan.key; // nothing sensible to do here; wait for the state to change
+      // On its own turn nothing else moves the game on when the turn timer is off (a bot is
+      // never "away"), so pass its turn rather than leave the table stuck. A disprove or vote
+      // always has a deadline that ends it.
+      if ((g.phase === 'TURN' || g.phase === 'POST_THEORY') && g.turn.playerId === plan.bot) return this.systemAction({ type: 'skipTurn' }, now);
       return false;
     }
     this.setGame(r.state, now);
