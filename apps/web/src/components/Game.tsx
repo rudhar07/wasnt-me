@@ -310,7 +310,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const panel = (t: Tab, extra = '') => `${tab === t ? 'flex' : 'hidden'} lg:flex flex-col min-h-0 min-w-0 ${extra}`;
 
   return (
-    <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
+    <div className="desk flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
       <TopBar code={code} game={game} clockOffset={clockOffset} soundOn={soundOn} onToggleSound={() => setSoundOn(!soundOn)} />
       <AnimatePresence>
         {banner !== null && !inboxOpen && <YourTurnBanner key={banner} />}
@@ -333,14 +333,14 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       <Companion game={game} clockOffset={clockOffset} notesSolved={notesSolved} hush={momentOn || bannerPending} away={feedbackUp} />
 
       {/* Mobile tabs */}
-      <nav className="sticky top-0 z-20 grid grid-cols-4 border-b border-line bg-bg/95 backdrop-blur lg:hidden" aria-label="Game sections">
+      <nav className="sticky top-0 z-20 grid grid-cols-4 gap-1 border-b-2 border-manila bg-bg/95 px-2 pt-1 backdrop-blur lg:hidden" aria-label="Game sections">
         {TABS.map(([t, icon, label]) => (
           <button
             key={t}
             onClick={() => setTab(t)}
             aria-current={tab === t ? 'page' : undefined}
-            className={`press relative flex min-h-12 flex-col items-center justify-center text-xs font-semibold short:min-h-11 short:flex-row short:gap-1.5 ${
-              tab === t ? 'text-ink' : 'text-muted'
+            className={`press relative flex min-h-12 flex-col items-center justify-center rounded-t-md font-mono text-xs short:min-h-11 short:flex-row short:gap-1.5 ${
+              tab === t ? 'bg-manila text-ink' : 'bg-manila/35 text-muted'
             }`}
           >
             <motion.span
@@ -398,7 +398,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
 
         <section className={panel('board', 'gap-3 lg:overflow-y-auto')}>
           <Board game={game} selection={selection} onSelect={setSelection} ruledOut={ruledOut} />
-          <div className="sticky bottom-0 z-10 hidden border-t border-line bg-bg/95 pt-2 backdrop-blur lg:block">
+          <div className="sticky bottom-0 z-10 hidden border-t-4 border-frame bg-panel-2/95 px-2 pt-2 pb-1 shadow-[0_-4px_12px_rgb(28_26_23/0.15)] backdrop-blur lg:block">
             <ActionBar
               game={game}
               actions={actions}
@@ -425,7 +425,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       </div>
 
       {/* Mobile: action bar pinned to the bottom */}
-      <div data-phone-action-bar className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden short:py-2 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div data-phone-action-bar className="fixed inset-x-0 bottom-0 z-30 border-t-4 border-frame bg-panel-2/95 shadow-[0_-4px_12px_rgb(28_26_23/0.18)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden short:py-2 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <ActionBar
           game={game}
           actions={actions}
