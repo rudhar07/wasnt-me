@@ -762,3 +762,9 @@ html[data-motion='reduced'] *::after {
     transform: translateY(-5px);
   }
 }
+
+/* UI type: a clean humanist sans (Atkinson Hyperlegible) for dense data, as `font-ui`.
+   The typewriter stays for titles, case flavour and file chrome. */
+@theme {
+  --font-ui: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+}
