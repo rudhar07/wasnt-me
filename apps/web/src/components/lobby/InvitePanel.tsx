@@ -28,7 +28,10 @@ export function InvitePanel({
     setCanShare(typeof navigator.share === 'function');
   }, [code]);
 
-  const inviteText = `Someone took down prod. Help me find out who: join my "Wasn't Me" room ${code} → ${link}`;
+  const shareText = `Someone took down prod. Help me find out who: join my "Wasn't Me" room ${code}`;
+  // WhatsApp only gets text, so the link goes in it. The share sheet gets the link as its url,
+  // and most apps paste that after the text: in the text too, it showed up twice.
+  const inviteText = `${shareText} → ${link}`;
   const codeLabel = useId();
   const codePanel = useRef<HTMLElement>(null);
 
@@ -84,7 +87,7 @@ export function InvitePanel({
           <button
             className="btn-ghost min-w-0 px-1 text-xs whitespace-nowrap sm:px-2 sm:text-sm"
             disabled={!canShare}
-            onClick={() => navigator.share?.({ title: "Wasn't Me", text: inviteText, url: link }).catch(() => undefined)}
+            onClick={() => navigator.share?.({ title: "Wasn't Me", text: shareText, url: link }).catch(() => undefined)}
           >
             📤 Share
           </button>
