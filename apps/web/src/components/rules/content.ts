@@ -46,18 +46,18 @@ export const RULES: Rules = {
   goal:
     'Kuch toh gadbad hui hai, and everyone says “wasn’t me”. One card from each group (**Who**, **How**, **Where**…) is hidden. Find all the hidden cards first and you win.',
   flow: [
-    'All the other cards are shared out to the players. **If someone has a card, it is not the answer.** Extra cards lie face-up for everyone. Those are not the answer either. See your cards in [hand] **Hand & tips**.',
-    'At the start you get a **secret tip** (two in a 3-player game): a true hint only you can see. Use it, bhool mat jaana!',
+    'Every other card is dealt out. **A card someone holds is not the answer.** Spare cards lie face-up: not the answer either. Yours are in [hand] **Hand & tips**.',
+    'You also get a **secret tip** (two in a 3-player game), a true hint only you see. Bhool mat jaana!',
     'On your turn, **guess**: pick one card from each group on the board, then tap **Make theory**.',
-    `The next player who has one of those cards must **secretly show you one** (${DISPROVE_SECONDS} seconds). Only you see it. Others only see that a card was shown.`,
-    'Nobody could show a card? Then those cards are the answer, or they are in your hand or face-up.',
+    `The next player round the table who holds one of them **secretly shows you one** (${DISPROVE_SECONDS} seconds). Others only see that a card was shown.`,
+    '**Nobody could show one?** Then those cards are the answer, or in your hand, or face-up.',
     `Or, instead of a theory, tap [logs] **Logs** to ask one secret yes/no question about the answer. **It uses up your turn.** You get ${LOGS_PER_GAME} per game.`,
     'Then [end] **End turn**. Pakka sure? Tap [accuse] **Accuse** any time in your turn, before or after a theory, and pick one card from each group.',
   ],
   scoring: [
-    'Accuse right and you win the round!',
+    '**Accuse right and you win the case!**',
     `Accuse wrong and you go on a **PIP**: you miss your next ${PIP_TURNS} turns.`,
-    `After ${MAX_WRONG_ACCUSATIONS} wrong tries you sit out the rest of the case: no more turns, but you still show cards. If everyone runs out, nobody wins.`,
+    `**${MAX_WRONG_ACCUSATIONS} wrong** and you’re out: no more turns, but you still show cards. If everyone is out, nobody wins.`,
     `Solve it: **+${POINTS.solved}**. Catch the Leaker in the vote: **+${POINTS.rightVote}**. Leaker fools most players: **+${POINTS.leakerFooledTable}**.`,
     'Points add up over rematches.',
   ],
@@ -70,7 +70,7 @@ export const RULES: Rules = {
     ],
   },
   tips: [
-    'Use the [notebook] **Notebook**, your own checklist. Tap a box to mark **✗** (not the answer), **✓** (has it) or **?** (shak hai).',
+    'Use the [notebook] **Notebook**, your own checklist. Tap a box to cycle **✗** (not it), **✓** (has it) and **?** (shak hai).',
     'In **Rookie** mode the game fills in what you already know. In **Detective** mode you do it yourself.',
     'A card nobody holds and that isn’t face-up is the answer.',
   ],
