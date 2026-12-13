@@ -367,10 +367,10 @@ function useActed(log: LogEntry[]): Record<string, number> {
  * A short tag for each player whose avatar drawing someone else also has (every bot is a robot):
  * the fewest leading letters of their name that no look-alike shares, at most three.
  */
-export function twinTags(players: { id: string; name: string; avatar: { emoji: string } }[]): Record<string, string> {
+export function twinTags(players: { id: string; name: string; avatar: { emoji: string; glyph?: string } }[]): Record<string, string> {
   const tags: Record<string, string> = {};
   for (const p of players) {
-    const twins = players.filter((o) => o.id !== p.id && o.avatar.emoji === p.avatar.emoji);
+    const twins = players.filter((o) => o.id !== p.id && o.avatar.emoji === p.avatar.emoji && o.avatar.glyph === p.avatar.glyph);
     if (!twins.length) continue;
     const name = p.name.trim().toUpperCase();
     let len = 1;
