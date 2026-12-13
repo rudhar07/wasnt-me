@@ -7,6 +7,8 @@ export const HAPTICS = {
   tap: 15,
   /** Your turn just started. */
   yourTurn: 30,
+  /** A theory you have to answer: a firmer double knock, since the table waits on you. */
+  mustShow: [35, 60, 35],
   /** A card was shown to you: a soft double knock. */
   shown: [20, 40, 20],
   /** The rubber stamp lands on an accusation. */

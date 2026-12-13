@@ -310,8 +310,7 @@ export function useGameSounds(game: PlayerView, enabled: boolean): void {
     table.forEach((t) => play(t));
     if (!sfx) return;
     // Android phones also feel it (lib/haptics: off with sound off or Fewer animations).
-    if (sfx === 'yourTurn') buzz('yourTurn');
-    else if (sfx === 'shown') buzz('shown');
+    if (sfx === 'yourTurn' || sfx === 'mustShow' || sfx === 'shown') buzz(sfx);
     // Accusation results wait for the table's drumroll and stamp to finish, so they don't clash.
     // Not cancelled by the next update (bots move fast and would swallow it), so they check the
     // sound switch again when they go off.
