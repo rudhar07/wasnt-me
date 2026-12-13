@@ -689,6 +689,15 @@ describe('expiry, limits and validation', () => {
     expect(t.closed.has('c1')).toBe(false);
   });
 
+  it('answers every frame it drops for going too fast, so no move is lost without a word', () => {
+    const { t, room } = setup(['Arjun'], 0);
+    const before = t.errors('c1').length;
+    for (let i = 0; i < 30; i++) room.receive('c1', JSON.stringify({ type: 'endTurn' }), 1);
+    // The ones that fit the bucket are refused as "no game"; every one past it is told to slow down.
+    expect(t.errors('c1').slice(before).filter((e) => e === 'RATE_LIMITED').length).toBeGreaterThanOrEqual(10);
+    expect(t.errors('c1').length - before).toBe(30);
+  });
+
   it('binary frames count against the rate limit too', () => {
     const { t, room } = setup(['Arjun'], 0);
     for (let i = 0; i < 100; i++) room.receive('c1', null, 1);

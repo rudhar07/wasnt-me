@@ -120,7 +120,6 @@ interface Conn {
   tokens: number;
   lastRefill: number;
   strikes: number;
-  lastRateError: number;
   /** Times this socket has switched to a different identity (see join). */
   switches: number;
 }
@@ -223,7 +222,7 @@ export class RoomCore {
     // new socket that drops before its join would leave them "connected" for good: never
     // skipped as away, never removed, and still host.
     if (this.conns.get(connId)?.memberId) this.disconnect(connId, now);
-    this.conns.set(connId, { memberId: null, tokens: RATE_CAPACITY, lastRefill: now, strikes: 0, lastRateError: Number.NEGATIVE_INFINITY, switches: 0 });
+    this.conns.set(connId, { memberId: null, tokens: RATE_CAPACITY, lastRefill: now, strikes: 0, switches: 0 });
     this.touch(now);
     // Anonymous connections get the public view so the page can show the room before joining.
     this.sendView(connId, now);
@@ -254,10 +253,9 @@ export class RoomCore {
         this.transport.close(connId, 4008, 'Too many messages');
         return;
       }
-      if (now - conn.lastRateError > 1000) {
-        conn.lastRateError = now;
-        this.sendError(connId, 'RATE_LIMITED', 'Slow down a little.');
-      }
+      // Every dropped frame is answered, so a page that showed a move early knows to take it back.
+      // Strikes close the socket, so a flood gets at most that many replies.
+      this.sendError(connId, 'RATE_LIMITED', 'Slow down a little.');
       return;
     }
 
