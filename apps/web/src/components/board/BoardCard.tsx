@@ -186,14 +186,15 @@ export function BoardCard({
           }`}
         >
           <LastCardGlow on={last && !out && !selected} />
-          {/* Ruled out: the evidence gets squashed flat, tips over and greys, then stays small, dim and
-              a little crooked. Brought back, it springs upright with some overshoot, glad to be back. */}
+          {/* Ruled out: the evidence gets squashed flat, tips over, then stays small and a little crooked
+              with its picture greyed (EvidenceArt's dim). Its name and any MINE tag stay full strength,
+              so they still read at 4.5:1. Brought back, it springs upright with some overshoot. */}
           <motion.span
             className="relative flex w-full flex-col items-stretch"
             initial={false}
             animate={
               dim
-                ? { opacity: [1, 0.85, 0.7], scaleX: [1, 1.2, 0.9, 0.94], scaleY: [1, 0.6, 0.98, 0.94], rotate: [tilt, -10, -1, tilt - 3] }
+                ? { opacity: [1, 0.85, 1], scaleX: [1, 1.2, 0.9, 0.94], scaleY: [1, 0.6, 0.98, 0.94], rotate: [tilt, -10, -1, tilt - 3] }
                 : { opacity: 1, scaleX: 1, scaleY: 1, rotate: selected ? tilt / 3 : tilt }
             }
             transition={dim ? { duration: 0.5, ease: 'easeOut' } : { type: 'spring', stiffness: 500, damping: 12 }}
