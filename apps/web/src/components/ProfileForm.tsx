@@ -7,7 +7,7 @@ import { useRef, useState } from 'react';
 import { randomAvatar, type Profile } from '@/lib/identity';
 import { Alibi } from './Mascot';
 import { Ink } from './icons/Ink';
-import { AvatarGlyph, avatarLabel, avatarTint } from './avatar/AvatarGlyph';
+import { AvatarGlyph, avatarColorName, avatarLabel, avatarTint } from './avatar/AvatarGlyph';
 
 // Each part of the form slides up in turn when the screen opens.
 const FORM: Variants = { show: { transition: { staggerChildren: 0.06, delayChildren: 0.05 } } };
@@ -220,11 +220,11 @@ export function ProfileForm({
         <motion.fieldset variants={FIELD}>
           <legend className="mb-2 font-mono text-xs tracking-widest text-muted uppercase">Backdrop</legend>
           <div className="grid grid-cols-8 gap-1 sm:gap-1.5">
-            {AVATAR_COLORS.map((color, i) => (
+            {AVATAR_COLORS.map((color) => (
               <button
                 type="button"
                 key={color}
-                aria-label={`Colour ${i + 1}`}
+                aria-label={`Colour: ${avatarColorName(color)}`}
                 aria-pressed={avatar.color === color}
                 onClick={() => pick({ color })}
                 className="press flex h-11 min-w-0 items-center justify-center"

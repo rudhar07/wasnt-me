@@ -45,19 +45,24 @@ const GLYPHS: Record<string, [Icon, string]> = {
 };
 
 /** The bright avatar colours, toned down to sit with the desk's inks (the ids stay as stored). */
-const TINTS: Record<string, string> = {
-  '#FF5A36': '#C9694F',
-  '#FFB020': '#C99A4A',
-  '#3DDC97': '#6FA58A',
-  '#38BDF8': '#6E9CB4',
-  '#A78BFA': '#9A88B8',
-  '#F472B6': '#B97A95',
-  '#FACC15': '#C2AE5C',
-  '#94A3B8': '#9AA0A8',
+const TINTS: Record<string, [string, string]> = {
+  '#FF5A36': ['#C9694F', 'Brick'],
+  '#FFB020': ['#C99A4A', 'Ochre'],
+  '#3DDC97': ['#6FA58A', 'Sage'],
+  '#38BDF8': ['#6E9CB4', 'Slate blue'],
+  '#A78BFA': ['#9A88B8', 'Lilac'],
+  '#F472B6': ['#B97A95', 'Rose'],
+  '#FACC15': ['#C2AE5C', 'Mustard'],
+  '#94A3B8': ['#9AA0A8', 'Grey'],
 };
 
 export function avatarTint(color: string): string {
-  return TINTS[color.toUpperCase()] ?? color;
+  return TINTS[color.toUpperCase()]?.[0] ?? color;
+}
+
+/** What the picker calls a backdrop colour, so a screen reader hears more than "Colour 3". */
+export function avatarColorName(color: string): string {
+  return TINTS[color.toUpperCase()]?.[1] ?? 'Colour';
 }
 
 export function avatarLabel(emoji: string): string {
