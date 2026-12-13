@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { loadProfile, saveProfile, type Profile } from '@/lib/identity';
 import { useRoom } from '@/lib/useRoom';
 import { Game } from './Game';
@@ -17,6 +17,14 @@ import { Toasts } from './ui';
 
 /** How long the loader waits before admitting the room is slow to answer. */
 const SLOW_MS = 8000;
+
+/** Each screen opens at the top: the page keeps whatever scroll the screen before left it at. */
+function ScrollTop() {
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+  return null;
+}
 
 export function RoomScreen({ code }: { code: string }) {
   const [mounted, setMounted] = useState(false);
@@ -91,7 +99,10 @@ export function RoomScreen({ code }: { code: string }) {
   return (
     <>
       {inRoom && <ConnectionBanner lost={status === 'reconnecting'} />}
-      <ScreenTransition screen={screen}>{body}</ScreenTransition>
+      <ScreenTransition screen={screen}>
+        <ScrollTop />
+        {body}
+      </ScreenTransition>
       {inRoom && <Toasts toasts={toasts} onDismiss={dismissToast} />}
       {wipe && <CaseWipe key={wipe.id} label={wipe.label} reverse={wipe.reverse} onDone={() => setWipe(null)} />}
     </>
