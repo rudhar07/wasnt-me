@@ -209,19 +209,20 @@ export function BoardCard({
               caption={<StrikeName name={card.short} struck={out} />}
             />
             {mark === 'mine' ? <MineSticky /> : mark === 'table' ? <TableTag /> : null}
-            {/* A big red marker cross scrawled over ruled-out evidence. */}
+            {/* A big red marker cross scrawled over ruled-out evidence: over its picture, sized
+                to it, so the struck-out name underneath stays readable on a small card. */}
             <AnimatePresence initial={false}>
               {out && (
                 <motion.span
                   key="x"
                   aria-hidden
-                  className="font-marker pointer-events-none absolute inset-0 z-[2] flex items-center justify-center text-5xl leading-none text-accent-text/85 short:text-4xl"
+                  className="@container pointer-events-none absolute inset-x-0 top-0 z-[2] flex aspect-square items-center justify-center short:aspect-[2/1]"
                   initial={fewer ? { opacity: 0 } : { opacity: 0, scale: 1.8, rotate: -25 }}
                   animate={{ opacity: 1, scale: 1, rotate: -6 }}
                   exit={{ opacity: 0, scale: 0.6 }}
                   transition={{ type: 'spring', stiffness: 520, damping: 16 }}
                 >
-                  ✗
+                  <span className="font-marker text-[58cqi] leading-none text-accent-text/85 short:text-[30cqi]">✗</span>
                 </motion.span>
               )}
             </AnimatePresence>
