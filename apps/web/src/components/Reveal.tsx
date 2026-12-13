@@ -84,6 +84,18 @@ export function Reveal({
   const scoresGo = useAfter(settled, instant ? 0 : 450);
   const wrong = game.log.flatMap((l) => (l.event.type === 'accused' && !l.event.correct ? [l.event] : []));
 
+  // The sealed file opens over the answer cards, below Alibi and the headlines. On a short screen
+  // (a phone turned sideways, a small phone) that is below the fold: the whole opening would play
+  // out of sight behind "Tap to skip". Bring the file up into view as it starts.
+  const fileRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (instant) return;
+    // A frame later: the dialog taking focus as it opens would cut a smooth scroll short.
+    const id = window.requestAnimationFrame(() => fileRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+    return () => window.cancelAnimationFrame(id);
+    // Once, as the reveal opens; a replay or a skip has nothing to watch.
+  }, []);
+
   // It's a full-screen dialog: take focus when it opens and keep Tab inside it.
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -175,6 +187,7 @@ export function Reveal({
 
         {/* The whole table jolts when the stamp comes down. */}
         <motion.div
+          ref={fileRef}
           className="relative"
           animate={reached('verdict') ? { x: [0, -16, 14, -10, 6, -3, 0], y: [0, 10, -4, 3, -1, 0, 0], scale: [1, 0.97, 1.01, 1, 1, 1, 1] } : undefined}
           transition={snap ?? { delay: 0.12, duration: 0.5, ease: 'easeOut' }}
