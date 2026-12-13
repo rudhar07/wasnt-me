@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AUTO_SHOW_MIN_MS, clueCards, getCase, LEAKER_PASS_MAX_MS, seededRng, type GameState, type PlayerView } from '@wasnt-me/engine';
+import { AUTO_SHOW_MIN_MS, BOT_THINK_MS, clueCards, getCase, LEAKER_PASS_MAX_MS, seededRng, type GameState, type PlayerView } from '@wasnt-me/engine';
 import {
   AWAY_SKIP_MS,
   HOST_HANDOVER_MS,
@@ -624,6 +624,45 @@ describe('bots', () => {
     send('c1', { type: 'nope' });
     expect(last('c1')?.code).toBe('BAD_MESSAGE');
     expect(last('c1')).not.toHaveProperty('for');
+  });
+
+  it('bots take longer over harder moves: a quick "end turn", a longer theory, a long breath before accusing', () => {
+    const { t, send, room } = setup(['Arjun'], 0);
+    send('c1', { type: 'addBot', level: 'sharp' }, 0);
+    send('c1', { type: 'addBot', level: 'easy' }, 0);
+    send('c1', { type: 'addBot', level: 'easy' }, 0);
+    send('c1', { type: 'updateSettings', settings: { turnSeconds: 0, includeOptional: false } }, 0);
+    send('c1', { type: 'start' }, 0);
+    const me = t.last('c1').room.you!.id;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const state = () => (room as any).s.game as GameState;
+    const waits: Record<string, number[]> = {};
+    let now = 0;
+    for (let i = 0; i < 2000 && state().phase !== 'GAME_OVER'; i++) {
+      const g = state();
+      if (g.pending?.disprover === me) send('c1', { type: 'disprove', card: g.pending.validCards[0] }, now);
+      else if (g.turn.playerId === me && g.phase === 'TURN') send('c1', { type: 'makeTheory', theory: { who: 'dog', how: 'chai', where: 'pantry' } }, now);
+      else if (g.turn.playerId === me && g.phase === 'POST_THEORY') send('c1', { type: 'endTurn' }, now);
+      else {
+        const wake = room.nextWakeAt()!;
+        const seen = g.log.length;
+        room.tick(wake);
+        const bot = g.phase === 'AWAITING_DISPROVE' ? g.pending!.disprover : g.turn.playerId;
+        const first = state().log.slice(seen).find((e) => 'player' in e.event || e.event.type === 'disproved');
+        if (first && bot !== me) {
+          const kind = first.event.type === 'disproved' ? 'disprove' : first.event.type;
+          (waits[kind] ??= []).push(wake - now);
+        }
+        now = wake;
+      }
+      now += 1;
+    }
+    const avg = (k: string) => waits[k]!.reduce((a, b) => a + b, 0) / waits[k]!.length;
+    const all = Object.values(waits).flat();
+    expect(Math.min(...all)).toBeGreaterThanOrEqual(BOT_THINK_MS.min - 1);
+    expect(Math.max(...all)).toBeLessThanOrEqual(BOT_THINK_MS.max + 1);
+    expect(avg('turnEnded')).toBeLessThan(avg('theory'));
+    expect(avg('theory')).toBeLessThan(avg('accused'));
   });
 
   it('only the host adds bots, only in the lobby, and only into free seats', () => {

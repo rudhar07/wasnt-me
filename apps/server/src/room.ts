@@ -4,6 +4,8 @@
 import {
   applyAction,
   botAction,
+  botThinkMs,
+  BOT_THINK_MS,
   clone,
   createGame,
   DEFAULT_SETTINGS,
@@ -53,13 +55,6 @@ const RATE_CAPACITY = 20;
 const RATE_REFILL_PER_SEC = 10;
 const RATE_STRIKES_BEFORE_CLOSE = 50;
 const BOT_NAMES = ['Beep', 'Boop', 'Sprocket', 'Nibble', 'Pixel', 'Bolt'];
-/** Human-like thinking time for bots, in ms: [min, max]. */
-const BOT_DELAY = {
-  disprove: [1200, 2800],
-  turn: [2200, 4800],
-  post: [900, 2000],
-  vote: [1500, 4000],
-} as const;
 
 export interface Transport {
   send(connId: string, msg: ServerMessage): void;
@@ -135,7 +130,7 @@ export class RoomCore {
   /** The message being handled right now, so its errors can say which one they refuse. */
   private answering: { connId: string; type: ClientMessage['type'] } | null = null;
   /** The next bot move (in memory only; recomputed after a restart). */
-  private botPlan: { key: string; bot: PlayerId; at: number; showAt?: number; action?: Action } | null = null;
+  private botPlan: { key: string; bot: PlayerId; at: number; action: Action | null } | null = null;
   /** A decision point a bot had nothing to do at (so we don't keep asking). */
   private botSkipKey: string | null = null;
 
@@ -826,7 +821,7 @@ export class RoomCore {
   }
 
   /** Which bot (if any) has to move now, and what kind of move it is. */
-  private botToAct(): { bot: Member; kind: keyof typeof BOT_DELAY } | null {
+  private botToAct(): { bot: Member; kind: 'disprove' | 'turn' | 'post' | 'vote' } | null {
     const g = this.s.game;
     if (!g) return null;
     const botMember = (id: PlayerId | undefined) => {
@@ -849,7 +844,10 @@ export class RoomCore {
     return null;
   }
 
-  /** Give the next bot move a human-like delay (once per decision point). */
+  /**
+   * Decide the next bot move as soon as the game reaches it (once per decision point), and give
+   * it the time a person would take over that particular decision.
+   */
   private planBot(now: number): void {
     const next = this.botToAct();
     const g = this.s.game;
@@ -863,17 +861,22 @@ export class RoomCore {
       return;
     }
     if (this.botPlan?.key === key) return;
-    const scale = RoomCore.botDelayScale;
-    const [min, max] = BOT_DELAY[next.kind].map((ms) => Math.round(ms * scale)) as [number, number];
-    const at = now + min + this.rng.int(max - min + 1);
-    const passAt = next.kind === 'disprove' && g.pending?.canLie ? g.pending.passAt : undefined;
-    if (passAt !== undefined) {
-      // A bot Leaker decides by the drawn pass time, so a lie goes public exactly when an
-      // honest pass would have. If it shows a card instead, it still waits until `at`.
-      this.botPlan = { key, bot: next.bot.id, at: Math.max(now, Math.min(at, passAt)), showAt: at };
-      return;
+    let action: Action | null = null;
+    let think: number = BOT_THINK_MS.min;
+    try {
+      const view = viewFor(g, next.bot.id);
+      action = botAction(view, next.bot.bot!, this.rng);
+      if (action) think = botThinkMs(view, next.bot.bot!, action, this.rng);
+    } catch {
+      // A bot that can't think must not take the room's timers down with it (handled in processBot).
+      action = null;
     }
-    this.botPlan = { key, bot: next.bot.id, at };
+    let at = now + Math.round(think * RoomCore.botDelayScale);
+    const passAt = next.kind === 'disprove' && g.pending?.canLie ? g.pending.passAt : undefined;
+    // A bot Leaker's lie is told by the drawn pass time, so it goes public exactly when an honest
+    // pass would have. Showing a card instead still takes the bot's own time.
+    if (action?.type === 'lie' && passAt !== undefined) at = Math.max(now, Math.min(at, passAt));
+    this.botPlan = { key, bot: next.bot.id, at, action };
   }
 
   private processBot(now: number): boolean {
@@ -882,21 +885,7 @@ export class RoomCore {
     const g = this.s.game;
     if (!plan || !g || now < plan.at) return false;
     this.botPlan = null;
-    const level = this.member(plan.bot)?.bot;
-    let action: Action | null = plan.action ?? null;
-    if (!action && level) {
-      try {
-        action = botAction(viewFor(g, plan.bot), level, this.rng);
-      } catch {
-        // A bot that can't think must not take the room's timers down with it (handled below).
-        action = null;
-      }
-    }
-    if (action && action.type !== 'lie' && plan.showAt !== undefined && now < plan.showAt) {
-      // Decided early (see planBot); show the card at the normal time.
-      this.botPlan = { key: plan.key, bot: plan.bot, at: plan.showAt, action };
-      return false;
-    }
+    const action = plan.action;
     const r = action ? applyAction(g, plan.bot, action, { now, rng: this.rng, timeScale: RoomCore.botDelayScale }) : null;
     if (!r || 'error' in r) {
       this.botSkipKey = plan.key; // nothing sensible to do here; wait for the state to change

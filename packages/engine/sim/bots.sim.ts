@@ -105,7 +105,8 @@ function play(levels: Level[], seed: number, stats: Record<Level, Stats>, caseId
     if (level !== 'baseline' && botThinkMs) {
       const ms = botThinkMs(view, level, action, rng);
       (stats[level].think[action.type] ??= []).push(ms);
-      now += ms;
+      // (A lie is timed by the room to land with the honest pass; it never runs late.)
+      if (action.type !== 'lie') now += ms;
     }
     if (action.type === 'accuse') {
       const st = stats[level];

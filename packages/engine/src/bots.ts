@@ -291,3 +291,69 @@ function theoryKey(t: Selection, cats: string[]): string {
   return cats.map((c) => t[c]).join('|');
 }
 
+// ---------------------------------------------------------------------------
+// Thinking time
+// ---------------------------------------------------------------------------
+
+/** Base thinking time per move, in ms: [min, max] before the difficulty extras. */
+const THINK: Record<Action['type'], [number, number]> = {
+  makeTheory: [1900, 3200],
+  runLogs: [2400, 3800],
+  accuse: [2600, 3800],
+  endTurn: [800, 1500],
+  disprove: [1000, 2000],
+  lie: [1000, 2000],
+  vote: [1500, 3000],
+  // Never a bot's own move, but keep the table complete.
+  timeout: [1000, 2000],
+  skipTurn: [1000, 2000],
+  playerLeft: [1000, 2000],
+};
+/** No bot move ever lands faster or slower than this (before the room's time scale). */
+export const BOT_THINK_MS = { min: 800, max: 8000 } as const;
+
+/**
+ * How long a person would take over this move, in ms: quick for an obvious one, longer when
+ * there's news to take in or a lot riding on it. Never instant, never a drag.
+ */
+export function botThinkMs(view: PlayerView, level: BotLevel, action: Action, rng: Rng): number {
+  const [lo, hi] = THINK[action.type];
+  let ms = lo + rng.int(hi - lo + 1);
+  const me = view.me?.id;
+  const lastOwnTurn = view.log.findLast((l) => l.event.type === 'turnStarted' && l.event.player === me && l.turn < view.turn.number);
+  // What happened since my last turn that I'd want to read before deciding.
+  const news = view.log.filter(
+    (l) => l.seq > (lastOwnTurn?.seq ?? -1) && ['disproved', 'couldNotDisprove', 'nobodyDisproved', 'accused', 'playerLeft'].includes(l.event.type),
+  ).length;
+  switch (action.type) {
+    case 'makeTheory':
+    case 'runLogs': {
+      if (!lastOwnTurn) ms += 900; // first turn: reading the hand and clue
+      ms += Math.min(news, 6) * (level === 'sharp' ? 220 : 140);
+      break;
+    }
+    case 'accuse': {
+      // Checking the notes once more; a guess between two takes a deep breath.
+      const sure = (level === 'sharp' ? sharpCandidates(view, true) : easyCandidates(view)).length === 1;
+      ms += sure ? 600 : 2200;
+      break;
+    }
+    case 'endTurn': {
+      // A card was just shown to me: note it down.
+      if (view.lastTheory && view.lastTheory.theorist === me && view.lastTheory.card) ms += 700;
+      break;
+    }
+    case 'disprove': {
+      const options = view.pending?.validCards?.length ?? 1;
+      ms += (options - 1) * 450;
+      break;
+    }
+    case 'vote':
+      ms += view.players.length * 250;
+      break;
+    default:
+      break;
+  }
+  // (The shortest turn timer is 30 s, so the cap keeps every move well inside it.)
+  return Math.round(Math.max(BOT_THINK_MS.min, Math.min(ms, BOT_THINK_MS.max)));
+}

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   applyAction,
   botAction,
+  botThinkMs,
+  BOT_THINK_MS,
   createGame,
   DEFAULT_SETTINGS,
   easyCandidates,
@@ -160,6 +162,32 @@ describe('bots', () => {
     for (let seed = 1; seed <= 10; seed++) {
       expect(botAction(viewFor(s, 'p1'), 'sharp', seededRng(seed))).toEqual({ type: 'vote', playerId: 'p3' });
     }
+  });
+
+  it('take a human time over each move: longer the more there is to weigh, never instant or a drag', () => {
+    const s = riggedFour();
+    const view = viewFor(s, 'p1');
+    const theory = { type: 'makeTheory', theory: { who: 'pm', how: 'chai', where: 'rooftop' } } as const;
+    const times: number[] = [];
+    for (let seed = 1; seed <= 200; seed++) {
+      for (const level of ['easy', 'sharp'] as const) {
+        for (const action of [theory, { type: 'endTurn' } as const, { type: 'accuse', accusation: theory.theory } as const]) {
+          times.push(botThinkMs(view, level, action, seededRng(seed)));
+        }
+      }
+    }
+    expect(Math.min(...times)).toBeGreaterThanOrEqual(BOT_THINK_MS.min);
+    expect(Math.max(...times)).toBeLessThanOrEqual(BOT_THINK_MS.max);
+    // Not a fixed beat: the same kind of move takes visibly different times.
+    expect(new Set(times).size).toBeGreaterThan(50);
+
+    // Same dice, harder choice: picking which of three cards to show takes longer than of one.
+    const asked = viewFor(skipPasses(act(s, 'p1', theory)), 'p3');
+    const show = { type: 'disprove', card: 'pm' } as const;
+    const pick = (cards: string[]) => botThinkMs({ ...asked, pending: { ...asked.pending!, validCards: cards } }, 'sharp', show, seededRng(5));
+    expect(pick(['pm', 'chai', 'rooftop'])).toBeGreaterThan(pick(['pm']));
+    // A first move (reading the hand and clue) takes longer than an obvious "end turn".
+    expect(botThinkMs(view, 'easy', theory, seededRng(9))).toBeGreaterThan(botThinkMs(view, 'easy', { type: 'endTurn' }, seededRng(9)));
   });
 
   it('do nothing when it is not their move', () => {
