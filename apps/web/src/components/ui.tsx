@@ -8,16 +8,19 @@ import type { Toast } from '@/lib/useRoom';
 import { Alibi } from './Mascot';
 import { CardIcon } from '@/lib/cardIcons';
 import { Ink, type InkName } from './icons/Ink';
+import { AvatarGlyph, avatarTint } from './avatar/AvatarGlyph';
 
 export function AvatarBadge({ avatar, size = 'md', dim = false }: { avatar: AvatarData; size?: 'sm' | 'md' | 'lg'; dim?: boolean }) {
-  const px = size === 'sm' ? 'size-7 text-base' : size === 'lg' ? 'size-14 text-3xl' : 'size-10 text-xl';
+  const px = size === 'sm' ? 'size-7' : size === 'lg' ? 'size-14' : 'size-10';
+  const glyph = size === 'sm' ? 'size-4' : size === 'lg' ? 'size-8' : 'size-6';
+  const tint = avatarTint(avatar.color);
   return (
     <span
       aria-hidden
       className={`inline-flex shrink-0 items-center justify-center rounded-full ${px} ${dim ? 'opacity-40 grayscale' : ''}`}
-      style={{ background: `${avatar.color}26`, boxShadow: `inset 0 0 0 2px ${avatar.color}` }}
+      style={{ background: `${tint}26`, boxShadow: `inset 0 0 0 2px ${tint}`, color: tint }}
     >
-      {avatar.emoji}
+      <AvatarGlyph emoji={avatar.emoji} className={glyph} />
     </span>
   );
 }

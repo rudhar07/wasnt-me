@@ -32,6 +32,7 @@ import { ProgressBar } from './notebook/ProgressBar';
 import { RollingNumber } from './notebook/RollingNumber';
 import { StarBurst } from './notebook/StarBurst';
 import { StrikeLine } from './notebook/StrikeLine';
+import { AvatarGlyph } from './avatar/AvatarGlyph';
 
 export function Notebook({
   game,
@@ -251,7 +252,7 @@ export function Notebook({
                         aria-hidden
                         className={`grid size-7 place-items-center rounded-full text-[15px] leading-none short:hidden ${answer ? 'text-accent-text' : col.me ? 'bg-ink/10 ring-2 ring-accent-text' : 'bg-ink/10 ring-1 ring-ink/30'}`}
                       >
-                        {answer ? <Target weight="bold" className="size-5" /> : col.emoji}
+                        {answer ? <Target weight="bold" className="size-5" /> : <AvatarGlyph emoji={col.emoji} className="size-4" />}
                       </span>
                       <span
                         className={`block max-w-16 truncate text-[12px] leading-tight font-bold ${col.me ? 'rounded-sm bg-accent-text px-1.5 text-[#1b1612]' : 'text-ink'}`}

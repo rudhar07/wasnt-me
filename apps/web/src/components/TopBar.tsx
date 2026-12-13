@@ -13,6 +13,7 @@ import { SweatingAlibi } from './urgency/SweatingAlibi';
 import { TimerBar } from './urgency/TimerBar';
 import { TimeUpFlash } from './urgency/TimeUpFlash';
 import { turnStatus } from './turn/turnStatus';
+import { AvatarGlyph, avatarTint } from './avatar/AvatarGlyph';
 
 export function TopBar({
   code,
@@ -90,10 +91,10 @@ export function TopBar({
               transition={{ type: 'spring', stiffness: 520, damping: 10 }}
               // Whose clock this is (the turn note spells it out). Phones have the players strip for it.
               className={`hidden size-7 shrink-0 items-center justify-center rounded-full text-sm sm:inline-flex ${myTurn ? 'animate-pulse-ring' : ''}`}
-              style={{ background: `${active.avatar.color}33`, boxShadow: `inset 0 0 0 2px ${active.avatar.color}` }}
+              style={{ background: `${avatarTint(active.avatar.color)}33`, boxShadow: `inset 0 0 0 2px ${avatarTint(active.avatar.color)}`, color: avatarTint(active.avatar.color) }}
               aria-hidden
             >
-              {active.avatar.emoji}
+              <AvatarGlyph emoji={active.avatar.emoji} className="size-4" />
             </motion.span>
           )}
           <span

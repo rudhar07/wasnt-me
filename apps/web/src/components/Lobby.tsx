@@ -17,6 +17,7 @@ import { Scoreboard } from './Scoreboard';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { LeaveButton, nextHostAfter } from './LeaveButton';
 import { Ink } from './icons/Ink';
+import { AvatarGlyph, avatarTint } from './avatar/AvatarGlyph';
 
 /**
  * What the sign-off strip says next to Start: why you can't start yet, or who's in. `here`
@@ -232,9 +233,9 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                         <span
                           aria-hidden
                           className={`relative grid aspect-[5/4] place-items-center overflow-hidden text-5xl leading-none ${m.connected ? '' : 'opacity-50 grayscale'}`}
-                          style={{ background: m.avatar.color }}
+                          style={{ background: avatarTint(m.avatar.color), color: '#1B1612' }}
                         >
-                          {m.avatar.emoji}
+                          <AvatarGlyph emoji={m.avatar.emoji} weight="regular" className="size-1/2" />
                           {m.bot && <PhotoStamp text="Robot" />}
                           {!m.connected && <PhotoStamp text="Away" />}
                         </span>
@@ -292,7 +293,7 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                   <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
                     {spectators.map((m) => (
                       <li key={m.id} className="flex items-center gap-1 font-hand text-lg leading-tight">
-                        <span aria-hidden>{m.avatar.emoji}</span> {m.name}
+                        <AvatarGlyph emoji={m.avatar.emoji} className="size-5 shrink-0" /> {m.name}
                         {/* Someone watching can be just as unwelcome as someone seated. */}
                         {isHost && m.id !== room.you?.id && (
                           <button

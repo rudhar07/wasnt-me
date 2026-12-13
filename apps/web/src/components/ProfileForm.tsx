@@ -7,6 +7,7 @@ import { useRef, useState } from 'react';
 import { randomAvatar, type Profile } from '@/lib/identity';
 import { Alibi } from './Mascot';
 import { Ink } from './icons/Ink';
+import { AvatarGlyph, avatarLabel, avatarTint } from './avatar/AvatarGlyph';
 
 // Each part of the form slides up in turn when the screen opens.
 const FORM: Variants = { show: { transition: { staggerChildren: 0.06, delayChildren: 0.05 } } };
@@ -137,8 +138,8 @@ export function ProfileForm({
               animate={{ scale: 1, rotate: 0 }}
               transition={{ type: 'spring', stiffness: 520, damping: 9 }}
             >
-              <span aria-hidden className="grid size-16 place-items-center text-4xl leading-none" style={{ background: avatar.color }}>
-                {avatar.emoji}
+              <span aria-hidden className="grid size-16 place-items-center" style={{ background: avatarTint(avatar.color), color: '#1B1612' }}>
+                <AvatarGlyph emoji={avatar.emoji} weight="regular" className="size-10" />
               </span>
             </motion.div>
           </div>
@@ -195,7 +196,7 @@ export function ProfileForm({
               <button
                 type="button"
                 key={emoji}
-                aria-label={`Avatar ${emoji}`}
+                aria-label={`Avatar: ${avatarLabel(emoji)}`}
                 aria-pressed={avatar.emoji === emoji}
                 onClick={() => pick({ emoji })}
                 className={`press flex h-11 min-w-0 items-center justify-center rounded-full text-xl ${
@@ -209,7 +210,7 @@ export function ProfileForm({
                   animate={avatar.emoji === emoji ? { scale: [1, 1.75, 0.85, 1.15, 1], rotate: [0, -18, 12, -5, 0], y: [0, -6, 0, 0, 0] } : { scale: 1, rotate: 0, y: 0 }}
                   transition={{ duration: 0.55, times: [0, 0.3, 0.55, 0.78, 1], ease: 'easeOut' }}
                 >
-                  {emoji}
+                  <AvatarGlyph emoji={emoji} className="size-6" />
                 </motion.span>
               </button>
             ))}
@@ -230,7 +231,7 @@ export function ProfileForm({
               >
                 <motion.span
                   className={`size-6 text-center text-xs leading-6 font-bold text-black ${avatar.color === color ? 'ring-2 ring-pen ring-offset-2 ring-offset-panel' : ''}`}
-                  style={{ background: color }}
+                  style={{ background: avatarTint(color) }}
                   initial={false}
                   animate={avatar.color === color ? { scale: [1, 1.8, 0.8, 1.15, 1] } : { scale: 1 }}
                   transition={{ duration: 0.5, times: [0, 0.3, 0.55, 0.78, 1], ease: 'easeOut' }}
