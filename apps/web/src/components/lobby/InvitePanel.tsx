@@ -60,11 +60,13 @@ export function InvitePanel({
       ref={codePanel}
       tabIndex={-1}
       aria-labelledby={codeLabel}
-      className="paper torn relative px-4 pt-5 pb-4"
+      // On a laptop the slip is one row (code, buttons, QR) so the case settings below it still
+      // fit above the Start strip on a 768px-tall screen.
+      className="paper torn relative px-4 pt-5 pb-4 lg:flex lg:flex-wrap lg:items-center lg:gap-x-6 lg:pt-3 lg:pb-3"
       style={{ rotate: '1deg' }}
     >
-      <div className="flex items-start justify-between gap-x-4">
-        <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-1 lg:flex-1">
+      <div className="flex items-start justify-between gap-x-4 lg:contents">
+        <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-1 lg:order-1 lg:flex-1">
           <div className="min-w-0">
             <p id={codeLabel} className="font-mono text-xs tracking-widest text-muted uppercase">
               Room code
@@ -93,13 +95,13 @@ export function InvitePanel({
         {link && (
           <button
             type="button"
-            className="polaroid -mt-2 shrink-0 cursor-zoom-in"
+            className="polaroid -mt-2 shrink-0 cursor-zoom-in lg:order-3 lg:mt-0"
             style={{ padding: '5px 5px 4px', rotate: '3deg' }}
             onClick={() => setQrOpen(true)}
             // Starts with the words printed on it, so "click scan me" works by voice too.
             aria-label="Scan me: show a big QR code of the invite link"
           >
-            <QrCode text={link} className="block size-16 lg:size-28" />
+            <QrCode text={link} className="block size-16 lg:size-20" />
             <span aria-hidden className="block text-center font-hand text-sm leading-none lg:text-base">
               scan me
             </span>
@@ -115,7 +117,9 @@ export function InvitePanel({
           <p className="text-center text-sm text-muted">Point a phone camera at it to join room {code}.</p>
         </div>
       </Modal>
-      <div className={`mt-4 grid gap-2 ${canShare ? 'grid-cols-3' : 'grid-cols-2'} border-t border-dashed border-line pt-3`}>
+      <div
+        className={`mt-4 grid gap-2 ${canShare ? 'grid-cols-3' : 'grid-cols-2'} border-t border-dashed border-line pt-3 lg:order-2 lg:mt-0 lg:w-80 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6`}
+      >
         <Wiggle on={nudge} index={0}>
           <button
             className="btn-ghost min-w-0 px-1 text-xs whitespace-nowrap sm:px-2 sm:text-sm"
@@ -163,10 +167,12 @@ export function InvitePanel({
         </Wiggle>
       </div>
       {/* Said out loud too: the button's new word alone isn't announced. */}
-      <p role="status" className={copied === 'failed' ? 'mt-2 font-mono text-xs text-bad' : 'sr-only'}>
+      <p role="status" className={copied === 'failed' ? 'mt-2 font-mono text-xs text-bad lg:order-4 lg:basis-full' : 'sr-only'}>
         {copied === 'yes' ? 'Link copied.' : copied === 'failed' ? 'Couldn’t copy the link here. It’s selected above: copy it from there.' : ''}
       </p>
-      <LonelyHint show={nudge && alone} />
+      <div className="lg:order-5 lg:basis-full">
+        <LonelyHint show={nudge && alone} />
+      </div>
     </section>
   );
 }
