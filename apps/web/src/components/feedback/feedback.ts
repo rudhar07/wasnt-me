@@ -4,11 +4,15 @@ import { getCase, type LogEntry, type PlayerView } from '@wasnt-me/engine';
 import type { AlibiMood } from '../Mascot';
 import type { Sfx } from '@/lib/sound';
 import { cardLabel, nameOf } from '@/lib/events';
+import { accusationBeats } from '../overlays/AccusationMoment';
 
 /** How long the table's "card slides across" animation runs before the sheet should appear. */
 const AFTER_SHOWN_MS = 700;
-/** The table's accusation drumroll and stamp, which the wrong-accusation sheet should follow. */
-const AFTER_ACCUSED_MS = 1700;
+/**
+ * The table's accusation drumroll and stamp, which the wrong-accusation sheet should follow: the
+ * whole moment for this many cards, so it keeps step when the beats are retuned.
+ */
+const afterAccusedMs = (cards: number) => accusationBeats(false, cards).total * 1000;
 
 /** good = green, info = blue, warn = amber, bad = red. */
 export type FeedbackTone = 'good' | 'info' | 'warn' | 'bad';
@@ -35,6 +39,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
   const out: FeedbackItem[] = [];
   const name = (id: string | null | undefined) => nameOf(game, id);
   const card = (id: string | undefined) => (id ? cardLabel(game.caseId, id) : 'a card');
+  const afterAccused = afterAccusedMs(game.categories.length);
 
   fresh.forEach(({ seq, event: e }, i) => {
     if (e.type === 'disproved' && e.to === me) {
@@ -99,7 +104,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
               detail: 'Wrong! No more accusations, but you still have to disprove.',
               mood: 'caught',
               sfx: null, // the game already plays "wrong" for this
-              delayMs: AFTER_ACCUSED_MS,
+              delayMs: afterAccused,
             }
           : {
               seq,
@@ -108,7 +113,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
               detail: turns > 1 ? `Wrong combo. You skip ${turns} turns.` : 'Wrong combo. You skip your next turn.',
               mood: 'caught',
               sfx: null, // the game already plays "wrong" for this
-              delayMs: AFTER_ACCUSED_MS,
+              delayMs: afterAccused,
             },
       );
     } else if (e.type === 'ranLogs' && e.player === me && e.category && e.attr && e.answer !== undefined) {
