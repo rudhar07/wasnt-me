@@ -485,10 +485,10 @@ function EmptySeat({ tilt, label }: { tilt: number; label: string }) {
   );
 }
 
-/** A rubber stamp inked across a polaroid's photo. */
+/** A rubber stamp inked across a polaroid's photo, on a solid ground so its red reads on any backdrop. */
 function PhotoStamp({ text }: { text: string }) {
   return (
-    <span className="stamp absolute right-1 bottom-2 border-2 border-accent bg-panel/70 px-1 font-display text-sm leading-tight tracking-wider text-accent-text uppercase" style={{ rotate: '-12deg' }}>
+    <span className="stamp absolute right-1 bottom-2 border-2 border-accent bg-panel px-1 font-display text-sm leading-tight tracking-wider text-accent-text uppercase" style={{ rotate: '-12deg' }}>
       {text}
     </span>
   );
