@@ -13,8 +13,9 @@ const px = (v: string) => parseFloat(v) || 0;
 
 /** How the rows are laid out on a laptop or bigger. */
 type Fit = {
-  /** Categories side by side (2) or one under another (1). */
-  cols: 1 | 2;
+  /** Categories side by side (2 or 3) or one under another (1). With 3, a fourth category gets the
+   *  next band to itself, across the whole board. */
+  cols: Cols;
   /** Cards per line in a six-card row. */
   across: 6 | 3;
   /** Cards per line in a four-card row. */
@@ -22,18 +23,23 @@ type Fit = {
   card: number;
 };
 
+type Cols = 1 | 2 | 3;
+
+/** Whether row i of count sits alone in the last band and spans the whole board (three across only). */
+const spans = (cols: Cols, i: number, count: number) => cols === 3 && i === count - 1 && count % 3 === 1;
+
 /** What a row is made of, measured off the board as it stands. */
 type Row = { n: number; label: number };
 
 /**
  * On a laptop or bigger, picks the layout that gives the biggest cards which still let the whole
  * board fit its column's height: categories one under another or two side by side, six cards to a
- * line or three. Measured from what is really there: the pinned turn note, the case report, the
+ * line or three, or (on a very wide screen) three categories side by side. Measured from what is really there: the pinned turn note, the case report, the
  * current theory's index card, My theories (folded), the action bar, each row's label and each
  * card's caption. When nothing fits even at MIN_CARD, it takes the layout that leaves the least
  * to scroll, at MIN_CARD.
  *
- * Sets data-fit (1 or 2 columns), --across, --four and --card-cap on the rows' wrapper.
+ * Sets data-fit (1, 2 or 3 columns), --across, --four and --card-cap on the rows' wrapper.
  */
 export function useCardCap(frameRef: RefObject<HTMLElement | null>, wrapRef: RefObject<HTMLElement | null>) {
   const fitRef = useRef<() => void>(() => {});
@@ -161,11 +167,12 @@ function choose(section: HTMLElement, frame: HTMLElement, cork: HTMLElement, wra
   };
 
   /** Height of the rows in a layout at card width w, or Infinity when the cards don't fit across. */
-  const height = (cols: 1 | 2, across: 6 | 3, w: number) => {
-    const colW = cols === 2 ? (width - COL_GAP) / 2 : width;
+  const colWidth = (cols: Cols) => (width - (cols - 1) * COL_GAP) / cols;
+  const height = (cols: Cols, across: 6 | 3, w: number) => {
     const cardH = w + extra;
     const hs: number[] = [];
-    for (const r of rows) {
+    for (const [i, r] of rows.entries()) {
+      const colW = spans(cols, i, rows.length) ? width : colWidth(cols);
       const k = perLine(r.n, across, colW, w);
       if (k * w + (k - 1) * gx > colW + 0.5) return Infinity;
       const lines = Math.ceil(r.n / k);
@@ -177,14 +184,18 @@ function choose(section: HTMLElement, frame: HTMLElement, cork: HTMLElement, wra
     return bands.reduce((a, b) => a + b, 0) + (bands.length - 1) * bandGap;
   };
 
-  const layouts: [1 | 2, 6 | 3][] = [
+  const layouts: [Cols, 6 | 3][] = [
     [1, 6],
     [2, 6],
     [1, 3],
     [2, 3],
+    // Very wide screens: Who, How and Where side by side, When (if on) across the band below.
+    [3, 3],
   ];
-  const fitFor = (cols: 1 | 2, across: 6 | 3, w: number): Fit => {
-    const colW = cols === 2 ? (width - COL_GAP) / 2 : width;
+  const fitFor = (cols: Cols, across: 6 | 3, w: number): Fit => {
+    // Every four-card row lays out the same: where one spans the board (three across), at its width.
+    const i = rows.findIndex((r) => r.n === 4);
+    const colW = i >= 0 && spans(cols, i, rows.length) ? width : colWidth(cols);
     return { cols, across, card: w, four: perLine(4, across, colW, w) === 4 ? 4 : 2 };
   };
 

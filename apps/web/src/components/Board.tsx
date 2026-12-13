@@ -125,7 +125,7 @@ export function Board({
           tablets), each row sizes itself to its width. */}
       <div
         ref={rowsRef}
-        className="flex flex-col gap-4 short:gap-2.5 lg:[@media(max-height:900px)]:gap-2.5 data-fit:grow data-[fit=1]:justify-center-safe data-[fit=2]:grid data-[fit=2]:grid-cols-2 data-[fit=2]:items-start data-[fit=2]:gap-x-6 data-[fit=2]:[align-content:safe_center] [&[data-fit]_.board-grid]:grid-cols-[repeat(var(--across),minmax(0,var(--card-cap)))] [&[data-fit]_.board-grid.board-grid-4]:grid-cols-[repeat(var(--four),minmax(0,var(--card-cap)))] [&[data-fit]_.board-grid>*]:col-start-auto [&[data-fit]_.board-grid]:gap-x-2"
+        className="flex flex-col gap-4 short:gap-2.5 lg:[@media(max-height:900px)]:gap-2.5 data-fit:grow data-[fit=1]:justify-center-safe data-[fit=2]:grid data-[fit=2]:grid-cols-2 data-[fit=3]:grid data-[fit=3]:grid-cols-3 data-[fit=3]:[&>:nth-child(3n+1):last-child]:col-span-full data-[fit]:not-data-[fit=1]:items-start data-[fit]:not-data-[fit=1]:gap-x-6 data-[fit]:not-data-[fit=1]:[align-content:safe_center] [&[data-fit]_.board-grid]:grid-cols-[repeat(var(--across),minmax(0,var(--card-cap)))] [&[data-fit]_.board-grid.board-grid-4]:grid-cols-[repeat(var(--four),minmax(0,var(--card-cap)))] [&[data-fit]_.board-grid>*]:col-start-auto [&[data-fit]_.board-grid]:gap-x-2"
       >
       {cats.map((cat, i) => (
         <CategoryRow
