@@ -2,11 +2,14 @@
 
 import { motion } from 'motion/react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { Modal } from '../modal';
 import { LonelyHint, Wiggle } from './InviteNudge';
+import { QrCode } from './QrCode';
 
 /**
  * The invite: a slip torn off a pad, with the room code typed big, the link typed under it,
- * and Copy / Share / WhatsApp to pull your crew in.
+ * a QR code clipped to it for people across the table, and Copy / Share / WhatsApp to pull
+ * your crew in.
  */
 export function InvitePanel({
   code,
@@ -27,6 +30,8 @@ export function InvitePanel({
   const linkRef = useRef<HTMLSpanElement>(null);
   const [copies, setCopies] = useState(0);
   const [canShare, setCanShare] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
+  const qrTitle = useId();
 
   useEffect(() => {
     setLink(`${window.location.origin}/${code}`);
@@ -58,30 +63,57 @@ export function InvitePanel({
       className="paper torn relative px-4 pt-5 pb-4"
       style={{ rotate: '1deg' }}
     >
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-        <div className="min-w-0">
-          <p id={codeLabel} className="font-mono text-xs tracking-widest text-muted uppercase">
-            Room code
-          </p>
-          {/* Typed on: each letter strikes in turn. Copying it strikes them again. */}
-          <span data-testid="room-code" className="block font-mono text-5xl leading-none tracking-[0.18em] whitespace-nowrap text-ink min-[360px]:text-6xl">
-            {code.split('').map((ch, i) => (
-              <motion.span
-                key={`${copies}-${i}`}
-                className="inline-block"
-                initial={{ opacity: 0, y: -4, scale: 1.2 }}
-                animate={{ opacity: 1, y: 0, scale: 1, rotate: i % 2 ? 1 : -1 }}
-                transition={{ duration: 0.08, delay: 0.1 + i * 0.09, ease: 'easeOut' }}
-              >
-                {ch}
-              </motion.span>
-            ))}
+      <div className="flex items-start justify-between gap-x-4">
+        <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-1 lg:flex-1">
+          <div className="min-w-0">
+            <p id={codeLabel} className="font-mono text-xs tracking-widest text-muted uppercase">
+              Room code
+            </p>
+            {/* Typed on: each letter strikes in turn. Copying it strikes them again. */}
+            <span data-testid="room-code" className="block font-mono text-5xl leading-none tracking-[0.18em] whitespace-nowrap text-ink min-[360px]:text-6xl">
+              {code.split('').map((ch, i) => (
+                <motion.span
+                  key={`${copies}-${i}`}
+                  className="inline-block"
+                  initial={{ opacity: 0, y: -4, scale: 1.2 }}
+                  animate={{ opacity: 1, y: 0, scale: 1, rotate: i % 2 ? 1 : -1 }}
+                  transition={{ duration: 0.08, delay: 0.1 + i * 0.09, ease: 'easeOut' }}
+                >
+                  {ch}
+                </motion.span>
+              ))}
+            </span>
+          </div>
+          <span ref={linkRef} className="max-w-full truncate pb-1 font-mono text-xs text-muted select-all">
+            {link.replace(/^https?:\/\//, '')}
           </span>
         </div>
-        <span ref={linkRef} className="max-w-full truncate pb-1 font-mono text-xs text-muted select-all">
-          {link.replace(/^https?:\/\//, '')}
-        </span>
+        {/* The link as a QR code, clipped to the slip like a photo: friends at the table scan
+            the host's screen. Small on a phone (tap for a big one), bigger on a laptop. */}
+        {link && (
+          <button
+            type="button"
+            className="polaroid -mt-2 shrink-0 cursor-zoom-in"
+            style={{ padding: '5px 5px 4px', rotate: '3deg' }}
+            onClick={() => setQrOpen(true)}
+            aria-label="Show a QR code of the invite link"
+          >
+            <QrCode text={link} className="block size-16 lg:size-28" />
+            <span aria-hidden className="block text-center font-hand text-sm leading-none lg:text-base">
+              scan me
+            </span>
+          </button>
+        )}
       </div>
+      <Modal open={qrOpen} title={<span id={qrTitle}>Scan to join</span>} labelledBy={qrTitle} onClose={() => setQrOpen(false)}>
+        <div className="flex flex-col items-center gap-3 pb-2">
+          <div className="polaroid w-[min(78vw,20rem)]" style={{ padding: '10px 10px 6px', rotate: '-1.5deg' }}>
+            <QrCode text={link} className="block w-full" />
+            <span className="block pt-1 text-center font-mono text-2xl tracking-[0.18em]">{code}</span>
+          </div>
+          <p className="text-center text-sm text-muted">Point a phone camera at it to join room {code}.</p>
+        </div>
+      </Modal>
       <div className="mt-4 grid grid-cols-3 gap-2 border-t border-dashed border-line pt-3">
         <Wiggle on={nudge} index={0}>
           <button
