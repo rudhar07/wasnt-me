@@ -110,9 +110,11 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
 
   return (
     <>
-      {/* The hanging LOG tab, at the top of the table. Not on a sideways phone: there it hid the
+      {/* The hanging LOG tab, at the top of the table. It scrolls away with the board rather than
+          staying pinned, or it sat over the top-right card of every row scrolled under it; the Log
+          tab in the bar above is always there. Not on a sideways phone: there it hid the
           notebook's Hide ruled-out button wherever it hung, and the Log tab is right above it. */}
-      <div className="pointer-events-none sticky top-12 z-[15] h-0 lg:hidden short:hidden">
+      <div className="pointer-events-none relative z-[15] h-0 lg:hidden short:hidden">
         <button
           ref={tabRef}
           type="button"
