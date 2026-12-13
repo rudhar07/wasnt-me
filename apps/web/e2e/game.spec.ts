@@ -19,10 +19,10 @@ async function createRoom(page: Page) {
   const button = page.getByRole('button', { name: 'Create room' });
   await button.click();
   try {
-    await page.waitForURL(/\/[A-Z]{4}$/, { timeout: 10_000 });
+    await page.waitForURL(/\/[A-Z]{4}$/, { timeout: 10_000, waitUntil: 'commit' });
   } catch {
     if (await button.isEnabled().catch(() => false)) await button.click();
-    await page.waitForURL(/\/[A-Z]{4}$/);
+    await page.waitForURL(/\/[A-Z]{4}$/, { waitUntil: 'commit' });
   }
 }
 
@@ -85,7 +85,9 @@ test('three players create, join, play to the reveal, reconnect and rematch', as
   await p2.goto('/');
   await p2.getByLabel('Room code').fill(code.toLowerCase());
   await p2.getByRole('button', { name: 'Join', exact: true }).click();
-  await p2.waitForURL(`/${code}`);
+  // The room page is reached by an in-app navigation, which never fires a fresh 'load' event:
+  // waiting for that only adds a long, flaky wait on a slow machine. The next step waits for the form.
+  await p2.waitForURL(`/${code}`, { waitUntil: 'commit' });
   await fillProfile(p2, 'Priya');
   await p3.goto(`/${code}`);
   await fillProfile(p3, 'Rahul');
