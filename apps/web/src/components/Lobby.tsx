@@ -145,6 +145,9 @@ export function Lobby({
     if (seatsFree <= 0) return;
     if (send({ type: 'addBot', level }) !== false) setBotsAsked((n) => n + 1);
   };
+  // Short of players with nobody away: the bot buttons go in the sign-off strip, right above
+  // Start, so a host on a phone fills the table without scrolling down to the folder for them.
+  const botsInStrip = isHost && here < MIN_PLAYERS && away === 0 && seatsFree > 0;
   const optional = c?.categories.filter((cat) => cat.optional) ?? [];
   const optionalLabel = `Include ${optional.map((cat) => cat.label).join(' & ')}`;
 
@@ -349,8 +352,9 @@ export function Lobby({
                   Bots added: start whenever you’re ready
                 </p>
               )}
-              {/* The bot tags go away once the table is full, and come back if a seat frees up. */}
-              {isHost && seatsFree > 0 && (
+              {/* The bot tags go away once the table is full, and come back if a seat frees up. While
+                  the table is still short they sit in the sign-off strip instead, by Start. */}
+              {isHost && seatsFree > 0 && !botsInStrip && (
                 <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center" data-testid="add-bots">
                   <span className="font-hand text-lg leading-none text-pen sm:mr-auto">short on detectives?</span>
                   <div className="grid grid-cols-2 gap-2 sm:flex">
@@ -410,26 +414,18 @@ export function Lobby({
           {isHost ? (
             <>
               <p className={`min-w-0 grow-[999] basis-36 font-mono text-xs leading-snug ${ready ? 'text-ok' : 'text-muted'}`}>
-                {/* On a phone the bot tags are a long scroll below this: "add a bot" takes you there. */}
-                {here < MIN_PLAYERS && away === 0 && seatsFree > 0 ? (
-                  <>
-                    Needs {MIN_PLAYERS}+ players: invite friends or{' '}
-                    <button
-                      type="button"
-                      className="-my-3 inline-flex min-h-11 items-center text-ink underline decoration-dotted underline-offset-4 hover:decoration-solid"
-                      onClick={() => {
-                        const bots = document.querySelector<HTMLElement>('[data-testid="add-bots"]');
-                        bots?.scrollIntoView({ block: 'center', behavior: fewer ? 'auto' : 'smooth' });
-                        bots?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
-                      }}
-                    >
-                      add a bot
-                    </button>
-                  </>
-                ) : (
-                  startStatus(here, away)
-                )}
+                {startStatus(here, away)}
               </p>
+              {botsInStrip && (
+                <div className="grid shrink-0 grow grid-cols-2 gap-2 sm:grow-0" data-testid="add-bots">
+                  <button className="btn-ghost px-3 text-xs" onClick={() => addBot('easy')}>
+                    + Easy bot
+                  </button>
+                  <button className="btn-ghost px-3 text-xs" onClick={() => addBot('sharp')}>
+                    + Sharp bot
+                  </button>
+                </div>
+              )}
               <div className="relative shrink-0 grow">
                 <button
                   className="btn-primary min-h-12 w-full px-5 text-base"
