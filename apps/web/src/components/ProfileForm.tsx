@@ -118,7 +118,7 @@ export function ProfileForm({
         variants={FORM}
         initial="hidden"
         animate="show"
-        className="paper relative flex flex-col gap-5 px-4 pt-10 pb-5"
+        className="paper relative flex flex-col gap-5 px-4 pt-10 pb-5 max-[359px]:px-3"
         style={{ rotate: '-0.5deg' }}
         onSubmit={(e) => {
           e.preventDefault();
@@ -191,7 +191,9 @@ export function ProfileForm({
 
         <motion.fieldset variants={FIELD}>
           <legend className="mb-2 font-mono text-xs tracking-widest text-muted uppercase">Mugshot</legend>
-          <div className="grid grid-cols-8 gap-1 sm:gap-1.5">
+          {/* Eight across leaves each one under 44px wide on a phone: six across there, with the
+              last four centred under them, the tiles touching (the ring marks the pick). */}
+          <div className="grid grid-cols-6 max-sm:[&>:nth-child(13)]:col-start-2 sm:grid-cols-8 sm:gap-1.5">
             {AVATAR_EMOJIS.map((emoji) => (
               <button
                 type="button"
@@ -219,7 +221,7 @@ export function ProfileForm({
 
         <motion.fieldset variants={FIELD}>
           <legend className="mb-2 font-mono text-xs tracking-widest text-muted uppercase">Backdrop</legend>
-          <div className="grid grid-cols-8 gap-1 sm:gap-1.5">
+          <div className="grid grid-cols-4 gap-1 sm:grid-cols-8 sm:gap-1.5">
             {AVATAR_COLORS.map((color) => (
               <button
                 type="button"
