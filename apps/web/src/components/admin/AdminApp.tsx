@@ -19,7 +19,7 @@ interface Summary {
   openErrors: { n: number; hits: number };
   newFeedback: number;
   rating: { avg: number | null; n: number };
-  /** Since midnight UTC. Missing from a server that predates it. */
+  /** Since midnight in the admin's own timezone (UTC on a server that ignores ?tz=). Missing from a server that predates it. */
   today?: {
     since: number;
     rooms: number;
@@ -167,7 +167,7 @@ function Dashboard({ password, onLogout, onRejected }: { password: string; onLog
 
   const refresh = useCallback(async () => {
     try {
-      setSummary(await api<Summary>('summary'));
+      setSummary(await api<Summary>(`summary?tz=${new Date().getTimezoneOffset()}`));
       setUpdatedAt(new Date());
       setError('');
     } catch (e) {
@@ -255,7 +255,7 @@ function Today({ s, onOpen }: { s: Summary; onOpen: (t: Tab) => void }) {
   return (
     <section aria-labelledby="today" className="flex flex-col gap-2">
       <h2 id="today" className="panel-title">
-        Today <span className="normal-case tracking-normal">· since midnight UTC ({midnight} your time)</span>
+        Today <span className="normal-case tracking-normal">· since {midnight}</span>
       </h2>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="admin-today">
         <div className={card}>
@@ -345,7 +345,7 @@ function GamesPerDay({ days }: { days: Summary['perDay'] }) {
     <section className="panel p-4" aria-labelledby="gpd">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 id="gpd" className="panel-title">
-          Games started per day · last 14 days (UTC)
+          Games started per day · last 14 days
         </h2>
         <span className="font-mono text-xs text-muted" aria-live="polite">
           {h ? `${h.date}: ${h.started} started · ${h.finished} finished` : 'tap or hover a bar'}
@@ -353,7 +353,7 @@ function GamesPerDay({ days }: { days: Summary['perDay'] }) {
       </div>
       {/* A minimum width keeps the labels readable on phones; the chart scrolls sideways instead. */}
       <div className="overflow-x-auto">
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[560px]" role="img" aria-label="Games started per day, last 14 days, in UTC">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[560px]" role="img" aria-label="Games started per day, last 14 days">
           {[...new Set([0, Math.round(max / 2), max])].map((v) => (
             <g key={v}>
               <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--color-line)" strokeWidth="1" />
@@ -391,7 +391,7 @@ function GamesPerDay({ days }: { days: Summary['perDay'] }) {
         </svg>
       </div>
       <table className="sr-only">
-        <caption>Games per day (UTC dates)</caption>
+        <caption>Games per day</caption>
         <thead>
           <tr>
             <th>Date</th>
