@@ -75,7 +75,8 @@ export const RULES: Rules = {
     'A card nobody holds and that isn’t face-up is the answer.',
   ],
   controls: {
-    phone: 'Tap cards on the board to build a theory; the buttons at the bottom do the rest.',
-    computer: 'Click cards to pick them; Tab and Enter work too, and Esc closes a dialog.',
+    phone: 'Tap a card to pick it, **tap it again to unpick**. **Hold** a card for a close-up. The buttons at the bottom do the rest.',
+    computer:
+      'Click to pick, click again to unpick. **Right-click** a card to cross it out in your notebook (again to bring it back). Tab, Enter and Esc work too.',
   },
 };
