@@ -77,9 +77,11 @@ export function LogGrip({
         e.preventDefault();
       }}
     >
+      {/* At rest in the muted ink, not the panel line: that was ~1.5:1 on the desk, so there
+          was nothing to see that the log could be dragged taller. */}
       <span
         aria-hidden
-        className="h-1 w-14 rounded-full bg-line transition-[background-color,width] group-hover:w-20 group-hover:bg-accent/70 group-focus-visible:w-20 group-focus-visible:bg-accent group-active:bg-accent"
+        className="h-1 w-14 rounded-full bg-muted/70 transition-[background-color,width] group-hover:w-20 group-hover:bg-accent/70 group-focus-visible:w-20 group-focus-visible:bg-accent group-active:bg-accent"
       />
     </div>
   );
