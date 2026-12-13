@@ -35,7 +35,7 @@ export function CategoryRow({
   wave: number;
   /** Its place on the board, top row first (staggers the opening cascade). */
   index: number;
-  onPick: (card: CardId) => void;
+  onPick: (card: CardId, tapped: boolean) => void;
   onCrossOut?: (card: CardId) => void;
 }) {
   const left = leftIn(cat, ruledOut);
@@ -85,7 +85,7 @@ export function CategoryRow({
               cheer={cheer}
               wave={wave}
               waveIndex={index}
-              onPick={() => onPick(card.id)}
+              onPick={(tapped) => onPick(card.id, tapped)}
               onCrossOut={onCrossOut && (() => onCrossOut(card.id))}
             />
           );

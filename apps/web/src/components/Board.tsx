@@ -4,6 +4,7 @@ import { activeCategories, findCard, getCase, selectionText, type PlayerView, ty
 import { Cards, ClipboardText } from '@phosphor-icons/react';
 import { useRef } from 'react';
 import { nameOf } from '@/lib/events';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { askingOrder, outcomeText, theoriesIn } from '@/lib/theories';
 import { CategoryRow } from './board/CategoryRow';
 import { Pin } from './evidence/EvidenceArt';
@@ -43,7 +44,18 @@ export function Board({
   const ready = cats.length > 0 && cats.every((cat) => !!selection[cat.id]);
   const wave = useSolvedHop(ready);
   useCardCap(frameRef, rowsRef);
-
+  const fewer = useFewerAnimations();
+  /** Brings the first row after row `i` (else before it) with nothing picked into the clear part of the screen. */
+  const showNextRow = (i: number) => {
+    const order = [...cats.keys()].slice(i + 1).concat([...cats.keys()].slice(0, i));
+    const next = order.find((j) => !selection[cats[j]!.id]);
+    if (next === undefined) return;
+    // After the pick has rendered (and the card has started its jump).
+    requestAnimationFrame(() => {
+      const row = rowsRef.current?.children[next];
+      if (row instanceof HTMLElement) bringClear(row, { smooth: !fewer });
+    });
+  };
   // Case closed: the real answer gets stamped on the board.
   const answer = game.phase === 'GAME_OVER' ? game.answer : null;
 
@@ -153,13 +165,17 @@ export function Board({
           wave={wave}
           onCrossOut={onCrossOut}
           // A second tap on the picked card takes the pick back off the row.
-          onPick={(card) =>
+          onPick={(card, tapped) => {
             onSelect((prev) => {
               if (prev[cat.id] !== card) return { ...prev, [cat.id]: card };
               const { [cat.id]: _, ...rest } = prev;
               return rest;
-            })
-          }
+            });
+            // A fresh pick by tap: the next row still to pick comes into view if it's off screen
+            // (under the action bar, or below the fold), so the theory builds without hunting.
+            // Not from the keyboard: the cards there are reached with Tab, and focus scrolls itself.
+            if (tapped && selection[cat.id] !== card) showNextRow(i);
+          }}
         />
       ))}
       </div>

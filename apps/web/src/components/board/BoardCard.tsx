@@ -60,7 +60,8 @@ export function BoardCard({
   wave: number;
   /** This card's place in that wave (its row, top first). */
   waveIndex: number;
-  onPick: () => void;
+  /** `tapped`: by mouse or touch (not Enter or Space on a focused card). */
+  onPick: (tapped: boolean) => void;
   /** Right-click: cross the card out in the notebook (or bring it back). */
   onCrossOut?: () => void;
 }) {
@@ -171,11 +172,11 @@ export function BoardCard({
             e.preventDefault();
             onCrossOut();
           }}
-          onClick={() => {
+          onClick={(e) => {
             // A long press opened the close-up: the click that follows its release isn't a pick.
             if (press.consumeClick()) return;
             // Tapping the card that's already picked un-picks it (the row's pick is a toggle).
-            onPick();
+            onPick(e.detail > 0);
           }}
           // Pinned evidence: picked lifts it off the cork (bigger shadow) on a red pin. Pointed at
           // (or reached with Tab), it lifts a little too, as if about to be unpinned.

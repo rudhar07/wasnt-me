@@ -13,8 +13,8 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
   return null;
 }
 
-/** Pinned bars that could cover `el`: sticky or fixed, as wide as half the scroller or more. */
-function pinnedBars(el: HTMLElement, scroller: HTMLElement | null, minWidth: number): HTMLElement[] {
+/** Everything pinned (sticky or fixed) that could cover `el`. */
+function pinnedBars(el: HTMLElement, scroller: HTMLElement | null): HTMLElement[] {
   const found = new Set<HTMLElement>();
   const look = (box: Element) => {
     for (const child of Array.from(box.children)) {
@@ -24,7 +24,7 @@ function pinnedBars(el: HTMLElement, scroller: HTMLElement | null, minWidth: num
         look(child);
         continue;
       }
-      if ((style.position === 'sticky' || style.position === 'fixed') && child.getBoundingClientRect().width >= minWidth) found.add(child);
+      if (style.position === 'sticky' || style.position === 'fixed') found.add(child);
     }
   };
   // The scroller's own pinned children, then everything pinned beside the board's ancestors
@@ -43,12 +43,19 @@ function clearBand(el: HTMLElement, scroller: HTMLElement | null): { top: number
   let top = Math.max(0, box.top);
   let bottom = Math.min(window.innerHeight, box.bottom);
   const mid = (top + bottom) / 2;
-  for (const bar of pinnedBars(el, scroller, box.width / 2)) {
-    const r = bar.getBoundingClientRect();
+  const rects = pinnedBars(el, scroller)
+    .map((bar) => bar.getBoundingClientRect())
     // Off screen, or a tall panel rather than a bar: not something to dodge.
-    if (r.height === 0 || r.bottom <= top || r.top >= bottom || r.height > (bottom - top) / 2) continue;
+    .filter((r) => r.height > 0 && r.bottom > top && r.top < bottom && r.height <= (bottom - top) / 2);
+  // The bars: at least half the scroller wide.
+  for (const r of rects.filter((r) => r.width >= box.width / 2)) {
     if ((r.top + r.bottom) / 2 < mid) top = Math.max(top, r.bottom);
     else bottom = Math.min(bottom, r.top);
+  }
+  // A small tab sitting right on a bar (the phone's hand handle on the action bar) counts with it.
+  for (const r of rects.filter((r) => r.width < box.width / 2)) {
+    if (r.bottom >= bottom - 2 && r.top < bottom) bottom = r.top;
+    else if (r.top <= top + 2 && r.bottom > top) top = r.bottom;
   }
   return { top, bottom };
 }
