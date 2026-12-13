@@ -59,7 +59,10 @@ export function EventLog({ game, expand }: { game: PlayerView; expand?: { open: 
   }, []);
 
   return (
-    <div className="case-folder flex min-h-0 flex-1 flex-col">
+    // The manila folder is lighter than the desk, so the desk's muted, red and green inks fall
+    // under 4.5:1 on it (the title and turn breaks ~3.9:1, a red line ~3.6:1 at the folder's top).
+    // Lighter inks of the same hues, for this folder only.
+    <div className="case-folder flex min-h-0 flex-1 flex-col [--color-accent-text:#efa08a] [--color-bad:#efa08a] [--color-muted:#c2b496] [--color-ok:#8fcb9f]">
       <div className="flex items-center justify-between gap-2 border-b border-line p-3 lg:py-2">
         <h2 className="panel-title">Incident log</h2>
         {expand && (
