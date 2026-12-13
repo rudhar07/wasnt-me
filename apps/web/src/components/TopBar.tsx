@@ -45,6 +45,8 @@ export function TopBar({
   // passing (none of the cards, or I've just lied in Leaker mode): there's nothing to do.
   const myClock = mine;
   const myClockPanic = myClock && urgent;
+  // My own running clock is shown on the turn note (and the disprove sheet): no chip here then.
+  const ownClock = myClock && secs !== null;
   // Pulse the timer chip on every tick of the last ten seconds.
   const [chip, animateChip] = useAnimate<HTMLSpanElement>();
   useEffect(() => {
@@ -97,32 +99,36 @@ export function TopBar({
               <AvatarGlyph emoji={active.avatar.emoji} className="size-4" />
             </motion.span>
           )}
-          <span
-            ref={chip}
-            className={`watch relative inline-flex min-h-8 min-w-12 shrink-0 items-center justify-center rounded-full border-[3px] px-2 py-0.5 font-mono text-sm font-bold tabular-nums shadow-[inset_0_0_0_2px_var(--color-panel),0_2px_3px_rgb(28_26_23/0.3)] transition-colors duration-500 before:absolute before:-top-[7px] before:left-1/2 before:h-[5px] before:w-2 before:-translate-x-1/2 before:rounded-t-sm before:bg-current ${urgent ? 'border-bad bg-bad/15 text-bad' : hurry ? 'border-warn bg-warn/10 text-warn' : 'border-ink bg-panel-2 text-ink'}`}
-            // A named timer, so it reads as "42 seconds left" (a plain span's label is ignored and
-            // the rolling digits came out as "4 2 s"). Timers aren't live: no spoken tick.
-            role="timer"
-            aria-label={secs === null ? 'No timer' : `${secs} seconds left`}
-          >
-            {secs === null ? (
-              game.phase === 'GAME_OVER' ? (
-                <Stop aria-hidden weight="fill" className="size-4" />
+          {/* On my own clock the turn note (or the disprove sheet) counts down, and so does my
+              chip's ring in the players strip: one clock is enough. The bar keeps its line. */}
+          {!ownClock && (
+            <span
+              ref={chip}
+              className={`watch relative inline-flex min-h-8 min-w-12 shrink-0 items-center justify-center rounded-full border-[3px] px-2 py-0.5 font-mono text-sm font-bold tabular-nums shadow-[inset_0_0_0_2px_var(--color-panel),0_2px_3px_rgb(28_26_23/0.3)] transition-colors duration-500 before:absolute before:-top-[7px] before:left-1/2 before:h-[5px] before:w-2 before:-translate-x-1/2 before:rounded-t-sm before:bg-current ${urgent ? 'border-bad bg-bad/15 text-bad' : hurry ? 'border-warn bg-warn/10 text-warn' : 'border-ink bg-panel-2 text-ink'}`}
+              // A named timer, so it reads as "42 seconds left" (a plain span's label is ignored and
+              // the rolling digits came out as "4 2 s"). Timers aren't live: no spoken tick.
+              role="timer"
+              aria-label={secs === null ? 'No timer' : `${secs} seconds left`}
+            >
+              {secs === null ? (
+                game.phase === 'GAME_OVER' ? (
+                  <Stop aria-hidden weight="fill" className="size-4" />
+                ) : (
+                  <InfinityIcon aria-hidden weight="bold" className="size-5" />
+                )
               ) : (
-                <InfinityIcon aria-hidden weight="bold" className="size-5" />
-              )
-            ) : (
-              <>
-                {urgent && (
-                  <>
-                    <AlarmClock secs={secs} />{' '}
-                  </>
-                )}
-                {/* The last ten seconds tick over like a flip counter. */}
-                <RollingNumber value={secs} roll={urgent} />s
-              </>
-            )}
-          </span>
+                <>
+                  {urgent && (
+                    <>
+                      <AlarmClock secs={secs} />{' '}
+                    </>
+                  )}
+                  {/* The last ten seconds tick over like a flip counter. */}
+                  <RollingNumber value={secs} roll={urgent} />s
+                </>
+              )}
+            </span>
+          )}
           {/* The rules cover this bar too, and get read mid-turn: same clock inside them. */}
           <HowToPlayButton
             className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-sm text-lg hover:bg-panel-2"
