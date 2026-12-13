@@ -16,6 +16,7 @@ import {
   allNarrowed,
   rowSource,
   stillInPlay,
+  theoryOnTable,
   type Mark,
   type Marks,
   type NotebookData,
@@ -67,6 +68,9 @@ export function Notebook({
   const solved = allNarrowed([...leftByCat.values()].map((l) => l.length));
   // Progress counts each category only up to its own cap, so an extra ✗ in one (a category
   // ruled out entirely, which is a contradiction) can't make up for a card missing in another.
+  // The theory being asked about (or just answered): its rows get flagged, so you can see at a
+  // glance what you already know about each of its cards.
+  const onTable = theoryOnTable(game);
   const progressDone = cats.reduce((n, cat) => n + Math.min(cat.cards.filter((k) => isOut(k.id)).length, Math.max(0, cat.cards.length - 1)), 0);
 
   // A fact that arrives now (a card shown to you, a hand laid open) beats the guess you'd
@@ -294,7 +298,8 @@ export function Notebook({
                       // The last card standing in its category gets a quiet green tint.
                       const lone = left.length === 1 && left[0] === card.id;
                       // Every other line of the page faintly shaded, so the eye can follow a row across.
-                      const rowBg = lone ? LONE_ROW : i % 2 ? STRIPE : 'bg-panel';
+                      const inTheory = onTable.has(card.id);
+                      const rowBg = lone ? LONE_ROW : inTheory ? THEORY_ROW : i % 2 ? STRIPE : 'bg-panel';
                       const srcText =
                         src?.kind === 'hand'
                           ? 'yours'
@@ -323,7 +328,14 @@ export function Notebook({
                                 <StrikeLine out={out} />
                               </Knock>
                             </div>
-                            {srcText && <div className="mt-0.5 text-[12px] leading-none text-pen">{srcText}</div>}
+                            {inTheory && <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-accent-text" />}
+                            {(srcText || inTheory) && (
+                              <div className="mt-0.5 text-[12px] leading-none text-pen">
+                                {srcText}
+                                {srcText && inTheory && ' · '}
+                                {inTheory && <span className="font-bold text-accent-text">in the theory</span>}
+                              </div>
+                            )}
                           </th>
                           {cols.map((col) => {
                             const key = cellKey(card.id, col.id);
@@ -379,6 +391,8 @@ const STRIPE = 'bg-[color-mix(in_srgb,var(--color-ink)_8%,var(--color-panel))]';
 const STICKY_ANSWER_HEAD = 'sticky right-0 z-20 border-l-2 border-l-accent-text/60';
 // Opaque green-tinted panel with an edge bar.
 const LONE_ROW = 'bg-[color-mix(in_srgb,var(--color-ok)_12%,var(--color-panel))] shadow-[inset_3px_0_0_var(--color-ok)]';
+// A card of the theory on the table: a warm red wash (opaque, rows scroll under sticky columns).
+const THEORY_ROW = 'bg-[color-mix(in_srgb,var(--color-accent)_16%,var(--color-panel))]';
 // The lone card's Answer? cell hints "this one?" with a soft green ring until it's ticked.
 const LONE_ANSWER = 'bg-ok/10 shadow-[inset_0_0_0_2px_var(--color-ok)]';
 const STICKY_ANSWER_CELL = 'sticky right-0 z-[5] border-l-2 border-l-accent-text/60';

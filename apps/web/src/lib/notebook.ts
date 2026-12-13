@@ -1,6 +1,7 @@
 // Detective notebook: pure helpers (no React). The notebook only ever lives in this browser.
 import type { CardId, NotebookMode, PlayerId, PlayerView } from '@wasnt-me/engine';
 import { readJson, removeStorage, writeJson } from './storage';
+import { theoriesIn } from './theories';
 
 export type Mark = '' | 'x' | 'check' | 'maybe';
 /** Tap order: blank → ✗ → ✓ → ? → blank */
@@ -60,6 +61,33 @@ export function rowSource(game: PlayerView, card: CardId): { kind: 'hand' | 'fac
     if (shown && shown.event.type === 'disproved') return { kind: 'shown', by: shown.event.by };
   }
   return null;
+}
+
+/**
+ * The cards of the theory on the table right now (being asked about, or just answered this
+ * turn). Public: everyone saw it made.
+ */
+export function theoryOnTable(game: PlayerView): Set<CardId> {
+  const t = game.pending?.theory ?? game.lastTheory?.theory;
+  return new Set(t ? Object.values(t) : []);
+}
+
+/**
+ * Cells where that player passed on a theory naming the card: "couldn't disprove" means they
+ * hold none of its cards. Read from the public log, so everyone at the table knows it too.
+ * Your own column is left out (you know your hand). In Leaker mode a pass can be a lie, so
+ * these are hints, never marks.
+ */
+export function passHints(game: PlayerView): Set<string> {
+  const me = game.me?.id;
+  const out = new Set<string>();
+  for (const t of theoriesIn(game)) {
+    for (const p of t.passed) {
+      if (p === me) continue;
+      for (const card of Object.values(t.theory)) out.add(cellKey(card, p));
+    }
+  }
+  return out;
 }
 
 export function notebookKey(code: string, gameId: string): string {
