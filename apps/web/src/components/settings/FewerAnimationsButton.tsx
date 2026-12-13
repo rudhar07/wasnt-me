@@ -30,6 +30,8 @@ export function FewerAnimationsButton({ className = 'btn-ghost px-3 text-xs' }: 
       >
         <motion.span
           layout
+          // Only re-measure when the switch flips, not on every game update around it.
+          layoutDependency={fewer}
           transition={{ type: 'spring', stiffness: 600, damping: 32 }}
           className={`size-2.5 rounded-full ${fewer ? 'bg-accent' : 'bg-muted'}`}
         />
