@@ -82,7 +82,7 @@ export function FeedbackSheet({
       className="pointer-events-none fixed inset-x-0 bottom-0 z-[35]"
       style={bar ? { bottom: bar, clipPath: 'inset(-100vh 0 0 0)' } : undefined}
     >
-      <AnimatePresence mode="wait">{item && <Sheet key={item.seq} item={item} soundOn={soundOn} fewer={fewer} />}</AnimatePresence>
+      <AnimatePresence mode="wait">{item && <Sheet key={item.seq} item={item} soundOn={soundOn} fewer={fewer} compact={!!bar} />}</AnimatePresence>
     </div>
   );
 }
@@ -103,7 +103,7 @@ const FADE = {
   exit: { opacity: 0, transition: { duration: 0.2 } },
 } as const;
 
-function Sheet({ item, soundOn, fewer }: { item: FeedbackItem; soundOn: boolean; fewer: boolean }) {
+function Sheet({ item, soundOn, fewer, compact }: { item: FeedbackItem; soundOn: boolean; fewer: boolean; compact: boolean }) {
   const tone = TONE[item.tone];
   // Once per item, as it lands. soundOn is read at that moment, not watched.
   const sound = useRef(soundOn);
@@ -128,10 +128,13 @@ function Sheet({ item, soundOn, fewer }: { item: FeedbackItem; soundOn: boolean;
         // Bad news gets a hard head-shake once the sheet has landed.
         animate={item.tone === 'bad' && !fewer ? { x: [0, -16, 14, -11, 8, -4, 0] } : undefined}
         transition={{ delay: 0.3, duration: 0.5, ease: 'easeInOut' }}
-        className="relative mx-auto flex max-w-xl items-center gap-2 px-4 pt-4 min-[360px]:gap-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
+        // Over the phone's action bar it's a slimmer note (smaller Alibi, tighter type, no
+        // safe-area run-off: the bar below already clears the home indicator), so it hides less of
+        // the notebook rows and Answer? column above the bar.
+        className={`relative mx-auto flex max-w-xl items-center gap-2 px-4 min-[360px]:gap-3 ${compact ? 'pt-2.5 pb-2' : 'pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]'}`}
       >
         {/* Alibi leaps out over the top edge, squashes on landing and bounces once more. */}
-        <div className="relative -mt-10 shrink-0 max-[359px]:[&_svg]:size-14">
+        <div className={`relative shrink-0 ${compact ? '-mt-6 [&_svg]:size-14' : '-mt-10 max-[359px]:[&_svg]:size-14'}`}>
           <motion.div
             initial={fewer ? false : { y: 30, scaleX: 1, scaleY: 1 }}
             animate={fewer ? undefined : {
@@ -151,11 +154,11 @@ function Sheet({ item, soundOn, fewer }: { item: FeedbackItem; soundOn: boolean;
             initial={fewer ? false : { scale: 0.6, opacity: 0 }}
             animate={fewer ? undefined : { scale: [0.6, 1.15, 1], opacity: 1 }}
             transition={{ delay: 0.12, duration: 0.45, times: [0, 0.6, 1], ease: 'easeOut' }}
-            className={`origin-left font-display text-2xl leading-tight tracking-wide text-balance break-words uppercase ${tone.text}`}
+            className={`origin-left font-display ${compact ? 'text-xl' : 'text-2xl'} leading-tight tracking-wide text-balance break-words uppercase ${tone.text}`}
           >
             {item.headline}
           </motion.p>
-          <p className="mt-1 font-hand text-lg leading-snug break-words text-ink">{item.detail}</p>
+          <p className={`font-hand leading-snug break-words text-ink ${compact ? 'text-base' : 'mt-1 text-lg'}`}>{item.detail}</p>
         </div>
       </motion.div>
     </motion.div>
