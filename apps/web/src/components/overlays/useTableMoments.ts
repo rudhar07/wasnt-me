@@ -30,7 +30,8 @@ export function useTableMoments(game: PlayerView): { moment: Moment | null; done
       return;
     }
     const fresh = game.log.filter((e) => e.seq > prev.seq);
-    if (!fresh.length) return;
+    // Nobody is watching a background tab: don't save moments up to play stale on the way back.
+    if (!fresh.length || document.visibilityState === 'hidden') return;
     // The theorist gets their own answer in the shown-card dialog (the card itself, or nobody):
     // playing the table's version underneath would run two animations at once.
     const me = game.me?.id;
