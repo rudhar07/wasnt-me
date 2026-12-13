@@ -9,6 +9,7 @@ import { CategoryRow } from './board/CategoryRow';
 import { Pin } from './evidence/EvidenceArt';
 import { ReadyPill } from './board/ReadyPill';
 import { leftIn, SuspectMeter } from './board/SuspectMeter';
+import { bringClear } from './board/clearView';
 import { useCardCap } from './board/useCardCap';
 import { useSolvedHop } from './board/useSolvedHop';
 
@@ -42,6 +43,7 @@ export function Board({
   const ready = cats.length > 0 && cats.every((cat) => !!selection[cat.id]);
   const wave = useSolvedHop(ready);
   useCardCap(frameRef, rowsRef);
+
   // Case closed: the real answer gets stamped on the board.
   const answer = game.phase === 'GAME_OVER' ? game.answer : null;
 
@@ -127,6 +129,13 @@ export function Board({
           tablets), each row sizes itself to its width. */}
       <div
         ref={rowsRef}
+        // A card reached with Tab on the first or last row can land under the pinned turn note,
+        // tabs or action bar: once the browser has scrolled it "into view", nudge it clear of them.
+        onFocus={(e) => {
+          const card = e.target;
+          if (!(card instanceof HTMLElement) || !card.matches('[data-testid^="board-"]:focus-visible')) return;
+          requestAnimationFrame(() => bringClear(card));
+        }}
         className="flex flex-col gap-4 short:gap-2.5 lg:[@media(max-height:900px)]:gap-2.5 data-fit:grow data-[fit=1]:justify-center-safe data-[fit=2]:grid data-[fit=2]:grid-cols-2 data-[fit=3]:grid data-[fit=3]:grid-cols-3 data-[fit=3]:[&>:nth-child(3n+1):last-child]:col-span-full data-[fit]:not-data-[fit=1]:items-start data-[fit]:not-data-[fit=1]:gap-x-6 data-[fit]:not-data-[fit=1]:[align-content:safe_center] [&[data-fit]_.board-grid]:grid-cols-[repeat(var(--across),minmax(0,var(--card-cap)))] [&[data-fit]_.board-grid.board-grid-4]:grid-cols-[repeat(var(--four),minmax(0,var(--card-cap)))] [&[data-fit]_.board-grid>*]:col-start-auto [&[data-fit]_.board-grid]:gap-x-2"
       >
       {cats.map((cat, i) => (
