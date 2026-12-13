@@ -156,8 +156,7 @@ export function BoardCard({
           onClick={() => {
             // A long press opened the close-up: the click that follows its release isn't a pick.
             if (press.consumeClick()) return;
-            // Tapping the card that's already picked still gets a jump, so every tap answers back.
-            if (selected) jump();
+            // Tapping the card that's already picked un-picks it (the row's pick is a toggle).
             onPick();
           }}
           // Pinned evidence: picked lifts it off the cork (bigger shadow) on a red pin.

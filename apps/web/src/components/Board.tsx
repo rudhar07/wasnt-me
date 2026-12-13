@@ -129,7 +129,14 @@ export function Board({
           faceUp={faceUp}
           hops={hops}
           wave={wave}
-          onPick={(card) => onSelect((prev) => ({ ...prev, [cat.id]: card }))}
+          // A second tap on the picked card takes the pick back off the row.
+          onPick={(card) =>
+            onSelect((prev) => {
+              if (prev[cat.id] !== card) return { ...prev, [cat.id]: card };
+              const { [cat.id]: _, ...rest } = prev;
+              return rest;
+            })
+          }
         />
       ))}
       </div>
