@@ -188,8 +188,8 @@ export function play(sfx: Sfx): void {
       noise(0, 0.32, 900, 500, 0.07, 0.6);
       break;
     case 'drumroll':
-      // A quick snare roll that swells for half a second.
-      for (let i = 0; i < 12; i++) noise(i * 0.045, 0.06, 1800, 1400, 0.03 + i * 0.006, 0.9);
+      // A quick snare roll that swells, done just as the first accused card lands.
+      for (let i = 0; i < 10; i++) noise(i * 0.045, 0.06, 1800, 1400, 0.03 + i * 0.0072, 0.9);
       break;
     case 'stamp':
       // Rubber stamp on paper: a heavy low thud into the desk, a papery slap and a small bounce.
