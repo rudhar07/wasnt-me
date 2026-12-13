@@ -70,11 +70,14 @@ export function Board({
   return (
     // A cork board in a wooden frame; everything on it is pinned paper.
     <div ref={frameRef} className="cork-frame rounded-md p-2 short:p-1.5 lg:flex lg:grow lg:flex-col" data-testid="board">
-    <div className="cork flex flex-col gap-4 rounded-sm p-3 short:gap-2.5 short:px-2.5 short:py-2 lg:grow lg:[@media(max-height:900px)]:gap-2.5 lg:[@media(max-height:900px)]:px-2.5 lg:[@media(max-height:900px)]:py-2">
+    <div className="@container/cork cork flex flex-col gap-4 rounded-sm p-3 short:gap-2.5 short:px-2.5 short:py-2 lg:grow lg:[@media(max-height:900px)]:gap-2.5 lg:[@media(max-height:900px)]:px-2.5 lg:[@media(max-height:900px)]:py-2">
+      {/* A wide board pins the theory on the table beside the case report, not under it: the
+          cards keep that much more height. */}
+      <div className="flex flex-col gap-4 short:gap-2.5 lg:[@media(max-height:900px)]:gap-2.5 @[60rem]/cork:flex-row @[60rem]/cork:items-center">
       {/* The case report pinned at the top: title, ready stamp and the meter.
           A sideways phone puts the title row beside the meter (and drops the title): one slim line.
           A laptop 900px tall or less slims the meter to one line too, leaving the cards the room. */}
-      <div className="relative flex -rotate-[0.4deg] flex-col gap-4 bg-panel px-3 pt-3 pb-2 shadow-[0_2px_5px_rgb(0_0_0/0.3)] short:flex-row short:items-center short:gap-3 short:py-1.5 lg:flex-row lg:items-center lg:gap-6 lg:py-2 lg:[@media(max-height:900px)]:py-1.5">
+      <div className="relative flex -rotate-[0.4deg] flex-col gap-4 bg-panel px-3 pt-3 pb-2 shadow-[0_2px_5px_rgb(0_0_0/0.3)] short:flex-row short:items-center short:gap-3 short:py-1.5 lg:flex-row lg:items-center lg:gap-6 lg:py-2 lg:[@media(max-height:900px)]:py-1.5 @[60rem]/cork:min-w-0 @[60rem]/cork:flex-[3]">
         <Pin />
         <div className="flex items-center justify-between short:order-last short:shrink-0">
           <div className="flex min-w-0 items-center gap-2">
@@ -102,7 +105,7 @@ export function Board({
 
       {current && theoryStatus && game.phase !== 'GAME_OVER' && (
         // The theory on the table: an index card pinned to the board.
-        <div className="index-card ruled relative mx-1 rotate-[0.6deg] bg-panel px-3 pt-3.5 pb-2.5 text-sm shadow-[0_3px_8px_rgb(0_0_0/0.3)]" data-testid="current-theory">
+        <div className="index-card ruled relative mx-1 rotate-[0.6deg] bg-panel px-3 pt-3.5 pb-2.5 text-sm shadow-[0_3px_8px_rgb(0_0_0/0.3)] @[60rem]/cork:min-w-0 @[60rem]/cork:flex-[2]" data-testid="current-theory">
           <Pin red />
           <div className="font-mono text-xs tracking-wide text-muted uppercase">
             {nameOf(game, current.theorist, meId)}
@@ -113,6 +116,7 @@ export function Board({
           <AskingChain game={game} />
         </div>
       )}
+      </div>
 
       {/* On a laptop or bigger useCardCap picks the layout giving the biggest cards that still let
           the whole board fit the column's height (categories one under another or two side by
