@@ -240,6 +240,11 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm }: Ac
   const c = getCase(game.caseId);
   const cats = activeCategories(c, game.settings);
   const complete = cats.every((cat) => sel[cat.id]);
+  const unpicked = cats.filter((cat) => !sel[cat.id]);
+  const missing = unpicked.length;
+  const missingNames = unpicked.map((cat) => cat.label.toLowerCase()).join(', ');
+  // The last accusation never earns a PIP: a wrong one locks you out instead.
+  const lastChance = accusationsLeft === 1;
   // This exact combination was already accused and was wrong: it can't be the answer.
   const knownWrong = complete ? wrongAccusation(game, sel) : null;
   const warning = knownWrong && (
@@ -269,6 +274,14 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm }: Ac
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           {step === 'pick' ? (
             <motion.div key="pick" custom={dir} variants={stepSlide} initial="enter" animate="center" exit="exit" className="flex flex-col gap-4">
+              {/* The stakes before the picking, not only on the last step. */}
+              <p className="font-ui -mt-1 text-sm text-muted" data-testid="accuse-stakes">
+                Name one of each. Right wins the case;{' '}
+                <span className="font-semibold text-bad">{lastChance ? 'wrong and you’re out of accusations' : `wrong puts you on a PIP for ${PIP_TURNS} turns`}</span>.{' '}
+                <span className="whitespace-nowrap">
+                  <span className="font-bold text-ink">{accusationsLeft}</span> left.
+                </span>
+              </p>
               {cats.map((cat) => (
                 <fieldset key={cat.id}>
                   <legend className="panel-title mb-1.5">{cat.label}</legend>
@@ -305,10 +318,15 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm }: Ac
                 </fieldset>
               ))}
               <div role="status">{warning}</div>
-              {/* autoFocus here and on Back: switching steps swaps the buttons, so focus would drop to the page. */}
-              <button className="btn-danger" disabled={!complete} onClick={() => setStep('confirm')} autoFocus>
-                Next
-              </button>
+              <div className="flex flex-col gap-1.5">
+                {/* autoFocus here and on Back: switching steps swaps the buttons, so focus would drop to the page. */}
+                <button className="btn-danger" disabled={!complete} onClick={() => setStep('confirm')} autoFocus aria-describedby="accuse-left">
+                  Next
+                </button>
+                <p id="accuse-left" className="text-center font-mono text-[11px] text-muted">
+                  {complete ? 'Nothing is sent yet: you check it on the next step.' : `Pick ${missing} more: ${missingNames}.`}
+                </p>
+              </div>
             </motion.div>
           ) : (
             <motion.div key="confirm" custom={dir} variants={stepSlide} initial="enter" animate="center" exit="exit" className="flex flex-col gap-4">
@@ -344,28 +362,36 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm }: Ac
                 </AnimatePresence>
               </motion.div>
               {warning}
-              <ul className="font-ui flex flex-col gap-1 text-sm text-muted">
-                <li className="flex gap-1.5">
-                  <Ink name="check" className="mt-0.5 text-ok" />
-                  <span>Right: you win the case.</span>
-                </li>
-                <li className="flex gap-1.5">
-                  <Ink name="wrong" className="mt-0.5 text-bad" />
+              {/* What happens next, the bad outcome as loud as the good one. */}
+              <ul className="font-ui flex flex-col gap-1.5 text-sm" data-testid="accuse-consequences">
+                <li className="flex gap-2 rounded-md border border-ok/40 px-2.5 py-1.5">
+                  <Ink name="check" className="mt-0.5 shrink-0 text-ok" />
                   <span>
-                    {/* The last accusation never earns a PIP: a wrong one locks you out instead. */}
-                    {accusationsLeft === 1
-                      ? 'Wrong: everyone sees your accusation and you’re out of accusations for the rest of the case.'
-                      : `Wrong: everyone sees your accusation and you’re put on a PIP. Skip ${PIP_TURNS} turns.`}
+                    <b>Right:</b> you win the case.
                   </span>
                 </li>
-                <li className="flex gap-1.5">
-                  <Ink name="lock" className="mt-0.5" />
+                <li className="flex gap-2 rounded-md border border-bad/60 bg-bad/10 px-2.5 py-1.5">
+                  <Ink name="wrong" className="mt-0.5 shrink-0 text-bad" />
                   <span>
-                    You have <span className="font-bold text-ink">{accusationsLeft}</span> accusation{accusationsLeft === 1 ? '' : 's'} left
-                    {accusationsLeft === 1 ? '. After this one you can only disprove.' : '.'}
+                    <b>Wrong:</b>{' '}
+                    {lastChance
+                      ? 'everyone sees your accusation and you’re out: no more accusations this case, only disproving.'
+                      : `everyone sees your accusation and you’re put on a PIP: you skip ${PIP_TURNS} turns.`}
                   </span>
                 </li>
               </ul>
+              <p className="font-ui flex items-center justify-center gap-1.5 text-xs text-muted">
+                <Ink name="lock" />
+                {lastChance ? (
+                  <span>
+                    This is your <b className="text-ink">last</b> accusation.
+                  </span>
+                ) : (
+                  <span>
+                    <b className="text-ink">{accusationsLeft}</b> accusations left, this one included.
+                  </span>
+                )}
+              </p>
               <div className="flex items-center justify-between gap-3">
                 <button className="btn-ghost flex-1" onClick={() => setStep('pick')} autoFocus disabled={stamped}>
                   Back
