@@ -9,6 +9,7 @@ import { CategoryRow } from './board/CategoryRow';
 import { Pin } from './evidence/EvidenceArt';
 import { ReadyPill } from './board/ReadyPill';
 import { leftIn, SuspectMeter } from './board/SuspectMeter';
+import { useCardCap } from './board/useCardCap';
 import { useSolvedHop } from './board/useSolvedHop';
 
 export function Board({
@@ -27,6 +28,8 @@ export function Board({
   onCrossOut?: (card: string) => void;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const rowsRef = useRef<HTMLDivElement>(null);
   const c = getCase(game.caseId);
   const cats = activeCategories(c, game.settings);
   const meId = game.me?.id ?? null;
@@ -38,6 +41,7 @@ export function Board({
   // A card picked in every category: the theory is ready to make.
   const ready = cats.length > 0 && cats.every((cat) => !!selection[cat.id]);
   const wave = useSolvedHop(ready);
+  useCardCap(frameRef, rowsRef);
 
   // What's happening with the current theory (if any).
   const current = game.pending ?? game.lastTheory;
@@ -65,7 +69,7 @@ export function Board({
 
   return (
     // A cork board in a wooden frame; everything on it is pinned paper.
-    <div className="cork-frame rounded-md p-2 short:p-1.5 lg:flex lg:grow lg:flex-col" data-testid="board">
+    <div ref={frameRef} className="cork-frame rounded-md p-2 short:p-1.5 lg:flex lg:grow lg:flex-col" data-testid="board">
     <div className="@container/cork cork flex flex-col gap-4 rounded-sm p-3 short:gap-2.5 short:px-2.5 short:py-2 lg:grow">
       {/* The case report pinned at the top: title, ready stamp and the meter.
           A sideways phone puts the title row beside the meter (and drops the title): one slim line. */}
@@ -109,16 +113,13 @@ export function Board({
         </div>
       )}
 
-      {/* On a laptop or bigger every card is capped so the whole board fits the screen's height
-          (the board column is a size container there): what's left after the turn note, case
-          report and action bar (~270px), split between the bands of rows, less each band's label
-          (~56px), over a card's height-to-width (~1.25). Never under 80px, where labels stop
-          fitting: then it scrolls. A wide board puts two categories side by side, so half as
-          many bands and bigger cards, each still one line of six (wrapping to two lines of three
-          there would double each band's height). */}
+      {/* On a laptop or bigger every card is capped so the whole board fits the column's height
+          (useCardCap measures what's there and sets --card-cap). A wide board puts two categories
+          side by side, so half as many bands and bigger cards, each still one line of six
+          (wrapping to two lines of three there would double each band's height). */}
       <div
-        className="flex flex-col gap-4 short:gap-2.5 [--bands:var(--rows)] @[1040px]/cork:grid @[1040px]/cork:grid-cols-2 @[1040px]/cork:gap-x-6 @[1040px]/cork:[--bands:var(--half)] @[1040px]/cork:[&_.board-grid]:grid-cols-[repeat(6,minmax(0,var(--card-cap,1fr)))] @[1040px]/cork:[&_.board-grid-4>:first-child]:col-start-2 lg:[--card-cap:max(80px,calc(((100cqh-270px)/var(--bands)-56px)/1.25))]"
-        style={{ '--rows': cats.length, '--half': Math.ceil(cats.length / 2) } as React.CSSProperties}
+        ref={rowsRef}
+        className="flex flex-col gap-4 short:gap-2.5 @[1040px]/cork:grid @[1040px]/cork:grid-cols-2 @[1040px]/cork:gap-x-6 @[1040px]/cork:[&_.board-grid]:grid-cols-[repeat(6,minmax(0,var(--card-cap,1fr)))] @[1040px]/cork:[&_.board-grid-4>:first-child]:col-start-2"
       >
       {cats.map((cat, i) => (
         <CategoryRow
