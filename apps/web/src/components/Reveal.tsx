@@ -83,6 +83,9 @@ export function Reveal({
   // …and starts once its panel has slid into view (straight away if the opening was skipped).
   const scoresGo = useAfter(settled, instant ? 0 : 450);
   const wrong = game.log.flatMap((l) => (l.event.type === 'accused' && !l.event.correct ? [l.event] : []));
+  // How the winner got there, in one typed line under their name: the turn it fell, the theories it took.
+  const solvedOn = winner ? game.log.find((l) => l.event.type === 'accused' && l.event.correct)?.turn : undefined;
+  const route = winner && solvedOn ? routeLine(game, winner.id, solvedOn, winner.id === meId) : null;
 
   // The sealed file opens over the answer cards, below Alibi and the headlines. On a short screen
   // (a phone turned sideways, a small phone) that is below the fold: the whole opening would play
@@ -183,6 +186,17 @@ export function Reveal({
               {winnerLine}
             </span>
           </motion.p>
+          {route && (
+            <motion.p
+              className="mt-2 font-hand text-lg leading-tight text-pen"
+              data-testid="winner-route"
+              initial={replay ? false : { opacity: 0, y: 12 }}
+              animate={reached('verdict') ? { opacity: 1, y: 0 } : undefined}
+              transition={snap ?? { duration: 0.3, delay: 0.45 }}
+            >
+              {route}
+            </motion.p>
+          )}
         </div>
 
         {/* The whole table jolts when the stamp comes down. */}
@@ -335,6 +349,19 @@ export function Reveal({
       </div>
     </div>
   );
+}
+
+/** "Solved on turn 9, after 3 theories and 1 wrong accusation." */
+function routeLine(game: PlayerView, winnerId: string, turn: number, mine: boolean): string {
+  let theories = 0;
+  let misses = 0;
+  for (const { event: e } of game.log) {
+    if (e.type === 'theory' && e.player === winnerId) theories += 1;
+    if (e.type === 'accused' && e.player === winnerId && !e.correct) misses += 1;
+  }
+  const parts = [`${theories === 0 ? 'no' : theories} theor${theories === 1 ? 'y' : 'ies'}`];
+  if (misses > 0) parts.push(`${misses} wrong accusation${misses === 1 ? '' : 's'}`);
+  return `${mine ? 'You solved' : 'Solved'} it on turn ${turn}, after ${parts.join(' and ')}.`;
 }
 
 function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room: RoomView; send: (m: ClientMessage) => void; clockOffset: number }) {
