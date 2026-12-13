@@ -16,7 +16,7 @@ import {
   TerminalWindow,
 } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { nameOf } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
 import type { TrackedType } from '@/lib/optimistic';
@@ -94,6 +94,11 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   // My own turn clock, for the bar's last-ten-seconds alarm.
   const myTurnClock = !!me && game.turn.playerId === me.id && (game.phase === 'TURN' || game.phase === 'POST_THEORY');
   const turnSecs = useTurnClock(myTurnClock ? game.turn.deadline : null, clockOffset);
+  // The bar is mounted twice (laptop dock and phone bar, one hidden): ids must be per copy, or a
+  // button's description would point at the other copy's text.
+  const uid = useId();
+  const theoryWhyId = `${uid}-theory-why`;
+  const accuseWhyId = `${uid}-accuse-locked-reason`;
 
   if (game.phase === 'GAME_OVER') {
     return (
@@ -188,7 +193,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                   aria-disabled={held}
                   aria-busy={busy === 'makeTheory' || undefined}
                   aria-label="Make theory"
-                  aria-describedby={complete ? undefined : 'theory-why'}
+                  aria-describedby={complete ? undefined : theoryWhyId}
                   onClick={() => once({ type: 'makeTheory', theory: pick(selection, game.categories) })}
                 >
                   {/* One flex item, so the button's gap doesn't split the words apart. Once it's
@@ -216,7 +221,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                     </span>
                   )}
                   {!complete && (
-                    <span id="theory-why" className="sr-only">
+                    <span id={theoryWhyId} className="sr-only">
                       Pick one card per row first: {pickedRows} of {game.categories.length} picked.
                     </span>
                   )}
@@ -262,14 +267,14 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                 aria-busy={busy === 'accuse' || undefined}
                 onClick={() => !busy && onAccuse()}
                 title={`${actions.accusationsLeft} accusations left`}
-                aria-describedby={lockedReason ? 'accuse-locked-reason' : undefined}
+                aria-describedby={lockedReason ? accuseWhyId : undefined}
               >
                 <Icon as={HandPointing} />
                 {busy === 'accuse' ? 'Accusing…' : 'Accuse'}
               </button>
               {/* A greyed-out Accuse says why, right under it. */}
               {lockedReason && (
-                <span id="accuse-locked-reason" className="max-w-24 text-center font-mono text-[11px] leading-tight text-muted">
+                <span id={accuseWhyId} className="max-w-24 text-center font-mono text-[11px] leading-tight text-muted">
                   {lockedReason}
                 </span>
               )}
