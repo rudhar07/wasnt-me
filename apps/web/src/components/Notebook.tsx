@@ -302,6 +302,10 @@ export function Notebook({
         <table
           ref={table}
           aria-labelledby={headingId}
+          // What the player columns and Answer? take on a phone (44px cells plus their rules), so
+          // the card column can give up just enough width for the whole table to fit the screen
+          // when it can (4 players on a 360px phone), instead of scrolling a few pixels sideways.
+          style={{ '--nb-cells': `${(cols.length - 1) * 46 + 50}px` } as React.CSSProperties}
           className="w-full border-separate border-spacing-0 font-ui text-[15px]"
           onFocus={onFocus}
           onBlur={onBlur}
@@ -309,7 +313,7 @@ export function Notebook({
         >
           <thead className="sticky top-0 z-10 bg-panel">
             <tr>
-              <th scope="col" className={`sticky left-0 z-20 min-w-28 border-b-2 border-ink/50 bg-panel px-2.5 py-2 text-left align-bottom font-mono short:py-1 text-[11px] font-normal tracking-[0.18em] text-muted uppercase ${MARGIN}`}>
+              <th scope="col" className={`sticky left-0 z-20 min-w-24 min-[400px]:min-w-28 border-b-2 border-ink/50 bg-panel px-2.5 py-2 text-left align-bottom font-mono short:py-1 text-[11px] font-normal tracking-[0.18em] text-muted uppercase ${MARGIN}`}>
                 Card
               </th>
               {cols.map((col) => {
@@ -385,7 +389,7 @@ export function Notebook({
                         <tr key={card.id} data-testid={`nb-row-${card.id}`}>
                           <th
                             scope="row"
-                            className={`sticky left-0 z-[5] max-w-[8.5rem] border-b sm:max-w-44 border-ink/25 px-2.5 py-1 text-left font-normal transition-[background-color,box-shadow] duration-300 ${MARGIN} ${rowBg}`}
+                            className={`sticky left-0 z-[5] max-w-[clamp(6.5rem,calc(100vw-1.75rem-var(--nb-cells)),8.5rem)] border-b sm:max-w-44 border-ink/25 px-2 py-1 min-[400px]:px-2.5 text-left font-normal transition-[background-color,box-shadow] duration-300 ${MARGIN} ${rowBg}`}
                           >
                             {/* The th is sticky (so positioned): the flash sits inside it. */}
                             <OnceGlow on={lone} />
