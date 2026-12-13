@@ -2,10 +2,11 @@
 
 import type { RoomView } from '@wasnt-me/server/protocol';
 import { LayoutGroup, motion } from 'motion/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { CountUp } from './score/CountUp';
 import { Crown, leaderOf } from './score/Crown';
+import { loadCases, noteCase, type CaseRecord } from './score/memory';
 import { PointChips } from './score/PointChips';
 import { Pop } from './score/Pop';
 import { RankMove } from './score/RankMove';
@@ -46,6 +47,8 @@ export function Scoreboard({
   useEffect(() => {
     if (leader) wasLeader.current = leader;
   }, [leader]);
+  // Who cracked each case this tab saw end, so a run of rematches reads as a story, not just totals.
+  const cases = useCaseHistory(room, played);
   return (
     <section className="paper relative -rotate-[0.3deg] p-4 font-ui" data-testid="scoreboard">
       {/* You won this case (or just went top): a burst of confetti as your row arrives, every time. */}
@@ -53,6 +56,7 @@ export function Scoreboard({
       <h2 className="mb-3 border-b-2 border-accent/50 pb-1 font-display text-lg tracking-wide uppercase">
         Room scoreboard · {room.gamesPlayed} case{room.gamesPlayed === 1 ? '' : 's'}
       </h2>
+      {cases.length >= 2 && <CaseHistory cases={cases} meId={meId} />}
       <LayoutGroup id="scoreboard">
         <ol className="flex flex-col">
           {rows.map((e, i) => {
@@ -118,5 +122,47 @@ export function Scoreboard({
         </ol>
       </LayoutGroup>
     </section>
+  );
+}
+
+/** The cases this tab has seen end in the room, noting the one just played (from the reveal). */
+function useCaseHistory(room: RoomView, played: JustPlayed | undefined): CaseRecord[] {
+  const [cases, setCases] = useState<CaseRecord[]>([]);
+  const winner = played?.winner ?? null;
+  const name = winner ? (room.scoreboard.find((e) => e.id === winner)?.name ?? null) : null;
+  const games = room.gamesPlayed;
+  useEffect(() => {
+    // A room's count only goes up; anything above it is from an older room with the same code.
+    const list = played && games > 0 ? noteCase(room.code, { n: games, winner, name }) : loadCases(room.code);
+    setCases(list.filter((r) => r.n <= games));
+    // `played` is a fresh object each reveal render; what matters is the game and its winner.
+  }, [room.code, games, !!played, winner, name]);
+  return cases;
+}
+
+/** One stamped tab per case: its number and who cracked it (you, in red; an unsolved one, greyed). */
+function CaseHistory({ cases, meId }: { cases: CaseRecord[]; meId: string | null }) {
+  const shown = cases.slice(-8);
+  return (
+    <div className="-mt-1 mb-3 flex flex-wrap items-center gap-1.5" data-testid="case-history">
+      <span className="font-mono text-[10px] tracking-widest text-muted uppercase">Cases</span>
+      <ol className="contents" aria-label="Who cracked each case">
+        {cases.length > shown.length && <li className="font-mono text-[11px] text-muted">…</li>}
+        {shown.map((r) => {
+          const mine = !!meId && r.winner === meId;
+          return (
+            <li
+              key={r.n}
+              className={`inline-flex max-w-[9rem] items-center gap-1 rounded-sm border px-1.5 py-0.5 font-mono text-[11px] leading-tight ${
+                mine ? 'border-accent-text text-accent-text' : r.winner ? 'border-line text-ink' : 'border-dashed border-line text-muted'
+              }`}
+            >
+              <span className="shrink-0 opacity-70">#{r.n}</span>
+              <span className="min-w-0 truncate">{mine ? 'You' : r.winner ? (r.name ?? 'Someone') : 'Unsolved'}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
