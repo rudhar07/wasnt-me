@@ -598,7 +598,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         </section>
 
         <aside className={panel('notebook', 'lg:row-span-2 lg:overflow-hidden')}>
-          <Notebook game={game} auto={auto} data={notebook} onChange={updateNotebook} />
+          <Notebook game={game} auto={auto} data={notebook} onChange={updateNotebook} picks={selection} />
         </aside>
 
         {/* On wide screens the log stops short of the notebook, leaving Alibi a strip of his own
