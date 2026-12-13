@@ -157,7 +157,7 @@ export function Companion({
 }
 
 /**
- * Where Alibi sits on the open dialog: on its top edge near the right corner, feet just over the
+ * Where Alibi sits on the open dialog: on the middle of its top edge, feet just over the
  * paper. Followed while it animates in and as the window resizes; null when there's no dialog
  * or no room above it (a phone sheet filling the screen).
  */
@@ -174,8 +174,9 @@ function useDialogPerch(active: boolean): Perch | null {
       const panel = document.querySelector('[role="dialog"][aria-modal="true"]');
       const r = panel?.getBoundingClientRect();
       let next: Perch | null = null;
-      // Left of the dialog's close button (top-right, 44px), so he never sits on top of it.
-      if (r && r.top >= SIZE + 4) next = { top: Math.round(r.top - SIZE + 10), left: Math.round(Math.max(4, r.right - SIZE - 64)), side: false };
+      // Sat on the middle of its top edge: right by the close button (top-right, 44px) he
+      // crowded it, read as part of it, and hid the corner's way out.
+      if (r && r.top >= SIZE + 4) next = { top: Math.round(r.top - SIZE + 10), left: Math.round(Math.max(4, r.left + r.width / 2 - SIZE / 2)), side: false };
       // A tall dialog on a wide screen: stand beside it instead, by its top-right corner.
       else if (r && r.right + SIZE + 12 <= window.innerWidth) next = { top: Math.round(r.top + 12), left: Math.round(r.right + 8), side: true };
       setPerch((p) => (p?.top === next?.top && p?.left === next?.left ? p : next));
