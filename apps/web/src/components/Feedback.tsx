@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { serverConfig } from '@/lib/config';
 import { Ink, type InkName } from './icons/Ink';
-import { Modal } from './ui';
+import { Modal } from './modal';
 
 const CATEGORIES = [
   ['bug', 'bug', 'Bug'],

@@ -2,9 +2,8 @@
 
 import { useTurnClock } from './turn/useTurnClock';
 import type { Avatar as AvatarData, Card } from '@wasnt-me/engine';
-import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, type TargetAndTransition, type Transition } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { AnimatePresence, animate, motion, useMotionValue, type TargetAndTransition, type Transition } from 'motion/react';
+import { useRef } from 'react';
 import type { Toast } from '@/lib/useRoom';
 import { Alibi } from './Mascot';
 import { CardIcon } from '@/lib/cardIcons';
@@ -33,202 +32,12 @@ export function CardFace({ card, compact = false }: { card: Card; compact?: bool
 }
 
 /** Seconds left until a server deadline, ticking locally. */
+export { Modal, focusActionArea, isTopDialog, trapTab } from './modal';
+
 export function useCountdown(deadline: number | null, clockOffset: number): number | null {
   // On the game screen's one shared tick, so a dialog's clock never reads a different second
   // from the top bar and the turn note.
   return useTurnClock(deadline, clockOffset);
-}
-
-export function Modal({
-  open,
-  title,
-  children,
-  onClose,
-  labelledBy,
-}: {
-  open: boolean;
-  title?: React.ReactNode;
-  children: React.ReactNode;
-  onClose?: () => void;
-  labelledBy?: string;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  // Callers pass a fresh onClose every render; keep it in a ref so a room update doesn't
-  // re-run the effect and yank focus back to the dialog.
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-  // Note what had focus as the dialog opens. This happens during render because a child's
-  // autoFocus has already moved focus by the time effects run.
-  const openerRef = useRef<HTMLElement | null>(null);
-  const wasOpen = useRef(false);
-  if (open && !wasOpen.current && typeof document !== 'undefined') {
-    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  }
-  wasOpen.current = open;
-  useEffect(() => {
-    if (!open) return;
-    const opener = openerRef.current;
-    // Respect a child's autoFocus; otherwise focus the dialog itself.
-    // preventScroll: the dialog floats over the page, so focusing it must never scroll what's
-    // behind (in phone landscape that pushed the game's header and timer off screen).
-    if (!ref.current?.contains(document.activeElement)) ref.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => {
-      // With two dialogs open, only the one on top handles keys.
-      if (!ref.current || !isTopDialog(ref.current)) return;
-      if (e.key === 'Escape') closeRef.current?.();
-      else if (e.key === 'Tab') trapTab(e, ref.current);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      // Put focus back where it was when the dialog opened, or into a dialog still open.
-      // A dialog that opened as this one closed keeps the focus its autoFocus gave it.
-      const top = topDialog();
-      if (top && top !== ref.current && top.contains(document.activeElement)) return;
-      if (opener?.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
-      else if (topDialog()) topDialog()!.focus({ preventScroll: true });
-      else focusActionArea();
-    };
-  }, [open]);
-  // Stays mounted after closing just long enough for the exit to play.
-  const [shown, setShown] = useState(open);
-  if (open && !shown) setShown(true);
-  if ((!open && !shown) || typeof document === 'undefined') return null;
-  // Portaled to <body> so a blurred or scrolling ancestor (like the reveal) can't trap the
-  // fixed overlay inside its own box.
-  return createPortal(
-    <AnimatePresence onExitComplete={() => setShown(false)}>
-      {open && (
-        <ModalLayer key="modal" panelRef={ref} title={title} onClose={onClose} labelledBy={labelledBy}>
-          {children}
-        </ModalLayer>
-      )}
-    </AnimatePresence>,
-    document.body,
-  );
-}
-
-function ModalLayer({
-  panelRef,
-  title,
-  children,
-  onClose,
-  labelledBy,
-}: {
-  panelRef: React.RefObject<HTMLDivElement | null>;
-  title?: React.ReactNode;
-  children: React.ReactNode;
-  onClose?: () => void;
-  labelledBy?: string;
-}) {
-  // While it shrinks away it is no longer a dialog: it takes no taps or focus, and screen
-  // readers and tests stop seeing it (so a new dialog opening at once is the only one).
-  const present = useIsPresent();
-  const [motionIn] = useState(panelMotion);
-  return (
-    <motion.div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[rgb(28_20_12/0.62)] p-0 backdrop-blur-[3px] sm:items-center sm:p-4"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: 0.16, ease: 'easeIn' } }}
-      transition={{ duration: 0.18, ease: 'easeOut' }}
-      aria-hidden={present ? undefined : true}
-      inert={!present}
-      style={present ? undefined : { pointerEvents: 'none' }}
-    >
-      <motion.div
-        ref={panelRef}
-        role={present ? 'dialog' : undefined}
-        aria-modal={present ? 'true' : undefined}
-        aria-labelledby={labelledBy}
-        tabIndex={-1}
-        {...motionIn}
-        className="paper max-h-[92dvh] w-full max-w-lg origin-bottom overflow-y-auto rounded-b-none border-t-[6px] border-manila-dark-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink outline-none max-sm:shadow-[0_80px_0_0_var(--color-panel),0_-10px_30px_-6px_rgb(0_0_0/0.4)] sm:origin-center sm:rounded-[4px] sm:p-5 sm:shadow-[0_2px_3px_rgb(0_0_0/0.2),0_28px_60px_-12px_rgb(0_0_0/0.55)]"
-      >
-        {(title || onClose) && (
-          <div className="mb-3 flex items-start justify-between gap-3 border-b border-dashed border-line pb-2">
-            <h2 id={present ? labelledBy : undefined} className="origin-left font-display text-xl leading-tight tracking-[0.03em] uppercase motion-safe:animate-pop-in">
-              {title}
-            </h2>
-            {onClose && (
-              <button className="btn-ghost -mt-1 -mr-1 min-w-11 px-3 motion-safe:animate-pop-in motion-safe:[animation-delay:0.12s]" onClick={onClose} aria-label="Close">
-                ✕
-              </button>
-            )}
-          </div>
-        )}
-        {/* The content springs up piece by piece just behind the title. */}
-        <div className="stagger-in">{children}</div>
-      </motion.div>
-    </motion.div>
-  );
-}
-
-/**
- * How a dialog panel arrives: on phones a sheet that springs up from the bottom edge and
- * overshoots (a panel-coloured shadow below it hides the gap as it bounces); on wider screens
- * a big pop from small with a springy overshoot. Either way it leaves quickly.
- */
-function panelMotion() {
-  const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches;
-  return wide
-    ? ({
-        initial: { opacity: 0, scale: 0.6 },
-        animate: { opacity: 1, scale: 1 },
-        exit: { opacity: 0, scale: 0.75, transition: { duration: 0.14, ease: 'easeIn' } },
-        transition: { type: 'spring', bounce: 0.5, duration: 0.5, opacity: { duration: 0.12 } },
-      } as const)
-    : ({
-        initial: { y: '100%', scale: 0.9 },
-        animate: { y: 0, scale: 1 },
-        exit: { y: '100%', transition: { duration: 0.18, ease: 'easeIn' } },
-        transition: { type: 'spring', bounce: 0.38, duration: 0.5 },
-      } as const);
-}
-
-/**
- * Put focus somewhere sensible after the control that had it disappeared (e.g. the
- * action bar swapped "Make theory" for a note): the first visible fallback target.
- */
-export function focusActionArea(): void {
-  const targets = document.querySelectorAll<HTMLElement>(
-    '[data-focus-fallback], [data-testid="action-bar"] button:not([disabled]), [data-testid="action-note"]',
-  );
-  const visible = Array.from(targets).find((el) => el.getClientRects().length > 0);
-  visible?.focus({ preventScroll: true });
-}
-
-function topDialog(): HTMLElement | null {
-  const all = document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]');
-  return all[all.length - 1] ?? null;
-}
-
-/** True if `el` is the last-rendered (so top-most) open modal dialog. */
-export function isTopDialog(el: HTMLElement): boolean {
-  return topDialog() === el;
-}
-
-const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-/** Keep Tab and Shift+Tab cycling inside `box` instead of escaping to the page behind it. */
-export function trapTab(e: KeyboardEvent, box: HTMLElement): void {
-  const items = Array.from(box.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.getClientRects().length > 0);
-  if (items.length === 0) {
-    e.preventDefault();
-    box.focus();
-    return;
-  }
-  const first = items[0]!;
-  const last = items.at(-1)!;
-  const active = document.activeElement;
-  const inside = box.contains(active);
-  if (e.shiftKey && (!inside || active === first || active === box)) {
-    e.preventDefault();
-    last.focus();
-  } else if (!e.shiftKey && (!inside || active === last)) {
-    e.preventDefault();
-    first.focus();
-  }
 }
 
 /** The coloured tape holding each note down, by tone. */

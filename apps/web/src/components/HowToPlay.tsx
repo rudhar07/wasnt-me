@@ -5,7 +5,7 @@ import { playClack } from '@/lib/sound';
 import { Alibi } from './Mascot';
 import { RulesManual } from './rules';
 import { RulesStyles } from './rules/styles';
-import { Modal } from './ui';
+import { Modal } from './modal';
 
 // Until this browser has opened the rules once, every How to play button glows to point
 // first-timers at it. All the buttons on screen stop together.
