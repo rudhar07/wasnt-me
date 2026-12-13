@@ -460,7 +460,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
               onRunLogs={() => setLogsOpen(true)}
               onShowDisprove={() => setDisproveHidden(false)}
               clockOffset={clockOffset}
-              connection={snapshot.connection}
+              sending={snapshot.sending}
             />
           </div>
         </section>
@@ -492,7 +492,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           onRunLogs={() => setLogsOpen(true)}
           onShowDisprove={() => setDisproveHidden(false)}
           clockOffset={clockOffset}
-          connection={snapshot.connection}
+          sending={snapshot.sending}
         />
       </div>
 

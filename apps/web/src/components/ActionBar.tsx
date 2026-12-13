@@ -16,9 +16,9 @@ import {
   TerminalWindow,
 } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
-import { useRef } from 'react';
 import { nameOf } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
+import type { TrackedType } from '@/lib/optimistic';
 import { earlierTheory, outcomeText } from '@/lib/theories';
 import { Alibi } from './Mascot';
 import { TurnJump } from './turn/TurnJump';
@@ -40,10 +40,12 @@ type Props = {
   onRunLogs: () => void;
   onShowDisprove: () => void;
   clockOffset: number;
-  /** Goes up on every (re)connection: a move sent on a socket that then died may never have
-   * arrived, so the one-tap lock starts afresh on the new connection. */
-  connection?: number;
+  /** Moves sent that the server hasn't settled yet (from useRoom). */
+  sending: TrackedType[];
 };
+
+/** My turn's moves: each one ends the step, so while one is in flight the whole bar waits. */
+const TURN_MOVES = ['makeTheory', 'runLogs', 'endTurn', 'accuse'] as const;
 
 export function ActionBar(props: Props) {
   const { game } = props;
@@ -62,18 +64,18 @@ export function ActionBar(props: Props) {
   );
 }
 
-function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, onShowDisprove, clockOffset, connection = 0 }: Props) {
+function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, onShowDisprove, clockOffset, sending }: Props) {
   const me = game.me;
   const meP = me ? game.players.find((p) => p.id === me.id) : undefined;
-  // One Make theory / End turn per step: a quick second tap would reach the server after the
-  // turn moved on and come back as a red "It's not your turn".
-  const sentFor = useRef<string | null>(null);
+  // One move per step: the tapped button stays pressed and the rest of the bar locks until the
+  // server moves the turn on (or refuses, and it all unlocks again). A quick second tap would
+  // otherwise reach the server after the turn moved on and come back as "It's not your turn".
+  const busy = TURN_MOVES.find((t) => sending.includes(t)) ?? null;
   const once = (m: ClientMessage) => {
-    const step = `${connection}:${game.turn.number}:${game.phase}:${m.type}`;
-    if (sentFor.current === step) return;
-    // Dropped (socket down): leave it open for another try.
-    if (send(m) !== false) sentFor.current = step;
+    if (!busy) send(m);
   };
+  // Pressed look (aria-disabled) rather than greyed out: the move is going, not refused.
+  const held = busy ? true : undefined;
   const complete = game.categories.every((cat) => selection[cat]);
   const picks = game.categories.map((cat) => selection[cat] ?? '').join('|');
   // Asked this exact theory before? It would get the same answers again.
@@ -175,6 +177,8 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                 <button
                   className={`btn-primary flex-1 font-display tracking-wider whitespace-nowrap uppercase px-3 ${SQUASH}`}
                   disabled={!complete}
+                  aria-disabled={held}
+                  aria-busy={busy === 'makeTheory' || undefined}
                   aria-label="Make theory"
                   onClick={() => once({ type: 'makeTheory', theory: pick(selection, game.categories) })}
                 >
@@ -183,11 +187,17 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                   <motion.span
                     className="inline-block"
                     initial={false}
-                    animate={complete && !fewer ? { scale: [1, 1.08, 1] } : { scale: 1 }}
-                    transition={complete && !fewer ? { duration: 1.4, repeat: Infinity, ease: 'easeInOut', delay: 0.55 } : { duration: 0.2 }}
+                    animate={complete && !fewer && !busy ? { scale: [1, 1.08, 1] } : { scale: 1 }}
+                    transition={complete && !fewer && !busy ? { duration: 1.4, repeat: Infinity, ease: 'easeInOut', delay: 0.55 } : { duration: 0.2 }}
                   >
                     <Icon as={MagnifyingGlass} wide />
-                    <span className="hidden @min-[22rem]:inline">Make </span>theory
+                    {busy === 'makeTheory' ? (
+                      'Filing…'
+                    ) : (
+                      <>
+                        <span className="hidden @min-[22rem]:inline">Make </span>theory
+                      </>
+                    )}
                   </motion.span>
                 </button>
               </ReadyNudge>
@@ -196,7 +206,9 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
               <button
                 className={`btn-ghost ${TAG} pr-3 ${SQUASH}`}
                 disabled={!actions.runLogs}
-                onClick={onRunLogs}
+                aria-disabled={held}
+                aria-busy={busy === 'runLogs' || undefined}
+                onClick={() => !busy && onRunLogs()}
                 aria-label={`Run the logs (${actions.logsLeft} left)`}
                 title="Ask one yes/no question about the answer. Uses your turn."
               >
@@ -208,9 +220,14 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
               // Theory done: End turn springs up first, with a sparkle that says you can wrap up.
               <HopIn className="flex-1" delay={0.06}>
                 <DoneSparkle className="flex-1">
-                  <button className={`btn-ghost ${TAG} flex-1 pr-3 ${SQUASH}`} onClick={() => once({ type: 'endTurn' })}>
+                  <button
+                    className={`btn-ghost ${TAG} flex-1 pr-3 ${SQUASH}`}
+                    aria-disabled={held}
+                    aria-busy={busy === 'endTurn' || undefined}
+                    onClick={() => once({ type: 'endTurn' })}
+                  >
                     <Icon as={SkipForward} />
-                    End turn
+                    {busy === 'endTurn' ? 'Ending…' : 'End turn'}
                   </button>
                 </DoneSparkle>
               </HopIn>
@@ -220,12 +237,14 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
               <button
                 className={`btn-danger rotate-1 px-3 ${SQUASH}`}
                 disabled={!actions.accuse}
-                onClick={onAccuse}
+                aria-disabled={held}
+                aria-busy={busy === 'accuse' || undefined}
+                onClick={() => !busy && onAccuse()}
                 title={`${actions.accusationsLeft} accusations left`}
                 aria-describedby={lockedReason ? 'accuse-locked-reason' : undefined}
               >
                 <Icon as={HandPointing} />
-                Accuse
+                {busy === 'accuse' ? 'Accusing…' : 'Accuse'}
               </button>
               {/* A greyed-out Accuse says why, right under it. */}
               {lockedReason && (
