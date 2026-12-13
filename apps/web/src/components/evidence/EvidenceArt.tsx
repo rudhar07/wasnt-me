@@ -23,6 +23,15 @@ export function artFor(categoryId: string | undefined): ArtKind {
   return 'polaroid';
 }
 
+/**
+ * A card's full name for a big card's label: "Tripped over the power cable" where a small card
+ * says "Power cable". A time card drops its hour ("Lunch (1 PM)" → "Lunch"): its calendar strip
+ * already shows it.
+ */
+export function longName(card: Card): string {
+  return timeOf(card) ? card.name.replace(/\s*\([^)]*\)\s*$/, '') : card.name;
+}
+
 /** A small, stable hash of a string (FNV-1a), so a card's tilt is the same on every render and every device. */
 function hash(s: string): number {
   let h = 2166136261;
@@ -121,7 +130,8 @@ const PAD: Record<ArtSize, string> = { board: 'p-1 sm:p-1.5', mini: 'p-1', zoom:
 const LABEL: Record<ArtSize, string> = {
   // Shrinks (down to 10px) with the card, so a long word like "Rehearsal" or "Observatory" fits
   // on one line of a narrow card instead of being split mid-word; 12px once there's room.
-  board: 'min-h-[2lh] px-0.5 pt-1 pb-1 text-[length:clamp(10px,calc((100cqi_-_4px)/6.4),12px)] short:min-h-0',
+  // A big card on a wide screen (10rem and up) types its label bigger, up to 18px.
+  board: 'min-h-[2lh] px-0.5 pt-1 pb-1 text-[length:clamp(10px,calc((100cqi_-_4px)/6.4),12px)] @[10rem]/face:px-1.5 @[10rem]/face:pt-1.5 @[10rem]/face:text-[length:clamp(12px,calc(100cqi/14),18px)] short:min-h-0',
   mini: 'px-0.5 pt-1 pb-0.5 text-[12px]',
   zoom: 'px-1 pt-2.5 pb-1 text-lg',
 };
@@ -141,8 +151,8 @@ function Motif({ card, kind, exhibit, size, portrait }: { card: Card; kind: ArtK
       <>
         {/* The bag's zip and its red seal strip across the top, a sheen across the plastic. */}
         <span aria-hidden className="absolute inset-x-0 top-0 h-[2px] bg-paper/80" />
-        <span aria-hidden className={`absolute inset-x-0 top-[2px] flex items-center justify-center bg-accent ${big ? 'h-5' : 'h-2'}`}>
-          {big && <span className="font-mono text-[11px] leading-none tracking-[0.3em] text-accent-ink">EVIDENCE</span>}
+        <span aria-hidden className={`absolute inset-x-0 top-[2px] flex items-center justify-center bg-accent ${big ? 'h-5' : 'h-2 @[10rem]/face:h-4 @[16rem]/face:h-6'}`}>
+          <span className={`font-mono leading-none text-accent-ink ${big ? 'text-[11px] tracking-[0.3em]' : 'hidden text-[10px] tracking-[0.25em] @[10rem]/face:inline @[16rem]/face:text-sm'}`}>EVIDENCE</span>
         </span>
         <span
           aria-hidden
@@ -150,7 +160,7 @@ function Motif({ card, kind, exhibit, size, portrait }: { card: Card; kind: ArtK
           style={{ background: 'linear-gradient(118deg, rgb(255 250 235 / 0.32) 0 12%, transparent 26% 70%, rgb(255 250 235 / 0.2) 84%, transparent)' }}
         />
         {exhibit && (
-          <span aria-hidden className={`absolute right-1 bottom-0.5 font-mono leading-none text-muted ${big ? 'text-sm' : 'text-[10px]'}`}>
+          <span aria-hidden className={`absolute right-1 bottom-0.5 font-mono leading-none text-muted ${big ? 'text-sm' : 'text-[10px] @[10rem]/face:right-1.5 @[10rem]/face:bottom-1 @[10rem]/face:text-xs @[16rem]/face:right-2.5 @[16rem]/face:bottom-2 @[16rem]/face:text-base'}`}>
             {exhibit}
           </span>
         )}
@@ -178,12 +188,12 @@ function Motif({ card, kind, exhibit, size, portrait }: { card: Card; kind: ArtK
     return (
       // A desk-calendar page header: the red strip with its two ring holes, the hour typed in.
       // On a narrow card the ring holes step aside so a long hour ("12:30 AM") stays on one line.
-      <span aria-hidden className={`absolute inset-x-0 top-0 flex items-center justify-between bg-accent ${big ? 'h-6 px-3' : 'h-3.5 px-1.5 @max-[5.5rem]/face:justify-center @max-[5.5rem]/face:px-0.5'}`}>
-        <span className={`rounded-full bg-photo/80 shadow-[inset_0_1px_1px_rgb(0_0_0/0.5)] ${big ? 'size-2' : 'size-1 @max-[5.5rem]/face:hidden'}`} />
+      <span aria-hidden className={`absolute inset-x-0 top-0 flex items-center justify-between bg-accent ${big ? 'h-6 px-3' : 'h-3.5 px-1.5 @max-[5.5rem]/face:justify-center @max-[5.5rem]/face:px-0.5 @[10rem]/face:h-5 @[10rem]/face:px-2.5 @[16rem]/face:h-7 @[16rem]/face:px-3.5'}`}>
+        <span className={`rounded-full bg-photo/80 shadow-[inset_0_1px_1px_rgb(0_0_0/0.5)] ${big ? 'size-2' : 'size-1 @max-[5.5rem]/face:hidden @[10rem]/face:size-1.5 @[16rem]/face:size-2.5'}`} />
         {time && (
-          <span className={`font-mono leading-none whitespace-nowrap text-accent-ink ${big ? 'text-sm tracking-wider' : 'text-[10px] tracking-wider @max-[5.5rem]/face:tracking-[-0.02em]'}`}>{time}</span>
+          <span className={`font-mono leading-none whitespace-nowrap text-accent-ink ${big ? 'text-sm tracking-wider' : 'text-[10px] tracking-wider @max-[5.5rem]/face:tracking-[-0.02em] @[10rem]/face:text-xs @[16rem]/face:text-base'}`}>{time}</span>
         )}
-        <span className={`rounded-full bg-photo/80 shadow-[inset_0_1px_1px_rgb(0_0_0/0.5)] ${big ? 'size-2' : 'size-1 @max-[5.5rem]/face:hidden'}`} />
+        <span className={`rounded-full bg-photo/80 shadow-[inset_0_1px_1px_rgb(0_0_0/0.5)] ${big ? 'size-2' : 'size-1 @max-[5.5rem]/face:hidden @[10rem]/face:size-1.5 @[16rem]/face:size-2.5'}`} />
       </span>
     );
   }
@@ -271,14 +281,17 @@ export function CardThumb({ card, kind, className = 'size-9' }: { card: Card; ki
  * strip carries the hour right across the top), just under that strip so the hour stays readable.
  * Keyed off the <EvidenceArt> before it in the same parent.
  */
-const TAG_SPOT = '-top-1.5 -right-1.5 peer-data-[art=calendar]/art:top-5 sm:peer-data-[art=calendar]/art:top-[22px]';
+const TAG_SPOT =
+  '-top-1.5 -right-1.5 peer-data-[art=calendar]/art:top-5 sm:peer-data-[art=calendar]/art:top-[22px] @[10rem]/card:peer-data-[art=calendar]/art:top-[28px] @[16rem]/card:peer-data-[art=calendar]/art:top-[36px]';
+/** On a big board card (its button is the "card" container) the tags grow with it. */
+const TAG_BIG = '@[10rem]/card:px-2 @[10rem]/card:py-1 @[10rem]/card:text-xs @[16rem]/card:text-sm';
 
 /** The "MINE" tag on a card's corner (cards in your hand): a strip of red label tape, typed. */
 export function MineSticky({ className = '' }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={`pointer-events-none absolute ${TAG_SPOT} z-[3] block rotate-[6deg] rounded-[1px] bg-accent px-1.5 py-[3px] font-mono text-[10px] leading-none tracking-wider text-accent-ink shadow-[1px_2px_3px_rgb(0_0_0/0.35)] ${className}`}
+      className={`pointer-events-none absolute ${TAG_SPOT} z-[3] block rotate-[6deg] rounded-[1px] bg-accent px-1.5 py-[3px] font-mono text-[10px] leading-none tracking-wider text-accent-ink shadow-[1px_2px_3px_rgb(0_0_0/0.35)] ${TAG_BIG} ${className}`}
     >
       MINE
     </span>
@@ -290,7 +303,7 @@ export function TableTag({ className = '' }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={`paper-scope pointer-events-none absolute ${TAG_SPOT} z-[3] block -rotate-[5deg] rounded-[1px] border border-pen bg-paper-2 px-1 py-[3px] font-mono text-[9px] leading-none tracking-wider text-pen shadow-[1px_2px_3px_rgb(0_0_0/0.35)] ${className}`}
+      className={`paper-scope pointer-events-none absolute ${TAG_SPOT} z-[3] block -rotate-[5deg] rounded-[1px] border border-pen bg-paper-2 px-1 py-[3px] font-mono text-[9px] leading-none tracking-wider text-pen shadow-[1px_2px_3px_rgb(0_0_0/0.35)] ${TAG_BIG} ${className}`}
     >
       FACE UP
     </span>

@@ -5,7 +5,7 @@ import { Check } from '@phosphor-icons/react';
 import { AnimatePresence, motion, useAnimate } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
-import { CardPicture, EvidenceArt, MineSticky, Pin, TableTag, tiltFor, type ArtKind } from '../evidence/EvidenceArt';
+import { CardPicture, EvidenceArt, longName, MineSticky, Pin, TableTag, tiltFor, type ArtKind } from '../evidence/EvidenceArt';
 import { CardZoom, useLongPress } from './CardZoom';
 import { Confetti, Poof, Sparkles } from './Burst';
 import { Hop } from './Hop';
@@ -138,6 +138,7 @@ export function BoardCard({
   }, []);
 
   const tilt = tiltFor(card.id);
+  const long = longName(card);
   // Hold a card (about half a second) for a close-up of it.
   const press = useLongPress();
   return (
@@ -172,7 +173,7 @@ export function BoardCard({
           }}
           // Pinned evidence: picked lifts it off the cork (bigger shadow) on a red pin. Pointed at
           // (or reached with Tab), it lifts a little too, as if about to be unpinned.
-          className={`press relative flex min-h-11 w-full touch-manipulation flex-col items-stretch pt-1 text-center transition-[translate,filter] duration-200 select-none [-webkit-touch-callout:none] ${
+          className={`press @container/card relative flex min-h-11 w-full touch-manipulation flex-col items-stretch pt-1 text-center transition-[translate,filter] duration-200 select-none [-webkit-touch-callout:none] ${
             selected
               ? '-translate-y-1 drop-shadow-[0_10px_8px_rgb(0_0_0/0.45)]'
               : 'hover:-translate-y-1 hover:drop-shadow-[0_7px_6px_rgb(0_0_0/0.4)] focus-visible:-translate-y-1 focus-visible:drop-shadow-[0_7px_6px_rgb(0_0_0/0.4)]'
@@ -191,7 +192,7 @@ export function BoardCard({
             }
             transition={dim ? { duration: 0.5, ease: 'easeOut' } : { type: 'spring', stiffness: 500, damping: 12 }}
           >
-            <Pin red={selected} />
+            <Pin red={selected} className="@[10rem]/card:size-4 @[16rem]/card:size-5" />
             <EvidenceArt
               kind={kind}
               exhibit={exhibit}
@@ -209,7 +210,21 @@ export function BoardCard({
                   </motion.span>
                 </Hop>
               }
-              caption={<StrikeName name={card.short} struck={out} />}
+              caption={
+                long === card.short ? (
+                  <StrikeName name={card.short} struck={out} />
+                ) : (
+                  // A big card (10rem and up) has the room for the card's full name.
+                  <>
+                    <span className="@[10rem]/face:hidden">
+                      <StrikeName name={card.short} struck={out} />
+                    </span>
+                    <span className="hidden @[10rem]/face:inline">
+                      <StrikeName name={long} struck={out} />
+                    </span>
+                  </>
+                )
+              }
             />
             {mark === 'mine' ? <MineSticky /> : mark === 'table' ? <TableTag /> : null}
             {/* A big red marker cross scrawled over ruled-out evidence: over its picture, sized
@@ -246,10 +261,10 @@ export function BoardCard({
                 initial={{ scale: 0, rotate: -90 }}
                 animate={{ scale: 1, rotate: -8 }}
                 transition={{ type: 'spring', stiffness: 600, damping: 9, delay: 0.12 }}
-                className="paper-scope absolute -bottom-1 -left-1 z-[3] flex size-6 items-center justify-center rounded-full border-2 border-accent bg-paper text-accent shadow-[1px_2px_3px_rgb(0_0_0/0.35)]"
+                className="paper-scope absolute -bottom-1 -left-1 z-[3] flex size-6 @[10rem]/card:size-8 @[16rem]/card:size-10 items-center justify-center rounded-full border-2 border-accent bg-paper text-accent shadow-[1px_2px_3px_rgb(0_0_0/0.35)]"
                 aria-hidden
               >
-                <Check size={14} weight="bold" />
+                <Check size="58%" weight="bold" />
               </motion.span>
             </>
           )}
