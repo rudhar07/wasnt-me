@@ -670,7 +670,12 @@ function FeedbackItem({ f, busy, onPatch }: { f: FeedbackRow; busy: boolean; onP
             f.category
           )}
         </span>
-        {f.rating && <span className="chip border-warn/60 text-warn" aria-label={`${f.rating} out of 5`}>{'★'.repeat(f.rating)}</span>}
+        {f.rating && (
+          // A plain span's aria-label is ignored: without the role a screen reader spells out each star.
+          <span role="img" className="chip border-warn/60 text-warn" aria-label={`Rated ${f.rating} out of 5`}>
+            {'★'.repeat(f.rating)}
+          </span>
+        )}
         <span className="chip border-line text-muted">{f.status}</span>
         <span className="ml-auto font-mono text-[11px] text-muted">
           {ago(f.created_at)}
