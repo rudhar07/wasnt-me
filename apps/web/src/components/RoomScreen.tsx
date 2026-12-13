@@ -147,7 +147,7 @@ export function RoomScreen({ code }: { code: string }) {
       ];
     }
     if (snapshot.room.stage === 'lobby' || !snapshot.game) {
-      return ['lobby', <Lobby room={snapshot.room} send={send} onEditProfile={() => setEditing(true)} />];
+      return ['lobby', <Lobby room={snapshot.room} send={send} sending={snapshot.sending} onEditProfile={() => setEditing(true)} />];
     }
     return ['game', <Game code={code} snapshot={snapshot} send={send} />];
   }

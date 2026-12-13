@@ -5,6 +5,7 @@ import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useRef, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
+import type { TrackedType } from '@/lib/optimistic';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
 import { CaseSheet } from './lobby/CaseSheet';
@@ -41,7 +42,18 @@ const TILTS = [-3, 2, -1.5, 3, -2.5, 1.5];
  * host's form; the players are polaroids clipped along the other side; the room code is a
  * torn slip; and a sign-off strip along the bottom holds Start.
  */
-export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m: ClientMessage) => boolean | void; onEditProfile: () => void }) {
+export function Lobby({
+  room,
+  send,
+  sending = [],
+  onEditProfile,
+}: {
+  room: RoomView;
+  send: (m: ClientMessage) => boolean | void;
+  /** Moves sent that the server hasn't settled yet (from useRoom). */
+  sending?: TrackedType[];
+  onEditProfile: () => void;
+}) {
   const isHost = !!room.you?.isHost;
   const players = room.members.filter((m) => m.role === 'player');
   const spectators = room.members.filter((m) => m.role === 'spectator');
@@ -71,16 +83,13 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
   const humans = room.members.filter((m) => !m.bot).length;
   const inviteUp = humans < 3;
   const shown = c ?? listCases()[0]!;
-  // One start per tap burst: a second tap before the game screen arrives would get "Only in
-  // the lobby." back from the server.
-  const startedAt = useRef(0);
+  // One start at a time: Start stays pressed until the game screen arrives (a second tap would
+  // get "Only in the lobby." back), and lets go at once if the server refuses.
+  const starting = sending.includes('start');
   const [stamped, setStamped] = useState(0);
   const start = () => {
-    if (Date.now() - startedAt.current < 1200) return;
-    if (send({ type: 'start' }) !== false) {
-      startedAt.current = Date.now();
-      setStamped((n) => n + 1);
-    }
+    if (starting) return;
+    if (send({ type: 'start' }) !== false) setStamped((n) => n + 1);
   };
   // Came in through "Play vs bots": two sharp bots join so you can start right away.
   const soloBots = useSoloBots(room, send);
@@ -355,7 +364,13 @@ export function Lobby({ room, send, onEditProfile }: { room: RoomView; send: (m:
                 )}
               </p>
               <div className="relative shrink-0 grow">
-                <button className="btn-primary min-h-12 w-full px-5 text-base" disabled={!ready} onClick={start}>
+                <button
+                  className="btn-primary min-h-12 w-full px-5 text-base"
+                  disabled={!ready}
+                  aria-disabled={starting || undefined}
+                  aria-busy={starting || undefined}
+                  onClick={start}
+                >
                   {startLabel}
                 </button>
                 {/* Pressing Start slams a CASE OPEN stamp onto the strip. */}
