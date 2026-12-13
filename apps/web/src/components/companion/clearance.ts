@@ -3,9 +3,12 @@
  * what is actually painted under a box, so a card scrolled out of its clipped panel doesn't count.
  */
 
-/** Anything a player can tap or type into. */
+/**
+ * Anything a player can tap or type into, and the cards in their hand: those aren't buttons, but
+ * a phone's Hand tab is the only place to read them, so he gets out of their way too.
+ */
 const CONTROL =
-  'button, a[href], input, select, textarea, summary, [role="button"], [role="checkbox"], [role="switch"], [role="radio"], [role="tab"], [role="slider"], [role="link"], [role="menuitem"]';
+  'button, a[href], input, select, textarea, summary, [role="button"], [role="checkbox"], [role="switch"], [role="radio"], [role="tab"], [role="slider"], [role="link"], [role="menuitem"], [data-card]';
 
 export type Rect = { left: number; top: number; right: number; bottom: number };
 
