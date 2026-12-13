@@ -260,6 +260,14 @@ export function Reveal({
           </div>
         </motion.div>
 
+        {/* Leaker mode: the vote is the one thing left to do, and the rematch and the points wait on
+            it, so it sits right under the answer, not below the whole report. */}
+        {game.leakerMode && game.vote && (
+          <SlideIn show={settled} instant={replay} className="mx-auto w-full max-w-2xl">
+            <LeakerVote game={game} room={room} send={send} clockOffset={clockOffset} />
+          </SlideIn>
+        )}
+
         {/* The game in numbers: cards that pop in one by one and count up. */}
         {settled && (
           <div className="mx-auto w-full max-w-2xl">
@@ -299,12 +307,6 @@ export function Reveal({
               <CaseRecap game={game} />
             </SlideIn>
 
-            {game.leakerMode && game.vote && (
-              <SlideIn show={settled} instant={replay} delay={0.1}>
-                <LeakerVote game={game} room={room} send={send} clockOffset={clockOffset} />
-              </SlideIn>
-            )}
-
             <SlideIn show={settled} instant={replay} delay={0.2}>
               <section className="paper torn rotate-[0.4deg] p-4" data-testid="hindsight">
                 <h2 className="mb-3 font-display text-lg tracking-wide uppercase">Hindsight · when could you have known?</h2>
@@ -341,7 +343,9 @@ export function Reveal({
                     ref={(el) => {
                       nextRef.current = el;
                     }}
-                    className="btn-primary w-full py-4 text-lg"
+                    // While the vote is open it's a dashed placeholder, not the red stamp: the thing
+                    // to press now is a vote, up under the answer.
+                    className={game.vote?.open ? 'btn w-full border border-dashed border-line py-4 text-sm text-muted disabled:opacity-100' : 'btn-primary w-full py-4 text-lg'}
                     disabled={!!game.vote?.open}
                     // Pressed until the lobby arrives, so a second tap can't send it twice.
                     aria-disabled={sending.includes('rematch') || undefined}
@@ -350,7 +354,7 @@ export function Reveal({
                     data-testid="rematch"
                   >
                     <Ink name={game.vote?.open ? 'vote' : 'rematch'} size={20} className="mr-2" />
-                    {game.vote?.open ? 'Waiting for votes…' : 'Rematch'}
+                    {game.vote?.open ? 'Rematch opens after the Leaker vote' : 'Rematch'}
                   </button>
                 </Beckon>
               ) : (
@@ -398,6 +402,10 @@ function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room:
     const canVote = !!game.me && !game.me.left;
     return (
       <section className="paper p-4 shadow-[inset_0_4px_0_var(--color-warn)]" data-testid="leaker-vote">
+        {/* Says plainly that the game isn't quite over: this vote comes before points and the rematch. */}
+        <p className="mb-1 font-mono text-[11px] tracking-widest text-ink/75 uppercase">
+          {canVote ? 'Last step · vote before the rematch' : 'Last step · the table votes'}
+        </p>
         <div className="mb-1 flex items-center justify-between gap-2">
           <h2 className="panel-title text-warn">
             <Ink name="vote" className="mr-1.5" />
