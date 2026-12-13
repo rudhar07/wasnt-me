@@ -84,7 +84,9 @@ export function FeedbackSheet({
           two on the cards under it. */}
       <div
         aria-hidden
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-[35]"
+        // A sideways phone has height for little more than a row of cards: there it's a small
+        // note in the corner above the bar's right end instead of a band across the whole board.
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-[35] short:left-auto short:right-2 short:w-[min(24rem,calc(100vw-1rem))]"
         style={bar ? { bottom: bar, clipPath: 'inset(-100vh 0 0 0)' } : undefined}
       >
         <AnimatePresence mode="wait">{item && <Sheet key={item.seq} item={item} soundOn={soundOn} fewer={fewer} compact={!!bar} />}</AnimatePresence>
@@ -137,10 +139,10 @@ function Sheet({ item, soundOn, fewer, compact }: { item: FeedbackItem; soundOn:
         // Over the phone's action bar it's a slimmer note (smaller Alibi, tighter type, no
         // safe-area run-off: the bar below already clears the home indicator), so it hides less of
         // the notebook rows and Answer? column above the bar.
-        className={`relative mx-auto flex max-w-xl items-center gap-2 px-4 min-[360px]:gap-3 ${compact ? 'pt-2.5 pb-2' : 'pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]'}`}
+        className={`relative mx-auto flex max-w-xl items-center gap-2 px-4 min-[360px]:gap-3 short:gap-2 short:px-3 ${compact ? 'pt-2.5 pb-2 short:py-1.5' : 'pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]'}`}
       >
         {/* Alibi leaps out over the top edge, squashes on landing and bounces once more. */}
-        <div className={`relative shrink-0 ${compact ? '-mt-6 [&_svg]:size-14' : '-mt-10 max-[359px]:[&_svg]:size-14'}`}>
+        <div className={`relative shrink-0 ${compact ? '-mt-6 [&_svg]:size-14 short:-mt-3 short:[&_svg]:size-10' : '-mt-10 max-[359px]:[&_svg]:size-14'}`}>
           <motion.div
             initial={fewer ? false : { y: 30, scaleX: 1, scaleY: 1 }}
             animate={fewer ? undefined : {
@@ -160,11 +162,11 @@ function Sheet({ item, soundOn, fewer, compact }: { item: FeedbackItem; soundOn:
             initial={fewer ? false : { scale: 0.6, opacity: 0 }}
             animate={fewer ? undefined : { scale: [0.6, 1.15, 1], opacity: 1 }}
             transition={{ delay: 0.12, duration: 0.45, times: [0, 0.6, 1], ease: 'easeOut' }}
-            className={`origin-left font-display ${compact ? 'text-xl' : 'text-2xl'} leading-tight tracking-wide text-balance break-words uppercase ${tone.text}`}
+            className={`origin-left font-display ${compact ? 'text-xl short:text-base' : 'text-2xl'} leading-tight tracking-wide text-balance break-words uppercase ${tone.text}`}
           >
             {item.headline}
           </motion.p>
-          <p className={`font-hand leading-snug break-words text-ink ${compact ? 'text-base' : 'mt-1 text-lg'}`}>{item.detail}</p>
+          <p className={`font-hand leading-snug break-words text-ink ${compact ? 'text-base short:text-sm' : 'mt-1 text-lg'}`}>{item.detail}</p>
         </div>
       </motion.div>
     </motion.div>
