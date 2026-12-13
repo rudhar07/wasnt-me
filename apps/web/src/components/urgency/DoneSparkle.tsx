@@ -35,12 +35,14 @@ export function DoneSparkle({ className = '', children }: { className?: string; 
           animate={{ opacity: [0, 1, 0], boxShadow: ['0 0 0 0 rgb(217 160 74 / 0.9)', '0 0 0 6px rgb(217 160 74 / 0.5)', '0 0 0 16px rgb(217 160 74 / 0)'] }}
           transition={{ duration: 0.7, delay: 0.15, ease: 'easeOut' }}
         />
+        {/* Each spark ends shrunk to nothing as well as faded: left at any size, the ones flung
+            downward hang invisible under the action bar and give the board's column some scroll. */}
         {SPARKS.map((s, i) => (
           <motion.span
             key={i}
             className={`absolute text-warn ${i % 2 ? 'text-xs' : 'text-sm'}`}
             initial={{ x: 0, y: 0, scale: 0, opacity: 0 }}
-            animate={{ x: s.x, y: s.y, scale: [0, 1.6, 0.6], opacity: [0, 1, 0], rotate: i % 2 ? -120 : 120 }}
+            animate={{ x: s.x, y: s.y, scale: [0, 1.6, 0], opacity: [0, 1, 0], rotate: i % 2 ? -120 : 120 }}
             transition={{ duration: 0.75, delay: 0.15 + s.d, ease: 'easeOut' }}
           >
             <Ink name="sparkle" weight="fill" />
