@@ -23,6 +23,7 @@ export function ProfileForm({
   onCancel,
   taken = [],
   takenNames = [],
+  joinLabel = 'Join room',
 }: {
   code: string;
   initial: Profile | null;
@@ -30,6 +31,8 @@ export function ProfileForm({
   taken?: readonly Avatar[];
   /** Names already in the room: the server numbers a copy ("Arjun 2"), so say so before joining. */
   takenNames?: readonly string[];
+  /** What the submit button says when joining (not editing): what happens next. */
+  joinLabel?: string;
   onSubmit: (p: Profile) => void;
   onCancel?: () => void;
 }) {
@@ -267,7 +270,7 @@ export function ProfileForm({
             transition={{ duration: 0.55, times: [0, 0.3, 0.55, 0.8, 1], ease: 'easeOut' }}
           >
             <button type="submit" className="btn-primary flex-1" disabled={!clean}>
-              {onCancel ? 'Save' : 'Join room'}
+              {onCancel ? 'Save' : joinLabel}
             </button>
           </motion.div>
         </motion.div>

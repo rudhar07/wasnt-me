@@ -8,6 +8,7 @@ import { loadProfile, saveProfile, type Profile } from '@/lib/identity';
 import { useRoom } from '@/lib/useRoom';
 import type { Game as GameComponent } from './Game';
 import { Lobby } from './Lobby';
+import { isSoloRoom } from './lobby/useSoloBots';
 import { ProfileForm } from './ProfileForm';
 import { CaseWipe } from './screens/CaseWipe';
 import { ConnectionBanner } from './screens/ConnectionBanner';
@@ -174,6 +175,8 @@ export function RoomScreen({ code }: { code: string }) {
           taken={snapshot?.room.members.filter((m) => m.id !== snapshot.room.you?.id && !m.bot).map((m) => m.avatar)}
           takenNames={snapshot?.room.members.filter((m) => m.id !== snapshot.room.you?.id).map((m) => m.name)}
           onCancel={profile ? () => setEditing(false) : undefined}
+          // Joining a "Play vs bots" room goes straight on to the case, bots and all.
+          joinLabel={isSoloRoom(code) ? 'Open the case' : 'Join room'}
           onSubmit={(p) => {
             saveProfile(p);
             setProfile(p);
