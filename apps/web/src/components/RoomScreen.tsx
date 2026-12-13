@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { MIN_PLAYERS } from '@wasnt-me/engine';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { loadProfile, saveProfile, type Profile } from '@/lib/identity';
 import { useRoom } from '@/lib/useRoom';
-import { Game } from './Game';
+import type { Game as GameComponent } from './Game';
 import { Lobby } from './Lobby';
 import { ProfileForm } from './ProfileForm';
 import { CaseWipe } from './screens/CaseWipe';
@@ -17,6 +18,26 @@ import { Toasts } from './ui';
 
 /** How long the loader waits before admitting the room is slow to answer. */
 const SLOW_MS = 8000;
+
+/**
+ * The game table is most of the room page's code: it's fetched on its own, not with the lobby or
+ * the profile form, once the lobby has enough players to start (or straight away when you land in
+ * a game already). By the time the host taps Start it's usually here, so the lobby goes straight
+ * to the table with nothing in between.
+ */
+let gameView: typeof GameComponent | null = null;
+let gameLoad: Promise<typeof GameComponent> | null = null;
+function loadGame(): Promise<typeof GameComponent> {
+  gameLoad ??= import('./Game').then(
+    (m) => (gameView = m.Game),
+    (err) => {
+      // Offline or a deploy swapped the files: let the next try fetch it again.
+      gameLoad = null;
+      throw err;
+    },
+  );
+  return gameLoad;
+}
 
 /** Each screen opens at the top: the page keeps whatever scroll the screen before left it at. */
 function ScrollTop() {
@@ -46,6 +67,28 @@ export function RoomScreen({ code }: { code: string }) {
   }, []);
 
   const { snapshot, status, send, toasts, dismissToast } = useRoom(code, mounted ? profile : null);
+
+  // Fetch the table ahead of the Start tap (see loadGame), trying again every few seconds if the
+  // network drops it.
+  const [Game, setGame] = useState(() => gameView);
+  const wantGame = !!snapshot && (snapshot.room.stage !== 'lobby' || snapshot.room.members.length >= MIN_PLAYERS);
+  useEffect(() => {
+    if (!wantGame || Game) return;
+    let alive = true;
+    let retry = 0;
+    const go = () =>
+      loadGame().then(
+        (g) => alive && setGame(() => g),
+        () => {
+          if (alive) retry = window.setTimeout(go, 3000);
+        },
+      );
+    go();
+    return () => {
+      alive = false;
+      window.clearTimeout(retry);
+    };
+  }, [wantGame, Game]);
 
   // Left the room (from this tab or another one of yours): back to the start page.
   const router = useRouter();
@@ -160,6 +203,9 @@ export function RoomScreen({ code }: { code: string }) {
     if (snapshot.room.stage === 'lobby' || !snapshot.game) {
       return ['lobby', <Lobby room={snapshot.room} send={send} sending={snapshot.sending} onEditProfile={() => setEditing(true)} />];
     }
+    // Only when the table's code hasn't arrived yet (landing straight in a game, or a very slow
+    // network): the case loader holds the spot until it does.
+    if (!Game) return ['splash', <CaseLoader text="Opening the case file…" />];
     return ['game', <Game code={code} snapshot={snapshot} send={send} />];
   }
 }
