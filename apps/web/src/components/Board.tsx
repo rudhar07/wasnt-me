@@ -70,10 +70,11 @@ export function Board({
   return (
     // A cork board in a wooden frame; everything on it is pinned paper.
     <div ref={frameRef} className="cork-frame rounded-md p-2 short:p-1.5 lg:flex lg:grow lg:flex-col" data-testid="board">
-    <div className="cork flex flex-col gap-4 rounded-sm p-3 short:gap-2.5 short:px-2.5 short:py-2 lg:grow">
+    <div className="cork flex flex-col gap-4 rounded-sm p-3 short:gap-2.5 short:px-2.5 short:py-2 lg:grow lg:[@media(max-height:900px)]:gap-2.5 lg:[@media(max-height:900px)]:px-2.5 lg:[@media(max-height:900px)]:py-2">
       {/* The case report pinned at the top: title, ready stamp and the meter.
-          A sideways phone puts the title row beside the meter (and drops the title): one slim line. */}
-      <div className="relative flex -rotate-[0.4deg] flex-col gap-4 bg-panel px-3 pt-3 pb-2 shadow-[0_2px_5px_rgb(0_0_0/0.3)] short:flex-row short:items-center short:gap-3 short:py-1.5 lg:flex-row lg:items-center lg:gap-6 lg:py-2">
+          A sideways phone puts the title row beside the meter (and drops the title): one slim line.
+          A laptop 900px tall or less slims the meter to one line too, leaving the cards the room. */}
+      <div className="relative flex -rotate-[0.4deg] flex-col gap-4 bg-panel px-3 pt-3 pb-2 shadow-[0_2px_5px_rgb(0_0_0/0.3)] short:flex-row short:items-center short:gap-3 short:py-1.5 lg:flex-row lg:items-center lg:gap-6 lg:py-2 lg:[@media(max-height:900px)]:py-1.5">
         <Pin />
         <div className="flex items-center justify-between short:order-last short:shrink-0">
           <div className="flex min-w-0 items-center gap-2">
@@ -120,7 +121,7 @@ export function Board({
           tablets), each row sizes itself to its width. */}
       <div
         ref={rowsRef}
-        className="flex flex-col gap-4 short:gap-2.5 data-fit:grow data-[fit=1]:justify-center-safe data-[fit=2]:grid data-[fit=2]:grid-cols-2 data-[fit=2]:items-start data-[fit=2]:gap-x-6 data-[fit=2]:[align-content:safe_center] [&[data-fit]_.board-grid]:grid-cols-[repeat(var(--across),minmax(0,var(--card-cap)))] [&[data-fit]_.board-grid.board-grid-4]:grid-cols-[repeat(var(--four),minmax(0,var(--card-cap)))] [&[data-fit]_.board-grid>*]:col-start-auto [&[data-fit]_.board-grid]:gap-x-2"
+        className="flex flex-col gap-4 short:gap-2.5 lg:[@media(max-height:900px)]:gap-2.5 data-fit:grow data-[fit=1]:justify-center-safe data-[fit=2]:grid data-[fit=2]:grid-cols-2 data-[fit=2]:items-start data-[fit=2]:gap-x-6 data-[fit=2]:[align-content:safe_center] [&[data-fit]_.board-grid]:grid-cols-[repeat(var(--across),minmax(0,var(--card-cap)))] [&[data-fit]_.board-grid.board-grid-4]:grid-cols-[repeat(var(--four),minmax(0,var(--card-cap)))] [&[data-fit]_.board-grid>*]:col-start-auto [&[data-fit]_.board-grid]:gap-x-2"
       >
       {cats.map((cat, i) => (
         <CategoryRow

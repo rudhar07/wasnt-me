@@ -90,18 +90,18 @@ export function SuspectMeter({
   const cards = cats.reduce((n, cat) => n + cat.cards.length, 0);
   return (
     // Every line is a fixed height, so the card grid below never jumps when it changes.
-    <div className="flex flex-col gap-1.5 short:flex-row short:items-end short:gap-3" data-testid="suspect-meter">
-      <div className="min-w-0 short:flex-1">
+    <div className="flex flex-col gap-1.5 short:flex-row short:items-end short:gap-3 lg:[@media(max-height:900px)]:flex-row lg:[@media(max-height:900px)]:items-end lg:[@media(max-height:900px)]:gap-3" data-testid="suspect-meter">
+      <div className="min-w-0 short:flex-1 lg:[@media(max-height:900px)]:flex-1">
         <CrackedBar done={cards - total} max={cards - cats.length} solved={solved} />
       </div>
-      {/* Sideways phones skip the per-row segments: each row's heading already says how many are left. */}
-      <div className="flex items-center gap-2 short:hidden">
+      {/* Sideways phones (and short laptops) skip the per-row segments: each row's heading already says how many are left. */}
+      <div className="flex items-center gap-2 short:hidden lg:[@media(max-height:900px)]:hidden">
         {cats.map((cat) => (
           <CategoryBar key={cat.id} cat={cat} ruledOut={ruledOut} picked={selection[cat.id]} />
         ))}
       </div>
       {/* One fixed-height line: the running total, swapped for a nudge once the notes point at one answer. */}
-      <div className="relative h-4 overflow-hidden font-mono text-[11px] leading-4 short:h-[18px] short:shrink-0 short:leading-[18px]" aria-hidden>
+      <div className="relative h-4 overflow-hidden font-mono text-[11px] leading-4 short:h-[18px] short:shrink-0 short:leading-[18px] lg:[@media(max-height:900px)]:h-[18px] lg:[@media(max-height:900px)]:shrink-0 lg:[@media(max-height:900px)]:leading-[18px]" aria-hidden>
         <AnimatePresence initial={false} mode="wait">
           {solved ? (
             <motion.div

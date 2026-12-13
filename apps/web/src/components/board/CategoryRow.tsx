@@ -43,7 +43,7 @@ export function CategoryRow({
   return (
     <fieldset>
       {/* The row's label: a strip of paper pinned on the cork. */}
-      <legend className="relative mb-2.5 ml-1 -rotate-1 bg-panel px-2 py-0.5 font-mono text-xs tracking-wider text-ink uppercase shadow-[0_1px_3px_rgb(0_0_0/0.3)] short:mb-1.5">
+      <legend className="relative mb-2.5 ml-1 -rotate-1 bg-panel px-2 py-0.5 font-mono text-xs tracking-wider text-ink uppercase shadow-[0_1px_3px_rgb(0_0_0/0.3)] short:mb-1.5 lg:[@media(max-height:900px)]:mb-1.5">
         {cat.label}
         <LeftCount left={left} />
         <SolvedBadge on={left === 1} />
@@ -56,7 +56,7 @@ export function CategoryRow({
       <div className="@container">
       {/* --card-cap (set on the board on a laptop or bigger) stops a card growing past what lets
           every row fit the screen's height; the row then centres. Unset, tracks are plain 1fr. */}
-      <div className={`board-grid ${cat.cards.length === 4 ? 'board-grid-4' : ''} grid justify-center gap-x-2 gap-y-3.5 @sm:gap-x-2.5 short:gap-y-2.5 ${cat.cards.length === 4 ? 'grid-cols-[repeat(2,minmax(0,var(--card-cap,1fr)))] @[16.5rem]:grid-cols-[repeat(4,minmax(0,var(--card-cap,1fr)))] @[33rem]:grid-cols-[repeat(6,minmax(0,var(--card-cap,1fr)))] @[33rem]:[&>:first-child]:col-start-2' : 'grid-cols-[repeat(3,minmax(0,var(--card-cap,1fr)))] @[33rem]:grid-cols-[repeat(6,minmax(0,var(--card-cap,1fr)))]'}`}>
+      <div className={`board-grid ${cat.cards.length === 4 ? 'board-grid-4' : ''} grid justify-center gap-x-2 gap-y-3.5 @sm:gap-x-2.5 short:gap-y-2.5 lg:[@media(max-height:900px)]:gap-y-2.5 ${cat.cards.length === 4 ? 'grid-cols-[repeat(2,minmax(0,var(--card-cap,1fr)))] @[16.5rem]:grid-cols-[repeat(4,minmax(0,var(--card-cap,1fr)))] @[33rem]:grid-cols-[repeat(6,minmax(0,var(--card-cap,1fr)))] @[33rem]:[&>:first-child]:col-start-2' : 'grid-cols-[repeat(3,minmax(0,var(--card-cap,1fr)))] @[33rem]:grid-cols-[repeat(6,minmax(0,var(--card-cap,1fr)))]'}`}>
         {cat.cards.map((card, i) => {
           const out = ruledOut.has(card.id);
           const mark = hand.has(card.id) ? 'mine' : faceUp.has(card.id) ? 'table' : null;
