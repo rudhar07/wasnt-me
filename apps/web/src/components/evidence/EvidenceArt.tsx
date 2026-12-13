@@ -133,7 +133,7 @@ const LABEL: Record<ArtSize, string> = {
   // A big card on a wide screen (10rem and up) types its label bigger, up to 18px.
   board: 'min-h-[2lh] px-0.5 pt-1 pb-1 text-[length:clamp(10px,calc((100cqi_-_4px)/6.4),12px)] @[10rem]/face:px-1.5 @[10rem]/face:pt-1.5 @[10rem]/face:text-[length:clamp(12px,calc(100cqi/14),18px)] short:min-h-0',
   mini: 'px-0.5 pt-1 pb-0.5 text-[12px]',
-  zoom: 'px-1 pt-2.5 pb-1 text-lg',
+  zoom: 'px-1 pt-2.5 pb-1 text-lg @[26rem]/face:text-2xl @[36rem]/face:text-3xl',
 };
 
 /** The paper the whole set is printed on: grain, a warm vignette at the edges, the lamp from above. */

@@ -129,7 +129,8 @@ export function CardZoom({
         >
           <span className="font-mono text-xs tracking-[0.2em] text-muted uppercase">{category}</span>
           <motion.div
-            className="w-[min(68vw,17rem)] short:w-[min(42vh,12rem)]"
+            // A big screen gets a bigger close-up: never smaller than the board's own cards there.
+            className="w-[min(68vw,max(17rem,36vh))] short:w-[min(42vh,12rem)]"
             initial={fewer ? false : { scale: 0.6, rotate: tilt * 3, y: 20 }}
             animate={{ scale: 1, rotate: tilt, y: 0 }}
             exit={fewer ? undefined : { scale: 0.85, opacity: 0, transition: { duration: 0.12 } }}
@@ -145,7 +146,7 @@ export function CardZoom({
               caption={card.name}
               note={
                 phrase && (
-                  <span className="font-hand block px-2 pb-1 text-center text-xl leading-tight text-muted">…{phrase}</span>
+                  <span className="font-hand block px-2 pb-1 text-center text-xl leading-tight text-muted @[26rem]/face:text-3xl @[36rem]/face:text-4xl">…{phrase}</span>
                 )
               }
             />
