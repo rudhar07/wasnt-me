@@ -12,6 +12,8 @@ interface Stat {
   icon: InkName;
   value: number;
   tone: Tone;
+  /** Not known yet (this game's points while the Leaker vote is open): shown in words instead of a number. */
+  pending?: string;
 }
 
 type Tone = 'warn' | 'accent' | 'sky' | 'ok';
@@ -42,8 +44,10 @@ export function statsOf(game: PlayerView): Stat[] {
     ];
   }
   const points = game.scores?.[me] ?? (game.result?.winner === me ? POINTS.solved : 0);
+  // In Leaker mode the points are only settled by the vote: a 0 there read as "you scored nothing".
+  const pending = !game.scores && game.vote?.open ? 'after vote' : undefined;
   return [
-    { label: 'Points', icon: 'star', value: points, tone: 'warn' },
+    { label: 'Points', icon: 'star', value: points, tone: 'warn', pending },
     { label: 'Theories', icon: 'search', value: theories, tone: 'accent' },
     { label: 'Cards seen', icon: 'card', value: shown, tone: 'sky' },
     turnStat,
@@ -79,7 +83,7 @@ export function StatCards({ game, replay, soundOn }: { game: PlayerView; replay:
         >
           {/* The rolling digits read out one by one ("2 4"): say the stat once, as words. */}
           <span className="sr-only">
-            {s.label}: {s.value}
+            {s.label}: {s.pending ?? s.value}
           </span>
           <p aria-hidden className={`${TONES[s.tone].band} py-1 font-mono text-[10px] tracking-[0.18em] text-panel uppercase`}>{s.label}</p>
           <p aria-hidden className={`flex items-center justify-center gap-1.5 py-2.5 font-display text-3xl ${TONES[s.tone].text}`}>
@@ -92,7 +96,11 @@ export function StatCards({ game, replay, soundOn }: { game: PlayerView; replay:
             >
               <Ink name={s.icon} size={26} weight="bold" />
             </motion.span>
-            <CountUp value={s.value} from={replay ? s.value : 0} delay={FIRST + i * GAP + 0.1} duration={0.7} />
+            {s.pending ? (
+              <span className="font-mono text-sm tracking-wide uppercase">{s.pending}</span>
+            ) : (
+              <CountUp value={s.value} from={replay ? s.value : 0} delay={FIRST + i * GAP + 0.1} duration={0.7} />
+            )}
           </p>
         </motion.li>
       ))}

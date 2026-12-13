@@ -333,7 +333,21 @@ export function Reveal({
 
           <div className="flex min-w-0 flex-col gap-5">
             <SlideIn show={settled} instant={replay} delay={0.3}>
-              <Scoreboard room={room} start={scoresGo} gains={gains} played={played} />
+              {/* While the Leaker vote is open this game's points aren't in yet: rather than a row
+                  of 0s, the sheet waits blank under a "points pending vote" stamp, and the tally runs
+                  (wins and points together) once the vote closes. */}
+              <div className="relative">
+                <Scoreboard room={room} start={scoresGo && !voteOpen} gains={gains} played={played} />
+                {voteOpen && (
+                  <p
+                    className="pointer-events-none absolute inset-x-4 top-14 bottom-4 flex flex-col items-center justify-center gap-1 text-center"
+                    data-testid="points-pending"
+                  >
+                    <span className="stamp -rotate-3 font-display text-lg tracking-wider text-accent-text uppercase">Points pending vote</span>
+                    <span className="font-mono text-xs text-muted">The scores land when the Leaker vote closes.</span>
+                  </p>
+                )}
+              </div>
             </SlideIn>
 
             <SlideIn show={settled} instant={replay} className="pb-4" delay={0.4}>
