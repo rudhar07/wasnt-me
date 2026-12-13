@@ -4,7 +4,7 @@ import { activeCategories, availableActions, getCase, type Selection } from '@wa
 import type { ClientMessage } from '@wasnt-me/server/protocol';
 import { HandPalm, Notebook as NotebookIcon, PushPin, Scroll, type Icon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import { myLogResults } from '@/lib/clues';
 import { countLines } from '@/lib/events';
 import { useGameSounds, useSoundSetting } from '@/lib/sound';
@@ -119,6 +119,32 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const me = game.me;
 
   const [tab, setTab] = useState<Tab>('board');
+  // Phones: each section keeps its own place on the page. Sharing the window's one scroll, a board
+  // scrolled to its last row opened the log or the tips part-way down (or clamped to the bottom of
+  // a shorter one), and coming back lost the place on the board.
+  const tabScroll = useRef<Partial<Record<Tab, number>>>({});
+  const gridRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const switchTab = (t: Tab) => {
+    if (t === tab) return;
+    tabScroll.current[tab] = window.scrollY;
+    setTab(t);
+  };
+  useLayoutEffect(() => {
+    const saved = tabScroll.current[tab];
+    if (saved !== undefined) {
+      window.scrollTo(0, saved);
+      return;
+    }
+    // First visit: from the top of the section, just under the pinned tabs, if the page was
+    // already scrolled past that point (scrolled less, leave it be).
+    const grid = gridRef.current;
+    const nav = navRef.current;
+    if (!grid || !nav) return;
+    const pinned = getComputedStyle(nav).position === 'sticky' ? nav : nav.parentElement;
+    const top = grid.getBoundingClientRect().top + window.scrollY - (pinned?.offsetHeight ?? 0);
+    if (window.scrollY > top) window.scrollTo(0, Math.max(0, top));
+  }, [tab]);
   // The cards picked on the board, kept for this tab so a reload or reconnect mid-turn
   // doesn't throw them away (sessionStorage: gone once the tab is closed).
   const picksKey = `wm:picks:${code}:${game.gameId}`;
@@ -265,6 +291,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     // The lobby (or the last game's report) was scrolled down to its Start button: without this,
     // a phone in landscape opens the game with the header and timer already scrolled away.
     window.scrollTo(0, 0);
+    tabScroll.current = {};
   }, [code, game.gameId]);
 
   // Two tabs of the same player share one notebook: apply only what this tab changed on
@@ -406,11 +433,11 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           <PlayersStrip game={game} room={room} clockOffset={clockOffset} />
         </div>
         {/* Mobile tabs */}
-        <nav className="sticky top-0 z-20 grid grid-cols-4 gap-1 border-b-2 border-manila-dark-2 bg-bg/95 px-2 pt-1 backdrop-blur lg:hidden short:static short:flex short:shrink-0 short:border-b-0 short:bg-transparent short:pt-1.5 short:pr-[max(0.5rem,env(safe-area-inset-right))] short:backdrop-blur-none" aria-label="Game sections">
+        <nav ref={navRef} className="sticky top-0 z-20 grid grid-cols-4 gap-1 border-b-2 border-manila-dark-2 bg-bg/95 px-2 pt-1 backdrop-blur lg:hidden short:static short:flex short:shrink-0 short:border-b-0 short:bg-transparent short:pt-1.5 short:pr-[max(0.5rem,env(safe-area-inset-right))] short:backdrop-blur-none" aria-label="Game sections">
           {TABS.map(([t, TabIcon, label]) => (
             <button
               key={t}
-              onClick={() => setTab(t)}
+              onClick={() => switchTab(t)}
               aria-current={tab === t ? 'page' : undefined}
               className={`press relative flex min-h-12 flex-col items-center justify-center rounded-t-md font-mono text-xs short:min-h-11 short:min-w-12 short:gap-0.5 short:px-2 short:text-[10px] short:leading-none ${
                 tab === t ? 'bg-manila-dark-2 text-ink' : 'bg-panel-2 text-muted'
@@ -477,6 +504,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           Short desktop windows (a 1280x800 laptop) give the log less height, or the board above
           it shows barely one row of cards and the hand column runs out after three. */}
       <div
+        ref={gridRef}
         style={gridStyle}
         className={`grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 short:px-2 short:pt-2 ${phoneBar ? 'pb-[calc(var(--bar-h)+88px)] short:pb-[calc(var(--bar-h)+4px)]' : 'pb-44'} lg:grid-cols-[var(--hand-w)_minmax(0,1fr)_var(--nb-w)] lg:grid-rows-[minmax(0,1fr)_var(--log-h)] lg:pb-3 lg:[--log-h:200px] lg:[@media(max-height:900px)]:[--log-h:132px] ${logDrag ? 'cursor-row-resize select-none' : fewer ? '' : 'lg:transition-[grid-template-rows] lg:duration-300 lg:ease-out'}`}>
         <aside className={panel('hand', 'lg:row-span-1 lg:overflow-y-auto min-[87.5rem]:row-span-2')}>
