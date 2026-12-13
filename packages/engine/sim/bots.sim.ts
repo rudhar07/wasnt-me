@@ -164,6 +164,8 @@ const q = (xs: number[], p: number) => {
 };
 
 function table(name: string, lineup: Level[], leakerMode = false) {
+  // SIM_ONLY="Sharp vs easy" runs just the tables whose name contains it.
+  if (process.env.SIM_ONLY && !name.toLowerCase().includes(process.env.SIM_ONLY.toLowerCase())) return;
   const stats = { easy: fresh(), sharp: fresh(), baseline: fresh() } as Record<Level, Stats>;
   const turns: number[] = [];
   let unsolved = 0;
