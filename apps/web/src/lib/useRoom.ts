@@ -3,9 +3,10 @@
 import type { PlayerView } from '@wasnt-me/engine';
 import { PARTY, type ClientMessage, type RoomView, type ServerMessage } from '@wasnt-me/server/protocol';
 import PartySocket from 'partysocket';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { serverConfig } from './config';
 import { getToken, loadProfile, type Profile } from './identity';
+import { applyIntents, expire, inFlight, isTracked, makeIntent, nextExpiry, settle, type Intent, type TrackedType } from './optimistic';
 import { readJson, readStorage, removeStorage, writeJson } from './storage';
 
 /**
@@ -44,7 +45,13 @@ export interface Snapshot {
   clockOffset: number;
   /** Bumps on every (re)connect, so UI waiting on a reply can tell a message may have been lost. */
   connection: number;
+  /** Moves sent and not yet settled by the server: their buttons stay locked meanwhile. */
+  sending: TrackedType[];
 }
+
+type ServerSnapshot = Omit<Snapshot, 'sending'>;
+
+let intentSeq = 0;
 
 let toastSeq = 0;
 
@@ -57,9 +64,15 @@ const QUIET_MS = 15_000;
 /** ...and reconnects if no answer comes back within this long. */
 const PONG_WAIT_MS = 6_000;
 
-/** One websocket per room page. The server sends full snapshots; we just keep the latest. */
+/**
+ * One websocket per room page. The server sends full snapshots; we keep the latest, with the
+ * moves we've sent and it hasn't settled yet applied on top (see optimistic.ts).
+ */
 export function useRoom(code: string, profile: Profile | null) {
-  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [server, setServer] = useState<ServerSnapshot | null>(null);
+  /** The latest server snapshot, for the base of a move sent before React re-renders. */
+  const serverRef = useRef<ServerSnapshot | null>(null);
+  const [intents, setIntents] = useState<Intent[]>([]);
   const [status, setStatus] = useState<ConnectionStatus>('connecting');
   const [toasts, setToasts] = useState<Toast[]>([]);
   const socketRef = useRef<PartySocket | null>(null);
@@ -151,6 +164,8 @@ export function useRoom(code: string, profile: Profile | null) {
       sendJoin();
     });
     ws.addEventListener('close', () => {
+      // Whatever was in flight may never have arrived: show only what the server last said.
+      setIntents([]);
       if (terminal) return;
       setStatus('reconnecting');
       if (unackedRef.current) {
@@ -187,10 +202,16 @@ export function useRoom(code: string, profile: Profile | null) {
           }
           joined = wasIn = true;
         } else if (wasIn) return;
-        setSnapshot({ room: msg.room, game: msg.game, clockOffset: best.offset, connection });
+        const next = { room: msg.room, game: msg.game, clockOffset: best.offset, connection };
+        serverRef.current = next;
+        setServer(next);
+        setIntents((prev) => settle(prev, next));
       } else if (msg.type === 'toast') {
         pushToast(msg.message, msg.tone);
       } else if (msg.type === 'error') {
+        // Refused: undo every move still showing (the toast below says why). Any later move that
+        // does go through comes back in the next view anyway.
+        setIntents([]);
         if (msg.code === 'ROOM_NOT_FOUND' || msg.code === 'KICKED' || msg.code === 'LEFT' || (msg.code === 'ROOM_FULL' && !joined)) {
           if (msg.code === 'LEFT') writeJson(LEFT_KEY, { code, at: Date.now(), id: leftMarkId() } satisfies LeftMark);
           terminal = true;
@@ -239,12 +260,32 @@ export function useRoom(code: string, profile: Profile | null) {
       }
       ws.send(JSON.stringify(msg));
       unackedRef.current = true;
+      // Show it straight away; the server's next views confirm it or take it back.
+      const base = serverRef.current;
+      if (base && isTracked(msg)) {
+        const intent = makeIntent(++intentSeq, msg, base, Date.now());
+        setIntents((prev) => [...prev, intent]);
+      }
       // If the socket died quietly, this would vanish: check now rather than in a while.
       probeRef.current();
       return true;
     },
     [pushToast],
   );
+
+  // A move the server never answered (no view, no error) is given up on after a few seconds.
+  useEffect(() => {
+    const at = nextExpiry(intents);
+    if (at === null) return;
+    const t = window.setTimeout(() => setIntents((prev) => expire(prev, Date.now())), Math.max(0, at - Date.now()));
+    return () => window.clearTimeout(t);
+  }, [intents]);
+
+  const snapshot = useMemo<Snapshot | null>(() => {
+    if (!server) return null;
+    const shown = intents.length ? applyIntents(server, intents, Date.now() + server.clockOffset) : server;
+    return { ...server, room: shown.room, game: shown.game, sending: inFlight(intents) };
+  }, [server, intents]);
 
   return { snapshot, status, send, toasts, pushToast, dismissToast };
 }
