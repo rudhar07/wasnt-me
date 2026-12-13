@@ -28,6 +28,7 @@ export function BoardCard({
   wave,
   waveIndex,
   onPick,
+  onCrossOut,
 }: {
   card: Card;
   /** The button's accessible name. */
@@ -54,6 +55,8 @@ export function BoardCard({
   /** This card's place in that wave (its row, top first). */
   waveIndex: number;
   onPick: () => void;
+  /** Right-click: cross the card out in the notebook (or bring it back). */
+  onCrossOut?: () => void;
 }) {
   const fewer = useFewerAnimations();
   const dim = out && !selected;
@@ -153,6 +156,14 @@ export function BoardCard({
           aria-pressed={selected}
           aria-label={label}
           {...press.handlers}
+          onContextMenu={(e) => {
+            // A long press on a phone also fires this: that one is the close-up, not a cross-out.
+            const touch = (e.nativeEvent as PointerEvent).pointerType === 'touch' || press.open;
+            press.handlers.onContextMenu(e);
+            if (!onCrossOut || touch || e.defaultPrevented) return;
+            e.preventDefault();
+            onCrossOut();
+          }}
           onClick={() => {
             // A long press opened the close-up: the click that follows its release isn't a pick.
             if (press.consumeClick()) return;

@@ -19,6 +19,7 @@ export function CategoryRow({
   wave,
   index,
   onPick,
+  onCrossOut,
 }: {
   cat: Category;
   /** The card picked in this category for the theory, if any. */
@@ -32,6 +33,7 @@ export function CategoryRow({
   /** Its place on the board, top row first (staggers the opening cascade). */
   index: number;
   onPick: (card: CardId) => void;
+  onCrossOut?: (card: CardId) => void;
 }) {
   const left = leftIn(cat, ruledOut);
   // Counts each time this row gets narrowed to a single card, to set off its celebration.
@@ -76,6 +78,7 @@ export function CategoryRow({
               wave={wave}
               waveIndex={index}
               onPick={() => onPick(card.id)}
+              onCrossOut={onCrossOut && (() => onCrossOut(card.id))}
             />
           );
         })}

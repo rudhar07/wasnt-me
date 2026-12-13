@@ -245,6 +245,16 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     setNotebook(merged);
     saveNotebook(code, game.gameId, merged);
   };
+  // Right-click a card on the board: the notebook's ✗ in its Answer? column, on or off. A card
+  // the notebook crossed out by itself (yours, face-up, shown to you) stays crossed out.
+  const crossOut = (card: string) => {
+    const key = cellKey(card, ANSWER_COL);
+    const marks = { ...notebook.marks };
+    if (displayMark(notebook.marks, auto, key) !== 'x') marks[key] = 'x';
+    else if (auto[key] === 'x') return;
+    else delete marks[key];
+    updateNotebook({ ...notebook, marks });
+  };
   const notebookNow = useRef(notebook);
   useEffect(() => {
     notebookNow.current = notebook;
@@ -430,7 +440,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
 
         <section className={panel('board', `gap-3 lg:overflow-y-auto lg:[container-type:size] ${myMove ? 'turn-glow' : ''}`)}>
           {phoneBar === null && !over && turnNote('sticky top-0 z-10 shrink-0 shadow-[0_4px_10px_rgb(0_0_0/0.35)]')}
-          <Board game={game} selection={selection} onSelect={setSelection} ruledOut={ruledOut} />
+          <Board game={game} selection={selection} onSelect={setSelection} ruledOut={ruledOut} onCrossOut={crossOut} />
           <div className="sticky bottom-0 z-10 hidden border-t-4 border-frame bg-panel-2/95 px-2 pt-2 pb-1 shadow-[0_-4px_12px_rgb(28_26_23/0.15)] backdrop-blur lg:block">
             <ActionBar
               game={game}

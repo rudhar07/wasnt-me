@@ -16,12 +16,15 @@ export function Board({
   selection,
   onSelect,
   ruledOut,
+  onCrossOut,
 }: {
   game: PlayerView;
   selection: Selection;
   /** Takes an updater so quick taps in a row each build on the latest pick. */
   onSelect: (update: (prev: Selection) => Selection) => void;
   ruledOut: Set<string>;
+  /** Right-click on a card: cross it out in the notebook, or bring it back. */
+  onCrossOut?: (card: string) => void;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const c = getCase(game.caseId);
@@ -129,6 +132,7 @@ export function Board({
           faceUp={faceUp}
           hops={hops}
           wave={wave}
+          onCrossOut={onCrossOut}
           // A second tap on the picked card takes the pick back off the row.
           onPick={(card) =>
             onSelect((prev) => {
