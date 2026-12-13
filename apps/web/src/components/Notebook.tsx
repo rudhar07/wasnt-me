@@ -52,7 +52,7 @@ export function Notebook({
   const c = getCase(game.caseId);
   const cats = activeCategories(c, game.settings);
   const meId = game.me?.id ?? null;
-  const cols = [...game.players.map((p) => ({ id: p.id, label: p.name, emoji: p.avatar.emoji, me: p.id === meId })), { id: ANSWER_COL, label: 'Answer?', emoji: '', me: false }];
+  const cols = [...game.players.map((p) => ({ id: p.id, label: p.name, emoji: p.avatar.emoji, glyph: p.avatar.glyph, me: p.id === meId })), { id: ANSWER_COL, label: 'Answer?', emoji: '', glyph: undefined, me: false }];
   const mark = (card: string, col: string) => displayMark(data.marks, auto, cellKey(card, col));
   const isOut = (card: string) => mark(card, ANSWER_COL) === 'x';
   const outCount = cats.reduce((n, cat) => n + cat.cards.filter((k) => isOut(k.id)).length, 0);
@@ -327,7 +327,7 @@ export function Notebook({
                         aria-hidden
                         className={`grid size-7 place-items-center rounded-full text-[15px] leading-none short:hidden ${answer ? 'text-accent-text' : col.me ? 'bg-ink/10 ring-2 ring-accent-text' : 'bg-ink/10 ring-1 ring-ink/30'}`}
                       >
-                        {answer ? <Target weight="bold" className="size-5" /> : <AvatarGlyph emoji={col.emoji} className="size-4" />}
+                        {answer ? <Target weight="bold" className="size-5" /> : <AvatarGlyph emoji={col.emoji} glyph={col.glyph} className="size-4" />}
                       </span>
                       <span
                         className={`block truncate ${answer ? 'text-[11px] tracking-tight sm:text-[12px] sm:tracking-normal' : 'max-w-10 text-[12px] sm:max-w-16'} leading-tight font-bold ${col.me ? 'rounded-sm bg-accent-text px-1.5 text-[#1b1612]' : 'text-ink'}`}
