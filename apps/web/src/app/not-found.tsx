@@ -1,4 +1,11 @@
+import type { Metadata } from 'next';
 import { StatusScreen } from '@/components/screens/StatusScreen';
+
+// A dead link's tab (and history entry) says what it is, not just the game's name.
+export const metadata: Metadata = {
+  title: "Page not found · Wasn't Me",
+  robots: { index: false },
+};
 
 export default function NotFound() {
   return (
