@@ -5,7 +5,7 @@ import { motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { describe, type EventLine } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
-import { Ink } from '@/components/icons/Ink';
+import { Ink, type InkName } from '@/components/icons/Ink';
 import { CardIcon } from '@/lib/cardIcons';
 
 const TONE: Record<EventLine['tone'], string> = {
@@ -16,8 +16,26 @@ const TONE: Record<EventLine['tone'], string> = {
   private: 'text-ink bg-accent/10 border-l-2 border-accent',
 };
 
-export function EventLog({ game, expand }: { game: PlayerView; expand?: { open: boolean; onToggle: () => void } }) {
+/**
+ * The incident log. `compact`: on a laptop window too short to show the whole board above it, it
+ * folds down to one line (the title, the newest line, Expand); the list stays on the page for
+ * screen readers, so its new lines are still announced. On phones it's the full log either way.
+ */
+/** The folded line has no row of its own to tint: a private line is just in the ink. */
+const TONE_LINE: Record<EventLine['tone'], string> = { ...TONE, private: 'text-ink' };
+
+export function EventLog({
+  game,
+  expand,
+  compact = false,
+}: {
+  game: PlayerView;
+  expand?: { open: boolean; onToggle: () => void };
+  compact?: boolean;
+}) {
   const lines = useMemo(() => game.log.map((e) => describe(game, e)).filter((l): l is EventLine => !!l), [game]);
+  // The newest event for the folded line, not the "Turn 3 · Arjun" chapter break.
+  const newest = useMemo(() => lines.findLast((l) => l.icon !== 'turn') ?? null, [lines]);
   const list = useRef<HTMLOListElement>(null);
   const fewer = useFewerAnimations();
   // Only lines logged while you're watching slide in; the history you load into just sits there.
@@ -63,23 +81,35 @@ export function EventLog({ game, expand }: { game: PlayerView; expand?: { open: 
     // under 4.5:1 on it (the title and turn breaks ~3.9:1, a red line ~3.6:1 at the folder's top).
     // Lighter inks of the same hues, for this folder only.
     <div className="case-folder flex min-h-0 flex-1 flex-col [--color-accent-text:#efa08a] [--color-bad:#efa08a] [--color-muted:#c2b496] [--color-ok:#8fcb9f]">
-      <div className="flex items-center justify-between gap-2 border-b border-line p-3 lg:py-2">
-        <h2 className="panel-title">Incident log</h2>
+      <div className={`flex items-center justify-between gap-2 border-b border-line p-3 lg:py-2 ${compact ? 'lg:flex-1 lg:gap-3 lg:border-b-0 lg:py-1' : ''}`}>
+        <h2 className="panel-title shrink-0">Incident log</h2>
+        {compact && (
+          <p aria-hidden className={`hidden min-w-0 flex-1 items-center gap-2 font-ui text-[13px] lg:flex ${newest ? TONE_LINE[newest.tone] : 'text-muted'}`}>
+            {newest && (
+              <span className="flex w-5 shrink-0 justify-center">
+                {newest.card ? <CardIcon cardId={newest.card} size={15} /> : <Ink name={newest.icon as InkName} size={15} />}
+              </span>
+            )}
+            <span className="truncate" title={newest?.text}>
+              {newest?.text ?? 'Nothing yet.'}
+            </span>
+          </p>
+        )}
         {expand && (
-          <button type="button" className="btn-ghost hidden px-2.5 py-1 text-xs lg:inline-flex" aria-expanded={expand.open} onClick={expand.onToggle}>
+          <button type="button" className="btn-ghost hidden shrink-0 px-2.5 py-1 text-xs lg:inline-flex" aria-expanded={expand.open} onClick={expand.onToggle}>
             <span aria-hidden>{expand.open ? '▾' : '▴'}</span>
             {expand.open ? 'Shrink' : 'Expand'}
           </button>
         )}
       </div>
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className={`relative flex min-h-0 flex-1 flex-col ${compact ? 'lg:sr-only' : ''}`}>
         <ol
           ref={list}
           className="relative min-h-0 flex-1 overflow-y-auto p-2 font-ui text-[13px] leading-relaxed"
           aria-live="polite"
           // Focusable, so the keyboard can scroll back through it with the arrow keys (Safari
           // never puts a scrolling box in the Tab order by itself).
-          tabIndex={0}
+          tabIndex={compact ? -1 : 0}
           aria-label="Incident log"
           data-testid="event-log"
           onScroll={(e) => {
@@ -123,7 +153,7 @@ export function EventLog({ game, expand }: { game: PlayerView; expand?: { open: 
             ),
           )}
         </ol>
-        {missed > 0 && (
+        {missed > 0 && !compact && (
           <button
             type="button"
             onClick={toBottom}

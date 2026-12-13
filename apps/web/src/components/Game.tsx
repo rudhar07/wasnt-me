@@ -31,8 +31,7 @@ import { Reveal } from './Reveal';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { LeaveButton, nextHostAfter } from './LeaveButton';
 import { LogGrip } from './log/LogGrip';
-import { LogStrip, STRIP_H } from './log/LogStrip';
-import { logDefault, logMax, useLogSize } from './log/useLogSize';
+import { logDefault, logMax, STRIP_H, useLogSize } from './log/useLogSize';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { TopBar } from './TopBar';
 import { TurnNote } from './turn/TurnNote';
@@ -640,12 +639,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             the log lines up with the board instead of starting under the hand. */}
         <section ref={logRef} aria-label="Incident log" className={panel('log', 'lg:relative lg:col-span-2 lg:overflow-visible lg:pr-[76px] min-[87.5rem]:col-span-1 min-[87.5rem]:col-start-2')}>
           <LogGrip height={logH} current={logNow} onResize={setLogH} onDragging={setLogDrag} />
-          {logSlim && <LogStrip game={game} onExpand={() => setLogH(logMax())} />}
-          {/* Folded to the strip, the full log stays on the page for screen readers (its new lines
-              are still announced) but out of sight on a laptop. */}
-          <div className={`flex min-h-0 flex-1 flex-col ${logSlim ? 'lg:sr-only' : ''}`}>
-            <EventLog game={game} expand={logSlim ? undefined : { open: logOpen, onToggle: () => setLogH(logOpen ? null : logMax()) }} />
-          </div>
+          <EventLog game={game} compact={logSlim} expand={{ open: logOpen, onToggle: () => setLogH(logOpen ? null : logMax()) }} />
         </section>
       </div>
 

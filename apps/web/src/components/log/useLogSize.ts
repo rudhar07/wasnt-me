@@ -6,6 +6,9 @@ const KEY = 'wm:logH';
 /** Shortest the desktop incident log gets: its title plus about three lines. */
 export const LOG_MIN = 96;
 
+/** Folded to one line on a short laptop window: the title, the newest line, and the 44px Expand button. */
+export const STRIP_H = 52;
+
 /**
  * Tallest it gets: the board above always keeps room for the pinned turn note, its header and a
  * whole row of cards (they end about 580px down the window, counting the log's own gap).
