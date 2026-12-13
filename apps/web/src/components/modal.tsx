@@ -52,11 +52,16 @@ export function Modal({
     return () => {
       window.removeEventListener('keydown', onKey);
       // Put focus back where it was when the dialog opened, or into a dialog still open.
-      // A dialog that opened as this one closed keeps the focus its autoFocus gave it.
+      // Another dialog still on screen (one that opened as this one closed, or one underneath)
+      // keeps focus: never hand it back to the page behind a modal dialog. A dialog that opened
+      // as this one closed keeps the focus its autoFocus gave it.
       const top = topDialog();
-      if (top && top !== ref.current && top.contains(document.activeElement)) return;
+      if (top && top !== ref.current) {
+        if (top.contains(document.activeElement)) return;
+        (opener?.isConnected && top.contains(opener) ? opener : top).focus({ preventScroll: true });
+        return;
+      }
       if (opener?.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
-      else if (topDialog()) topDialog()!.focus({ preventScroll: true });
       else focusActionArea();
     };
   }, [open]);
