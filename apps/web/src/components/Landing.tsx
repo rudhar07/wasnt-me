@@ -49,7 +49,9 @@ let heroPlayed = false;
 export function Landing() {
   const router = useRouter();
   const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
+  // Which start button is on its way: the one tapped says so, not the other.
+  const [opening, setOpening] = useState<'room' | 'solo' | null>(null);
+  const busy = opening !== null;
   // The buttons come from the server before the page's scripts run: a tap then does nothing at
   // all. Keep the room buttons off until the page is live, so an early tap waits instead.
   const [live, setLive] = useState(false);
@@ -80,7 +82,7 @@ export function Landing() {
   // room clears it, so a solo start that failed never leaks bots into the next normal room.
   async function createRoom(solo = false) {
     setSoloFlag(null);
-    setBusy(true);
+    setOpening(solo ? 'solo' : 'room');
     setError(null);
     try {
       // A hung server or a dead network must not leave "Creating…" spinning for ever.
@@ -96,7 +98,7 @@ export function Landing() {
       const network = e instanceof TypeError || (e instanceof DOMException && (e.name === 'TimeoutError' || e.name === 'AbortError'));
       setError(e instanceof Error && !network ? e.message : "Can't reach the game server. Is it running?");
       setTries((n) => n + 1);
-      setBusy(false);
+      setOpening(null);
     }
   }
 
@@ -207,7 +209,7 @@ export function Landing() {
               transition={{ type: 'spring', stiffness: 700, damping: 16 }}
             >
               <button className="btn-primary min-h-14 w-full text-lg" onClick={() => createRoom()} disabled={busy || !live}>
-                {busy ? (
+                {opening === 'room' ? (
                   <>
                     Opening incident<span className="sr-only">…</span>
                     <LoadingDots className="-ml-1 mb-1" />
@@ -321,7 +323,8 @@ export function Landing() {
               type="button"
               onClick={() => createRoom(true)}
               disabled={busy || !live}
-              className="paper-scope press relative flex min-h-20 w-full flex-col items-start justify-center gap-1 py-2 pr-3 pl-8 text-left text-ink disabled:opacity-60"
+              aria-busy={opening === 'solo' || undefined}
+              className={`paper-scope press relative flex min-h-20 w-full flex-col items-start justify-center gap-1 py-2 pr-3 pl-8 text-left text-ink ${opening === 'solo' ? '' : 'disabled:opacity-60'}`}
               style={{ rotate: '-3deg' }}
             >
               {/* The tag's cut shape is on its paper, not the button: clipping the button itself
@@ -335,7 +338,16 @@ export function Landing() {
                 <Robot aria-hidden weight="bold" className="size-[1.1em] shrink-0" />
                 Play vs bots
               </span>
-              <span className="relative font-hand text-base leading-tight text-pen">2 bots, start now</span>
+              <span className="relative font-hand text-base leading-tight text-pen">
+                {opening === 'solo' ? (
+                  <>
+                    Dealing the bots in<span className="sr-only">…</span>
+                    <LoadingDots className="ml-0.5" />
+                  </>
+                ) : (
+                  '2 bots, start now'
+                )}
+              </span>
             </button>
           </div>
           <HowToPlayButton
