@@ -17,7 +17,8 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .ge-alibi, .ge-ext, .ge-rise { animation: none } }
 `;
 
-// Last-resort boundary (the root layout itself failed), so no app styles: keep it plain.
+// Last-resort boundary (the root layout itself failed), so no app styles: keep it plain. The
+// colours are the desk theme's (globals.css) written out: desk, ink, muted, red type, accent.
 export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
   useEffect(() => reportError('react-root', error, error.digest), [error]);
   return (
