@@ -120,13 +120,14 @@ export function FirstRunTour({ game, held }: { game: PlayerView; held: boolean }
   }, []);
 
   const playing = !!game.me && game.phase !== 'GAME_OVER';
-  // Never while my own turn clock runs: it would keep ticking while I read. It steps aside when
-  // a timed turn of mine comes round and picks up again on someone else's. With the timer off
-  // nothing is lost, so whoever goes first still gets the tour before their first move.
-  const myTurn = !!game.me && game.turn.playerId === game.me.id && game.turn.deadline !== null;
+  // It runs at the start of the first game, my own timed turn included: waiting for a calm
+  // moment left whoever went first with no tour at all, and with bots playing fast it turned up
+  // turns later, then hid again each time my turn came round. Skip is always one tap away, and
+  // the card says when my clock is running.
+  const myClock = !!game.me && game.turn.playerId === game.me.id && game.turn.deadline !== null && (game.phase === 'TURN' || game.phase === 'POST_THEORY');
   // Asked to show a card: even with the disprove sheet put away, its clock is running.
   const asked = !!game.me && game.phase === 'AWAITING_DISPROVE' && game.pending?.disprover === game.me.id;
-  const busy = held || myTurn || asked;
+  const busy = held || asked;
   const myTurnNow = !!game.me && game.turn.playerId === game.me.id && (game.phase === 'TURN' || game.phase === 'POST_THEORY');
   // Start on the first calm moment, once.
   useEffect(() => {
@@ -151,10 +152,23 @@ export function FirstRunTour({ game, held }: { game: PlayerView; held: boolean }
   if (done || step === null || !playing) return null;
   // Something needs the player: hide (keeping the step) and come back once it's dealt with.
   if (busy) return null;
-  return <TourLayer step={step} mine={myTurnNow} onStep={setStep} onClose={finish} />;
+  return <TourLayer step={step} mine={myTurnNow} clock={myClock} onStep={setStep} onClose={finish} />;
 }
 
-function TourLayer({ step, mine, onStep, onClose }: { step: number; mine: boolean; onStep: (n: number) => void; onClose: () => void }) {
+function TourLayer({
+  step,
+  mine,
+  clock,
+  onStep,
+  onClose,
+}: {
+  step: number;
+  mine: boolean;
+  /** My turn's clock is running while the tour talks. */
+  clock: boolean;
+  onStep: (n: number) => void;
+  onClose: () => void;
+}) {
   const fewer = useFewerAnimations();
   const id = useId();
   const s = STEPS[step]!;
@@ -328,6 +342,11 @@ function TourLayer({ step, mine, onStep, onClose }: { step: number; mine: boolea
             </motion.div>
           </AnimatePresence>
         </div>
+        {clock && (
+          <p className="font-hand text-base leading-tight text-pen" data-testid="tour-clock-note">
+            Your turn clock is running: skip the tour any time.
+          </p>
+        )}
         <div className="flex items-center gap-2">
           <button type="button" className="btn-ghost min-h-11 px-3 text-sm" onClick={onClose}>
             Skip tour
