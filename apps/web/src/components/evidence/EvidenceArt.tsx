@@ -229,7 +229,8 @@ export function EvidenceArt({
       {fixing === 'tape' && <Tape seed={card.id} />}
       <span
         className={`relative flex w-full items-center justify-center overflow-hidden rounded-[1px] ${
-          size === 'board' ? 'aspect-square short:aspect-[2/1]' : 'aspect-square'
+          // A laptop 900px tall or less: a landscape print, so all four rows fit the height.
+          size === 'board' ? 'aspect-square short:aspect-[2/1] lg:[@media(max-height:900px)]:aspect-[4/3]' : 'aspect-square'
         } ${dim ? 'opacity-70 saturate-[0.45]' : ''}`}
         style={{
           background: portrait ? 'var(--color-photo)' : 'var(--color-paper-2)',
@@ -238,7 +239,7 @@ export function EvidenceArt({
       >
         <Motif card={card} kind={kind} exhibit={exhibit} size={size} portrait={portrait} />
         <span
-          className={`relative block text-ink/85 ${portrait ? 'size-full' : `aspect-square ${size === 'zoom' ? 'w-[56%]' : 'w-[60%] short:w-auto short:h-[62%]'}`} ${
+          className={`relative block text-ink/85 ${portrait ? 'size-full' : `aspect-square ${size === 'zoom' ? 'w-[56%]' : 'w-[60%] short:w-auto short:h-[62%] lg:[@media(max-height:900px)]:w-auto lg:[@media(max-height:900px)]:h-[68%]'}`} ${
             headed && !portrait ? 'mt-[10%]' : ''
           }`}
         >

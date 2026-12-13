@@ -255,7 +255,7 @@ export function BoardCard({
                 <motion.span
                   key="x"
                   aria-hidden
-                  className="@container pointer-events-none absolute inset-x-0 top-0 z-[2] flex aspect-square items-center justify-center short:aspect-[2/1]"
+                  className="@container pointer-events-none absolute inset-x-0 top-0 z-[2] flex aspect-square items-center justify-center short:aspect-[2/1] lg:[@media(max-height:900px)]:aspect-[4/3]"
                   initial={fewer ? { opacity: 0 } : { opacity: 0, scale: 1.8, rotate: -25 }}
                   animate={{ opacity: 1, scale: 1, rotate: -6 }}
                   exit={{ opacity: 0, scale: 0.6 }}

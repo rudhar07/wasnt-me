@@ -37,10 +37,11 @@ export function CrackedBar({ done, max, solved }: { done: number; max: number; s
   }, [gain, animate, scope]);
 
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex h-4 items-center justify-between">
-        <span className="panel-title">Case cracked</span>
-        <span className={`relative font-mono text-[11px] font-bold transition-colors duration-300 ${full ? 'text-ok' : 'text-ink'}`} aria-hidden>
+    // A laptop 900px tall or less runs it all on one line (label, bar, count): the cards get the height.
+    <div className="flex flex-col gap-1 lg:[@media(max-height:900px)]:flex-row lg:[@media(max-height:900px)]:items-center lg:[@media(max-height:900px)]:gap-2">
+      <div className="flex h-4 items-center justify-between lg:[@media(max-height:900px)]:contents">
+        <span className="panel-title lg:[@media(max-height:900px)]:shrink-0">Case cracked</span>
+        <span className={`relative font-mono text-[11px] font-bold transition-colors duration-300 lg:[@media(max-height:900px)]:order-last lg:[@media(max-height:900px)]:shrink-0 ${full ? 'text-ok' : 'text-ink'}`} aria-hidden>
           {/* "+1" pops up just left of the count, rises and fades, clear of the label. */}
           {gain && !fewer && (
             <motion.span
@@ -57,7 +58,7 @@ export function CrackedBar({ done, max, solved }: { done: number; max: number; s
           <span className="text-muted">/{max}</span>
         </span>
       </div>
-      <div ref={scope}>
+      <div ref={scope} className="lg:[@media(max-height:900px)]:min-w-0 lg:[@media(max-height:900px)]:flex-1">
         <div
           role="progressbar"
           aria-label="Case cracked"

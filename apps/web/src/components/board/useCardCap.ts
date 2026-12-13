@@ -140,7 +140,9 @@ function choose(section: HTMLElement, frame: HTMLElement, cork: HTMLElement, wra
   const sets = [...wrap.querySelectorAll<HTMLElement>(':scope > fieldset')];
   if (!sets.length) return null;
   const rows: Row[] = [];
-  // How much taller than wide a card is: the pin's room, the padding and the caption.
+  // A card's height is its picture (`ratio` of its width: square, or wider than tall on a short
+  // laptop) plus `extra`: the pin's room, the padding and the caption.
+  let ratio = 1;
   let extra = 0;
   let gx = 0;
   let gy = 0;
@@ -152,7 +154,9 @@ function choose(section: HTMLElement, frame: HTMLElement, cork: HTMLElement, wra
     gy = px(gs.rowGap);
     // The label above the cards: from the row's top to its cards' (a row beside a taller one stretches, so not its height).
     rows.push({ n: grid.children.length, label: grid.getBoundingClientRect().top - set.getBoundingClientRect().top });
-    for (const item of grid.children as HTMLCollectionOf<HTMLElement>) extra = Math.max(extra, item.offsetHeight - item.offsetWidth);
+    const pic = grid.querySelector<HTMLElement>('[data-art] > span');
+    if (pic?.offsetWidth) ratio = pic.offsetHeight / pic.offsetWidth;
+    for (const item of grid.children as HTMLCollectionOf<HTMLElement>) extra = Math.max(extra, item.offsetHeight - ratio * item.offsetWidth);
   }
   if (!rows.length) return null;
   const bandGap = px(getComputedStyle(wrap).rowGap);
@@ -169,7 +173,7 @@ function choose(section: HTMLElement, frame: HTMLElement, cork: HTMLElement, wra
   /** Height of the rows in a layout at card width w, or Infinity when the cards don't fit across. */
   const colWidth = (cols: Cols) => (width - (cols - 1) * COL_GAP) / cols;
   const height = (cols: Cols, across: 6 | 3, w: number) => {
-    const cardH = w + extra;
+    const cardH = ratio * w + extra;
     const hs: number[] = [];
     for (const [i, r] of rows.entries()) {
       const colW = spans(cols, i, rows.length) ? width : colWidth(cols);

@@ -92,12 +92,13 @@ export function Board({
       <div className="flex flex-col gap-4 short:gap-2.5 lg:[@media(max-height:900px)]:gap-2.5 @[60rem]/cork:flex-row @[60rem]/cork:items-center">
       {/* The case report pinned at the top: title, ready stamp and the meter.
           A sideways phone puts the title row beside the meter (and drops the title): one slim line.
-          A laptop 900px tall or less slims the meter to one line too, leaving the cards the room. */}
+          A laptop 900px tall or less slims the meter to one line too (and drops the title, so the
+          bar keeps its length), leaving the cards the room. */}
       <div className="relative flex -rotate-[0.4deg] flex-col gap-4 bg-panel px-3 pt-3 pb-2 shadow-[0_2px_5px_rgb(0_0_0/0.3)] short:flex-row short:items-center short:gap-3 short:py-1.5 lg:flex-row lg:items-center lg:gap-6 lg:py-2 lg:[@media(max-height:900px)]:py-1.5 @[60rem]/cork:min-w-0 @[60rem]/cork:flex-[3]">
         <Pin />
         <div className="flex items-center justify-between short:order-last short:shrink-0">
           <div className="flex min-w-0 items-center gap-2">
-            <h2 ref={titleRef} tabIndex={-1} className="panel-title outline-none short:sr-only">
+            <h2 ref={titleRef} tabIndex={-1} className="panel-title outline-none short:sr-only lg:[@media(max-height:900px)]:sr-only">
               Case board
             </h2>
             <ReadyPill on={ready && game.phase !== 'GAME_OVER'} />
