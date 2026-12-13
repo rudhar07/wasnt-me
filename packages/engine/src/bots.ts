@@ -322,7 +322,7 @@ function theoryKey(t: Selection, cats: string[]): string {
 const THINK: Record<Action['type'], [number, number]> = {
   makeTheory: [1900, 3200],
   runLogs: [2400, 3800],
-  accuse: [2600, 3800],
+  accuse: [3200, 4400],
   endTurn: [800, 1500],
   disprove: [1000, 2000],
   lie: [1000, 2000],
