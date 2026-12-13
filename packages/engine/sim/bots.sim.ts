@@ -65,8 +65,20 @@ interface Stats {
   /** Own turn number (1st, 2nd, ...) of each correct accusation. */
   solveTurn: number[];
   think: Record<string, number[]>;
+  /** Own-turn moves: theories and log runs. */
+  theories: number;
+  logs: number;
+  /** Log runs on the bot's first own turn. */
+  logsFirstTurn: number;
+  /** Log runs right after the bot's own previous turn was a log run too. */
+  logsBackToBack: number;
 }
-const fresh = (): Stats => ({ games: 0, seats: 0, wins: 0, accusations: 0, wrong: 0, gambles: 0, lag: [], solveTurn: [], think: {} });
+const fresh = (): Stats => ({
+  games: 0, seats: 0, wins: 0, accusations: 0, wrong: 0, gambles: 0, lag: [], solveTurn: [], think: {},
+  theories: 0, logs: 0, logsFirstTurn: 0, logsBackToBack: 0,
+});
+
+let tableLogsInARow = 0;
 
 function play(levels: Level[], seed: number, stats: Record<Level, Stats>, caseId: string, leakerMode = false) {
   const rng = seededRng(seed);
@@ -80,6 +92,9 @@ function play(levels: Level[], seed: number, stats: Record<Level, Stats>, caseId
   const ownTurns = new Map<PlayerId, number>();
   const certainAt = new Map<PlayerId, number>();
   const seenTurn = new Set<number>();
+  const lastMove = new Map<PlayerId, Action['type']>();
+  // Table-wide: own-turn moves in the order the log shows them, to count "ran the logs" twice in a row.
+  let prevTurnMove: Action['type'] | null = null;
   for (const l of new Set(levels)) stats[l].games++;
   for (const l of levels) stats[l].seats++;
   let now = 0;
@@ -107,6 +122,20 @@ function play(levels: Level[], seed: number, stats: Record<Level, Stats>, caseId
       (stats[level].think[action.type] ??= []).push(ms);
       // (A lie is timed by the room to land with the honest pass; it never runs late.)
       if (action.type !== 'lie') now += ms;
+    }
+    if (level !== 'baseline' && (action.type === 'makeTheory' || action.type === 'runLogs')) {
+      const st = stats[level];
+      if (action.type === 'makeTheory') st.theories++;
+      else {
+        st.logs++;
+        if (ownTurns.get(id) === 1) st.logsFirstTurn++;
+        if (lastMove.get(id) === 'runLogs') st.logsBackToBack++;
+      }
+      lastMove.set(id, action.type);
+    }
+    if (action.type === 'makeTheory' || action.type === 'runLogs') {
+      if (action.type === 'runLogs' && prevTurnMove === 'runLogs') tableLogsInARow++;
+      prevTurnMove = action.type;
     }
     if (action.type === 'accuse') {
       const st = stats[level];
@@ -138,6 +167,7 @@ function table(name: string, lineup: Level[], leakerMode = false) {
   const stats = { easy: fresh(), sharp: fresh(), baseline: fresh() } as Record<Level, Stats>;
   const turns: number[] = [];
   let unsolved = 0;
+  tableLogsInARow = 0;
   const cases = listCases().map((c) => c.id);
   for (let g = 0; g < GAMES; g++) {
     // Rotate seats so nobody always goes first.
@@ -148,6 +178,7 @@ function table(name: string, lineup: Level[], leakerMode = false) {
     if (!r.solved) unsolved++;
   }
   const lines = [`\n== ${name}: [${lineup.join(', ')}]${leakerMode ? ' (Leaker mode)' : ''}, ${GAMES} games ==`];
+  lines.push(`  log shows "ran the logs" two moves in a row: ${tableLogsInARow} times (${(tableLogsInARow / GAMES).toFixed(2)} per game)`);
   lines.push(`  game length: mean ${mean(turns).toFixed(1)} turns (median ${q(turns, 0.5)}, p90 ${q(turns, 0.9)}), ~${(mean(turns) / lineup.length).toFixed(1)} rounds; unsolved ${unsolved}`);
   for (const l of ['sharp', 'easy', 'baseline'] as Level[]) {
     const st = stats[l];
@@ -159,6 +190,12 @@ function table(name: string, lineup: Level[], leakerMode = false) {
         ` | lag after certain: mean ${mean(st.lag).toFixed(2)} own turns, max ${Math.max(0, ...st.lag)}` +
         ` | solved on own turn: median ${q(st.solveTurn, 0.5)}`,
     );
+    if (l !== 'baseline') {
+      lines.push(
+        `      moves: theories ${st.theories}, logs ${st.logs} (${pct(st.logs, st.theories + st.logs)} of moves)` +
+          ` | logs on own 1st turn ${st.logsFirstTurn} (${pct(st.logsFirstTurn, st.seats)} of seats) | logs right after own logs ${st.logsBackToBack}`,
+      );
+    }
     for (const [type, ms] of Object.entries(st.think)) {
       lines.push(`      think ${type.padEnd(10)} n=${String(ms.length).padStart(5)}  min ${q(ms, 0)}  p10 ${q(ms, 0.1)}  median ${q(ms, 0.5)}  p90 ${q(ms, 0.9)}  max ${q(ms, 1)} ms`);
     }
