@@ -90,6 +90,9 @@ export function Notebook({
   // (Not once the game is over: nothing is being built any more.)
   const over = game.phase === 'GAME_OVER';
   const picked = new Set(over ? [] : Object.values(picks ?? {}).filter((id): id is string => !!id));
+  // At the reveal the notebook shows the answer against your notes: its rows marked "the answer"
+  // (the last card you had left in a category is no longer singled out).
+  const answer = new Set(over && game.answer ? Object.values(game.answer) : []);
   // Rookie notes also pencil in who passed on which cards (public: the whole table saw it).
   // Detective mode leaves that to you.
   const rookie = game.settings.notebookMode === 'rookie';
@@ -441,12 +444,13 @@ export function Notebook({
                       const src = rowSource(game, card.id);
                       const out = isOut(card.id);
                       // The last card standing in its category gets a quiet green tint.
-                      const lone = left.length === 1 && left[0] === card.id;
+                      const lone = !over && left.length === 1 && left[0] === card.id;
+                      const isAnswer = answer.has(card.id);
                       // Every other line of the page faintly shaded, so the eye can follow a row across.
                       const inTheory = onTable.has(card.id);
                       // Once it's filed, "in the theory" says it: no need to say it twice.
                       const isPick = picked.has(card.id) && !inTheory;
-                      const rowBg = lone ? LONE_ROW : isPick ? PICK_ROW : inTheory ? THEORY_ROW : i % 2 ? STRIPE : 'bg-panel';
+                      const rowBg = lone || isAnswer ? LONE_ROW : isPick ? PICK_ROW : inTheory ? THEORY_ROW : i % 2 ? STRIPE : 'bg-panel';
                       const srcText =
                         src?.kind === 'hand'
                           ? 'yours'
@@ -469,7 +473,7 @@ export function Notebook({
                             <OnceGlow on={lone} />
                             {/* Points-style feedback each time this card gets crossed off. */}
                             <PlusOne on={out} />
-                            <div className={`flex items-center transition-colors duration-300 ${out ? 'text-muted' : lone ? 'text-ok' : 'text-ink'}`}>
+                            <div className={`flex items-center transition-colors duration-300 ${out ? 'text-muted' : lone || isAnswer ? 'text-ok' : 'text-ink'}`}>
                               {/* Wraps just the name, so the strike is only as long as the words. */}
                               <CardIcon cardId={card.id} size={18} className="mr-1.5 shrink-0 opacity-80" />
                               <Knock on={out} className="relative min-w-0 items-center">
@@ -477,8 +481,8 @@ export function Notebook({
                                 <StrikeLine out={out} />
                               </Knock>
                             </div>
-                            {(lone || isPick || inTheory) && <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${lone ? 'bg-ok' : isPick ? 'bg-pen' : 'bg-accent-text'}`} />}
-                            {(srcText || inTheory || isPick) && (
+                            {(lone || isAnswer || isPick || inTheory) && <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${lone || isAnswer ? 'bg-ok' : isPick ? 'bg-pen' : 'bg-accent-text'}`} />}
+                            {(srcText || inTheory || isPick || isAnswer) && (
                               <div className="mt-0.5 text-[12px] leading-none text-pen">
                                 {[
                                   srcText,
@@ -490,6 +494,11 @@ export function Notebook({
                                   inTheory && (
                                     <span key="theory" className="font-bold text-accent-text">
                                       in the theory
+                                    </span>
+                                  ),
+                                  isAnswer && (
+                                    <span key="answer" className="font-bold text-ok">
+                                      the answer
                                     </span>
                                   ),
                                 ]
