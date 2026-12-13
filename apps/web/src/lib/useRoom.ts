@@ -6,7 +6,7 @@ import PartySocket from 'partysocket';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { serverConfig } from './config';
 import { getToken, loadProfile, type Profile } from './identity';
-import { applyIntents, expire, inFlight, isTracked, makeIntent, nextExpiry, settle, type Intent, type TrackedType } from './optimistic';
+import { applyIntents, expire, inFlight, isTracked, makeIntent, nextExpiry, refuse, settle, type Intent, type TrackedType } from './optimistic';
 import { readJson, readStorage, removeStorage, writeJson } from './storage';
 
 /**
@@ -73,6 +73,14 @@ export function useRoom(code: string, profile: Profile | null) {
   /** The latest server snapshot, for the base of a move sent before React re-renders. */
   const serverRef = useRef<ServerSnapshot | null>(null);
   const [intents, setIntents] = useState<Intent[]>([]);
+  /** The same intents, current between renders: every change goes through `updateIntents`. */
+  const intentsRef = useRef<Intent[]>([]);
+  const updateIntents = useCallback((fn: (prev: Intent[]) => Intent[]) => {
+    const next = fn(intentsRef.current);
+    if (next === intentsRef.current) return;
+    intentsRef.current = next;
+    setIntents(next);
+  }, []);
   const [status, setStatus] = useState<ConnectionStatus>('connecting');
   const [toasts, setToasts] = useState<Toast[]>([]);
   const socketRef = useRef<PartySocket | null>(null);
@@ -165,7 +173,7 @@ export function useRoom(code: string, profile: Profile | null) {
     });
     ws.addEventListener('close', () => {
       // Whatever was in flight may never have arrived: show only what the server last said.
-      setIntents([]);
+      updateIntents(() => []);
       if (terminal) return;
       setStatus('reconnecting');
       if (unackedRef.current) {
@@ -205,13 +213,14 @@ export function useRoom(code: string, profile: Profile | null) {
         const next = { room: msg.room, game: msg.game, clockOffset: best.offset, connection };
         serverRef.current = next;
         setServer(next);
-        setIntents((prev) => settle(prev, next));
+        updateIntents((prev) => settle(prev, next));
       } else if (msg.type === 'toast') {
         pushToast(msg.message, msg.tone);
       } else if (msg.type === 'error') {
-        // Refused: undo every move still showing (the toast below says why). Any later move that
-        // does go through comes back in the next view anyway.
-        setIntents([]);
+        // Refused: take back the move it answers (the toast below says why). Anything already
+        // done by the last view is settled first, so an older move of the same kind isn't blamed.
+        const last = serverRef.current;
+        updateIntents((prev) => refuse(last ? settle(prev, last) : prev, msg.for));
         if (msg.code === 'ROOM_NOT_FOUND' || msg.code === 'KICKED' || msg.code === 'LEFT' || (msg.code === 'ROOM_FULL' && !joined)) {
           if (msg.code === 'LEFT') writeJson(LEFT_KEY, { code, at: Date.now(), id: leftMarkId() } satisfies LeftMark);
           terminal = true;
@@ -243,7 +252,7 @@ export function useRoom(code: string, profile: Profile | null) {
       ws.close();
       socketRef.current = null;
     };
-  }, [code, pushToast, sendJoin]);
+  }, [code, pushToast, sendJoin, updateIntents]);
 
   // (Re)join whenever the profile is set or edited.
   useEffect(() => {
@@ -264,22 +273,22 @@ export function useRoom(code: string, profile: Profile | null) {
       const base = serverRef.current;
       if (base && isTracked(msg)) {
         const intent = makeIntent(++intentSeq, msg, base, Date.now());
-        setIntents((prev) => [...prev, intent]);
+        updateIntents((prev) => [...prev, intent]);
       }
       // If the socket died quietly, this would vanish: check now rather than in a while.
       probeRef.current();
       return true;
     },
-    [pushToast],
+    [pushToast, updateIntents],
   );
 
   // A move the server never answered (no view, no error) is given up on after a few seconds.
   useEffect(() => {
     const at = nextExpiry(intents);
     if (at === null) return;
-    const t = window.setTimeout(() => setIntents((prev) => expire(prev, Date.now())), Math.max(0, at - Date.now()));
+    const t = window.setTimeout(() => updateIntents((prev) => expire(prev, Date.now())), Math.max(0, at - Date.now()));
     return () => window.clearTimeout(t);
-  }, [intents]);
+  }, [intents, updateIntents]);
 
   const snapshot = useMemo<Snapshot | null>(() => {
     if (!server) return null;

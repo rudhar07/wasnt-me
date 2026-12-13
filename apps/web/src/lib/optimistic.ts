@@ -133,6 +133,21 @@ export function settle(intents: readonly Intent[], view: ServerState): Intent[] 
   return k === 0 && live.length === intents.length ? (intents as Intent[]) : live.slice(k);
 }
 
+/**
+ * The server refused a message: take that one move back and leave the rest on screen.
+ *
+ * `forType` is the kind of message refused (servers that say so). Refusals come back in the order
+ * the messages went out, and anything earlier of the same kind that went through has been settled
+ * by its view already, so it's the oldest intent of that kind. A refusal of something not tracked
+ * (a join, a ping) takes nothing back. With no `forType` there's no telling which move failed, so
+ * all of them go: the next view puts back whatever did go through.
+ */
+export function refuse(intents: readonly Intent[], forType: ClientMessageType | undefined): Intent[] {
+  if (forType === undefined) return intents.length ? [] : (intents as Intent[]);
+  const at = intents.findIndex((i) => i.msg.type === forType);
+  return at < 0 ? (intents as Intent[]) : [...intents.slice(0, at), ...intents.slice(at + 1)];
+}
+
 /** Drops intents that have waited longer than INTENT_TTL_MS. */
 export function expire(intents: readonly Intent[], now: number): Intent[] {
   const kept = intents.filter((i) => now - i.sentAt < INTENT_TTL_MS);

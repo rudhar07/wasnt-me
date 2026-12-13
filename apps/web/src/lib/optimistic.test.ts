@@ -14,7 +14,7 @@ import {
 } from '@wasnt-me/engine';
 import type { RoomMember, RoomView } from '@wasnt-me/server/protocol';
 import { describe, expect, it } from 'vitest';
-import { applyIntents, expire, inFlight, INTENT_TTL_MS, isTracked, makeIntent, nextExpiry, settle, type Intent, type ServerState, type TrackedMessage } from './optimistic';
+import { applyIntents, expire, inFlight, INTENT_TTL_MS, isTracked, makeIntent, nextExpiry, refuse, settle, type Intent, type ServerState, type TrackedMessage } from './optimistic';
 
 const ids = ['p1', 'p2', 'p3', 'p4'];
 
@@ -212,6 +212,40 @@ describe('vote and lie (Leaker mode)', () => {
     expect(out.me!.leaksLeft).toBe(1);
     expect(settle([i], v)).toEqual([i]);
     expect(settle([i], { ...v, game: { ...v.game!, pending: { ...pending, lied: true, canLie: false } } })).toEqual([]);
+  });
+});
+
+describe('refusals', () => {
+  it('take back only the move refused, not an unrelated one in flight', () => {
+    const base = lobby();
+    const setting = intent({ type: 'updateSettings', settings: { turnSeconds: 30 } }, base);
+    const kick = intent({ type: 'kick', playerId: 'p3' }, base);
+    // "Can't kick that player": the new turn timer stays on screen.
+    const left = refuse([setting, kick], 'kick');
+    expect(left).toEqual([setting]);
+    expect(applyIntents(base, left, 0).room.settings.turnSeconds).toBe(30);
+  });
+
+  it('blame the oldest move of that kind', () => {
+    const base = lobby();
+    const a = intent({ type: 'updateSettings', settings: { turnSeconds: 30 } }, base);
+    const b = intent({ type: 'updateSettings', settings: { turnSeconds: 60 } }, base);
+    expect(refuse([a, b], 'updateSettings')).toEqual([b]);
+  });
+
+  it('leave everything when the refused message is not one that is tracked', () => {
+    const base = lobby();
+    const a = intent({ type: 'updateSettings', settings: { turnSeconds: 30 } }, base);
+    const list = [a];
+    expect(refuse(list, 'join')).toBe(list);
+    expect(refuse(list, 'kick')).toBe(list);
+  });
+
+  it('take back everything when the server does not say what it refused', () => {
+    const base = lobby();
+    const a = intent({ type: 'updateSettings', settings: { turnSeconds: 30 } }, base);
+    const b = intent({ type: 'kick', playerId: 'p3' }, base);
+    expect(refuse([a, b], undefined)).toEqual([]);
   });
 });
 
