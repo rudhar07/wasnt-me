@@ -313,7 +313,7 @@ export function Notebook({
                     key={col.id}
                     scope="col"
                     title={col.label}
-                    className={`min-w-12 border-b-2 border-l border-b-ink/50 border-l-ink/15 bg-panel px-1 pt-1.5 pb-1 text-center align-bottom short:py-1 ${answer ? STICKY_ANSWER_HEAD : ''}`}
+                    className={`min-w-11 border-b-2 border-l border-b-ink/50 border-l-ink/15 bg-panel px-0.5 pt-1.5 sm:min-w-12 sm:px-1 pb-1 text-center align-bottom short:py-1 ${answer ? STICKY_ANSWER_HEAD : ''}`}
                   >
                     <div className="flex flex-col items-center gap-1">
                       {/* On a phone on its side, names only: the header row is height the rows need. */}
@@ -324,7 +324,7 @@ export function Notebook({
                         {answer ? <Target weight="bold" className="size-5" /> : <AvatarGlyph emoji={col.emoji} className="size-4" />}
                       </span>
                       <span
-                        className={`block max-w-16 truncate text-[12px] leading-tight font-bold ${col.me ? 'rounded-sm bg-accent-text px-1.5 text-[#1b1612]' : 'text-ink'}`}
+                        className={`block truncate ${answer ? 'text-[11px] tracking-tight sm:text-[12px] sm:tracking-normal' : 'max-w-10 text-[12px] sm:max-w-16'} leading-tight font-bold ${col.me ? 'rounded-sm bg-accent-text px-1.5 text-[#1b1612]' : 'text-ink'}`}
                       >
                         {col.me ? 'you' : col.label}
                       </span>
@@ -379,7 +379,7 @@ export function Notebook({
                         <tr key={card.id} data-testid={`nb-row-${card.id}`}>
                           <th
                             scope="row"
-                            className={`sticky left-0 z-[5] max-w-44 border-b border-ink/25 px-2.5 py-1 text-left font-normal transition-[background-color,box-shadow] duration-300 ${MARGIN} ${rowBg}`}
+                            className={`sticky left-0 z-[5] max-w-[8.5rem] border-b sm:max-w-44 border-ink/25 px-2.5 py-1 text-left font-normal transition-[background-color,box-shadow] duration-300 ${MARGIN} ${rowBg}`}
                           >
                             {/* The th is sticky (so positioned): the flash sits inside it. */}
                             <OnceGlow on={lone} />
@@ -412,7 +412,7 @@ export function Notebook({
                             return (
                               <td key={col.id} className={`border-b border-l border-b-ink/25 border-l-ink/15 p-0 text-center ${answer ? STICKY_ANSWER_CELL : ''} ${rowBg}`}>
                                 <button
-                                  className={`press relative grid h-12 w-full select-none [-webkit-touch-callout:none] min-w-12 place-items-center scroll-mt-16 scroll-ml-28 short:h-11 ${answer ? '' : 'scroll-mr-12'} ${hint ? 'text-muted' : MARK_TONE[m]} hover:bg-ink/10 ${answer ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-sticky/10') : ''}`}
+                                  className={`press relative grid h-12 w-full select-none [-webkit-touch-callout:none] min-w-11 place-items-center sm:min-w-12 scroll-mt-16 scroll-ml-28 short:h-11 ${answer ? '' : 'scroll-mr-12'} ${hint ? 'text-muted' : MARK_TONE[m]} hover:bg-ink/10 ${answer ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-sticky/10') : ''}`}
                                   data-cell={key}
                                   tabIndex={key === tabStop ? 0 : -1}
                                   onClick={() => tapCell(card.id, col.id)}
