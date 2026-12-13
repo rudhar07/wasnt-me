@@ -170,9 +170,12 @@ export function BoardCard({
             // Tapping the card that's already picked un-picks it (the row's pick is a toggle).
             onPick();
           }}
-          // Pinned evidence: picked lifts it off the cork (bigger shadow) on a red pin.
+          // Pinned evidence: picked lifts it off the cork (bigger shadow) on a red pin. Pointed at
+          // (or reached with Tab), it lifts a little too, as if about to be unpinned.
           className={`press relative flex min-h-11 w-full touch-manipulation flex-col items-stretch pt-1 text-center transition-[translate,filter] duration-200 select-none [-webkit-touch-callout:none] ${
-            selected ? '-translate-y-1 drop-shadow-[0_10px_8px_rgb(0_0_0/0.45)]' : 'hover:-translate-y-0.5'
+            selected
+              ? '-translate-y-1 drop-shadow-[0_10px_8px_rgb(0_0_0/0.45)]'
+              : 'hover:-translate-y-1 hover:drop-shadow-[0_7px_6px_rgb(0_0_0/0.4)] focus-visible:-translate-y-1 focus-visible:drop-shadow-[0_7px_6px_rgb(0_0_0/0.4)]'
           }`}
         >
           <LastCardGlow on={last && !out && !selected} />
