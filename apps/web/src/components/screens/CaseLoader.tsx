@@ -20,7 +20,7 @@ const MOTES = [
  * DUSTING FOR PRINTS typed above what's actually happening. With fewer animations the print is
  * simply there and nothing moves.
  */
-export function CaseLoader({ text = 'Loading…' }: { text?: string }) {
+export function CaseLoader({ text = 'Loading…', children }: { text?: string; children?: React.ReactNode }) {
   const fewer = useFewerAnimations();
   const { base, dots } = splitEllipsis(text);
   return (
@@ -70,6 +70,7 @@ export function CaseLoader({ text = 'Loading…' }: { text?: string }) {
             {dots && '…'}
           </p>
         </div>
+        {children}
       </div>
     </main>
   );

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { loadProfile, saveProfile, type Profile } from '@/lib/identity';
@@ -13,6 +14,9 @@ import { ScreenTransition, type ScreenKey } from './screens/ScreenTransition';
 import { StatusScreen } from './screens/StatusScreen';
 import { CaseLoader } from './screens/CaseLoader';
 import { Toasts } from './ui';
+
+/** How long the loader waits before admitting the room is slow to answer. */
+const SLOW_MS = 8000;
 
 export function RoomScreen({ code }: { code: string }) {
   const [mounted, setMounted] = useState(false);
@@ -50,6 +54,23 @@ export function RoomScreen({ code }: { code: string }) {
     setPrevStage(stage);
     if (editing && prevStage === 'lobby' && stage === 'game') setEditing(false);
   }
+
+  // Stuck on the loader (server down, or a very slow network): after a while say so, and offer
+  // a way out, instead of dusting for prints forever.
+  const waiting = mounted && status !== 'left' && !!profile && !editing && !snapshot?.room.you;
+  const [waitSeq, setWaitSeq] = useState(0);
+  const [wasWaiting, setWasWaiting] = useState(waiting);
+  if (waiting !== wasWaiting) {
+    setWasWaiting(waiting);
+    if (waiting) setWaitSeq((n) => n + 1);
+  }
+  const [slowSeq, setSlowSeq] = useState(-1);
+  useEffect(() => {
+    if (!waiting) return;
+    const t = window.setTimeout(() => setSlowSeq(waitSeq), SLOW_MS);
+    return () => window.clearTimeout(t);
+  }, [waiting, waitSeq]);
+  const slow = waiting && slowSeq === waitSeq;
 
   const [screen, body] = pickScreen();
   // Editing your profile from the lobby you're still in the room: keep its toasts ("You're
@@ -108,7 +129,23 @@ export function RoomScreen({ code }: { code: string }) {
     }
 
     const you = snapshot?.room.you;
-    if (!snapshot || !you) return ['splash', <CaseLoader text={status === 'open' ? 'Joining room…' : 'Connecting…'} />];
+    if (!snapshot || !you) {
+      return [
+        'splash',
+        <CaseLoader text={status === 'open' ? 'Joining room…' : 'Connecting…'}>
+          {slow && (
+            <div className="flex max-w-xs flex-col items-center gap-3">
+              <p className="font-ui text-sm text-ink">
+                {status === 'open' ? 'This is taking longer than usual.' : 'Can’t reach the game server yet. Still trying…'}
+              </p>
+              <Link href="/" className="btn-ghost px-4">
+                Back to start
+              </Link>
+            </div>
+          )}
+        </CaseLoader>,
+      ];
+    }
     if (snapshot.room.stage === 'lobby' || !snapshot.game) {
       return ['lobby', <Lobby room={snapshot.room} send={send} onEditProfile={() => setEditing(true)} />];
     }
