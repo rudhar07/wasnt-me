@@ -6,13 +6,13 @@
 // pending intents applied on top.
 //
 // Only what this client can know for sure is predicted: your own settings, a kick, the card you
-// show, your vote. A bot you add isn't drawn (its name and look are the server's pick), but it is
+// show, your vote, whose turn comes after you end yours (seat order, PIPs and lock-outs are public). A bot you add isn't drawn (its name and look are the server's pick), but it is
 // counted, so the lobby can hold its seat meanwhile (see `count`). Anything that hangs on hidden cards or the server's dice (who disproves, a
 // log answer, whether an accusation is right, bots) is never faked; those intents change nothing
 // on screen and only keep their buttons locked while they're in flight.
 //
 // Pure functions only, so it can be tested without a socket or React.
-import type { PlayerId, PlayerView } from '@wasnt-me/engine';
+import { PIP_TURNS, type PlayerId, type PlayerView } from '@wasnt-me/engine';
 import type { ClientMessage, ClientMessageType, RoomView } from '@wasnt-me/server/protocol';
 
 export interface ServerState {
@@ -274,6 +274,8 @@ function applyOne(s: ServerState, m: TrackedMessage, serverNow: number): ServerS
         game: { ...game, pending: { ...p, lied: true, canLie: false }, me: { ...me, leaksLeft: Math.max(0, me.leaksLeft - 1) } },
       };
     }
+    case 'endTurn':
+      return endTurn(s, serverNow);
     case 'vote': {
       const v = game?.vote;
       const meId = game?.me?.id;
@@ -284,4 +286,41 @@ function applyOne(s: ServerState, m: TrackedMessage, serverNow: number): ServerS
       // Hidden outcomes: shown only once the server says what happened.
       return s;
   }
+}
+
+/**
+ * Ending my turn: exactly the engine's advanceTurn on public facts. The turn goes clockwise past
+ * anyone who left or is locked out; a player on a PIP is passed and has one fewer turn to sit out.
+ * If nobody could go the case goes cold, and that ending is left to the server to tell.
+ */
+function endTurn(s: ServerState, serverNow: number): ServerState {
+  const game = s.game;
+  const me = game?.me;
+  if (!game || !me || game.phase !== 'POST_THEORY' || game.turn.playerId !== me.id) return s;
+  const players = game.players.map((p) => ({ ...p }));
+  const n = players.length;
+  let idx = players.findIndex((p) => p.id === me.id);
+  if (idx < 0) return s;
+  for (let step = 0; step < n * (PIP_TURNS + 1) + 1; step++) {
+    idx = (idx + 1) % n;
+    const p = players[idx]!;
+    if (p.left || p.lockedOut) continue;
+    if (p.pipTurns > 0) {
+      p.pipTurns -= 1;
+      continue;
+    }
+    const secs = game.settings.turnSeconds;
+    return {
+      ...s,
+      game: {
+        ...game,
+        players,
+        phase: 'TURN',
+        pending: null,
+        lastTheory: null,
+        turn: { playerId: p.id, number: game.turn.number + 1, deadline: secs > 0 ? serverNow + secs * 1000 : null },
+      },
+    };
+  }
+  return s;
 }

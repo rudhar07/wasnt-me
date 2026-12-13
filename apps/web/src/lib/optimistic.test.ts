@@ -215,6 +215,37 @@ describe('turn moves', () => {
     expect(settle([i], seen(act(s0, me, { type: 'makeTheory', theory: ask.theory }), me))).toEqual([]);
   });
 
+  it('endTurn passes the turn on at once, exactly as the server will', () => {
+    let s = act(s0, me, { type: 'makeTheory', theory: ask.theory });
+    s = act(s, ask.disprover, { type: 'disprove', card: ask.card });
+    // Someone after me is sitting out a PIP: they're passed and have one fewer turn to wait.
+    const at = s.players.findIndex((p) => p.id === me);
+    const next = s.players[(at + 1) % s.players.length]!;
+    s = { ...s, players: s.players.map((p) => (p.id === next.id ? { ...p, pipTurns: 2 } : p)) };
+    const view = seen(s, me);
+    const predicted = applyIntents(view, [intent({ type: 'endTurn' }, view)], 5000).game!;
+    const real = viewFor(act(s, me, { type: 'endTurn' }, 5000), me);
+    expect(predicted.turn).toEqual(real.turn);
+    expect(predicted.phase).toBe(real.phase);
+    expect(predicted.players).toEqual(real.players);
+    expect(predicted.pending).toEqual(real.pending);
+    expect(predicted.lastTheory).toEqual(real.lastTheory);
+    expect(predicted.turn.playerId).not.toBe(next.id);
+    // Not my turn to end: nothing changes.
+    const other = seen(s, ask.disprover);
+    expect(applyIntents(other, [intent({ type: 'endTurn' }, other)], 5000)).toBe(other);
+  });
+
+  it('endTurn hands the turn straight back when nobody else can play', () => {
+    let s = act(s0, me, { type: 'makeTheory', theory: ask.theory });
+    s = act(s, ask.disprover, { type: 'disprove', card: ask.card });
+    s = { ...s, players: s.players.map((p) => (p.id === me ? p : { ...p, wrongAccusations: 3 })) };
+    // Only I am left who can play: the turn comes straight back to me (the engine does the same).
+    const view = seen(s, me);
+    const predicted = applyIntents(view, [intent({ type: 'endTurn' }, view)], 5000).game!;
+    expect(predicted.turn).toEqual(viewFor(act(s, me, { type: 'endTurn' }, 5000), me).turn);
+  });
+
   it('endTurn is settled when the next turn starts', () => {
     let s = act(s0, me, { type: 'makeTheory', theory: ask.theory });
     s = act(s, ask.disprover, { type: 'disprove', card: ask.card });

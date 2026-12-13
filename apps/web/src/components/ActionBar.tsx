@@ -330,13 +330,19 @@ const SENDING: Record<(typeof TURN_MOVES)[number], string> = {
 function useMoveAnnouncement(game: PlayerView, sending: TrackedType[]): string {
   const busy = TURN_MOVES.find((t) => sending.includes(t)) ?? null;
   const step = `${game.gameId}:${game.turn.number}:${game.phase}`;
-  const was = useRef<{ busy: typeof busy; step: string }>({ busy, step });
+  // `sentAt`: the step the move went out on. A move whose result is shown at once (ending the
+  // turn) moves the step on before the server answers, so it's compared with this, not the last.
+  const was = useRef<{ busy: typeof busy; sentAt: string }>({ busy, sentAt: step });
   const [said, setSaid] = useState('');
   useEffect(() => {
     const prev = was.current;
-    was.current = { busy, step };
-    if (busy && busy !== prev.busy) setSaid(SENDING[busy]);
-    else if (!busy && prev.busy) setSaid(step === prev.step ? 'That move didn’t go through. Try again.' : '');
+    if (busy && busy !== prev.busy) {
+      was.current = { busy, sentAt: step };
+      setSaid(SENDING[busy]);
+    } else if (!busy && prev.busy) {
+      was.current = { busy, sentAt: step };
+      setSaid(step === prev.sentAt ? 'That move didn’t go through. Try again.' : '');
+    }
   }, [busy, step]);
   return said;
 }
