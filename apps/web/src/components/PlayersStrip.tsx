@@ -286,22 +286,12 @@ function TurnPill({ fewer, layoutDependency }: { fewer: boolean; layoutDependenc
 
 /**
  * A fat ring that keeps pulsing out of whoever's turn it is, so the eye always finds them.
- * Only its shadow animates; with fewer animations it's a steady ring.
+ * The pulse is CSS (turn-ring in globals.css): a fixed shadow that swells and fades by transform
+ * and opacity only, so it runs on the compositor instead of repainting a shadow every frame.
+ * With fewer animations it's a steady ring.
  */
 function TurnRing({ fewer }: { fewer: boolean }) {
-  return (
-    <motion.span
-      aria-hidden
-      className="pointer-events-none absolute inset-0 rounded-full"
-      initial={{ boxShadow: '0 0 0 0px rgb(163 50 42 / 0.8)' }}
-      animate={
-        fewer
-          ? { boxShadow: '0 0 0 3px rgb(163 50 42 / 0.6)' }
-          : { boxShadow: ['0 0 0 0px rgb(163 50 42 / 0.85)', '0 0 0 9px rgb(163 50 42 / 0)', '0 0 0 9px rgb(163 50 42 / 0)'] }
-      }
-      transition={fewer ? { duration: 0 } : { duration: 1.3, times: [0, 0.7, 1], repeat: Infinity, ease: 'easeOut' }}
-    />
-  );
+  return <span aria-hidden className={`pointer-events-none absolute inset-0 rounded-full ${fewer ? 'turn-ring-still' : 'turn-ring'}`} />;
 }
 
 /** Who did the thing in a log entry, for the moves worth a hop (not turn starts or skips). */

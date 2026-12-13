@@ -969,3 +969,51 @@ html[data-motion='reduced'] .typing-dots {
   from { clip-path: inset(0 100% 0 0); }
   to { clip-path: inset(0 0 0 0); }
 }
+
+/* --- Turn countdown ring (turn/CountdownRing.tsx): the arc drains as one CSS animation of its
+   dash offset (pathLength 1, so 0 is full and 1 is empty) instead of a script tween every frame.
+   --cd-from is where it starts; the duration, set inline, is the time left. */
+@keyframes countdown-drain {
+  from { stroke-dashoffset: var(--cd-from); }
+  to { stroke-dashoffset: 1; }
+}
+/* The last five seconds: the glowing copy of the arc breathes once a second. */
+@keyframes countdown-glow {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 1; }
+}
+
+/* --- The pulse round whoever's turn it is (TurnRing in PlayersStrip.tsx). A coral ring swells
+   out from the avatar and fades, every 1.3s. Only the pseudo-element's transform and opacity
+   move (no box-shadow animation), so the compositor runs it without repainting. */
+.turn-ring::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 4px rgb(163 50 42 / 0.85);
+  opacity: 0;
+  animation: turn-ring 1.3s ease-out infinite;
+  will-change: transform, opacity;
+}
+@keyframes turn-ring {
+  0% { opacity: 1; transform: scale(1); }
+  70% { opacity: 0; transform: scale(1.32); }
+  100% { opacity: 0; transform: scale(1.32); }
+}
+/* Fewer animations (in-app, or the phone's reduced motion): a steady ring. */
+.turn-ring-still,
+html[data-motion='reduced'] .turn-ring {
+  box-shadow: 0 0 0 3px rgb(163 50 42 / 0.6);
+}
+html[data-motion='reduced'] .turn-ring::after {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .turn-ring {
+    box-shadow: 0 0 0 3px rgb(163 50 42 / 0.6);
+  }
+  .turn-ring::after {
+    display: none;
+  }
+}

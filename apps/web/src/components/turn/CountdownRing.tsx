@@ -1,8 +1,7 @@
 'use client';
 
-import { animate, motion, useMotionValue } from 'motion/react';
 import { useFewerAnimations } from '@/lib/motionPref';
-import { useEffect } from 'react';
+import { useState } from 'react';
 import { useTurnClock } from './useTurnClock';
 
 /** Calm, then amber for the last ten seconds, then coral for the last five. */
@@ -14,32 +13,23 @@ function ringColor(secs: number | null): string {
 
 /**
  * A thin ring around a chip's avatar that drains as the turn clock runs down, drawn like a
- * circular progress gauge: a faint track with a rounded arc sweeping round it. The sweep is a
- * single linear tween from "how much is left right now" to empty, so it costs no re-renders while
- * it runs. The arc turns amber at ten seconds and coral at five, when it also starts to glow in
- * time with the clock (a drop-shadow pulse, never a scale loop). With fewer animations the arc
- * steps once a second and nothing pulses.
+ * circular progress gauge: a faint track with a rounded arc sweeping round it. The sweep is one
+ * CSS animation of the arc's dash offset from "how much is left right now" to empty (keyframes
+ * in globals.css), so no script runs per frame while it drains. The arc turns amber at ten
+ * seconds and coral at five, when it also starts to glow in time with the clock (an opacity
+ * pulse on a copy of the arc, never a scale loop). With fewer animations the arc steps once a
+ * second and nothing pulses.
  * `deadline` is server epoch ms; `clockOffset` is server minus local time, as elsewhere.
  */
 export function CountdownRing({ deadline, totalSeconds, clockOffset }: { deadline: number; totalSeconds: number; clockOffset: number }) {
   const secs = useTurnClock(deadline, clockOffset);
   const reduced = useFewerAnimations();
-  const left = useMotionValue(1);
-  useEffect(() => {
-    if (reduced) return;
-    const msLeft = Math.max(0, deadline - (Date.now() + clockOffset));
-    left.set(Math.min(1, msLeft / (totalSeconds * 1000)));
-    const run = animate(left, 0, { duration: msLeft / 1000, ease: 'linear' });
-    return () => run.stop();
-  }, [deadline, totalSeconds, clockOffset, left, reduced]);
-  // Fewer animations: no tween, the arc just shows the whole seconds left.
-  useEffect(() => {
-    if (reduced && secs !== null) left.set(Math.min(1, secs / totalSeconds));
-  }, [reduced, secs, totalSeconds, left]);
-
   const urgent = secs !== null && secs <= 10;
   const glowing = secs !== null && secs > 0 && secs <= 5;
   const color = ringColor(secs);
+  // Fewer animations: no sweep, the arc just shows the whole seconds left.
+  const stepped = !reduced ? null : secs === null ? 0 : 1 - Math.min(1, secs / totalSeconds);
+  const timing = { deadline, totalSeconds, clockOffset, stepped };
 
   return (
     <svg aria-hidden viewBox="0 0 36 36" className="pointer-events-none absolute -inset-1 size-9 -rotate-90 overflow-visible">
@@ -47,31 +37,73 @@ export function CountdownRing({ deadline, totalSeconds, clockOffset }: { deadlin
       {glowing && (
         // The glow sits on its own copy of the arc and only its opacity moves, so the shadow
         // itself is painted once rather than re-blurred every frame.
-        <motion.circle
-          cx="18"
-          cy="18"
-          r="16.5"
-          fill="none"
+        <Arc
+          // A new deadline (the clock paused and resumed, or a new turn) starts a new sweep.
+          key={`glow${deadline}`}
+          {...timing}
+          glow
           strokeWidth={3.5}
-          strokeLinecap="round"
-          stroke={color}
-          style={{ pathLength: left, filter: `drop-shadow(0 0 3px ${color}) drop-shadow(0 0 6px ${color})` }}
-          initial={{ opacity: reduced ? 0.6 : 0.2 }}
-          animate={reduced ? { opacity: 0.6 } : { opacity: [0.2, 1, 0.2] }}
-          transition={reduced ? { duration: 0 } : { duration: 1, repeat: Infinity, ease: 'easeInOut' }}
+          className={reduced ? 'opacity-60' : undefined}
+          style={{ stroke: color, filter: `drop-shadow(0 0 3px ${color}) drop-shadow(0 0 6px ${color})` }}
         />
       )}
-      <motion.circle
-        cx="18"
-        cy="18"
-        r="16.5"
-        fill="none"
+      <Arc
+        key={`arc${deadline}`}
+        {...timing}
         strokeWidth={urgent ? 3.5 : 2}
-        strokeLinecap="round"
-        stroke={color}
         className={reduced ? undefined : 'transition-[stroke,stroke-width] duration-700 ease-out'}
-        style={{ pathLength: left }}
+        style={{ stroke: color }}
       />
     </svg>
+  );
+}
+
+/**
+ * One arc of the ring. It works out where its sweep starts (as a dash offset over a path length
+ * of 1: 0 is full, 1 is empty) and how long it runs once, when it mounts, so the glow copy that
+ * appears at five seconds starts from where the clock is by then and lines up with the main arc.
+ */
+function Arc({
+  deadline,
+  totalSeconds,
+  clockOffset,
+  stepped,
+  glow = false,
+  strokeWidth,
+  className,
+  style,
+}: {
+  deadline: number;
+  totalSeconds: number;
+  clockOffset: number;
+  stepped: number | null;
+  glow?: boolean;
+  strokeWidth: number;
+  className?: string | undefined;
+  style: React.CSSProperties;
+}) {
+  const [sweep] = useState(() => {
+    const ms = Math.max(0, deadline - (Date.now() + clockOffset));
+    return { from: 1 - Math.min(1, ms / (totalSeconds * 1000)), ms };
+  });
+  const motionStyle: React.CSSProperties =
+    stepped !== null
+      ? { strokeDashoffset: stepped }
+      : {
+          ['--cd-from' as string]: sweep.from,
+          animation: `countdown-drain ${sweep.ms}ms linear both${glow ? ', countdown-glow 1s ease-in-out infinite' : ''}`,
+        };
+  return (
+    <circle
+      cx="18"
+      cy="18"
+      r="16.5"
+      fill="none"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      pathLength={1}
+      className={className}
+      style={{ strokeDasharray: 1, ...style, ...motionStyle }}
+    />
   );
 }
