@@ -414,7 +414,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const [logH, setLogH] = useLogSize();
   const [logDrag, setLogDrag] = useState(false);
   const logRef = useRef<HTMLElement>(null);
-  const logNow = () => logRef.current?.getBoundingClientRect().height ?? 200;
+  const logNow = () => logRef.current?.getBoundingClientRect().height ?? logDefault();
   // Opened up past the layout's own height (by Expand or by hand). Measured against the window
   // as it is: on a short one Expand only has a little room to give, and must still read Shrink
   // (a 1280x720 screen less the browser's bars leaves under 24px past the default: tallest counts).

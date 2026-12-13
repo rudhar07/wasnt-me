@@ -30,7 +30,9 @@ export function LogGrip({
       aria-label="Resize incident log"
       aria-valuemin={LOG_MIN}
       aria-valuemax={typeof window === 'undefined' ? undefined : logMax()}
-      aria-valuenow={height ?? undefined}
+      // At the layout's own height too: with no value a screen reader can't say how tall it is
+      // (or how far the arrow keys have to go). Folded to the strip it's under the minimum.
+      aria-valuenow={Math.round(Math.max(LOG_MIN, height ?? current()))}
       tabIndex={0}
       title="Drag to resize · double-click to reset"
       className="group absolute inset-x-0 -top-3 z-10 hidden h-3 cursor-row-resize touch-none items-center justify-center outline-none lg:flex"
