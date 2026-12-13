@@ -615,7 +615,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         ))}
       </div>
       <TableMoments game={game} soundOn={soundOn} onPlaying={setMomentOn} />
-      <FeedbackSheet game={game} soundOn={soundOn} held={feedbackHeld} onShowing={setFeedbackUp} />
+      {/* Held while the Your turn banner plays, so the two never show at once. */}
+      <FeedbackSheet game={game} soundOn={soundOn} held={feedbackHeld || banner !== null} onShowing={setFeedbackUp} />
       <Companion game={game} clockOffset={clockOffset} notesSolved={notesSolved} hush={momentOn || bannerPending} away={feedbackUp} accusing={accuseOpen && actions.accuse} />
       <FirstRunTour game={game} held={feedbackHeld || feedbackUp || bannerPending || banner !== null || momentOn || (over && revealOpen)} />
 
