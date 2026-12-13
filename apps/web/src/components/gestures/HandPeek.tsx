@@ -1,13 +1,55 @@
 'use client';
 
 import { findCard, getCase, type CardId, type PlayerView } from '@wasnt-me/engine';
+import { CaretUp } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { readStorage, writeStorage } from '@/lib/storage';
 import { artFor, CardThumb } from '../evidence/EvidenceArt';
+import { TOUR_DONE_KEY } from '../onboarding/FirstRunTour';
 
 /** Up this far (px) and the handle counts as dragged, not tapped. */
 const PULL = 18;
+
+/** How many times the handle has pointed itself out; it stops for good once the hand is peeked at. */
+const HINT_KEY = 'wm:peek-hint';
+const HINT_TIMES = 3;
+const HINT_USED = 'used';
+const HINT_DELAY_MS = 1500;
+const HINT_SHOW_MS = 5000;
+/** Once per page load at most, however often the tabs hide and bring back the handle. */
+let hintedThisLoad = false;
+
+/**
+ * The handle is a small tab that's easy to take for decoration: on a player's first few games
+ * (after the first-run tour, never on top of it) it hops up twice with a sticky note saying what
+ * it does. Peeking even once ends that for good.
+ */
+function usePeekHint(active: boolean): [boolean, () => void] {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (!active) return;
+    const seen = readStorage(HINT_KEY);
+    if (hintedThisLoad || seen === HINT_USED || Number(seen ?? 0) >= HINT_TIMES || readStorage(TOUR_DONE_KEY) !== '1') return;
+    const on = window.setTimeout(() => {
+      hintedThisLoad = true;
+      writeStorage(HINT_KEY, String(Number(seen ?? 0) + 1));
+      setShow(true);
+    }, HINT_DELAY_MS);
+    const off = window.setTimeout(() => setShow(false), HINT_DELAY_MS + HINT_SHOW_MS);
+    return () => {
+      window.clearTimeout(on);
+      window.clearTimeout(off);
+      setShow(false);
+    };
+  }, [active]);
+  const used = useCallback(() => {
+    writeStorage(HINT_KEY, HINT_USED);
+    setShow(false);
+  }, []);
+  return [show, used];
+}
 
 /**
  * Phones: a grab handle just above the action bar. Drag it up and your cards rise and fan out
@@ -25,6 +67,10 @@ export function HandPeek({ game, bottom, hidden }: { game: PlayerView; bottom: n
   const fan = useRef<HTMLDivElement>(null);
   const ids = game.me?.hand ?? [];
   const open = mode !== 'closed';
+  const [hint, hinted] = usePeekHint(!!game.me && ids.length > 0 && !hidden && bottom !== null);
+  useEffect(() => {
+    if (open) hinted();
+  }, [open, hinted]);
 
   const close = () => {
     setMode('closed');
@@ -165,11 +211,35 @@ export function HandPeek({ game, bottom, hidden }: { game: PlayerView; bottom: n
           else setMode('pinned');
         }}
       >
-        <span className="flex h-7 w-full items-start justify-center gap-1.5 rounded-t-lg bg-paper pt-1.5 font-mono text-[10px] tracking-widest text-[#4A3D2C] uppercase shadow-[0_-3px_8px_rgba(0,0,0,0.18)]">
-          <span aria-hidden className="mt-0.5 h-1 w-6 rounded-full bg-[#9C8B6A]" />
+        {/* Hops up twice while the hint is showing: it can be pulled. */}
+        <motion.span
+          className="flex h-7 w-full items-start justify-center gap-1 rounded-t-lg bg-paper pt-1.5 font-mono text-[10px] tracking-widest text-[#4A3D2C] uppercase shadow-[0_-3px_8px_rgba(0,0,0,0.18)]"
+          initial={false}
+          animate={hint && !fewer && !open ? { y: [0, -9, 0, -5, 0, -9, 0, -5, 0] } : { y: 0 }}
+          transition={hint && !fewer ? { duration: 1.6, ease: 'easeOut', delay: 0.2 } : { duration: 0.15 }}
+        >
+          <CaretUp aria-hidden weight="bold" className="size-3" />
           Hand
-        </span>
+          <CaretUp aria-hidden weight="bold" className="size-3" />
+        </motion.span>
       </button>
+      <AnimatePresence>
+        {hint && !open && (
+          <motion.p
+            key="peek-hint"
+            aria-hidden
+            className="pointer-events-none fixed left-1/2 z-[31] -translate-x-1/2 bg-sticky px-2 py-1 font-hand text-base leading-tight whitespace-nowrap text-ink shadow-[0_2px_3px_rgb(28_26_23/0.25)] lg:hidden short:hidden"
+            // Just above the tab (whose top is 26px over the bar).
+            style={{ bottom: bottom + 34 }}
+            initial={fewer ? { opacity: 0, rotate: -2 } : { opacity: 0, y: 10, rotate: -8 }}
+            animate={{ opacity: 1, y: 0, rotate: -2 }}
+            exit={{ opacity: 0 }}
+            transition={fewer ? { duration: 0.15 } : { type: 'spring', stiffness: 420, damping: 18 }}
+          >
+            Pull up to peek at your hand
+          </motion.p>
+        )}
+      </AnimatePresence>
     </>
   );
 }
