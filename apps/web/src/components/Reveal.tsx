@@ -13,6 +13,7 @@ import { Scoreboard } from './Scoreboard';
 import { gainsOf } from './score/gains';
 import { useAfter } from './score/useAfter';
 import { Beckon } from './reveal/Beckon';
+import { CaseRecap } from './reveal/CaseRecap';
 import { BounceTitle } from './reveal/BounceTitle';
 import { Confetti } from './reveal/Confetti';
 import { Envelope } from './reveal/Envelope';
@@ -276,6 +277,11 @@ export function Reveal({
                 )}
                 <p className="mt-3 text-xs text-ink/75">{c.reveal.footnote}</p>
               </section>
+            </SlideIn>
+
+            {/* The story of the case as you saw it: the theory that came closest, and every card that changed hands with you. */}
+            <SlideIn show={settled} instant={replay} delay={0.05}>
+              <CaseRecap game={game} />
             </SlideIn>
 
             {game.leakerMode && game.vote && (
