@@ -7,6 +7,7 @@ import { chatTime, clueMessage, logQuestions, senderIcon, type LogQuestion, type
 import { nameOf } from '@/lib/events';
 import { buzz } from '@/lib/haptics';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { playIfOn } from '@/lib/sound';
 import { HoldStamp } from './gestures/HoldStamp';
 import { Burst } from './moments/Burst';
 import { FLIP_AT, FlipReveal } from './moments/FlipReveal';
@@ -377,6 +378,9 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm }: Ac
                   onFire={(held) => {
                     if (!held) return onConfirm(sel);
                     setStamped(true);
+                    // Heard and felt as it lands: a game-ending accusation goes straight to the
+                    // reveal, so this is the only stamp it gets.
+                    playIfOn('stamp');
                     buzz('stamp');
                     window.setTimeout(() => onConfirm(sel), fewer ? 250 : 480);
                   }}
