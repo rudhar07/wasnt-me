@@ -4,6 +4,7 @@ import { activeCategories, getCase, type PlayerView } from '@wasnt-me/engine';
 import { Target } from '@phosphor-icons/react';
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { nameOf } from '@/lib/events';
+import { buzz } from '@/lib/haptics';
 import {
   ANSWER_COL,
   cellKey,
@@ -27,6 +28,7 @@ import { Knock } from './notebook/Knock';
 import { CardIcon } from '@/lib/cardIcons';
 import { LeftPill } from './notebook/LeftPill';
 import { MarkGlyph } from './notebook/MarkGlyph';
+import { MarkMenu } from './notebook/MarkMenu';
 import { MarkStamp } from './notebook/MarkStamp';
 import { OnceGlow } from './notebook/OnceGlow';
 import { PlusOne } from './notebook/PlusOne';
@@ -155,10 +157,19 @@ export function Notebook({
   // Arrow keys walk the grid (Home/End: first/last cell in the row), so a keyboard user
   // doesn't have to Tab through every cell to reach the one they want.
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const t = table.current;
     const btn = e.target instanceof HTMLElement ? e.target.closest<HTMLElement>('[data-cell]') : null;
     if (!t || !btn) return;
+    // A letter puts that mark down straight away: x, c (check), ? or m (maybe), Delete clears.
+    const direct = MARK_KEYS[e.key.toLowerCase()];
+    if (direct !== undefined) {
+      e.preventDefault();
+      const [card, col] = splitKey(btn.dataset.cell!);
+      setMark(card, col, direct);
+      return;
+    }
+    if (e.shiftKey) return;
     const rows = Array.from(t.querySelectorAll('tbody tr'))
       .map((r) => Array.from(r.querySelectorAll<HTMLElement>('[data-cell]')))
       .filter((r) => r.length > 0);
@@ -179,9 +190,10 @@ export function Notebook({
     rows[to[0]]?.[to[1]]?.focus();
   };
 
-  const cycle = (card: string, col: string) => {
+  const cycle = (card: string, col: string) => setMark(card, col, nextMark(mark(card, col)));
+  const setMark = (card: string, col: string, next: Mark) => {
     const key = cellKey(card, col);
-    const next = nextMark(mark(card, col));
+    if (next === mark(card, col)) return;
     if (col === ANSWER_COL && next === 'check') setBurst((b) => ({ key, n: (b?.n ?? 0) + 1 }));
     // Back to blank on a cell with no automatic mark: forget the cell rather than store a blank,
     // or that blank would hide an automatic mark that arrives later (a card shown to you).
@@ -190,6 +202,53 @@ export function Notebook({
     else marks[key] = next;
     onChange({ ...data, marks });
   };
+
+  // Hold a cell (or right-click it) for every mark at once: no tapping round the cycle on a phone.
+  const [menu, setMenu] = useState<{ key: string; anchor: HTMLElement } | null>(null);
+  const press = useRef<{ timer: number; x: number; y: number; held: boolean } | null>(null);
+  const endPress = () => {
+    if (press.current) window.clearTimeout(press.current.timer);
+  };
+  const cellPress = (key: string) => ({
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
+      endPress();
+      press.current = null;
+      if (e.pointerType === 'mouse' || !e.isPrimary) return;
+      const el = e.currentTarget;
+      press.current = {
+        x: e.clientX,
+        y: e.clientY,
+        held: false,
+        timer: window.setTimeout(() => {
+          if (press.current) press.current.held = true;
+          buzz(12);
+          setMenu({ key, anchor: el });
+        }, HOLD_MS),
+      };
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const p = press.current;
+      if (p && !p.held && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) endPress();
+    },
+    onPointerUp: endPress,
+    onPointerCancel: endPress,
+    onContextMenu: (e: React.MouseEvent<HTMLButtonElement>) => {
+      e.preventDefault();
+      setMenu({ key, anchor: e.currentTarget });
+    },
+  });
+  // The tap that ends a hold opened the menu; it doesn't also cycle the cell.
+  const tapCell = (card: string, col: string) => {
+    if (press.current?.held) {
+      press.current = null;
+      return;
+    }
+    press.current = null;
+    cycle(card, col);
+  };
+  const menuCell = menu ? splitKey(menu.key) : null;
+  const menuCard = menuCell ? cats.flatMap((cat) => cat.cards).find((k) => k.id === menuCell[0]) : null;
+  const menuCol = menuCell ? cols.find((col) => col.id === menuCell[1]) : null;
 
   return (
     <div className="paper torn notepad relative flex min-h-0 flex-1 -rotate-[0.4deg] flex-col pt-2 short:pt-0" data-testid="notebook">
@@ -202,7 +261,7 @@ export function Notebook({
           <p className="mt-0.5 font-hand text-[15px] leading-snug text-pen short:hidden">
             {rookie ? 'Shown cards mark themselves; a dashed ✗: they passed on a theory with it.' : 'Only your hand marks itself.'}{' '}
             {/* The drawn marks mean nothing read aloud; say what a tap does instead. */}
-            <span className="sr-only">Each tap on a box steps it through: doesn’t have it, has it, suspect, blank.</span>
+            <span className="sr-only">Each tap on a box steps it through: doesn’t have it, has it, suspect, blank. Or press X, C, M or Delete on a box to put that mark straight in.</span>
             <span aria-hidden className="inline-flex items-center gap-0.5 whitespace-nowrap align-middle">
               Tap: <MarkGlyph mark="x" className={`size-4 ${MARK_TONE.x}`} /> → <MarkGlyph mark="check" className={`size-4 ${MARK_TONE.check}`} /> →{' '}
               <MarkGlyph mark="maybe" className={`size-4 ${MARK_TONE.maybe}`} /> → ·
@@ -353,10 +412,11 @@ export function Notebook({
                             return (
                               <td key={col.id} className={`border-b border-l border-b-ink/25 border-l-ink/15 p-0 text-center ${answer ? STICKY_ANSWER_CELL : ''} ${rowBg}`}>
                                 <button
-                                  className={`press relative grid h-12 w-full min-w-12 place-items-center scroll-mt-16 scroll-ml-28 short:h-11 ${answer ? '' : 'scroll-mr-12'} ${hint ? 'text-muted' : MARK_TONE[m]} hover:bg-ink/10 ${answer ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-sticky/10') : ''}`}
+                                  className={`press relative grid h-12 w-full select-none [-webkit-touch-callout:none] min-w-12 place-items-center scroll-mt-16 scroll-ml-28 short:h-11 ${answer ? '' : 'scroll-mr-12'} ${hint ? 'text-muted' : MARK_TONE[m]} hover:bg-ink/10 ${answer ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-sticky/10') : ''}`}
                                   data-cell={key}
                                   tabIndex={key === tabStop ? 0 : -1}
-                                  onClick={() => cycle(card.id, col.id)}
+                                  onClick={() => tapCell(card.id, col.id)}
+                                  {...cellPress(key)}
                                   aria-label={`${card.name}, ${answer ? 'answer' : col.me ? 'you' : col.label}: ${MARK_LABEL[m]}${hint ? `, ${passNote}` : ''}`}
                                   title={hint ? `${col.label} ${passNote}` : undefined}
                                 >
@@ -378,9 +438,23 @@ export function Notebook({
           </tbody>
         </table>
       </div>
+      {menu && menuCell && menuCard && menuCol && menu.anchor.isConnected && (
+        <MarkMenu
+          anchor={menu.anchor}
+          label={`${menuCard.name}, ${menuCol.id === ANSWER_COL ? 'answer' : menuCol.me ? 'you' : menuCol.label}`}
+          current={mark(menuCell[0], menuCell[1])}
+          onPick={(m) => setMark(menuCell[0], menuCell[1], m)}
+          onClose={() => setMenu(null)}
+        />
+      )}
     </div>
   );
 }
+
+/** How long a press on a cell must last to open the mark menu (ms). */
+const HOLD_MS = 450;
+/** Keys that put a mark straight into the focused cell. */
+const MARK_KEYS: Record<string, Mark> = { x: 'x', c: 'check', '?': 'maybe', m: 'maybe', delete: '', backspace: '' };
 
 // Each mark differs by shape (MarkGlyph) and by ink: green tick, red cross, amber question,
 // a faint pencil dot for blank.
