@@ -233,8 +233,10 @@ export function Lobby({
                 </h2>
                 <Headcount filled={players.length} />
               </div>
-              {/* relative: popLayout pins a leaving polaroid in place while it goes. */}
-              <ul className="relative grid grid-cols-2 gap-x-3 gap-y-4 min-[480px]:grid-cols-3" data-testid="player-list">
+              {/* relative: popLayout pins a leaving polaroid in place while it goes. The list
+                  sits in the grid with the empty seats after it, so those line up with the photos. */}
+              <div className="relative grid grid-cols-2 gap-x-3 gap-y-4 min-[480px]:grid-cols-3">
+              <ul role="list" className="contents" data-testid="player-list">
                 {/* A new player's photo is tossed onto the folder and settles at its angle; a leaver
                     is pulled off. With fewer animations they just appear and go. */}
                 <AnimatePresence initial={false} mode="popLayout">
@@ -289,6 +291,11 @@ export function Lobby({
                   })}
                 </AnimatePresence>
               </ul>
+              {/* The seats still to fill before the game can start, drawn as empty photo corners. */}
+              {Array.from({ length: need }, (_, i) => (
+                <EmptySeat key={`open-${i}`} tilt={TILTS[(players.length + i) % TILTS.length]!} first={i === 0} />
+              ))}
+              </div>
               {soloBots && room.members.some((m) => m.bot) && (
                 <p role="status" className="font-hand text-lg leading-tight text-pen">
                   Bots added: start whenever you’re ready
@@ -415,6 +422,20 @@ export function Lobby({
         </div>
       </div>
     </main>
+  );
+}
+
+/** A seat nobody has taken yet: the photo corners are stuck on, the photo isn't. */
+function EmptySeat({ tilt, first }: { tilt: number; first: boolean }) {
+  return (
+    <div aria-hidden className="relative flex min-w-0 flex-col p-2 pb-1.5" style={{ rotate: `${tilt / 2}deg` }}>
+      <span className="grid aspect-[5/4] place-items-center border-2 border-dashed border-pen/40 font-mono text-3xl text-pen/40">?</span>
+      <span className="mt-1 font-hand text-xl leading-tight text-pen">{first ? 'Seat open' : 'And one more'}</span>
+      <span className="min-h-5 font-mono text-[11px] text-pen">
+        waiting
+        <span className="typing-dots">…</span>
+      </span>
+    </div>
   );
 }
 
