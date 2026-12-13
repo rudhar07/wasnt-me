@@ -66,8 +66,9 @@ export function DisproveModal({
         ) : (
           <p className="font-ui text-sm text-muted">Pick one card to show {theorist}. Everyone else only sees that you showed a card.</p>
         )}
+        {/* The cards you can show come first, so a long hand never pushes them below the fold. */}
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {game.me.hand.map((id, i) => {
+          {[...game.me.hand].sort((a, b) => Number(valid.has(b)) - Number(valid.has(a))).map((id, i) => {
             const card = findCard(c, id)!;
             const ok = valid.has(id);
             return (
@@ -94,12 +95,18 @@ export function DisproveModal({
                     if (sent) return;
                     if (onPick(id)) setSent(id);
                   }}
-                  className={`press flex min-h-14 w-full items-center justify-between gap-2 rounded-lg border px-3 text-left ${
-                    ok ? 'border-accent bg-accent/10 hover:bg-accent/20' : 'border-line bg-panel-2 opacity-40'
+                  className={`press flex w-full items-center justify-between gap-2 rounded-lg border px-3 text-left ${
+                    ok ? 'min-h-14 border-accent bg-accent/10 hover:bg-accent/20' : 'min-h-11 border-line bg-panel-2 opacity-40 sm:min-h-14'
                   } ${sent === id ? 'ring-2 ring-accent' : ''}`}
                 >
                   <CardFace card={card} compact />
-                  <span className="shrink-0 font-mono text-[10px] text-muted">{ok ? (sent === id ? 'sending…' : 'show') : 'not named'}</span>
+                  <span
+                    className={`shrink-0 font-mono text-[10px] tracking-widest uppercase ${
+                      ok ? 'rounded-sm border border-accent-text/70 px-1.5 py-0.5 font-bold text-accent-text' : 'text-muted'
+                    }`}
+                  >
+                    {ok ? (sent === id ? 'sending…' : 'show') : 'not named'}
+                  </span>
                 </button>
               </motion.li>
             );
