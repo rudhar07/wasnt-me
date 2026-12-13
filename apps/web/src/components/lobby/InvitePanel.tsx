@@ -114,7 +114,7 @@ export function InvitePanel({
           <p className="text-center text-sm text-muted">Point a phone camera at it to join room {code}.</p>
         </div>
       </Modal>
-      <div className="mt-4 grid grid-cols-3 gap-2 border-t border-dashed border-line pt-3">
+      <div className={`mt-4 grid gap-2 ${canShare ? 'grid-cols-3' : 'grid-cols-2'} border-t border-dashed border-line pt-3`}>
         <Wiggle on={nudge} index={0}>
           <button
             className="btn-ghost min-w-0 px-1 text-xs whitespace-nowrap sm:px-2 sm:text-sm"
@@ -139,15 +139,17 @@ export function InvitePanel({
             {copied === 'yes' ? 'Copied ✓' : copied === 'failed' ? 'Can’t copy' : 'Copy link'}
           </button>
         </Wiggle>
-        <Wiggle on={nudge} index={1}>
-          <button
-            className="btn-ghost min-w-0 px-1 text-xs whitespace-nowrap sm:px-2 sm:text-sm"
-            disabled={!canShare}
-            onClick={() => navigator.share?.({ title: "Wasn't Me", text: shareText, url: link }).catch(() => undefined)}
-          >
-            Share
-          </button>
-        </Wiggle>
+        {/* No share sheet here (most desktop browsers): no greyed-out button that does nothing. */}
+        {canShare && (
+          <Wiggle on={nudge} index={1}>
+            <button
+              className="btn-ghost min-w-0 px-1 text-xs whitespace-nowrap sm:px-2 sm:text-sm"
+              onClick={() => navigator.share?.({ title: "Wasn't Me", text: shareText, url: link }).catch(() => undefined)}
+            >
+              Share
+            </button>
+          </Wiggle>
+        )}
         <Wiggle on={nudge} index={2}>
           <a
             className="btn-ghost min-w-0 px-1 text-xs whitespace-nowrap sm:px-2 sm:text-sm"
