@@ -17,19 +17,8 @@ export const STAMP: Record<Outcome, { text: string; tone: string; ink: string }>
   out: { text: 'OUT', tone: 'border-accent text-accent-text', ink: 'var(--color-bad)' },
 };
 
-/** Beats of the accusation, in seconds. A shorter cut when the game has just ended, so the reveal isn't kept waiting. */
-export function accusationBeats(quick: boolean, cards: number) {
-  const roll = quick ? 0.15 : 0.35;
-  const gap = quick ? 0.1 : 0.15;
-  const stamp = roll + cards * gap + 0.1;
-  // Long enough after the stamp for the verdict to read and a wrong one's head-shake to finish.
-  const total = stamp + (quick ? 0.45 : 0.7);
-  return { roll, gap, stamp, total };
-}
-
-/** How long a card takes to come down, and the stamp. */
-export const CARD_FALL = 0.16;
-export const STAMP_FALL = 0.16;
+import { accusationBeats, CARD_FALL, STAMP_FALL } from './accusationTiming';
+export { accusationBeats, CARD_FALL, STAMP_FALL };
 
 /**
  * The table's shake for the whole moment, as keyframes: a small thump as each card lands, then a

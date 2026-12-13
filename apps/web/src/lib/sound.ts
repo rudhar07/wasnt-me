@@ -3,7 +3,7 @@
 // Tiny synthesized sound effects (Web Audio, no files). Muted by default.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { PlayerView } from '@wasnt-me/engine';
-import { accusationBeats, STAMP_FALL } from '@/components/overlays/AccusationMoment';
+import { accusationBeats, STAMP_FALL } from '@/components/overlays/accusationTiming';
 import { revealTimeline } from '@/components/reveal/useRevealSequence';
 import { buzz } from './haptics';
 import { prefersFewerAnimations } from './motionPref';

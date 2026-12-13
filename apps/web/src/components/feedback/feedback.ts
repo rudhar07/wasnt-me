@@ -4,7 +4,7 @@ import { getCase, type LogEntry, type PlayerView } from '@wasnt-me/engine';
 import type { AlibiMood } from '../Mascot';
 import type { Sfx } from '@/lib/sound';
 import { cardLabel, nameOf } from '@/lib/events';
-import { accusationBeats } from '../overlays/AccusationMoment';
+import { accusationBeats } from '../overlays/accusationTiming';
 
 /** How long the table's "card slides across" animation runs before the sheet should appear. */
 const AFTER_SHOWN_MS = 700;
