@@ -59,7 +59,7 @@ export function EventLog({ game, expand }: { game: PlayerView; expand?: { open: 
   }, []);
 
   return (
-    <div className="panel flex min-h-0 flex-1 flex-col">
+    <div className="case-folder flex min-h-0 flex-1 flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-line p-3 lg:py-2">
         <h2 className="panel-title">Incident log</h2>
         {expand && (
