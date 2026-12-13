@@ -30,7 +30,10 @@ export function TopBar({
   onToggleSound: () => void;
 }) {
   const fewer = useFewerAnimations();
-  const caseTitle = getCase(game.caseId).title;
+  const theCase = getCase(game.caseId);
+  const caseTitle = theCase.title;
+  // This game's groups (no When if the host left it out), so the rules' "In short" matches the board.
+  const groups = game.categories.map((id) => theCase.categories.find((k) => k.id === id)?.label ?? id);
 
   // What to do now is spelled out on the pinned turn note (TurnNote); this bar keeps the clock.
   const { deadline, total, mine, holderId } = turnStatus(game);
@@ -137,6 +140,7 @@ export function TopBar({
             className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-sm text-lg hover:bg-panel-2"
             label={<Question aria-hidden weight="bold" className="size-5" />}
             notice={clockNotice('rules-clock')}
+            groups={groups}
           />
           <FeedbackButton
             room={code}

@@ -54,6 +54,7 @@ export function HowToPlayButton({
   notice,
   children,
   style,
+  groups,
 }: {
   className?: string;
   /** Words, or an icon: an icon-only label gets the name "How to play". */
@@ -63,6 +64,8 @@ export function HowToPlayButton({
   style?: React.CSSProperties;
   /** Shown at the top of the open rules: in a game, the clock they now cover. */
   notice?: React.ReactNode;
+  /** The room's groups (Who, How, Where, and When only if it's on), so the manual names just those. */
+  groups?: readonly string[];
 }) {
   const [open, setOpen] = useState(false);
   const seen = useRulesSeen();
@@ -87,7 +90,7 @@ export function HowToPlayButton({
       <Modal open={open} title={<RulesHeader />} labelledBy="how-to-play-title" onClose={() => setOpen(false)}>
         {/* Pinned, so it stays in view however far down the rules you read. */}
         {notice && <div className="sticky -top-4 z-10 -mt-3 bg-panel pt-4 sm:-top-5 sm:pt-5">{notice}</div>}
-        <HowToPlay />
+        <HowToPlay groups={groups} />
         <button className="btn-primary mt-5 w-full" onClick={() => setOpen(false)}>
           Got it
         </button>
@@ -110,10 +113,10 @@ function RulesHeader() {
 }
 
 /** The dialog body: the whole case manual, typed on ruled paper. */
-export function HowToPlay() {
+export function HowToPlay({ groups }: { groups?: readonly string[] } = {}) {
   return (
     <div className="ruled -mx-1 border-l-2 border-accent/30 px-3 py-2">
-      <RulesManual layout="dialog" />
+      <RulesManual layout="dialog" groups={groups} />
     </div>
   );
 }
