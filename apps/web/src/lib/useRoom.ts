@@ -6,7 +6,7 @@ import PartySocket from 'partysocket';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { serverConfig } from './config';
 import { getToken, loadProfile, type Profile } from './identity';
-import { applyIntents, expire, INTENT_TTL_MS, inFlight, isTracked, lateRefusal, makeIntent, nextExpiry, refuse, settle, settleReport, type Intent, type TrackedType } from './optimistic';
+import { applyIntents, count, expire, INTENT_TTL_MS, inFlight, isTracked, lateRefusal, makeIntent, nextExpiry, refuse, settle, settleReport, type Intent, type TrackedType } from './optimistic';
 import { readJson, readStorage, removeStorage, writeJson } from './storage';
 
 /**
@@ -47,9 +47,11 @@ export interface Snapshot {
   connection: number;
   /** Moves sent and not yet settled by the server: their buttons stay locked meanwhile. */
   sending: TrackedType[];
+  /** Bots asked for that haven't been seated yet: each one will take a seat. */
+  addingBots: number;
 }
 
-type ServerSnapshot = Omit<Snapshot, 'sending'>;
+type ServerSnapshot = Omit<Snapshot, 'sending' | 'addingBots'>;
 
 let intentSeq = 0;
 
@@ -285,7 +287,7 @@ export function useRoom(code: string, profile: Profile | null) {
       // Show it straight away; the server's next views confirm it or take it back.
       const base = serverRef.current;
       if (base && isTracked(msg)) {
-        const intent = makeIntent(++intentSeq, msg, base, Date.now());
+        const intent = makeIntent(++intentSeq, msg, base, Date.now(), intentsRef.current);
         updateIntents((prev) => [...prev, intent]);
       }
       // If the socket died quietly, this would vanish: check now rather than in a while.
@@ -306,7 +308,7 @@ export function useRoom(code: string, profile: Profile | null) {
   const snapshot = useMemo<Snapshot | null>(() => {
     if (!server) return null;
     const shown = intents.length ? applyIntents(server, intents, Date.now() + server.clockOffset) : server;
-    return { ...server, room: shown.room, game: shown.game, sending: inFlight(intents) };
+    return { ...server, room: shown.room, game: shown.game, sending: inFlight(intents), addingBots: count(intents, 'addBot') };
   }, [server, intents]);
 
   return { snapshot, status, send, toasts, pushToast, dismissToast };

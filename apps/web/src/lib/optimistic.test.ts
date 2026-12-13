@@ -15,7 +15,7 @@ import {
 } from '@wasnt-me/engine';
 import type { RoomMember, RoomView } from '@wasnt-me/server/protocol';
 import { describe, expect, it } from 'vitest';
-import { applyIntents, expire, inFlight, INTENT_TTL_MS, isTracked, lateRefusal, makeIntent, nextExpiry, refuse, settle, settleReport, type Intent, type ServerState, type TrackedMessage } from './optimistic';
+import { applyIntents, count, expire, inFlight, INTENT_TTL_MS, isTracked, lateRefusal, makeIntent, nextExpiry, refuse, settle, settleReport, type Intent, type ServerState, type TrackedMessage } from './optimistic';
 
 const ids = ['p1', 'p2', 'p3', 'p4'];
 
@@ -118,6 +118,46 @@ describe('lobby predictions', () => {
     expect(inFlight([i])).toEqual(['start']);
     expect(settle([i], base)).toEqual([i]);
     expect(settle([i], lobby({ stage: 'game' }))).toEqual([]);
+  });
+});
+
+describe('adding bots', () => {
+  const bot = (id: string): RoomMember => ({ ...member(id), name: `Bot ${id}`, bot: 'easy' });
+  const withBots = (...extra: string[]) => lobby({ members: [...room().members, ...extra.map(bot)] });
+
+  it('draws nothing but counts each bot on its way until it is seated', () => {
+    const base = lobby();
+    const a = intent({ type: 'addBot', level: 'easy' }, base);
+    const b = makeIntent(++seq, { type: 'addBot', level: 'sharp' }, base, 0, [a]);
+    expect(applyIntents(base, [a, b], 0)).toBe(base);
+    expect(count([a, b], 'addBot')).toBe(2);
+    expect(settle([a, b], base)).toEqual([a, b]);
+    // The first arrives: one still on its way.
+    expect(settle([a, b], withBots('b1'))).toEqual([b]);
+    expect(settle([a, b], withBots('b1', 'b2'))).toEqual([]);
+  });
+
+  it('is not fooled by a bot kicked while another is arriving', () => {
+    const before = withBots('b1');
+    const a = intent({ type: 'addBot', level: 'easy' }, before);
+    // b1 kicked and b2 seated: same total as before, but the new one is here.
+    expect(settle([a], withBots('b2'))).toEqual([]);
+    // b1 kicked, nothing new yet.
+    expect(settle([a], lobby())).toEqual([a]);
+  });
+
+  it('a refused bot frees its seat without undoing anything else', () => {
+    const base = lobby();
+    const s = intent({ type: 'updateSettings', settings: { turnSeconds: 30 } }, base);
+    const a = intent({ type: 'addBot', level: 'easy' }, base);
+    const left = refuse([s, a], 'addBot');
+    expect(left).toEqual([s]);
+    expect(count(left, 'addBot')).toBe(0);
+  });
+
+  it('stops waiting once the game has started', () => {
+    const a = intent({ type: 'addBot', level: 'easy' }, lobby());
+    expect(settle([a], lobby({ stage: 'game' }))).toEqual([]);
   });
 });
 
@@ -308,7 +348,7 @@ describe('bookkeeping', () => {
   it('tracks only moves that have something to show or lock', () => {
     expect(isTracked({ type: 'ping' })).toBe(false);
     expect(isTracked({ type: 'leave' })).toBe(false);
-    expect(isTracked({ type: 'addBot', level: 'easy' })).toBe(false);
+    expect(isTracked({ type: 'addBot', level: 'easy' })).toBe(true);
     expect(isTracked({ type: 'endTurn' })).toBe(true);
   });
 });

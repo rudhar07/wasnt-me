@@ -6,7 +6,8 @@
 // pending intents applied on top.
 //
 // Only what this client can know for sure is predicted: your own settings, a kick, the card you
-// show, your vote. Anything that hangs on hidden cards or the server's dice (who disproves, a
+// show, your vote. A bot you add isn't drawn (its name and look are the server's pick), but it is
+// counted, so the lobby can hold its seat meanwhile (see `count`). Anything that hangs on hidden cards or the server's dice (who disproves, a
 // log answer, whether an accusation is right, bots) is never faked; those intents change nothing
 // on screen and only keep their buttons locked while they're in flight.
 //
@@ -24,6 +25,8 @@ interface Base {
   gameId: string | null;
   turn: number | null;
   phase: PlayerView['phase'] | null;
+  /** addBot only: the bots already seated, and how many more were already on their way. */
+  bots: { known: PlayerId[]; ahead: number } | null;
 }
 
 export interface Intent {
@@ -38,6 +41,7 @@ export interface Intent {
 const TRACKED = [
   'updateSettings',
   'kick',
+  'addBot',
   'disprove',
   'lie',
   'vote',
@@ -58,9 +62,17 @@ export function isTracked(msg: ClientMessage): msg is TrackedMessage {
   return (TRACKED as readonly string[]).includes(msg.type);
 }
 
-export function makeIntent(id: number, msg: TrackedMessage, server: ServerState, sentAt: number): Intent {
+/**
+ * `pending`: the intents already in flight. Only an addBot looks at them: two quick taps are two
+ * bots, and the second is done only once both have arrived.
+ */
+export function makeIntent(id: number, msg: TrackedMessage, server: ServerState, sentAt: number, pending: readonly Intent[] = []): Intent {
   const g = server.game;
-  return { id, msg, sentAt, base: { gameId: g?.gameId ?? null, turn: g?.turn.number ?? null, phase: g?.phase ?? null } };
+  const bots =
+    msg.type === 'addBot'
+      ? { known: server.room.members.filter((m) => m.bot).map((m) => m.id), ahead: count(pending, 'addBot') }
+      : null;
+  return { id, msg, sentAt, base: { gameId: g?.gameId ?? null, turn: g?.turn.number ?? null, phase: g?.phase ?? null, bots } };
 }
 
 /** The game has moved on from where the intent was sent (another turn, phase or game, or none). */
@@ -83,6 +95,11 @@ function confirmed(i: Intent, v: ServerState): boolean {
       return Object.entries(m.settings).every(([k, val]) => v.room.settings[k as keyof typeof m.settings] === val);
     case 'kick':
       return !v.room.members.some((x) => x.id === m.playerId);
+    case 'addBot': {
+      // Counted by new faces, not the total, so a bot kicked meanwhile can't hide one arriving.
+      const b = i.base.bots;
+      return !!b && v.room.members.filter((x) => x.bot && !b.known.includes(x.id)).length > b.ahead;
+    }
     case 'disprove':
       return !askedMe(i, v);
     case 'lie':
@@ -106,6 +123,7 @@ function moot(i: Intent, v: ServerState): boolean {
   switch (i.msg.type) {
     case 'updateSettings':
     case 'kick':
+    case 'addBot':
     case 'start':
       return v.room.stage !== 'lobby' || !v.room.you?.isHost;
     case 'vote':
@@ -196,6 +214,11 @@ export function expire(intents: readonly Intent[], now: number): Intent[] {
 /** When the next intent runs out, or null if none are waiting. */
 export function nextExpiry(intents: readonly Intent[]): number | null {
   return intents.length ? Math.min(...intents.map((i) => i.sentAt + INTENT_TTL_MS)) : null;
+}
+
+/** How many moves of one kind are in flight (bots on their way, say). */
+export function count(intents: readonly Intent[], type: TrackedType): number {
+  return intents.filter((i) => i.msg.type === type).length;
 }
 
 /** The kinds of move still in flight, for locking their buttons. */
