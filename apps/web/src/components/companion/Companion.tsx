@@ -70,7 +70,10 @@ export function Companion({
   accusing?: boolean;
 }) {
   // The first-game tour has its own Alibi doing the talking: this one steps out of sight meanwhile.
-  const away = useTourOpen() || sheetUp;
+  // So he does while I sit out a PIP: the action bar's PIP note has its own caught little Alibi,
+  // and two of him at once (one hanging his head, one bouncing) read as a glitch.
+  const onPip = (game.players.find((p) => p.id === game.me?.id)?.pipTurns ?? 0) > 0;
+  const away = useTourOpen() || sheetUp || onPip;
   const barHeight = useBottomBarHeight();
   const { mood, bubble, move, hurry, sweating, lookAt, tipHat, tapFoot, peer, poke } = useCompanion(game, clockOffset, notesSolved, accusing);
   const perch = useDialogPerch(accusing);
