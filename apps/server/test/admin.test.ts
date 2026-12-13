@@ -89,11 +89,42 @@ describe('admin lists', () => {
     expect(rest.items.at(-1)!.message).toBe('m0');
   });
 
+  it('searches feedback text, notes and rooms, any case, per category and status', async () => {
+    const db = fakeD1();
+    const add = (message: string, category: 'bug' | 'idea' | 'other', room: string | null = null) =>
+      recordFeedback(db, { category, rating: null, message, room, path: null, ua: null }, Date.now());
+    await add('The TIMER froze', 'bug');
+    await add('Timer could be longer', 'idea');
+    await add('Loved it', 'other', 'KXRT');
+    await add('100% fun_game', 'other');
+    await add('100 fun games', 'other');
+    const texts = async (q: string, category?: 'bug' | 'idea' | 'other', status = 'all') =>
+      (await adminFeedback(db, status, { q, category })).items.map((r) => r.message).sort();
+    expect(await texts('timer')).toEqual(['The TIMER froze', 'Timer could be longer']);
+    expect(await texts('timer', 'bug')).toEqual(['The TIMER froze']);
+    expect(await texts('kxrt')).toEqual(['Loved it']);
+    expect(await texts('100%')).toEqual(['100% fun_game']); // % and _ are plain characters
+    expect(await texts('n_g')).toEqual(['100% fun_game']);
+    expect(await texts('timer', undefined, 'done')).toEqual([]);
+    expect((await adminFeedback(db, 'new', { category: 'other' })).items).toHaveLength(3);
+  });
+
+  it('searches errors by message, kind and path', async () => {
+    const db = fakeD1();
+    await recordError(db, { source: 'client', kind: 'react', message: 'Cannot read x', path: '/ABCD' }, 1);
+    await recordError(db, { source: 'server', kind: 'room.handler_failed', message: 'boom', path: '/api' }, 2);
+    expect((await adminErrors(db, 'open', { q: 'HANDLER' })).items.map((r) => r.message)).toEqual(['boom']);
+    expect((await adminErrors(db, 'open', { q: 'cannot' })).items.map((r) => r.message)).toEqual(['Cannot read x']);
+  });
+
   it('reads paging params leniently', () => {
     expect(pageParams(new URLSearchParams(''))).toEqual({ limit: 200, before: null });
     expect(pageParams(new URLSearchParams('limit=5000&before=12:3'))).toEqual({ limit: 500, before: '12:3' });
     expect(pageParams(new URLSearchParams('limit=abc&before=junk'))).toEqual({ limit: 200, before: null });
     expect(pageParams(new URLSearchParams('limit=0'))).toEqual({ limit: 1, before: null });
+    expect(pageParams(new URLSearchParams('q=%20timer%20&category=bug'))).toMatchObject({ q: 'timer', category: 'bug' });
+    expect(pageParams(new URLSearchParams('q=%20&category=nope'))).toMatchObject({ q: undefined, category: undefined });
+    expect(pageParams(new URLSearchParams(`q=${'x'.repeat(300)}`)).q).toHaveLength(100);
   });
 });
 

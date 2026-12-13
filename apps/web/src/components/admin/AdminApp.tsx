@@ -665,7 +665,17 @@ function MoreRows({ n, more }: { n: number | undefined; more: { next: string | n
   );
 }
 
-function Filter<T extends string>({ value, options, onChange }: { value: T; options: Array<[T, string]>; onChange: (v: T) => void }) {
+function Filter<T extends string>({
+  value,
+  options,
+  onChange,
+  label = 'Show',
+}: {
+  value: T;
+  options: Array<[T, string]>;
+  onChange: (v: T) => void;
+  label?: string;
+}) {
   // A radio group is one Tab stop: arrow keys move between the choices (and pick them).
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
@@ -677,7 +687,7 @@ function Filter<T extends string>({ value, options, onChange }: { value: T; opti
     e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[to]?.focus();
   };
   return (
-    <div role="radiogroup" aria-label="Show" className="flex w-fit overflow-hidden rounded-lg border border-line" onKeyDown={onKeyDown}>
+    <div role="radiogroup" aria-label={label} className="flex w-fit overflow-hidden rounded-lg border border-line" onKeyDown={onKeyDown}>
       {options.map(([v, label]) => (
         <button
           key={v}
@@ -694,18 +704,48 @@ function Filter<T extends string>({ value, options, onChange }: { value: T; opti
   );
 }
 
+/** A search box for a list. Gives the text once typing pauses, so each key doesn't fetch. */
+function SearchBox({ label, onSearch }: { label: string; onSearch: (q: string) => void }) {
+  const [text, setText] = useState('');
+  useEffect(() => {
+    const t = window.setTimeout(() => onSearch(text.trim()), 300);
+    return () => window.clearTimeout(t);
+  }, [text, onSearch]);
+  return (
+    <label className="relative flex min-w-[12rem] flex-1 items-center">
+      <Ink name="search" className="pointer-events-none absolute left-3 text-muted" />
+      <input
+        type="search"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => e.key === 'Escape' && setText('')}
+        placeholder={label}
+        aria-label={label}
+        maxLength={100}
+        className="min-h-11 w-full rounded-lg border border-line bg-panel-2 pr-2 pl-9 text-sm"
+      />
+    </label>
+  );
+}
+
+/** `?q=` and `?category=` for a list request, when set. */
+function query(q: string, category = 'all'): string {
+  return `${q ? `&q=${encodeURIComponent(q)}` : ''}${category !== 'all' ? `&category=${category}` : ''}`;
+}
+
 function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onChange: () => void }) {
   const [status, setStatus] = useState<'open' | 'resolved' | 'all'>('open');
   const [open, setOpen] = useState<number | null>(null);
   const [moved, setMoved] = useState<Moved<ErrorRow> | null>(null);
   const fits = (r: ErrorRow) => status === 'all' || (status === 'resolved') === Boolean(r.resolved);
-  const { items, load, error, busy, change, more } = useList<ErrorRow>(api, `errors?status=${status}`, fits);
+  const [q, setQ] = useState('');
+  const { items, load, error, busy, change, more } = useList<ErrorRow>(api, `errors?status=${status}${query(q)}`, fits);
   useEffect(() => {
     // The minute's auto-refresh keeps the older pages you opened; a new filter starts over.
     void load(true);
   }, [load, reloadKey]);
   const clearMoved = useCallback(() => setMoved(null), []);
-  useEffect(clearMoved, [status, clearMoved]);
+  useEffect(clearMoved, [status, q, clearMoved]);
 
   const save = async (from: ErrorRow, to: ErrorRow, at?: number) => {
     const ok = await change(from, to, () => api(`errors/${from.id}`, { method: 'PATCH', body: JSON.stringify({ resolved: Boolean(to.resolved) }) }), at);
@@ -721,7 +761,10 @@ function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onCha
 
   return (
     <section className="flex flex-col gap-3" data-testid="admin-bugs">
-      <Filter value={status} onChange={setStatus} options={[['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All']]} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Filter value={status} onChange={setStatus} options={[['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All']]} />
+        <SearchBox label="Search bugs" onSearch={setQ} />
+      </div>
       <ListError error={error} />
       <MovedNote moved={moved} busy={moved ? busy.has(moved.to.id) : false} onDone={clearMoved} onUndo={(m) => {
           setMoved(null);
@@ -729,7 +772,8 @@ function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onCha
         }}
       />
       {items === null && !error && <p className="text-muted">Loading…</p>}
-      {items?.length === 0 && !error && (
+      {items?.length === 0 && !error && q && <Empty text={`No bugs match “${q}” here.`} />}
+      {items?.length === 0 && !error && !q && (
         <Empty text={{ open: 'No open bugs. Nothing is broken that we know of.', resolved: 'No resolved bugs yet.', all: 'No bugs reported yet.' }[status]} />
       )}
       <ul className="flex flex-col gap-2">
@@ -776,14 +820,16 @@ const CATEGORY_LABEL: Record<string, [InkName, string]> = { bug: ['bug', 'Bug'],
 function Feedback({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onChange: () => void }) {
   const [status, setStatus] = useState<'new' | 'read' | 'done' | 'all'>('new');
   const [moved, setMoved] = useState<Moved<FeedbackRow> | null>(null);
+  const [category, setCategory] = useState<'all' | 'bug' | 'idea' | 'other'>('all');
+  const [q, setQ] = useState('');
   const fits = (r: FeedbackRow) => status === 'all' || r.status === status;
-  const { items, load, error, busy, change, more } = useList<FeedbackRow>(api, `feedback?status=${status}`, fits);
+  const { items, load, error, busy, change, more } = useList<FeedbackRow>(api, `feedback?status=${status}${query(q, category)}`, fits);
   useEffect(() => {
     // The minute's auto-refresh keeps the older pages you opened; a new filter starts over.
     void load(true);
   }, [load, reloadKey]);
   const clearMoved = useCallback(() => setMoved(null), []);
-  useEffect(clearMoved, [status, clearMoved]);
+  useEffect(clearMoved, [status, category, q, clearMoved]);
 
   const save = async (from: FeedbackRow, body: { status?: string; note?: string }, at?: number) => {
     const to = { ...from, ...body };
@@ -800,7 +846,16 @@ function Feedback({ api, reloadKey, onChange }: { api: Api; reloadKey: number; o
 
   return (
     <section className="flex flex-col gap-3" data-testid="admin-feedback">
-      <Filter value={status} onChange={setStatus} options={[['new', 'New'], ['read', 'Read'], ['done', 'Done'], ['all', 'All']]} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Filter value={status} onChange={setStatus} options={[['new', 'New'], ['read', 'Read'], ['done', 'Done'], ['all', 'All']]} />
+        <Filter
+          label="Kind"
+          value={category}
+          onChange={setCategory}
+          options={[['all', 'Any kind'], ['bug', 'Bugs'], ['idea', 'Ideas'], ['other', 'Other']]}
+        />
+        <SearchBox label="Search feedback" onSearch={setQ} />
+      </div>
       <ListError error={error} />
       <MovedNote moved={moved} busy={moved ? busy.has(moved.to.id) : false} onDone={clearMoved} onUndo={(m) => {
           setMoved(null);
@@ -808,7 +863,8 @@ function Feedback({ api, reloadKey, onChange }: { api: Api; reloadKey: number; o
         }}
       />
       {items === null && !error && <p className="text-muted">Loading…</p>}
-      {items?.length === 0 && !error && (
+      {items?.length === 0 && !error && (q || category !== 'all') && <Empty text="Nothing here matches that. Try another filter or search." />}
+      {items?.length === 0 && !error && !q && category === 'all' && (
         <Empty
           text={
             {

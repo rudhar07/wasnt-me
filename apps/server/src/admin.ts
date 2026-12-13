@@ -273,6 +273,10 @@ export interface PageParams {
   limit: number;
   /** The `next` cursor from the previous page; null for the first page. */
   before: string | null;
+  /** Only rows whose text contains this (any case). */
+  q?: string | undefined;
+  /** Feedback only: just this category. */
+  category?: FeedbackCategory | undefined;
 }
 
 export interface Page<T> {
@@ -283,13 +287,39 @@ export interface Page<T> {
   next: string | null;
 }
 
-/** `?limit=` and `?before=` from an admin list request. Anything odd falls back to the defaults. */
+/**
+ * `?limit=`, `?before=`, `?q=` and `?category=` from an admin list request. Anything odd falls back
+ * to the defaults (no search, every category).
+ */
 export function pageParams(q: URLSearchParams): PageParams {
   const raw = q.get('limit');
   const n = raw === null || raw.trim() === '' ? NaN : Number(raw);
   const limit = Number.isFinite(n) ? Math.min(ADMIN_PAGE_MAX, Math.max(1, Math.floor(n))) : ADMIN_PAGE_DEFAULT;
   const b = q.get('before');
-  return { limit, before: b && parseCursor(b) ? b : null };
+  const text = (q.get('q') ?? '').trim().slice(0, 100);
+  const c = q.get('category');
+  return {
+    limit,
+    before: b && parseCursor(b) ? b : null,
+    q: text || undefined,
+    category: (FEEDBACK_CATEGORIES as readonly string[]).includes(c ?? '') ? (c as FeedbackCategory) : undefined,
+  };
+}
+
+/** A `LIKE` pattern that matches `text` anywhere, with its own % and _ taken literally. */
+function contains(text: string): string {
+  return `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+}
+
+/** `cols` contains `text` (any case), as a WHERE clause. */
+function search(cols: string[], text: string): { sql: string; args: unknown[] } {
+  const like = contains(text);
+  return { sql: `(${cols.map((c) => `COALESCE(${c}, '') LIKE ? ESCAPE '\\'`).join(' OR ')})`, args: cols.map(() => like) };
+}
+
+function allOf(parts: Array<{ sql: string; args: unknown[] } | null>): { sql: string; args: unknown[] } | null {
+  const got = parts.filter((p): p is { sql: string; args: unknown[] } => p !== null);
+  return got.length ? { sql: got.map((p) => p.sql).join(' AND '), args: got.flatMap((p) => p.args) } : null;
 }
 
 /** Cursor = "<sort time>:<id>" of the last row shown; ties on time are split by id. */
@@ -328,12 +358,22 @@ async function listPage(
 
 export async function adminErrors(db: D1Database, status: string, opts: Partial<PageParams> = {}) {
   const filter = status === 'resolved' ? { sql: 'resolved = 1', args: [] } : status === 'all' ? null : { sql: 'resolved = 0', args: [] };
-  return listPage(db, 'errors', 'last_seen', filter, opts);
+  return listPage(db, 'errors', 'last_seen', allOf([filter, opts.q ? search(['message', 'kind', 'path', 'room'], opts.q) : null]), opts);
 }
 
 export async function adminFeedback(db: D1Database, status: string, opts: Partial<PageParams> = {}) {
   const ok = (FEEDBACK_STATUSES as readonly string[]).includes(status);
-  return listPage(db, 'feedback', 'created_at', ok ? { sql: 'status = ?', args: [status] } : null, opts);
+  return listPage(
+    db,
+    'feedback',
+    'created_at',
+    allOf([
+      ok ? { sql: 'status = ?', args: [status] } : null,
+      opts.category ? { sql: 'category = ?', args: [opts.category] } : null,
+      opts.q ? search(['message', 'note', 'room', 'path'], opts.q) : null,
+    ]),
+    opts,
+  );
 }
 
 export async function setErrorResolved(db: D1Database, id: number, resolved: boolean): Promise<void> {
