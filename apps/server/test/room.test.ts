@@ -609,6 +609,23 @@ describe('bots', () => {
     }
   });
 
+  it('says which message an error refuses, only to the socket that sent it', () => {
+    const { t, send, id } = setup(['A1', 'A2', 'A3', 'A4', 'A5', 'A6']);
+    const last = (c: string) => (t.sent.get(c) ?? []).filter((m) => m.type === 'error').at(-1);
+    send('c1', { type: 'addBot', level: 'easy' });
+    expect(last('c1')).toMatchObject({ code: 'ROOM_FULL', for: 'addBot' });
+    send('c2', { type: 'updateSettings', settings: { turnSeconds: 60 } });
+    expect(last('c2')).toMatchObject({ code: 'NOT_HOST', for: 'updateSettings' });
+    send('c1', { type: 'kick', playerId: id('c3') });
+    // The kicked player's KICKED isn't an answer to anything they sent.
+    expect(last('c3')).toEqual({ type: 'error', code: 'KICKED', message: expect.any(String) });
+    // Nor is an error for a frame that couldn't be read.
+    t.sent.set('c1', []);
+    send('c1', { type: 'nope' });
+    expect(last('c1')?.code).toBe('BAD_MESSAGE');
+    expect(last('c1')).not.toHaveProperty('for');
+  });
+
   it('only the host adds bots, only in the lobby, and only into free seats', () => {
     const { t, send } = setup(['A1', 'A2', 'A3', 'A4', 'A5']);
     send('c2', { type: 'addBot', level: 'easy' });

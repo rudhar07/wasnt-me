@@ -118,7 +118,12 @@ export interface RoomView {
 
 export type ServerMessage =
   | { type: 'view'; serverNow: number; room: RoomView; game: PlayerView | null }
-  | { type: 'error'; code: ErrorCode; message: string }
+  /**
+   * `for`: the type of the message being refused, when the refusal answers one this socket sent
+   * (so a page can take back just that move). Missing when the frame couldn't be read, or the
+   * error isn't an answer to this socket's own message (KICKED, LEFT, ROOM_NOT_FOUND on expiry).
+   */
+  | { type: 'error'; code: ErrorCode; message: string; for?: ClientMessageType }
   | { type: 'toast'; message: string; tone: 'info' | 'warn' | 'good' }
   | { type: 'pong' };
 

@@ -132,6 +132,8 @@ export class RoomCore {
   private s: RoomSnapshot;
   private readonly conns = new Map<string, Conn>();
   private dirty = true;
+  /** The message being handled right now, so its errors can say which one they refuse. */
+  private answering: { connId: string; type: ClientMessage['type'] } | null = null;
   /** The next bot move (in memory only; recomputed after a restart). */
   private botPlan: { key: string; bot: PlayerId; at: number; showAt?: number; action?: Action } | null = null;
   /** A decision point a bot had nothing to do at (so we don't keep asking). */
@@ -299,7 +301,13 @@ export class RoomCore {
     }
 
     this.touch(now);
-    const changed = this.handle(connId, conn, msg, now);
+    this.answering = { connId, type: msg.type };
+    let changed: boolean;
+    try {
+      changed = this.handle(connId, conn, msg, now);
+    } finally {
+      this.answering = null;
+    }
     if (changed) {
       this.dirty = true;
       this.broadcast(now);
@@ -1123,7 +1131,10 @@ export class RoomCore {
   }
 
   private sendError(connId: string, code: ErrorCode, message: string): void {
-    this.transport.send(connId, { type: 'error', code, message });
+    const a = this.answering;
+    // Only the socket whose message is being handled gets told which one it was: an error sent to
+    // someone else meanwhile (a kick, a leave) isn't an answer to anything they sent.
+    this.transport.send(connId, a && a.connId === connId ? { type: 'error', code, message, for: a.type } : { type: 'error', code, message });
   }
 
   private toastTo(connId: string, message: string, tone: 'info' | 'warn' | 'good'): void {
