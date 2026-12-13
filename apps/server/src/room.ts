@@ -623,10 +623,10 @@ export class RoomCore {
     this.s.members.push(m);
     conn.memberId = m.id;
     if (!this.s.hostId || !this.member(this.s.hostId)) this.s.hostId = m.id;
-    if (!seated && !this.s.game) {
-      // Not ROOM_FULL: that's only when there's no room to watch either (MAX_MEMBERS).
-      this.toastTo(connId, `All ${MAX_PLAYERS} seats are taken. You're watching and get the next seat that frees up.`, 'info');
-    } else if (!seated && this.s.game) {
+    // A full lobby needs no toast: its status strip already says all the seats are taken and that
+    // they're watching until one frees (and it isn't ROOM_FULL: that's only when there's no room to
+    // watch either, MAX_MEMBERS). Mid-game there is no such strip, so say it.
+    if (!seated && this.s.game) {
       const over = this.s.game.phase === 'GAME_OVER';
       this.toastTo(
         connId,

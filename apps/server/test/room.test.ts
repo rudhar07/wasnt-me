@@ -395,7 +395,7 @@ describe('reconnecting and leaving', () => {
 });
 
 describe('a full table', () => {
-  it('a late human never takes a bot seat: they watch, are told why, and get the first seat that frees', () => {
+  it('a late human never takes a bot seat: they watch and get the first seat that frees', () => {
     const { t, send, join, id } = setup(['Arjun', 'Priya'], 0);
     for (let i = 0; i < 4; i++) send('c1', { type: 'addBot', level: 'easy' }, 0);
     join('c3', 'Rahul', 0);
@@ -403,7 +403,8 @@ describe('a full table', () => {
     expect(room.you?.role).toBe('spectator');
     expect(room.members.filter((m) => m.role === 'player')).toHaveLength(6);
     expect(t.errors('c3')).toEqual([]);
-    expect(t.toasts('c3').some((m) => m.includes('seats are taken'))).toBe(true);
+    // The lobby's status strip tells them (from their role and the full table); a toast would say it twice.
+    expect(t.toasts('c3')).toEqual([]);
     const bot = room.members.find((m) => m.bot)!;
     send('c1', { type: 'kick', playerId: bot.id }, 0);
     room = t.last('c3').room;
