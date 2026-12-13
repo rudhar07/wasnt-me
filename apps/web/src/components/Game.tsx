@@ -9,7 +9,7 @@ import { myLogResults } from '@/lib/clues';
 import { countLines } from '@/lib/events';
 import { useGameSounds, useSoundSetting } from '@/lib/sound';
 import { readJson, readStorage, removeStorage, writeJson, writeStorage } from '@/lib/storage';
-import { ANSWER_COL, autoMarks, cellKey, displayMark, loadNotebook, notebookKey, saveNotebook, type NotebookData } from '@/lib/notebook';
+import { ANSWER_COL, autoMarks, cellKey, displayMark, loadNotebook, notebookKey, saveNotebook, type Mark, type NotebookData } from '@/lib/notebook';
 import type { Snapshot } from '@/lib/useRoom';
 import { ActionBar } from './ActionBar';
 import { useBottomBarHeight } from './useBottomBarHeight';
@@ -80,6 +80,24 @@ function loadPicks(key: string): Selection {
     return v && typeof v === 'object' && !Array.isArray(v) ? (v as Selection) : {};
   } catch {
     return {};
+  }
+}
+
+function readSession<T>(key: string): T | null {
+  try {
+    const v = JSON.parse(window.sessionStorage.getItem(key) ?? 'null');
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSession(key: string, value: Record<string, unknown>) {
+  try {
+    if (Object.keys(value).length) window.sessionStorage.setItem(key, JSON.stringify(value));
+    else window.sessionStorage.removeItem(key);
+  } catch {
+    // Storage blocked: it just won't survive a reload.
   }
 }
 
@@ -263,14 +281,26 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     setNotebook(merged);
     saveNotebook(code, game.gameId, merged);
   };
-  // Right-click a card on the board: the notebook's ✗ in its Answer? column, on or off. A card
-  // the notebook crossed out by itself (yours, face-up, shown to you) stays crossed out.
+  // Right-click a card on the board: the notebook's ✗ in its Answer? column, on or off. A ✓ or ?
+  // the player put there goes under the ✗, not away: a second right-click brings it back (kept
+  // for this tab). A card the notebook crossed out by itself (yours, face-up, shown to you) stays
+  // crossed out.
+  const underKey = `wm:crossed:${code}:${game.gameId}`;
   const crossOut = (card: string) => {
     const key = cellKey(card, ANSWER_COL);
     const marks = { ...notebook.marks };
-    if (displayMark(notebook.marks, auto, key) !== 'x') marks[key] = 'x';
-    else if (auto[key] === 'x') return;
+    const under = readSession<Record<string, Mark | null>>(underKey) ?? {};
+    if (displayMark(notebook.marks, auto, key) !== 'x') {
+      under[key] = key in marks ? marks[key]! : null;
+      marks[key] = 'x';
+    } else if (key in under) {
+      const was = under[key];
+      if (was) marks[key] = was;
+      else delete marks[key];
+      delete under[key];
+    } else if (auto[key] === 'x') return;
     else delete marks[key];
+    writeSession(underKey, under);
     updateNotebook({ ...notebook, marks });
   };
   const notebookNow = useRef(notebook);
