@@ -15,6 +15,7 @@ import { useKeepInView } from './turn/useKeepInView';
 import { useSkips } from './turn/useSkips';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { AvatarBadge } from './ui';
+import { avatarTint } from './avatar/AvatarGlyph';
 import { Ink } from './icons/Ink';
 
 export function PlayersStrip({
@@ -46,6 +47,8 @@ export function PlayersStrip({
     for (const l of game.log) if (l.event.type === 'theory') n[l.event.player] = (n[l.event.player] ?? 0) + 1;
     return n;
   }, [game.log]);
+  // Players who'd look alike (two bots both get the robot): each gets a short tag on the mugshot.
+  const tags = useMemo(() => twinTags(game.players), [game.players]);
   const settled = useSettled();
   // Someone else's turn and nothing has happened for a few seconds: they're thinking.
   const newestSeq = game.log.length ? game.log[game.log.length - 1]!.seq : 0;
@@ -138,6 +141,16 @@ export function PlayersStrip({
                   <AvatarMoves jump={active && freshTurn ? game.turn.number : 0} hop={acted[p.id] ?? 0} fewer={fewer}>
                     <AvatarBadge avatar={p.avatar} size="sm" dim={p.left || !online} />
                   </AvatarMoves>
+                  {tags[p.id] && (
+                    <span
+                      aria-hidden
+                      // A paper evidence tag, edged in their colour, so look-alikes still read apart at a glance.
+                      className="pointer-events-none absolute -right-1.5 -bottom-1 z-10 rounded-[1px] border-l-[3px] bg-paper px-0.5 font-mono text-[9px] leading-[11px] font-bold text-paper-ink shadow-[0_1px_1px_rgb(28_26_23/0.35)]"
+                      style={{ borderColor: avatarTint(p.avatar.color) }}
+                    >
+                      {tags[p.id]}
+                    </span>
+                  )}
                   {active && turnClock !== null && <CountdownRing deadline={turnClock} totalSeconds={game.settings.turnSeconds} clockOffset={clockOffset} />}
                 </span>
                 {suspended && <SuspendedTape />}
@@ -348,4 +361,21 @@ function useActed(log: LogEntry[]): Record<string, number> {
     return acted;
   }
   return track.acted;
+}
+
+/**
+ * A short tag for each player whose avatar drawing someone else also has (every bot is a robot):
+ * the fewest leading letters of their name that no look-alike shares, at most three.
+ */
+export function twinTags(players: { id: string; name: string; avatar: { emoji: string } }[]): Record<string, string> {
+  const tags: Record<string, string> = {};
+  for (const p of players) {
+    const twins = players.filter((o) => o.id !== p.id && o.avatar.emoji === p.avatar.emoji);
+    if (!twins.length) continue;
+    const name = p.name.trim().toUpperCase();
+    let len = 1;
+    while (len < 3 && twins.some((o) => o.name.trim().toUpperCase().startsWith(name.slice(0, len)))) len++;
+    tags[p.id] = name.slice(0, len);
+  }
+  return tags;
 }
