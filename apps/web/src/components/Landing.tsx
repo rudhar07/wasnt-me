@@ -115,6 +115,8 @@ export function Landing() {
   }
 
   // With fewer animations everything is simply there: folder open, sheet out, no typing.
+  // The intro itself is CSS (the land-in-* classes in globals.css), so it plays from the
+  // server-rendered page on first paint instead of keeping it hidden until the JS has loaded.
   const play = intro && !fewer;
 
   return (
@@ -151,11 +153,9 @@ export function Landing() {
             <Alibi size={128} animated tipHat={busy} mood={error ? 'panic' : 'smug'} title={null} className="lg:size-36" />
           </motion.div>
           <motion.div
-            className="folder relative z-10 px-5 pt-6 pb-11 sm:px-7 lg:px-9 lg:pt-8 lg:pb-10 short:px-5 short:pt-5 short:pb-6"
+            className={`folder relative z-10 px-5 pt-6 pb-11 sm:px-7 lg:px-9 lg:pt-8 lg:pb-10 short:px-5 short:pt-5 short:pb-6${intro ? ' land-in-folder' : ''}`}
             style={{ rotate: '-1.2deg' }}
-            initial={play ? { y: -24, opacity: 0 } : false}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.3, ease: 'easeOut' }}
+            initial={false}
           >
             <span className="folder-tab font-mono text-[11px] tracking-widest uppercase">Case no. 0001</span>
             <PaperClip className="absolute -top-5 left-6 h-16 w-6 rotate-6" />
@@ -164,21 +164,17 @@ export function Landing() {
               {/* Stamped across the cover: lands big and crooked, then sits. */}
               <motion.span
                 aria-hidden
-                className="stamp inline-block border-4 border-accent px-3 py-1 font-display text-[clamp(2.6rem,14.5vw,4.5rem)] leading-none sm:text-7xl tracking-wide short:text-5xl whitespace-nowrap text-accent-text uppercase lg:text-7xl xl:text-[5.25rem]"
+                className={`stamp inline-block border-4 border-accent px-3 py-1 font-display text-[clamp(2.6rem,14.5vw,4.5rem)] leading-none sm:text-7xl tracking-wide short:text-5xl whitespace-nowrap text-accent-text uppercase lg:text-7xl xl:text-[5.25rem]${intro ? ' land-in-stamp' : ''}`}
                 style={{ rotate: '-5deg' }}
-                initial={play ? { scale: 2.2, opacity: 0, rotate: -14 } : false}
+                initial={false}
                 animate={{ scale: 1, opacity: 0.92, rotate: -5 }}
-                transition={{ duration: 0.22, delay: 0.25, ease: [0.3, 1.4, 0.6, 1] }}
               >
                 Wasn’t me
               </motion.span>
             </h1>
             {/* The typed case label, struck on left to right. */}
             <motion.dl
-              className="mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 font-mono text-base leading-7 text-ink sm:text-lg short:mt-4 short:text-base"
-              initial={play ? { clipPath: 'inset(0 100% 0 0)' } : false}
-              animate={{ clipPath: 'inset(0 0% 0 0)' }}
-              transition={{ duration: 0.6, delay: 0.45, ease: 'linear' }}
+              className={`mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 font-mono text-base leading-7 text-ink sm:text-lg short:mt-4 short:text-base${intro ? ' land-in-typed' : ''}`}
             >
               <dt className="text-sm leading-7 tracking-widest text-ink/75 sm:text-base">SUBJECT</dt>
               <dd>a whodunit for the group chat</dd>
@@ -194,11 +190,8 @@ export function Landing() {
         {/* The incident report: tucked under the folder on a phone, beside it on a wide desk. */}
         <motion.section
           aria-label="Start or join a room"
-          className="paper relative z-20 -mt-12 ml-2 flex min-w-0 flex-col gap-5 self-start px-4 pt-5 pb-6 sm:ml-6 sm:px-6 lg:col-start-2 lg:row-start-1 lg:mt-24 lg:ml-0 lg:px-7 lg:pt-6 lg:pb-7 short:col-start-2 short:row-start-1 short:mt-12 short:ml-0 short:gap-4 short:px-5 short:pt-4 short:pb-5"
+          className={`paper relative z-20 -mt-12 ml-2 flex min-w-0 flex-col gap-5 self-start px-4 pt-5 pb-6 sm:ml-6 sm:px-6 lg:col-start-2 lg:row-start-1 lg:mt-24 lg:ml-0 lg:px-7 lg:pt-6 lg:pb-7 short:col-start-2 short:row-start-1 short:mt-12 short:ml-0 short:gap-4 short:px-5 short:pt-4 short:pb-5${intro ? ' land-in-report' : ''}`}
           style={{ rotate: '0.8deg' }}
-          initial={play ? { y: -70, opacity: 0 } : false}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 300, damping: 26, delay: 0.55 }}
         >
           <header className="flex items-baseline justify-between gap-3 border-b border-dashed border-line pb-2">
             <span className="font-display text-2xl tracking-wide uppercase">Incident report</span>
@@ -320,10 +313,7 @@ export function Landing() {
             Side by side, except where that leaves each too narrow for its title on one line: the
             smallest phones, and the half-width column of a phone turned sideways. */}
         <motion.div
-          className="grid grid-cols-1 items-start gap-4 px-1 min-[380px]:grid-cols-2 short:grid-cols-1 lg:col-start-2 lg:row-start-2 short:col-start-2 short:row-start-2"
-          initial={play ? { opacity: 0, y: 16 } : false}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.85, ease: 'easeOut' }}
+          className={`grid grid-cols-1 items-start gap-4 px-1 min-[380px]:grid-cols-2 short:grid-cols-1 lg:col-start-2 lg:row-start-2 short:col-start-2 short:row-start-2${intro ? ' land-in-tags' : ''}`}
         >
           <div className="relative pt-4">
             <TagString className="absolute -top-1 -left-3 h-9 w-14" />
@@ -364,10 +354,7 @@ export function Landing() {
 
         {/* The rules in three lines; the whole manual opens on demand. */}
         <motion.div
-          className="min-w-0 lg:col-start-1 lg:row-start-2 lg:mr-6 short:col-start-1 short:row-start-2"
-          initial={play ? { opacity: 0, y: 16 } : false}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.95, ease: 'easeOut' }}
+          className={`min-w-0 lg:col-start-1 lg:row-start-2 lg:mr-6 short:col-start-1 short:row-start-2${intro ? ' land-in-rules' : ''}`}
         >
           <ShortRules style={{ rotate: '-0.6deg' }} />
         </motion.div>
