@@ -115,6 +115,22 @@ export function Lobby({
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+  // Keyboard focus scrolled into view stops above the sign-off strip, not under it: the page's
+  // scroll padding at the bottom follows the strip's height (it grows when it wraps on a phone).
+  const signOff = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = signOff.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const fit = () => (root.style.scrollPaddingBottom = `${el.offsetHeight + 8}px`);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.scrollPaddingBottom = '';
+    };
+  }, []);
   // Came in through "Play vs bots": two easy bots join, with no timer, so you can start right away.
   useSoloBots(room, send);
   // The room code takes focus once per visit here (arriving, back from a game or the profile
@@ -416,7 +432,7 @@ export function Lobby({
       </div>
 
       {/* The sign-off strip, held along the bottom edge so Start is always in reach. */}
-      <div className="sticky bottom-0 z-30 mt-auto">
+      <div ref={signOff} className="sticky bottom-0 z-30 mt-auto">
         <div className="paper torn px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         {/* Side by side when the status gets a fair width next to Start; on a narrow phone it
             goes on its own line above a full-width Start instead of a column a word wide. */}
