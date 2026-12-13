@@ -3,7 +3,7 @@
 import { findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Settings } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
 import type { TrackedType } from '@/lib/optimistic';
 import { FeedbackButton } from './Feedback';
@@ -101,6 +101,20 @@ export function Lobby({
   const focusClaimed = useRef(false);
   const claimFocus = useCallback(() => !focusClaimed.current && (focusClaimed.current = true), []);
   const invite = <InvitePanel code={room.code} nudge={nudge} alone={alone} claimFocus={claimFocus} />;
+  // Kicking a person takes two taps (the button sits right under their name, easy to brush on a
+  // phone); a bot goes on the first.
+  const [armedKick, setArmedKick] = useState<string | null>(null);
+  useEffect(() => {
+    if (!armedKick) return;
+    const t = window.setTimeout(() => setArmedKick(null), 3000);
+    return () => window.clearTimeout(t);
+  }, [armedKick]);
+  const kick = (id: string, bot: boolean) => {
+    if (bot || armedKick === id) {
+      setArmedKick(null);
+      send({ type: 'kick', playerId: id });
+    } else setArmedKick(id);
+  };
   const optional = c?.categories.filter((cat) => cat.optional) ?? [];
   const optionalLabel = `Include ${optional.map((cat) => cat.label).join(' & ')}`;
 
@@ -280,10 +294,10 @@ export function Lobby({
                         {isHost && m.id !== room.you?.id && (
                           <button
                             className="-mx-1 -mb-1 min-h-11 min-w-11 self-start px-1 text-left font-mono text-xs text-bad underline decoration-dotted underline-offset-4 hover:decoration-solid"
-                            onClick={() => send({ type: 'kick', playerId: m.id })}
-                            aria-label={`${m.bot ? 'Remove' : 'Kick'} ${m.name}`}
+                            onClick={() => kick(m.id, !!m.bot)}
+                            aria-label={m.bot ? `Remove ${m.name}` : armedKick === m.id ? `Tap again to kick ${m.name}` : `Kick ${m.name}`}
                           >
-                            {m.bot ? 'Remove' : 'Kick'}
+                            {m.bot ? 'Remove' : armedKick === m.id ? 'Tap again to kick' : 'Kick'}
                           </button>
                         )}
                       </motion.li>
@@ -325,12 +339,12 @@ export function Lobby({
                         {/* Someone watching can be just as unwelcome as someone seated. */}
                         {isHost && m.id !== room.you?.id && (
                           <button
-                            className="-my-2 flex size-11 items-center justify-center font-mono text-sm text-bad"
-                            onClick={() => send({ type: 'kick', playerId: m.id })}
-                            aria-label={`Kick ${m.name}`}
+                            className="-my-2 flex h-11 min-w-11 items-center justify-center font-mono text-sm text-bad"
+                            onClick={() => kick(m.id, !!m.bot)}
+                            aria-label={armedKick === m.id ? `Tap again to kick ${m.name}` : `Kick ${m.name}`}
                             title="Kick"
                           >
-                            ✕
+                            {armedKick === m.id ? 'Kick?' : '✕'}
                           </button>
                         )}
                       </li>
