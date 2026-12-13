@@ -83,7 +83,8 @@ export function Landing() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`${serverConfig().httpOrigin}/api/rooms`, { method: 'POST' });
+      // A hung server or a dead network must not leave "Creating…" spinning for ever.
+      const res = await fetch(`${serverConfig().httpOrigin}/api/rooms`, { method: 'POST', signal: AbortSignal.timeout(10_000) });
       // A proxy error page isn't JSON: treat it as "no answer" rather than showing a parse error.
       const data = (await res.json().catch(() => ({}))) as { code?: string; error?: string };
       if (!res.ok || !data.code) throw new Error(data.error ?? 'Could not create a room.');
@@ -92,7 +93,8 @@ export function Landing() {
       router.push(`/${data.code}`);
     } catch (e) {
       // fetch() rejects with a TypeError when the network fails ("Failed to fetch", Safari's "Load failed").
-      setError(e instanceof Error && !(e instanceof TypeError) ? e.message : "Can't reach the game server. Is it running?");
+      const network = e instanceof TypeError || (e instanceof DOMException && (e.name === 'TimeoutError' || e.name === 'AbortError'));
+      setError(e instanceof Error && !network ? e.message : "Can't reach the game server. Is it running?");
       setTries((n) => n + 1);
       setBusy(false);
     }
