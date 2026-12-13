@@ -263,7 +263,7 @@ export function Reveal({
         {/* Leaker mode: the vote is the one thing left to do, and the rematch and the points wait on
             it, so it sits right under the answer, not below the whole report. */}
         {game.leakerMode && game.vote && (
-          <SlideIn show={settled} instant={replay} className="mx-auto w-full max-w-2xl">
+          <SlideIn show={settled} instant={replay} className="mx-auto mt-3 w-full max-w-2xl">
             <LeakerVote game={game} room={room} send={send} clockOffset={clockOffset} />
           </SlideIn>
         )}
