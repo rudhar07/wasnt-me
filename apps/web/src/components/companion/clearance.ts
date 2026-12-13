@@ -32,3 +32,8 @@ export function coversControl(rect: Rect, self: Element | null, step = 16): bool
   }
   return false;
 }
+
+/** Whether a box fits on screen with a small margin. */
+export function onScreen(rect: Rect, margin = 4): boolean {
+  return rect.left >= margin && rect.top >= margin && rect.right <= window.innerWidth - margin && rect.bottom <= window.innerHeight - margin;
+}

@@ -2,11 +2,11 @@
 
 import type { PlayerView } from '@wasnt-me/engine';
 import { AnimatePresence, motion, useAnimate, type DOMKeyframesDefinition } from 'motion/react';
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { useBottomBarHeight } from '../useBottomBarHeight';
 import { Alibi } from '../Mascot';
-import { coversControl } from './clearance';
+import { coversControl, onScreen } from './clearance';
 import { useCompanion, type Bubble, type CompanionMove } from './useCompanion';
 
 const SIZE = 64;
@@ -114,7 +114,7 @@ export function Companion({
     >
       {/* Always in the page, so screen readers hear each new line as it pops in. */}
       {/* Ambient chatter: kept out of screen readers, which already get the game's own status lines. */}
-      <div aria-hidden className="absolute right-0 bottom-full mb-2">
+      <div aria-hidden className="absolute inset-0">
         <AnimatePresence>{speaking && <SpeechBubble key={bubble!.id} bubble={bubble!} still={still} />}</AnimatePresence>
       </div>
       <motion.div
@@ -252,8 +252,53 @@ function SweatDrops() {
   );
 }
 
-/** A comic speech bubble with a tail pointing down at Alibi; pops in big, then settles. */
+type Side = 'up' | 'upRight' | 'left';
+
+/** Where the bubble sits round Alibi, its tail and the corner it grows from. */
+const SIDES: Record<Side, { place: string; corner: string; tail: string }> = {
+  up: {
+    place: 'right-0 bottom-full mb-2 origin-bottom-right',
+    corner: 'rounded-[1.25rem_1.25rem_0.4rem_1.25rem]',
+    tail: '-bottom-[7px] right-6 border-r-2 border-b-2',
+  },
+  upRight: {
+    place: 'left-0 bottom-full mb-2 origin-bottom-left',
+    corner: 'rounded-[1.25rem_1.25rem_1.25rem_0.4rem]',
+    tail: '-bottom-[7px] left-6 border-r-2 border-b-2',
+  },
+  left: {
+    place: 'right-full top-1 mr-1 origin-right',
+    corner: 'rounded-[1.25rem_0.4rem_1.25rem_1.25rem]',
+    tail: 'top-3 -right-[7px] border-t-2 border-r-2',
+  },
+};
+
+/**
+ * Above him if that's clear, else above and to the right, else beside his head: the first spot
+ * that fits on screen and covers no button (the log's Expand sits right by his wide-screen spot).
+ */
+function pickSide(anchor: DOMRect, w: number, h: number, self: Element | null): Side {
+  const spots: [Side, { left: number; top: number; right: number; bottom: number }][] = [
+    ['up', { left: anchor.right - w, right: anchor.right, top: anchor.top - 8 - h, bottom: anchor.top - 8 }],
+    ['upRight', { left: anchor.left, right: anchor.left + w, top: anchor.top - 8 - h, bottom: anchor.top - 8 }],
+    ['left', { left: anchor.left - 4 - w, right: anchor.left - 4, top: anchor.top + 4, bottom: anchor.top + 4 + h }],
+  ];
+  const fits = spots.filter(([, r]) => onScreen(r));
+  return (fits.find(([, r]) => !coversControl(r, self)) ?? fits[0] ?? spots[0]!)[0];
+}
+
+/** A comic speech bubble with a tail pointing at Alibi; pops in big, then settles. */
 function SpeechBubble({ bubble, still }: { bubble: Bubble; still: boolean }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [side, setSide] = useState<Side>('up');
+  // Measured before the first paint, so it never flashes up in the wrong place.
+  useLayoutEffect(() => {
+    const p = ref.current;
+    const anchor = p?.parentElement?.getBoundingClientRect();
+    if (!p || !anchor) return;
+    setSide(pickSide(anchor, p.offsetWidth, p.offsetHeight, p.closest('[data-companion]')));
+  }, []);
+  const { place, corner, tail } = SIDES[side];
   // Fewer animations: the bubble just fades in and out, no pop.
   const pop = still
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.15 } }
@@ -265,14 +310,12 @@ function SpeechBubble({ bubble, still }: { bubble: Bubble; still: boolean }) {
       };
   return (
     <motion.p
+      ref={ref}
       {...pop}
-      className="absolute right-0 bottom-0 w-max max-w-[min(15rem,calc(100vw-2rem))] origin-bottom-right -rotate-1 rounded-[1.25rem_1.25rem_0.4rem_1.25rem] border-2 border-paper-ink/80 bg-paper px-3 py-1.5 font-hand text-lg leading-tight text-paper-ink shadow-[0_4px_10px_rgb(0_0_0/0.45)]"
+      className={`absolute ${place} ${corner} w-max max-w-[min(15rem,calc(100vw-2rem))] -rotate-1 border-2 border-paper-ink/80 bg-paper px-3 py-1.5 font-hand text-lg leading-tight text-paper-ink shadow-[0_4px_10px_rgb(0_0_0/0.45)]`}
     >
       {bubble.text}
-      <span
-        aria-hidden
-        className="absolute -bottom-[7px] right-6 size-3 rotate-45 border-r-2 border-b-2 border-paper-ink/80 bg-paper"
-      />
+      <span aria-hidden className={`absolute ${tail} size-3 rotate-45 border-paper-ink/80 bg-paper`} />
     </motion.p>
   );
 }
