@@ -61,6 +61,10 @@ export function Lobby({
   const hostName = host?.name ?? 'the host';
   const c = findCase(room.settings.caseId);
   const update = (s: Partial<Settings>) => send({ type: 'updateSettings', settings: s });
+  // A row lights up when its value changes by someone else's hand: for a guest, the host; for
+  // the host, the server putting back a change of theirs it never took (no answer, or refused),
+  // which otherwise just quietly flips back. Their own taps, still in flight, don't light it.
+  const flashRow = isHost ? { flash: !sending.includes('updateSettings'), note: 'didn’t save' } : { flash: true };
   // The server leaves anyone who's away out of the game, so only players who are here (and
   // bots) count towards starting. Otherwise Start lights up and the server just refuses it.
   // A spectator who's here takes an away player's seat at start, as the server does.
@@ -176,7 +180,7 @@ export function Lobby({
                   Particulars {!isHost && <span className="normal-case">· filled in by the host</span>}
                 </p>
                 <div className="flex flex-col divide-y divide-dashed divide-line">
-                  <FormRow flash={!isHost} watch={room.settings.caseId} label="Case">
+                  <FormRow {...flashRow} watch={room.settings.caseId} label="Case">
                     {/* appearance-none: iOS Safari ignores min-height on a natively drawn select. text-base:
                         under 16px, iOS zooms the whole page in when the select is tapped. */}
                     <div className="relative">
@@ -201,12 +205,12 @@ export function Lobby({
                     </div>
                   </FormRow>
                   {optional.length > 0 && (
-                    <FormRow flash={!isHost} watch={room.settings.includeOptional} label={optionalLabel}>
+                    <FormRow {...flashRow} watch={room.settings.includeOptional} label={optionalLabel}>
                       <TickBox label={optionalLabel} checked={room.settings.includeOptional} disabled={!isHost} onChange={(v) => update({ includeOptional: v })} />
                     </FormRow>
                   )}
                   <FormRow
-                    flash={!isHost}
+                    {...flashRow}
                     watch={room.settings.notebookMode}
                     label="Notebook"
                     hint={room.settings.notebookMode === 'rookie' ? 'Auto-marks your hand, face-up cards and cards shown to you.' : 'Auto-marks only your own hand.'}
@@ -222,7 +226,7 @@ export function Lobby({
                       onChange={(v) => update({ notebookMode: v })}
                     />
                   </FormRow>
-                  <FormRow flash={!isHost} watch={room.settings.turnSeconds} label="Turn timer">
+                  <FormRow {...flashRow} watch={room.settings.turnSeconds} label="Turn timer">
                     <CircleOne
                       label="Turn timer"
                       value={room.settings.turnSeconds}
@@ -232,7 +236,7 @@ export function Lobby({
                     />
                   </FormRow>
                   <FormRow
-                    flash={!isHost}
+                    {...flashRow}
                     watch={room.settings.leakerMode}
                     label="Leaker mode"
                     hint={

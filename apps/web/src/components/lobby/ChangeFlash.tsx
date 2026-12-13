@@ -25,8 +25,11 @@ export function useChangeFlash(value: unknown, enabled: boolean): number {
   return n;
 }
 
-/** Goes inside a `relative isolate` row: a highlighter swipe behind it plus a scribbled "host changed this". Never catches clicks. */
-export function ChangeFlash({ n }: { n: number }) {
+/**
+ * Goes inside a `relative isolate` row: a highlighter swipe behind it plus a scribbled note
+ * ("host changed this" by default). Never catches clicks.
+ */
+export function ChangeFlash({ n, note = 'host changed this' }: { n: number; note?: string }) {
   return (
     <>
       {n > 0 && (
@@ -49,7 +52,7 @@ export function ChangeFlash({ n }: { n: number }) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
           >
-            host changed this
+            {note}
           </motion.span>
         )}
       </AnimatePresence>

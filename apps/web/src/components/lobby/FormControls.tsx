@@ -13,6 +13,7 @@ export function FormRow({
   hint,
   watch,
   flash = false,
+  note,
   children,
 }: {
   label: string;
@@ -20,12 +21,14 @@ export function FormRow({
   /** The value this row controls; when it changes and `flash` is set, the row gets highlighted. */
   watch?: unknown;
   flash?: boolean;
+  /** What the flash's scribble says; "host changed this" if not given. */
+  note?: string;
   children: React.ReactNode;
 }) {
   const changed = useChangeFlash(watch, flash);
   return (
     <div className="relative isolate flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2.5 [&>*:last-child]:ml-auto">
-      <ChangeFlash n={changed} />
+      <ChangeFlash n={changed} note={note} />
       <div className="min-w-0">
         <div className="font-mono text-sm tracking-wide uppercase">{label}</div>
         {hint && (
