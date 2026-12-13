@@ -297,8 +297,10 @@ export function Notebook({
           column headers stay in view (on desktop the grid row bounds it). A phone on its side
           has so little height that the page's own chrome takes most of it: there the box fills
           what's left under the sticky tabs and above the action bar once the page is scrolled
-          to it, or it showed barely two rows. */}
-      <div className="max-h-[calc(100dvh-14rem)] min-h-0 flex-1 overflow-auto short:max-h-[calc(100dvh-11.5rem)] lg:max-h-none">
+          to it, or it showed barely two rows. Upright, it's sized to the room between the sticky
+          tabs and the action bar (--bar-h, set by the game screen) less Alibi's spot above the bar:
+          any taller and scrolling the page to the end slid its column headers up under the tabs. */}
+      <div className="max-h-[max(14rem,calc(100dvh-var(--bar-h,9rem)-88px-4.25rem))] min-h-0 flex-1 overflow-auto short:max-h-[calc(100dvh-11.5rem)] lg:max-h-none">
         <table
           ref={table}
           aria-labelledby={headingId}
