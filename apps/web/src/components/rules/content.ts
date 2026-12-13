@@ -34,6 +34,14 @@ export interface Rules {
   controls: { phone: string; computer: string };
 }
 
+/**
+ * The first "in short" line for a room: its own groups (no When when the host switched it off).
+ * Without a room (the landing page) it names the full set.
+ */
+export function guessLine(groups?: readonly string[]): string {
+  return groups && groups.length > 0 ? `Guess ${groups.join(', ')}` : RULES.quick[0].text;
+}
+
 const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 
 export const RULES: Rules = {

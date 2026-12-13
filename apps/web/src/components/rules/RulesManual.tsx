@@ -1,4 +1,4 @@
-import { RULES } from './content';
+import { guessLine, RULES } from './content';
 import { Rich } from './Rich';
 
 /**
@@ -6,10 +6,19 @@ import { Rich } from './Rich';
  * (1, 1.1, 1.2…) on ruled paper, with the odd handwritten note in the margin. 'page' widens the
  * margin for the notes on bigger screens; 'dialog' keeps the notes inline above each clause.
  */
-export function RulesManual({ layout = 'dialog', headingLevel = 3 }: { layout?: 'dialog' | 'page'; headingLevel?: 3 | 4 }) {
+export function RulesManual({
+  layout = 'dialog',
+  headingLevel = 3,
+  groups,
+}: {
+  layout?: 'dialog' | 'page';
+  headingLevel?: 3 | 4;
+  /** The room's groups (Who, How, Where and, if it's on, When), so "In short" names only those. */
+  groups?: readonly string[];
+}) {
   const wide = layout === 'page';
   const clauses: Clause[] = [
-    { title: 'In short', note: 'read this first', items: [...RULES.quick.map((q) => q.text), `**${RULES.win}.**`] },
+    { title: 'In short', note: 'read this first', items: [guessLine(groups), ...RULES.quick.slice(1).map((q) => q.text), `**${RULES.win}.**`] },
     { title: 'How a game goes', note: 'the bit everyone skips', items: RULES.flow },
     { title: 'Scoring & winning', items: RULES.scoring },
     { title: RULES.leaker.title, note: 'trust no one', items: RULES.leaker.lines },
