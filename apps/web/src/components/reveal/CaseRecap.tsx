@@ -23,7 +23,9 @@ export function CaseRecap({ game }: { game: PlayerView }) {
   const whose = (id: PlayerId) => (id === meId ? 'Your' : `${name(id)}’s`);
   const total = game.categories.length;
   // Only the last two: the latest unanswered theory is usually the one that settled it.
-  const unanswered = recap.unanswered.slice(-2);
+  // (Leaving out the winner's closest theory when it's one of them: it's already listed above them.)
+  const best = recap.winnerBest;
+  const unanswered = recap.unanswered.filter((u) => !best || u.turn !== best.turn || u.player !== best.player).slice(-2);
   const cracked = recap.winnerBest || unanswered.length > 0 || recap.myBest;
   if (!cracked && recap.shownToMe.length === 0 && recap.shownByMe.length === 0) return null;
 
