@@ -88,7 +88,8 @@ export function Lobby({
   const nudge = useLonelyNudge(alone);
   const fewer = useFewerAnimations();
   const humans = room.members.filter((m) => !m.bot).length;
-  const inviteUp = humans < 3;
+  // A full table has no seat to invite anyone to: the slip goes below the folder then too.
+  const inviteUp = humans < 3 && players.length < MAX_PLAYERS;
   const shown = c ?? listCases()[0]!;
   // One start at a time: Start stays pressed until the game screen arrives (a second tap would
   // get "Only in the lobby." back), and lets go at once if the server refuses.
