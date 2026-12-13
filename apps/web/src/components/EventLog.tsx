@@ -77,6 +77,10 @@ export function EventLog({ game, expand }: { game: PlayerView; expand?: { open: 
           ref={list}
           className="relative min-h-0 flex-1 overflow-y-auto p-2 font-ui text-[13px] leading-relaxed"
           aria-live="polite"
+          // Focusable, so the keyboard can scroll back through it with the arrow keys (Safari
+          // never puts a scrolling box in the Tab order by itself).
+          tabIndex={0}
+          aria-label="Incident log"
           data-testid="event-log"
           onScroll={(e) => {
             const el = e.currentTarget;
