@@ -259,12 +259,18 @@ export function Notebook({
             Detective notebook
           </h2>
           <p className="mt-0.5 font-hand text-[15px] leading-snug text-pen short:hidden">
-            {rookie ? 'Shown cards mark themselves; a dashed ✗: they passed on a theory with it.' : 'Only your hand marks itself.'}{' '}
+            {rookie ? 'Shown cards mark themselves; dashed ✗ = they passed on it.' : 'Only your hand marks itself.'}{' '}
+            {/* The column new players miss: it's where a card gets ruled out of the answer. */}
+            <span className="whitespace-nowrap">
+              <span className="sr-only">A cross</span>
+              <MarkGlyph mark="x" className={`inline size-4 align-[-2px] ${MARK_TONE.x}`} /> under <b className="font-ui text-[13px] text-accent-text">Answer?</b>
+            </span>{' '}
+            rules a card out.{' '}
             {/* The drawn marks mean nothing read aloud; say what a tap does instead. */}
-            <span className="sr-only">Each tap on a box steps it through: doesn’t have it, has it, suspect, blank. Or press X, C, M or Delete on a box to put that mark straight in.</span>
+            <span className="sr-only">Each tap on a box steps it through: doesn’t have it, has it, suspect, blank. Hold a box for every mark at once, or press X, C, M or Delete on it.</span>
             <span aria-hidden className="inline-flex items-center gap-0.5 whitespace-nowrap align-middle">
               Tap: <MarkGlyph mark="x" className={`size-4 ${MARK_TONE.x}`} /> → <MarkGlyph mark="check" className={`size-4 ${MARK_TONE.check}`} /> →{' '}
-              <MarkGlyph mark="maybe" className={`size-4 ${MARK_TONE.maybe}`} /> → ·
+              <MarkGlyph mark="maybe" className={`size-4 ${MARK_TONE.maybe}`} /> → · or hold
             </span>
           </p>
         </div>
@@ -312,7 +318,7 @@ export function Notebook({
                   <th
                     key={col.id}
                     scope="col"
-                    title={col.label}
+                    title={answer ? 'Answer?: ✗ rules a card out of the answer. The card left in each category is your accusation.' : col.label}
                     className={`min-w-11 border-b-2 border-l border-b-ink/50 border-l-ink/15 bg-panel px-0.5 pt-1.5 sm:min-w-12 sm:px-1 pb-1 text-center align-bottom short:py-1 ${answer ? STICKY_ANSWER_HEAD : ''}`}
                   >
                     <div className="flex flex-col items-center gap-1">
