@@ -367,17 +367,32 @@ function useActed(log: LogEntry[]): Record<string, number> {
 
 /**
  * A short tag for each player whose avatar drawing someone else also has (every bot is a robot):
- * the fewest leading letters of their name that no look-alike shares, at most three.
+ * the fewest leading letters of their name that no look-alike's name starts with ("Priya" and
+ * "Priyanka" get PRIYA and PRIYN, not PRI twice). A tag that would run past five letters keeps
+ * its first four and the letter that tells it apart (Priyanka's PRIYAN is PRIYN), so it still fits
+ * on the mugshot. Any tags still alike (two players with the same name) get a number.
  */
 export function twinTags(players: { id: string; name: string; avatar: { emoji: string; glyph?: string } }[]): Record<string, string> {
   const tags: Record<string, string> = {};
-  for (const p of players) {
-    const twins = players.filter((o) => o.id !== p.id && o.avatar.emoji === p.avatar.emoji && o.avatar.glyph === p.avatar.glyph);
-    if (!twins.length) continue;
-    const name = p.name.trim().toUpperCase();
-    let len = 1;
-    while (len < 3 && twins.some((o) => o.name.trim().toUpperCase().startsWith(name.slice(0, len)))) len++;
-    tags[p.id] = name.slice(0, len);
+  const look = (p: (typeof players)[number]) => `${p.avatar.emoji}\u0000${p.avatar.glyph ?? ''}`;
+  const groups = new Map<string, typeof players>();
+  for (const p of players) groups.set(look(p), [...(groups.get(look(p)) ?? []), p]);
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    const names = group.map((p) => p.name.trim().toUpperCase().replace(/\s+/g, ''));
+    const short = names.map((name, i) => {
+      // Players with this very name can't be told apart by letters: the numbers below do it.
+      const others = names.filter((o, j) => j !== i && o !== name);
+      let len = 1;
+      while (len < name.length && others.some((o) => o.startsWith(name.slice(0, len)))) len++;
+      const tag = name.slice(0, len) || '?';
+      return tag.length > 5 ? tag.slice(0, 4) + tag.slice(-1) : tag;
+    });
+    group.forEach((p, i) => {
+      const same = short.filter((t) => t === short[i]).length;
+      const nth = short.slice(0, i).filter((t) => t === short[i]).length + 1;
+      tags[p.id] = same > 1 ? `${short[i]!.slice(0, 3)}${nth}` : short[i]!;
+    });
   }
   return tags;
 }
