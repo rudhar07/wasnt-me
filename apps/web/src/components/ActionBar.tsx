@@ -84,6 +84,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   // Pressed look (aria-disabled) rather than greyed out: the move is going, not refused.
   const held = busy ? true : undefined;
   const complete = game.categories.every((cat) => selection[cat]);
+  const pickedRows = game.categories.filter((cat) => selection[cat]).length;
   const picks = game.categories.map((cat) => selection[cat] ?? '').join('|');
   // Asked this exact theory before? It would get the same answers again.
   const repeat = actions.makeTheory && complete ? earlierTheory(game, selection) : null;
@@ -187,6 +188,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                   aria-disabled={held}
                   aria-busy={busy === 'makeTheory' || undefined}
                   aria-label="Make theory"
+                  aria-describedby={complete ? undefined : 'theory-why'}
                   onClick={() => once({ type: 'makeTheory', theory: pick(selection, game.categories) })}
                 >
                   {/* One flex item, so the button's gap doesn't split the words apart. Once it's
@@ -202,10 +204,22 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                       'Filing…'
                     ) : (
                       <>
-                        <span className="hidden @min-[22rem]:inline">Make </span>theory
+                        {/* Until it can be pressed, the pick count takes the place of "Make". */}
+                        <span className={complete ? 'hidden @min-[22rem]:inline' : 'hidden'}>Make </span>theory
                       </>
                     )}
                   </motion.span>
+                  {/* Greyed out until every row has a pick: the count says how far along that is. */}
+                  {!complete && (
+                    <span aria-hidden className="ml-0.5 font-hand text-base leading-none tracking-normal normal-case">
+                      {pickedRows}/{game.categories.length}
+                    </span>
+                  )}
+                  {!complete && (
+                    <span id="theory-why" className="sr-only">
+                      Pick one card per row first: {pickedRows} of {game.categories.length} picked.
+                    </span>
+                  )}
                 </button>
               </ReadyNudge>
             )}
@@ -217,7 +231,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                 aria-busy={busy === 'runLogs' || undefined}
                 onClick={() => !busy && onRunLogs()}
                 aria-label={`Run the logs (${actions.logsLeft} left)`}
-                title="Ask one yes/no question about the answer. Uses your turn."
+                title={actions.logsLeft ? 'Ask one yes/no question about the answer. Uses your turn.' : 'No log runs left this game.'}
               >
                 <Icon as={TerminalWindow} wide />
                 Logs <span className="font-hand text-base leading-none text-pen">{actions.logsLeft}</span>
