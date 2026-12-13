@@ -96,9 +96,11 @@ export function rowSource(game: PlayerView, card: CardId): { kind: 'hand' | 'fac
 
 /**
  * The cards of the theory on the table right now (being asked about, or just answered this
- * turn). Public: everyone saw it made.
+ * turn). Public: everyone saw it made. None once the game is over: the last theory stays in the
+ * view then, but nothing is on the table any more.
  */
 export function theoryOnTable(game: PlayerView): Set<CardId> {
+  if (game.phase === 'GAME_OVER') return new Set();
   const t = game.pending?.theory ?? game.lastTheory?.theory;
   return new Set(t ? Object.values(t) : []);
 }

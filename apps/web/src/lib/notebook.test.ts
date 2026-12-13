@@ -1,6 +1,6 @@
 import { createGame, DEFAULT_SETTINGS, getCase, holds, seededRng, viewFor, type Clue, type GameState, type Settings } from '@wasnt-me/engine';
 import { describe, expect, it } from 'vitest';
-import { ANSWER_COL, autoMarks, cellKey, tipRuledOut } from './notebook';
+import { ANSWER_COL, autoMarks, cellKey, theoryOnTable, tipRuledOut } from './notebook';
 
 const ids = ['p1', 'p2', 'p3'];
 
@@ -74,5 +74,15 @@ describe('autoMarks and tips', () => {
     const view = withTips([tip]);
     const marks = autoMarks(view, 'detective');
     for (const id of tip.cards) if (!view.me!.hand.includes(id)) expect(marks[cellKey(id, ANSWER_COL)]).toBeUndefined();
+  });
+});
+
+describe('theoryOnTable', () => {
+  it('is empty once the game is over, though the last theory stays in the view', () => {
+    const view = withTips([]);
+    const theory = Object.fromEntries(view.categories.map((cat) => [cat, c.categories.find((k) => k.id === cat)!.cards[0]!.id]));
+    const last = { theorist: 'p1', theory, disprover: null, card: null };
+    expect(theoryOnTable({ ...view, phase: 'POST_THEORY', lastTheory: last }).size).toBe(view.categories.length);
+    expect(theoryOnTable({ ...view, phase: 'GAME_OVER', lastTheory: last }).size).toBe(0);
   });
 });

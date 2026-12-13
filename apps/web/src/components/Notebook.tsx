@@ -87,7 +87,9 @@ export function Notebook({
   const onTable = theoryOnTable(game);
   // The cards being picked on the board right now, so you can check what you know about each
   // before you file the theory.
-  const picked = new Set(Object.values(picks ?? {}).filter((id): id is string => !!id));
+  // (Not once the game is over: nothing is being built any more.)
+  const over = game.phase === 'GAME_OVER';
+  const picked = new Set(over ? [] : Object.values(picks ?? {}).filter((id): id is string => !!id));
   // Rookie notes also pencil in who passed on which cards (public: the whole table saw it).
   // Detective mode leaves that to you.
   const rookie = game.settings.notebookMode === 'rookie';
@@ -98,7 +100,7 @@ export function Notebook({
   // are crossed out (your own marks, so the saved notebook stays as it was).
   const tips = tipRuledOut(game);
   const tipOut = new Set(tips.flatMap((t) => t.cards));
-  const toNote = rookie || game.phase === 'GAME_OVER' ? [] : tips.filter((t) => t.cards.some((id) => !isOut(id)));
+  const toNote = rookie || over ? [] : tips.filter((t) => t.cards.some((id) => !isOut(id)));
   const cardName = (id: string) => cats.flatMap((cat) => cat.cards).find((k) => k.id === id)?.short ?? id;
   // The tip's row goes once it's noted (its button with it), so say what happened.
   const [noted, setNoted] = useState('');
