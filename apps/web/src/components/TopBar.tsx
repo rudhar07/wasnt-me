@@ -4,6 +4,7 @@ import { getCase, type PlayerView } from '@wasnt-me/engine';
 import { Alarm, ChatCircleDots, Infinity as InfinityIcon, Question, SpeakerHigh, SpeakerSlash, Stop } from '@phosphor-icons/react';
 import { motion, useAnimate } from 'motion/react';
 import { useEffect } from 'react';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
 import { useTurnClock } from './turn/useTurnClock';
@@ -28,13 +29,15 @@ export function TopBar({
   soundOn: boolean;
   onToggleSound: () => void;
 }) {
-  const meId = game.me?.id ?? null;
+  const fewer = useFewerAnimations();
   const caseTitle = getCase(game.caseId).title;
-  const active = game.players.find((p) => p.id === game.turn.playerId);
-  const myTurn = !!meId && game.turn.playerId === meId;
 
   // What to do now is spelled out on the pinned turn note (TurnNote); this bar keeps the clock.
-  const { deadline, total, mine } = turnStatus(game);
+  const { deadline, total, mine, holderId } = turnStatus(game);
+  // The face beside the clock is whoever that clock is running for: during a disprove that's the
+  // player picking a card, not the one whose turn it is (my own face counting down read as my
+  // clock running out while I was only waiting on theirs).
+  const holder = game.players.find((p) => p.id === holderId);
   const secs = useTurnClock(deadline, clockOffset);
   const pct = deadline !== null && secs !== null && total > 0 ? Math.min(100, (secs / total) * 100) : 100;
   const urgent = secs !== null && secs <= 10;
@@ -84,19 +87,19 @@ export function TopBar({
         </span>
         <span className="hidden font-mono text-xs text-muted sm:inline">· turn {game.turn.number}</span>
         <div className="flex min-w-0 flex-1 items-center justify-end gap-1 sm:gap-2">
-          {active && game.phase !== 'GAME_OVER' && (
+          {holder && (
             <motion.span
-              key={active.id}
+              key={holder.id}
               // Whoever's up next spins in and pops, overshooting before it settles.
-              initial={{ scale: 0, rotate: -120 }}
+              initial={fewer ? false : { scale: 0, rotate: -120 }}
               animate={{ scale: 1, rotate: 0 }}
               transition={{ type: 'spring', stiffness: 520, damping: 10 }}
               // Whose clock this is (the turn note spells it out). Phones have the players strip for it.
-              className={`hidden size-7 shrink-0 items-center justify-center rounded-full text-sm sm:inline-flex ${myTurn ? 'animate-pulse-ring' : ''}`}
-              style={{ background: `${avatarTint(active.avatar.color)}33`, boxShadow: `inset 0 0 0 2px ${avatarTint(active.avatar.color)}`, color: avatarTint(active.avatar.color) }}
+              className={`hidden size-7 shrink-0 items-center justify-center rounded-full text-sm sm:inline-flex ${mine ? 'animate-pulse-ring' : ''}`}
+              style={{ background: `${avatarTint(holder.avatar.color)}33`, boxShadow: `inset 0 0 0 2px ${avatarTint(holder.avatar.color)}`, color: avatarTint(holder.avatar.color) }}
               aria-hidden
             >
-              <AvatarGlyph emoji={active.avatar.emoji} glyph={active.avatar.glyph} className="size-4" />
+              <AvatarGlyph emoji={holder.avatar.emoji} glyph={holder.avatar.glyph} className="size-4" />
             </motion.span>
           )}
           {/* On my own clock the turn note (or the disprove sheet) counts down, and so does my
