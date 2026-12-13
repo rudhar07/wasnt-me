@@ -48,13 +48,22 @@ interface FeedbackRow {
 
 type Tab = 'overview' | 'bugs' | 'feedback';
 
+const OFFLINE = 'Can’t reach the server. Check your connection, then Refresh.';
+
 function useAdminApi(password: string | null, onUnauthorized: () => void) {
   return useCallback(
     async <T,>(path: string, init?: RequestInit): Promise<T> => {
-      const res = await fetch(`${serverConfig().httpOrigin}/api/admin/${path}`, {
-        ...init,
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${password ?? ''}`, ...init?.headers },
-      });
+      let res: Response;
+      try {
+        res = await fetch(`${serverConfig().httpOrigin}/api/admin/${path}`, {
+          ...init,
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${password ?? ''}`, ...init?.headers },
+        });
+      } catch {
+        // fetch() only rejects when no answer came at all; its own message ("Failed to fetch",
+        // Safari's "Load failed") means nothing to whoever is reading the dashboard.
+        throw new Error(OFFLINE);
+      }
       if (res.status === 401) {
         onUnauthorized();
         throw new Error('Wrong password.');
