@@ -70,6 +70,20 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  // The drawer is phones only (lg:hidden). Left open as the window widens past that (a tablet
+  // turned on its side), it went on trapping Tab inside itself while hidden: the keyboard
+  // reached nothing on the page until Escape. Shut it there.
+  useEffect(() => {
+    if (!open) return;
+    const wide = window.matchMedia('(min-width: 64rem)');
+    const onWide = () => {
+      if (wide.matches) settle(false);
+    };
+    onWide();
+    wide.addEventListener('change', onWide);
+    return () => wide.removeEventListener('change', onWide);
+  }, [open]);
+
   // Keyboard and screen reader users go into the drawer with it; left behind, focus sat on the
   // board under the dim.
   useEffect(() => {
