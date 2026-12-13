@@ -6,7 +6,7 @@ import { HandPalm, Notebook as NotebookIcon, PushPin, Scroll, type Icon } from '
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import { myLogResults } from '@/lib/clues';
-import { countLines } from '@/lib/events';
+import { countLines, describe, type EventLine } from '@/lib/events';
 import { useGameSounds, useSoundSetting } from '@/lib/sound';
 import { readJson, readStorage, removeStorage, writeJson, writeStorage } from '@/lib/storage';
 import { ANSWER_COL, autoMarks, cellKey, displayMark, loadNotebook, notebookKey, saveNotebook, type Mark, type NotebookData } from '@/lib/notebook';
@@ -373,6 +373,30 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     !!shownKey && game.lastTheory?.theorist === me?.id && shownDismissed !== shownKey && readStorage('wm:shown') !== shownKey;
 
   const unread = useMemo(() => countLines(game, seenSeq), [game, seenSeq]);
+  // Phones: the log's own live region is on the Log tab, and a hidden tab says nothing, so other
+  // players' moves went unheard on every other tab. While the log isn't on screen its new lines
+  // are said here instead (never both: on a laptop, or on the Log tab, the log says them itself).
+  const logShowing = phoneBar === null || tab === 'log';
+  const heardSeq = useRef({ gameId: game.gameId, seq: lastSeq });
+  const [news, setNews] = useState<EventLine[]>([]);
+  useEffect(() => {
+    const heard = heardSeq.current;
+    // A new game reached without a remount starts from its own history, not the old game's count.
+    const sameGame = heard.gameId === game.gameId;
+    const from = sameGame ? heard.seq : lastSeq;
+    heardSeq.current = { gameId: game.gameId, seq: lastSeq };
+    if (logShowing || !sameGame) {
+      setNews((n) => (n.length ? [] : n));
+      return;
+    }
+    const fresh = game.log
+      .filter((e) => e.seq > from)
+      .map((e) => describe(game, e))
+      .filter((l): l is EventLine => !!l);
+    // Each line its own node, added to the end: a screen reader queues the additions in turn
+    // rather than cutting one line off with the next. The last few only, so it never grows.
+    if (fresh.length) setNews((n) => [...n, ...fresh].slice(-6));
+  }, [game, lastSeq, logShowing]);
   useEffect(() => {
     if (tab === 'log') markLogSeen();
   }, [tab, markLogSeen]);
@@ -546,6 +570,11 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             : 'Your notes are down to one card in every category. Looks solved, accuse?'
           : ''}
       </span>
+      <div className="sr-only" aria-live="polite" data-testid="log-news">
+        {news.map((l) => (
+          <p key={l.seq}>{l.tone === 'private' ? `Private: ${l.text}` : l.text}</p>
+        ))}
+      </div>
       <TableMoments game={game} soundOn={soundOn} onPlaying={setMomentOn} />
       <FeedbackSheet game={game} soundOn={soundOn} held={feedbackHeld} onShowing={setFeedbackUp} />
       <Companion game={game} clockOffset={clockOffset} notesSolved={notesSolved} hush={momentOn || bannerPending} away={feedbackUp} accusing={accuseOpen && actions.accuse} />
