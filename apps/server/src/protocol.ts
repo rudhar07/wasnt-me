@@ -71,7 +71,9 @@ export type ErrorCode =
   | 'BAD_NAME'
   | 'NOT_IN_LOBBY'
   | 'NEED_PLAYERS'
-  | 'NO_GAME';
+  | 'NO_GAME'
+  /** The server hit a bug handling this message; nothing was done (try again). */
+  | 'SERVER_ERROR';
 
 export interface RoomMember {
   id: PlayerId;

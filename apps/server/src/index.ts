@@ -106,12 +106,38 @@ export class RoomServer extends Server<Env> {
     return true;
   }
 
-  /** Run a handler; log (never crash the room on) unexpected errors. */
-  private async guard(event: string, fn: () => void | Promise<void>): Promise<void> {
+  /**
+   * Run a handler; log (never crash the room on) unexpected errors. When it was someone's message
+   * (or their arrival), they're told it failed: a page that showed the move early takes it back
+   * instead of waiting on a reply that will never come.
+   */
+  private async guard(event: string, fn: () => void | Promise<void>, from?: Connection): Promise<void> {
     try {
       await fn();
     } catch (err) {
       this.reportServerError(`room.${event}`, err);
+      if (from) {
+        const msg: ServerMessage = { type: 'error', code: 'SERVER_ERROR', message: 'Something went wrong on our side. Try that again.' };
+        try {
+          from.send(JSON.stringify(msg));
+        } catch {
+          // Socket already closing.
+        }
+      }
+      await this.recover();
+    }
+  }
+
+  /**
+   * After a handler threw part-way: everyone gets the room as it really is now (so no screen keeps
+   * a half-done change), and whatever did change is stored, with the next alarm set.
+   */
+  private async recover(): Promise<void> {
+    try {
+      this.core?.resync(Date.now());
+      await this.save();
+    } catch (err) {
+      this.reportServerError('room.recover', err);
     }
   }
 
@@ -127,11 +153,11 @@ export class RoomServer extends Server<Env> {
   }
 
   override async onConnect(conn: Connection): Promise<void> {
-    await this.guard('connect', () => this.handleConnect(conn));
+    await this.guard('connect', () => this.handleConnect(conn), conn);
   }
 
   override async onMessage(conn: Connection, message: WSMessage): Promise<void> {
-    await this.guard('message', () => this.handleMessage(conn, message));
+    await this.guard('message', () => this.handleMessage(conn, message), conn);
   }
 
   override async onClose(conn: Connection): Promise<void> {

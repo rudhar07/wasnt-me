@@ -301,6 +301,13 @@ export class RoomCore {
     this.tick(now);
   }
 
+  /** Send everyone the room as it is now and mark it for saving (after an adapter error). */
+  resync(now: number): void {
+    if (this.s.expired) return;
+    this.dirty = true;
+    this.broadcast(now);
+  }
+
   // -------------------------------------------------------------------------
   // Timers
   // -------------------------------------------------------------------------
