@@ -175,8 +175,15 @@ function rows<T>(r: D1Result<T>): T[] {
   return r.results ?? [];
 }
 
+/** Midnight UTC at the start of the day `ms` falls on. */
+export function utcDayStart(ms: number): number {
+  return Math.floor(ms / DAY) * DAY;
+}
+
 export async function adminSummary(db: D1Database, now = Date.now()) {
-  const since14 = now - 14 * DAY;
+  // The last 14 calendar days in UTC, today (so far) included: each bar is one whole dated day,
+  // not a 24 h window that straddles two dates.
+  const since14 = utcDayStart(now) - 13 * DAY;
   const [totals, perDay, byCase, byPlayers, byReason, durations, openErrors, newFeedback, ratings] = await db.batch([
     db.prepare(
       `SELECT
@@ -208,7 +215,7 @@ export async function adminSummary(db: D1Database, now = Date.now()) {
   ]);
   const one = <T>(r: D1Result<T> | undefined): T => (rows(r as D1Result<T>)[0] ?? {}) as T;
   // Fill in missing days so the chart has 14 bars.
-  const days = Array.from({ length: 14 }, (_, i) => ({ day: i, date: new Date(since14 + (i + 1) * DAY - 1).toISOString().slice(0, 10), started: 0, finished: 0 }));
+  const days = Array.from({ length: 14 }, (_, i) => ({ day: i, date: new Date(since14 + i * DAY).toISOString().slice(0, 10), started: 0, finished: 0 }));
   for (const r of rows(perDay as D1Result<{ day: number; started: number; finished: number }>)) {
     const d = days[r.day];
     if (d) Object.assign(d, { started: r.started ?? 0, finished: r.finished ?? 0 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adminErrors, adminFeedback, fingerprint, pageParams, parseFeedback, recordError, recordFeedback, safeEqual } from '../src/admin';
+import { adminErrors, adminFeedback, adminSummary, fingerprint, pageParams, parseFeedback, recordError, recordEvent, recordFeedback, safeEqual } from '../src/admin';
 import { fakeD1 } from './helpers/d1';
 
 describe('feedback validation', () => {
@@ -94,5 +94,27 @@ describe('admin lists', () => {
     expect(pageParams(new URLSearchParams('limit=5000&before=12:3'))).toEqual({ limit: 500, before: '12:3' });
     expect(pageParams(new URLSearchParams('limit=abc&before=junk'))).toEqual({ limit: 200, before: null });
     expect(pageParams(new URLSearchParams('limit=0'))).toEqual({ limit: 1, before: null });
+  });
+});
+
+describe('admin summary', () => {
+  const at = (iso: string) => Date.parse(iso);
+
+  it('counts games per calendar day in UTC, today included', async () => {
+    const db = fakeD1();
+    const now = at('2026-12-14T09:30:00Z');
+    const start = (iso: string, id: string) =>
+      recordEvent(db, { type: 'game_started', room: 'ABCD', gameId: id, caseId: 'manor', players: 4, bots: 0, leaker: false, includeOptional: false }, at(iso));
+    await start('2026-12-13T23:59:00Z', 'late'); // yesterday, just before midnight
+    await start('2026-12-14T00:01:00Z', 'early'); // today, just after
+    await start('2026-12-14T09:00:00Z', 'now');
+    await start('2026-11-30T23:00:00Z', 'old'); // 14 days back: before the chart starts
+    await start('2026-12-01T00:00:00Z', 'first'); // the chart's first day
+    const s = await adminSummary(db, now);
+    expect(s.perDay).toHaveLength(14);
+    expect(s.perDay[0]).toMatchObject({ date: '2026-12-01', started: 1 });
+    expect(s.perDay.at(-2)).toMatchObject({ date: '2026-12-13', started: 1 });
+    expect(s.perDay.at(-1)).toMatchObject({ date: '2026-12-14', started: 2 });
+    expect(s.perDay.reduce((n, d) => n + d.started, 0)).toBe(4);
   });
 });

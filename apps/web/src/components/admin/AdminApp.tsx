@@ -312,7 +312,7 @@ function GamesPerDay({ days }: { days: Summary['perDay'] }) {
     <section className="panel p-4" aria-labelledby="gpd">
       <div className="mb-2 flex items-baseline justify-between">
         <h2 id="gpd" className="panel-title">
-          Games started per day · last 14 days
+          Games started per day · last 14 days (UTC)
         </h2>
         <span className="font-mono text-xs text-muted" aria-live="polite">
           {h ? `${h.date}: ${h.started} started · ${h.finished} finished` : 'tap or hover a bar'}
@@ -320,7 +320,7 @@ function GamesPerDay({ days }: { days: Summary['perDay'] }) {
       </div>
       {/* A minimum width keeps the labels readable on phones; the chart scrolls sideways instead. */}
       <div className="overflow-x-auto">
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[560px]" role="img" aria-label="Games started per day, last 14 days">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[560px]" role="img" aria-label="Games started per day, last 14 days, in UTC">
           {[...new Set([0, Math.round(max / 2), max])].map((v) => (
             <g key={v}>
               <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--color-line)" strokeWidth="1" />
@@ -358,7 +358,7 @@ function GamesPerDay({ days }: { days: Summary['perDay'] }) {
         </svg>
       </div>
       <table className="sr-only">
-        <caption>Games per day</caption>
+        <caption>Games per day (UTC dates)</caption>
         <thead>
           <tr>
             <th>Date</th>
