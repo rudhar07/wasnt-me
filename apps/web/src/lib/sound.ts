@@ -3,7 +3,10 @@
 // Tiny synthesized sound effects (Web Audio, no files). Muted by default.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { PlayerView } from '@wasnt-me/engine';
+import { accusationBeats, STAMP_FALL } from '@/components/overlays/AccusationMoment';
+import { revealTimeline } from '@/components/reveal/useRevealSequence';
 import { buzz } from './haptics';
+import { prefersFewerAnimations } from './motionPref';
 import { readStorage, writeStorage } from './storage';
 
 export type Sfx = 'yourTurn' | 'mustShow' | 'shown' | 'wrong' | 'win' | 'lose' | 'tick' | 'whoosh' | 'slide' | 'drumroll' | 'stamp' | 'slam'
@@ -311,18 +314,24 @@ export function useGameSounds(game: PlayerView, enabled: boolean): void {
     if (!sfx) return;
     // Android phones also feel it (lib/haptics: off with sound off or Fewer animations).
     if (sfx === 'yourTurn' || sfx === 'mustShow' || sfx === 'shown') buzz(sfx);
-    // Accusation results wait for the table's drumroll and stamp to finish, so they don't clash.
+    // Accusation results and the final verdict wait for their animation, so they land with it.
     // Not cancelled by the next update (bots move fast and would swallow it), so they check the
     // sound switch again when they go off.
     const later = sfx;
-    const accused = fresh.some((x) => x.event.type === 'accused');
-    if (!accused || (sfx !== 'wrong' && sfx !== 'win' && sfx !== 'lose')) {
-      // Just after the table sound, so the two don't land on top of each other.
-      if (table.size) window.setTimeout(() => playIfOn(later), 200);
-      else play(later);
+    const still = prefersFewerAnimations();
+    if (sfx === 'win' || sfx === 'lose') {
+      // With the reveal's verdict (it doesn't play out with Fewer animations: straight away then).
+      window.setTimeout(() => playIfOn(later), still ? 0 : revealTimeline(game.categories.length).verdict * 1000);
       return;
     }
-    const final = fresh.some((x) => x.event.type === 'gameOver');
-    window.setTimeout(() => playIfOn(later), final ? 900 : 1500);
+    if (sfx === 'wrong') {
+      // Just after the table's verdict stamp hits (the still version stamps straight away).
+      const b = accusationBeats(false, game.categories.length);
+      window.setTimeout(() => playIfOn(later), still ? 300 : (b.stamp + STAMP_FALL) * 1000 + 250);
+      return;
+    }
+    // Just after the table sound, so the two don't land on top of each other.
+    if (table.size) window.setTimeout(() => playIfOn(later), 200);
+    else play(later);
   }, [game, enabled]);
 }
