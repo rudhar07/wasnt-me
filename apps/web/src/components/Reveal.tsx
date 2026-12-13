@@ -75,9 +75,24 @@ export function Reveal({
   // Spectators and games nobody won get a shrug; only a player who lost it slumps.
   const outcome: HeroOutcome = result?.winner && result.winner === meId ? 'win' : result?.reason === 'solved' && meId ? 'lose' : 'shrug';
   // The big bouncy shout over the headline.
-  // "So close!" only fits someone still in the hunt; a player who used up every accusation lost long before.
+  // "So close!" only when Hindsight agrees you were close: you could have proven it before the
+  // end. A player who never had enough to be sure (or used up every accusation, or whose Hindsight
+  // isn't in yet) was simply beaten to it; the shout must not contradict the line under it.
   const iWasOut = !!game.players.find((p) => p.id === meId)?.lockedOut;
-  const shout = outcome === 'win' ? 'Case closed!' : outcome === 'lose' ? (iWasOut ? 'Beaten to it' : 'So close!') : result?.reason === 'solved' ? 'Case closed!' : result?.reason === 'cold' ? 'Cold case' : 'Case dropped';
+  const myHindsight = room.hindsight?.find((h) => h.player === meId);
+  const wasClose = !iWasOut && myHindsight?.solvableTurn != null;
+  const shout =
+    outcome === 'win'
+      ? 'Case closed!'
+      : outcome === 'lose'
+        ? wasClose
+          ? 'So close!'
+          : 'Beaten to it'
+        : result?.reason === 'solved'
+          ? 'Case closed!'
+          : result?.reason === 'cold'
+            ? 'Cold case'
+            : 'Case dropped';
   // This game's points by reason, so the scoreboard can float a chip for each one.
   const gains = useMemo(() => gainsOf(game), [game]);
   const played = useMemo(() => ({ winner: result?.winner ?? null }), [result?.winner]);
