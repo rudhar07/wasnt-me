@@ -592,7 +592,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         ref={gridRef}
         style={gridStyle}
         className={`grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 short:px-2 short:pt-2 ${phoneBar ? 'pb-[calc(var(--bar-h)+88px)] short:pb-[calc(var(--bar-h)+4px)]' : 'pb-44'} lg:grid-cols-[var(--hand-w)_minmax(0,1fr)_var(--nb-w)] lg:grid-rows-[minmax(0,1fr)_var(--log-h)] lg:pb-3 lg:[--log-h:200px] lg:[@media(max-height:900px)]:[--log-h:132px] ${logDrag ? 'cursor-row-resize select-none' : fewer ? '' : 'lg:transition-[grid-template-rows] lg:duration-300 lg:ease-out'}`}>
-        <aside className={panel('hand', 'lg:row-span-1 lg:overflow-y-auto min-[87.5rem]:row-span-2')}>
+        <aside aria-label="Hand and tips" className={panel('hand', 'lg:row-span-1 lg:overflow-y-auto min-[87.5rem]:row-span-2')}>
           <HandPanel game={game} />
           {/* The landing and lobby have this too, but a game can't be left to reach them. On wide
               screens they sit at the column's foot, not hard under the last card. */}
@@ -608,7 +608,10 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           </div>
         </aside>
 
-        <section ref={boardRef} className={panel('board', `gap-3 lg:overflow-y-auto ${myMove ? 'turn-glow' : ''}`)}>
+        {/* The game's one main landmark, with the case's name as the page heading, so a screen
+            reader can jump straight to the cards past the top bar, players and tabs. */}
+        <main ref={boardRef} className={panel('board', `gap-3 lg:overflow-y-auto ${myMove ? 'turn-glow' : ''}`)}>
+          <h1 className="sr-only">{c.title}</h1>
           {phoneBar === null && !over && turnNote('sticky top-0 z-10 shrink-0 shadow-[0_4px_10px_rgb(0_0_0/0.35)]')}
           <Board game={game} selection={selection} onSelect={setSelection} ruledOut={ruledOut} onCrossOut={crossOut} />
           <div data-board-actions className="sticky bottom-0 z-10 hidden border-t-4 border-frame bg-panel-2/95 px-2 pt-2 pb-1 shadow-[0_-4px_12px_rgb(28_26_23/0.15)] backdrop-blur lg:block">
@@ -624,9 +627,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
               sending={snapshot.sending}
             />
           </div>
-        </section>
+        </main>
 
-        <aside className={panel('notebook', 'lg:row-span-2 lg:overflow-hidden')}>
+        <aside aria-label="Notebook" className={panel('notebook', 'lg:row-span-2 lg:overflow-hidden')}>
           <Notebook game={game} auto={auto} data={notebook} onChange={updateNotebook} picks={selection} />
         </aside>
 
@@ -635,7 +638,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             1400px it sits under the board alone: the hand column runs the full height beside it,
             so the last cards, Fewer animations and Leave room aren't cut off above the log, and
             the log lines up with the board instead of starting under the hand. */}
-        <section ref={logRef} className={panel('log', 'lg:relative lg:col-span-2 lg:overflow-visible lg:pr-[76px] min-[87.5rem]:col-span-1 min-[87.5rem]:col-start-2')}>
+        <section ref={logRef} aria-label="Incident log" className={panel('log', 'lg:relative lg:col-span-2 lg:overflow-visible lg:pr-[76px] min-[87.5rem]:col-span-1 min-[87.5rem]:col-start-2')}>
           <LogGrip height={logH} current={logNow} onResize={setLogH} onDragging={setLogDrag} />
           {logSlim && <LogStrip game={game} onExpand={() => setLogH(logMax())} />}
           {/* Folded to the strip, the full log stays on the page for screen readers (its new lines
