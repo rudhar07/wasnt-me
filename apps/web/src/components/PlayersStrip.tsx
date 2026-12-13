@@ -123,7 +123,7 @@ export function PlayersStrip({
                 // isolate: the turn pill sits under the chip's content but over its background.
                 // A small mugshot polaroid: the avatar against a height chart, a number plate with the name.
                 // On a wide screen the polaroids share out the row (up to a size) instead of huddling left.
-                className={`relative isolate flex min-h-11 shrink-0 items-center gap-2 rounded-[2px] bg-panel p-1 pr-2 shadow-[0_2px_4px_rgb(28_26_23/0.25)] short:min-h-9 short:py-0.5 lg:max-w-72 lg:min-w-36 lg:flex-1 lg:shrink lg:basis-0 ${p.wrongAccusations ? 'animate-shake' : ''} ${
+                className={`relative isolate flex min-h-11 shrink-0 items-center gap-2 rounded-[2px] bg-panel p-1 pr-2 shadow-[0_2px_4px_rgb(28_26_23/0.25)] short:min-h-9 short:py-0.5 lg:max-w-72 lg:min-w-36 lg:flex-1 lg:shrink lg:basis-0 lg:@container/chip ${p.wrongAccusations ? 'animate-shake' : ''} ${
                   disproving && !active ? 'ring-2 ring-warn' : ''
                 }`}
               >
@@ -169,21 +169,23 @@ export function PlayersStrip({
                       <span className="shrink-0 whitespace-pre" title={`${p.bot} bot`}>
                         {' '}
                         <Ink name="robot" size={13} />
-                        <span className="hidden xl:inline"> {p.bot}</span>
+                        <span className="hidden @[16rem]/chip:inline"> {p.bot}</span>
                       </span>
                     )}
                   </span>
                   <span className="mt-0.5 flex gap-1.5 font-mono text-[10px] text-muted short:mt-0 lg:mt-0 lg:grid lg:grid-flow-col lg:grid-rows-[repeat(3,auto)] lg:justify-end lg:justify-items-end lg:gap-x-3 lg:gap-y-0 lg:text-[11px] lg:leading-3 lg:whitespace-nowrap">
-                    {/* Phones get the bare counts; a wide screen has room to say what they are. */}
+                    {/* Phones and a crowded row get the bare counts, so names aren't cut to a letter;
+                        a roomy polaroid says what they are. */}
                     <span title="Cards in hand" className="inline-flex items-center gap-0.5">
                       <Ink name="card" size={11} />
                       {p.handCount}
-                      <span className="hidden lg:inline">{p.handCount === 1 ? ' card' : ' cards'}</span>
+                      <span className="hidden @[15rem]/chip:inline">{p.handCount === 1 ? ' card' : ' cards'}</span>
                     </span>
                     {!!theories[p.id] && (
                       <span title="Theories filed" className="hidden items-center gap-0.5 lg:inline-flex">
                         <Ink name="search" size={11} />
-                        {theories[p.id]} {theories[p.id] === 1 ? 'theory' : 'theories'}
+                        {theories[p.id]}
+                        <span className="hidden @[15rem]/chip:inline">{theories[p.id] === 1 ? ' theory' : ' theories'}</span>
                       </span>
                     )}
                     {/* Others always see "showing…" so an honest pass still looks like a lie to them. */}
@@ -206,14 +208,14 @@ export function PlayersStrip({
                       <Pop settled={settled} title="Wrong accusations">
                         <Ink name="wrong" size={11} />
                         {p.wrongAccusations}
-                        <span className="hidden lg:inline"> wrong</span>
+                        <span className="hidden @[15rem]/chip:inline"> wrong</span>
                       </Pop>
                     )}
                     {p.logsUsed > 0 && (
                       <Pop key={`logs${p.logsUsed}`} settled={settled} title="Times they ran the logs">
                         <Ink name="logs" size={11} />
                         {p.logsUsed}
-                        <span className="hidden lg:inline">{p.logsUsed === 1 ? ' log' : ' logs'}</span>
+                        <span className="hidden @[15rem]/chip:inline">{p.logsUsed === 1 ? ' log' : ' logs'}</span>
                       </Pop>
                     )}
                     {p.left ? (
