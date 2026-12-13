@@ -1,12 +1,13 @@
 // Computer players. A bot decides ONLY from its own PlayerView, exactly like a human client.
 //  - easy: plays like a casual player. It crosses off cards it has seen (now and then a shown card
 //    only sinks in a couple of turns later), reads its own clue if it's a simple one, notices when
-//    nobody could disprove its theory, rarely runs the logs, and with two answers left sometimes
+//    nobody could disprove its theory, now and then runs the logs, and with two answers left sometimes
 //    goes with a hunch (a wrong guess costs it a PIP, like anyone else).
 //  - sharp: plays like a good player with a notebook. It reasons with the full consistency solver
-//    but doesn't catch every hint from other players' exchanges, picks one of the theories (or a
-//    log question) that should rule out about the most answers, accuses once one answer is left,
-//    and with two left takes a calculated guess when someone else looks close to solving it.
+//    but doesn't catch every hint from other players' exchanges, picks one of the theories that
+//    should rule out about the most answers (or a log question, when one clearly beats them),
+//    accuses once one answer is left, and with two left takes a calculated guess when someone
+//    else looks close to solving it.
 import { activeCategories, categoryOfCard, getCase } from './case';
 import { allAnswers, holds } from './clues';
 import { absorb, consistentAnswers, initialKnowledge } from './solver';
@@ -21,6 +22,14 @@ const EASY_SLIP = { chance: 0.25, turns: 2 } as const;
 const EASY_HUNCH = 0.3;
 /** Easy: chance, each turn while lots is still open, of running the logs. */
 const EASY_LOGS = { chance: 0.15, minAnswers: 20 } as const;
+/**
+ * Everyone: theories are the heart of the game (and what a new player learns from watching), so a
+ * bot never runs the logs on its first turn, only now and then on its second, never twice in a
+ * row, and never right after the previous player ran them.
+ */
+const LOGS_ON_SECOND_TURN = 0.2;
+/** Sharp: a log question has to beat the best theory by this much to be worth the turn. */
+const SHARP_LOG_EDGE = 1.25;
 /** Sharp: chance of missing what an exchange between two other players proves. */
 const SHARP_MISS = { disproved: 0.3, couldNot: 0.2 } as const;
 /** Sharp: theories scoring at least this share of the best one are all fair picks. */
@@ -40,6 +49,7 @@ export function botAction(view: PlayerView, level: BotLevel, rng: Rng): Action |
   if (!can.makeTheory && !can.endTurn && !can.accuse) return null;
 
   const c = getCase(view.caseId);
+  const logsOk = can.runLogs && logsFitNow(view);
   let candidates = level === 'sharp' ? sharpCandidates(view, true) : easyCandidates(view, c);
   if (candidates.length === 0) candidates = allAnswers(c, view.categories); // never stall
   if (can.accuse && candidates.length === 1) return { type: 'accuse', accusation: candidates[0]! };
@@ -52,14 +62,27 @@ export function botAction(view: PlayerView, level: BotLevel, rng: Rng): Action |
   if (can.endTurn) return { type: 'endTurn' };
   if (!can.makeTheory) return null;
   if (level === 'easy') {
-    if (can.runLogs && candidates.length >= EASY_LOGS.minAnswers && chance(view, `logs:${view.turn.number}`) < EASY_LOGS.chance) {
+    if (logsOk && candidates.length >= EASY_LOGS.minAnswers && chance(view, `logs:${view.turn.number}`) < EASY_LOGS.chance) {
       const cats = activeCategories(c, view.settings).filter((k) => k.attributes.length);
       const cat = cats[rng.int(cats.length)];
       if (cat) return { type: 'runLogs', category: cat.id, attr: cat.attributes[rng.int(cat.attributes.length)]!.id };
     }
     return { type: 'makeTheory', theory: randomTheory(candidates, view.categories, rng) };
   }
-  return sharpTurn(view, c, candidates, can.runLogs, rng);
+  return sharpTurn(view, c, candidates, logsOk, rng);
+}
+
+/** Whether running the logs this turn would look natural (see LOGS_ON_SECOND_TURN). */
+function logsFitNow(view: PlayerView): boolean {
+  const me = view.me?.id;
+  const myTurns = view.log.filter((l) => l.event.type === 'turnStarted' && l.event.player === me).length;
+  if (myTurns <= 1) return false;
+  if (myTurns === 2 && chance(view, `logs-early:${view.turn.number}`) >= LOGS_ON_SECOND_TURN) return false;
+  // The last move anyone made, and my own last move: neither may be a log run.
+  const moves = view.log.filter((l) => l.event.type === 'theory' || l.event.type === 'ranLogs');
+  if (moves.at(-1)?.event.type === 'ranLogs') return false;
+  const myLast = moves.findLast((l) => 'player' in l.event && l.event.player === me);
+  return myLast?.event.type !== 'ranLogs';
 }
 
 function noWrongGuessYet(view: PlayerView): boolean {
@@ -227,7 +250,7 @@ function sharpTurn(view: PlayerView, c: Case, candidates: Selection[], canRunLog
         if (!bestLog || score > bestLog.score) bestLog = { category: cat.id, attr: a.id, score };
       }
     }
-    if (bestLog && bestLog.score > top) return { type: 'runLogs', category: bestLog.category, attr: bestLog.attr };
+    if (bestLog && bestLog.score > top * SHARP_LOG_EDGE) return { type: 'runLogs', category: bestLog.category, attr: bestLog.attr };
   }
   return { type: 'makeTheory', theory: pick.theory };
 }

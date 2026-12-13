@@ -52,6 +52,10 @@ function botGame(levels: BotLevel[], seed: number, opts: { leakerMode?: boolean;
   // Times a bot made exactly the same theory as its previous one.
   let repeats = 0;
   const lastTheory = new Map<PlayerId, string>();
+  // Every theory / log run in the order the log shows them, with the mover's own turn count.
+  const moves: Array<{ by: PlayerId; type: 'makeTheory' | 'runLogs'; ownTurn: number }> = [];
+  const ownTurns = new Map<PlayerId, number>();
+  let counted = -1;
   for (let step = 0; step < 3000; step++) {
     if (s.phase === 'GAME_OVER' && !s.vote?.open) break;
     if (s.phase === 'AWAITING_DISPROVE' && (s.pending!.validCards.length === 0 || s.pending!.lied)) {
@@ -67,11 +71,16 @@ function botGame(levels: BotLevel[], seed: number, opts: { leakerMode?: boolean;
           : s.turn.playerId;
     const view = viewFor(s, id);
     const level = s.players.find((p) => p.id === id)!.bot!;
+    if (s.phase === 'TURN' && counted !== s.turn.number) {
+      counted = s.turn.number;
+      ownTurns.set(id, (ownTurns.get(id) ?? 0) + 1);
+    }
     const t0 = Date.now();
     const action = botAction(view, level, rng);
     slowest = Math.max(slowest, thinkTime(Date.now() - t0, () => botAction(view, level, seededRng(step))));
     if (!action) throw new Error(`bot ${id} stalled in ${s.phase}`);
     if (action.type === 'lie') lies++;
+    if (action.type === 'makeTheory' || action.type === 'runLogs') moves.push({ by: id, type: action.type, ownTurn: ownTurns.get(id)! });
     if (action.type === 'makeTheory') {
       const key = JSON.stringify(action.theory);
       if (lastTheory.get(id) === key) repeats++;
@@ -86,7 +95,7 @@ function botGame(levels: BotLevel[], seed: number, opts: { leakerMode?: boolean;
     }
     s = r.state;
   }
-  return { s, accusations, slowest, lies, repeats };
+  return { s, accusations, slowest, lies, repeats, moves };
 }
 
 describe('bots', () => {
@@ -120,6 +129,24 @@ describe('bots', () => {
     // for retuning without the test going flaky.
     expect(sharpWins).toBeGreaterThanOrEqual(11);
     expect(sharpWins).toBeLessThanOrEqual(19);
+  });
+
+  it('open with theories and run the logs only now and then: never on their first turn, never twice in a row', () => {
+    let theories = 0;
+    let logs = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const { moves } = botGame(['sharp', 'easy', 'sharp', 'easy'], seed, { caseId: listCases()[seed % listCases().length]!.id });
+      moves.forEach((m, i) => {
+        if (m.type === 'makeTheory') return theories++;
+        logs++;
+        expect(m.ownTurn).toBeGreaterThan(1);
+        // Not right after the player before, nor after this bot's own last move.
+        expect(moves[i - 1]?.type).not.toBe('runLogs');
+        expect(moves.slice(0, i).findLast((x) => x.by === m.by)?.type).not.toBe('runLogs');
+      });
+    }
+    expect(logs).toBeGreaterThan(0);
+    expect(logs / (logs + theories)).toBeLessThan(0.2);
   });
 
   it('play Leaker mode: lie sometimes, vote at the end, still never accuse wildly', () => {
