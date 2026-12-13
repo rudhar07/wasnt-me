@@ -179,6 +179,14 @@ export async function caseFileImage({ tab, lines }: { tab: string; lines: string
     ),
     // An empty `fonts` list would replace the renderer's built-in font and leave it with none at all
     // (it throws "No fonts are loaded"), so with neither Google font it gets no list and uses its own.
-    { ...OG_SIZE, ...(fonts.length ? { fonts } : {}) },
+    {
+      ...OG_SIZE,
+      ...(fonts.length ? { fonts } : {}),
+      // The picture only changes with the room code and a new deploy (which changes the ?hash on its
+      // URL and clears the CDN), so let the CDN keep it: otherwise every chat app's preview fetch
+      // draws it again from scratch, a couple of seconds each on a cold server. A picture drawn
+      // without the desk fonts (Google didn't answer) isn't kept, so the next fetch tries again.
+      ...(fonts.length === 2 ? { headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=31536000, stale-while-revalidate=86400' } } : {}),
+    },
   );
 }
