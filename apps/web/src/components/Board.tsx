@@ -70,7 +70,7 @@ export function Board({
   return (
     // A cork board in a wooden frame; everything on it is pinned paper.
     <div ref={frameRef} className="cork-frame rounded-md p-2 short:p-1.5 lg:flex lg:grow lg:flex-col" data-testid="board">
-    <div className="@container/cork cork flex flex-col gap-4 rounded-sm p-3 short:gap-2.5 short:px-2.5 short:py-2 lg:grow">
+    <div className="cork flex flex-col gap-4 rounded-sm p-3 short:gap-2.5 short:px-2.5 short:py-2 lg:grow">
       {/* The case report pinned at the top: title, ready stamp and the meter.
           A sideways phone puts the title row beside the meter (and drops the title): one slim line. */}
       <div className="relative flex -rotate-[0.4deg] flex-col gap-4 bg-panel px-3 pt-3 pb-2 shadow-[0_2px_5px_rgb(0_0_0/0.3)] short:flex-row short:items-center short:gap-3 short:py-1.5 lg:flex-row lg:items-center lg:gap-6 lg:py-2">
@@ -113,13 +113,14 @@ export function Board({
         </div>
       )}
 
-      {/* On a laptop or bigger every card is capped so the whole board fits the column's height
-          (useCardCap measures what's there and sets --card-cap). A wide board puts two categories
-          side by side, so half as many bands and bigger cards, each still one line of six
-          (wrapping to two lines of three there would double each band's height). */}
+      {/* On a laptop or bigger useCardCap picks the layout giving the biggest cards that still let
+          the whole board fit the column's height (categories one under another or two side by
+          side, six cards to a line or three) and marks it here: data-fit, --across, --four and
+          --card-cap. The rows then sit in the middle of any cork left over. Unmarked (phones,
+          tablets), each row sizes itself to its width. */}
       <div
         ref={rowsRef}
-        className="flex flex-col gap-4 short:gap-2.5 @[1040px]/cork:grid @[1040px]/cork:grid-cols-2 @[1040px]/cork:gap-x-6 @[1040px]/cork:[&_.board-grid]:grid-cols-[repeat(6,minmax(0,var(--card-cap,1fr)))] @[1040px]/cork:[&_.board-grid-4>:first-child]:col-start-2"
+        className="flex flex-col gap-4 short:gap-2.5 data-fit:grow data-[fit=1]:justify-center-safe data-[fit=2]:grid data-[fit=2]:grid-cols-2 data-[fit=2]:items-start data-[fit=2]:gap-x-6 data-[fit=2]:[align-content:safe_center] [&[data-fit]_.board-grid]:grid-cols-[repeat(var(--across),minmax(0,var(--card-cap)))] [&[data-fit]_.board-grid.board-grid-4]:grid-cols-[repeat(var(--four),minmax(0,var(--card-cap)))] [&[data-fit]_.board-grid>*]:col-start-auto [&[data-fit]_.board-grid]:gap-x-2"
       >
       {cats.map((cat, i) => (
         <CategoryRow

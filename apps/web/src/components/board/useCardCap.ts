@@ -2,16 +2,38 @@
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
-/** Smallest a capped card gets (px): any smaller and the labels stop fitting, so the board scrolls instead. */
+/** A card's size of choice at the least (px): below it, the board first tries smaller cards that fit... */
 const MIN_CARD = 80;
+/** ...down to this (px), where every label still reads; below it the board scrolls instead. */
+const FLOOR = 64;
+/** Gap between two categories side by side (px): the wrapper's gap-x-6. */
+const COL_GAP = 24;
 
 const px = (v: string) => parseFloat(v) || 0;
 
+/** How the rows are laid out on a laptop or bigger. */
+type Fit = {
+  /** Categories side by side (2) or one under another (1). */
+  cols: 1 | 2;
+  /** Cards per line in a six-card row. */
+  across: 6 | 3;
+  /** Cards per line in a four-card row. */
+  four: 4 | 2;
+  card: number;
+};
+
+/** What a row is made of, measured off the board as it stands. */
+type Row = { n: number; label: number };
+
 /**
- * On a laptop or bigger, caps every card (as --card-cap on the rows' wrapper) at the size that lets
- * the whole board fit its column's height, measured from what is really there: the pinned turn note,
- * the case report, the current theory's index card, My theories (folded), the action bar, each row's
- * label and caption. Never under MIN_CARD: then the column scrolls.
+ * On a laptop or bigger, picks the layout that gives the biggest cards which still let the whole
+ * board fit its column's height: categories one under another or two side by side, six cards to a
+ * line or three. Measured from what is really there: the pinned turn note, the case report, the
+ * current theory's index card, My theories (folded), the action bar, each row's label and each
+ * card's caption. When nothing fits even at MIN_CARD, it takes the layout that leaves the least
+ * to scroll, at MIN_CARD.
+ *
+ * Sets data-fit (1 or 2 columns), --across, --four and --card-cap on the rows' wrapper.
  */
 export function useCardCap(frameRef: RefObject<HTMLElement | null>, wrapRef: RefObject<HTMLElement | null>) {
   const fitRef = useRef<() => void>(() => {});
@@ -23,66 +45,16 @@ export function useCardCap(frameRef: RefObject<HTMLElement | null>, wrapRef: Ref
     const cork = wrap?.parentElement;
     if (!frame || !wrap || !section || !cork) return;
     if (!window.matchMedia('(min-width: 64rem)').matches || !section.clientHeight) {
-      wrap.style.removeProperty('--card-cap');
+      clear(wrap);
       return;
     }
     // A couple of passes: a card's caption can wrap (or stop wrapping) at the new size.
     for (let pass = 0; pass < 3; pass++) {
-      const cap = measure(section, frame, cork, wrap);
-      if (cap === null) return;
-      const next = `${cap}px`;
-      if (wrap.style.getPropertyValue('--card-cap') === next) return;
-      wrap.style.setProperty('--card-cap', next);
+      const fit = choose(section, frame, cork, wrap);
+      if (!fit) return;
+      if (!apply(wrap, fit)) return;
     }
   };
-
-  function measure(section: HTMLElement, frame: HTMLElement, cork: HTMLElement, wrap: HTMLElement): number | null {
-    const sr = section.getBoundingClientRect();
-    const wr = wrap.getBoundingClientRect();
-    const corkStyle = getComputedStyle(cork);
-    // Everything above the rows (turn note, case report, theory card), in the column's own scrolled coordinates.
-    const above = wr.top - sr.top - section.clientTop + section.scrollTop;
-    // Below the rows on the cork: My theories, counted folded (opened, the column scrolls).
-    let below = 0;
-    const last = cork.lastElementChild as HTMLElement | null;
-    if (last && last !== wrap) {
-      below = last.getBoundingClientRect().bottom - wr.bottom;
-      if (last instanceof HTMLDetailsElement && last.open) {
-        const summary = last.querySelector('summary');
-        below -= last.offsetHeight - (summary?.offsetHeight ?? 0);
-      }
-    }
-    const frameStyle = getComputedStyle(frame);
-    below += px(corkStyle.paddingBottom) + px(corkStyle.borderBottomWidth) + px(frameStyle.paddingBottom) + px(frameStyle.borderBottomWidth);
-    // The column's own pieces after the board (the action bar), with the gaps between them.
-    const sectionStyle = getComputedStyle(section);
-    const sectionGap = px(sectionStyle.rowGap);
-    for (let el = frame.nextElementSibling as HTMLElement | null; el; el = el.nextElementSibling as HTMLElement | null) {
-      if (getComputedStyle(el).display === 'none') continue;
-      below += el.offsetHeight + sectionGap;
-    }
-    below += px(sectionStyle.paddingBottom);
-    const avail = section.clientHeight - above - below;
-
-    const sets = [...wrap.querySelectorAll<HTMLElement>(':scope > fieldset')];
-    if (!sets.length) return null;
-    // Rows side by side share a band.
-    const bands = new Set(sets.map((f) => f.offsetTop)).size;
-    const bandH = (avail - (bands - 1) * px(getComputedStyle(wrap).rowGap)) / bands;
-    let card = Infinity;
-    for (const set of sets) {
-      const grid = set.querySelector<HTMLElement>('.board-grid');
-      if (!grid || !grid.children.length) continue;
-      const items = [...grid.children] as HTMLElement[];
-      const lines = new Set(items.map((i) => i.offsetTop)).size;
-      // The label above the cards, and how much taller than wide a card is (its caption).
-      const label = set.offsetHeight - grid.offsetHeight;
-      const extra = Math.max(...items.map((i) => i.offsetHeight - i.offsetWidth));
-      card = Math.min(card, (bandH - label - (lines - 1) * px(getComputedStyle(grid).rowGap)) / lines - extra);
-    }
-    if (!Number.isFinite(card)) return null;
-    return Math.max(MIN_CARD, Math.floor(card));
-  }
 
   // Each render (a theory card coming or going, My theories appearing, a new game).
   useLayoutEffect(() => fitRef.current());
@@ -107,4 +79,140 @@ export function useCardCap(frameRef: RefObject<HTMLElement | null>, wrapRef: Ref
       ro.disconnect();
     };
   }, [frameRef]);
+}
+
+function clear(wrap: HTMLElement) {
+  for (const p of ['--card-cap', '--across', '--four']) wrap.style.removeProperty(p);
+  delete wrap.dataset.fit;
+}
+
+/** Puts a layout on the wrapper; false when it was already there. */
+function apply(wrap: HTMLElement, fit: Fit): boolean {
+  const next = { cap: `${fit.card}px`, across: String(fit.across), four: String(fit.four), cols: String(fit.cols) };
+  const same =
+    wrap.style.getPropertyValue('--card-cap') === next.cap &&
+    wrap.style.getPropertyValue('--across') === next.across &&
+    wrap.style.getPropertyValue('--four') === next.four &&
+    wrap.dataset.fit === next.cols;
+  if (same) return false;
+  wrap.style.setProperty('--card-cap', next.cap);
+  wrap.style.setProperty('--across', next.across);
+  wrap.style.setProperty('--four', next.four);
+  wrap.dataset.fit = next.cols;
+  return true;
+}
+
+function choose(section: HTMLElement, frame: HTMLElement, cork: HTMLElement, wrap: HTMLElement): Fit | null {
+  const sr = section.getBoundingClientRect();
+  const wr = wrap.getBoundingClientRect();
+  const corkStyle = getComputedStyle(cork);
+  // Everything above the rows (turn note, case report, theory card), in the column's own scrolled coordinates.
+  const above = wr.top - sr.top - section.clientTop + section.scrollTop;
+  // Below the rows on the cork: My theories, counted folded (opened, the column scrolls).
+  let below = 0;
+  const last = cork.lastElementChild as HTMLElement | null;
+  if (last && last !== wrap) {
+    below = last.getBoundingClientRect().bottom - wr.bottom;
+    if (last instanceof HTMLDetailsElement && last.open) {
+      const summary = last.querySelector('summary');
+      below -= last.offsetHeight - (summary?.offsetHeight ?? 0);
+    }
+  }
+  const frameStyle = getComputedStyle(frame);
+  below += px(corkStyle.paddingBottom) + px(corkStyle.borderBottomWidth) + px(frameStyle.paddingBottom) + px(frameStyle.borderBottomWidth);
+  // The column's own pieces after the board (the action bar), with the gaps between them.
+  const sectionStyle = getComputedStyle(section);
+  const sectionGap = px(sectionStyle.rowGap);
+  for (let el = frame.nextElementSibling as HTMLElement | null; el; el = el.nextElementSibling as HTMLElement | null) {
+    if (getComputedStyle(el).display === 'none') continue;
+    below += el.offsetHeight + sectionGap;
+  }
+  below += px(sectionStyle.paddingBottom);
+  // A pixel spare, so rounding never leaves a 1px scroll.
+  const avail = section.clientHeight - above - below - 1;
+
+  const sets = [...wrap.querySelectorAll<HTMLElement>(':scope > fieldset')];
+  if (!sets.length) return null;
+  const rows: Row[] = [];
+  // How much taller than wide a card is: the pin's room, the padding and the caption.
+  let extra = 0;
+  let gx = 0;
+  let gy = 0;
+  for (const set of sets) {
+    const grid = set.querySelector<HTMLElement>('.board-grid');
+    if (!grid || !grid.children.length) continue;
+    const gs = getComputedStyle(grid);
+    gx = px(gs.columnGap);
+    gy = px(gs.rowGap);
+    // The label above the cards: from the row's top to its cards' (a row beside a taller one stretches, so not its height).
+    rows.push({ n: grid.children.length, label: grid.getBoundingClientRect().top - set.getBoundingClientRect().top });
+    for (const item of grid.children as HTMLCollectionOf<HTMLElement>) extra = Math.max(extra, item.offsetHeight - item.offsetWidth);
+  }
+  if (!rows.length) return null;
+  const bandGap = px(getComputedStyle(wrap).rowGap);
+  const width = wrap.clientWidth;
+
+  /** Cards per line for a row of n cards in a column colW wide, at card width w. */
+  const perLine = (n: number, across: 6 | 3, colW: number, w: number) => {
+    if (n > 4) return across;
+    // A short row (four cards) goes on one line, or two even lines where three cards to a line is all that fits.
+    if (across === 6 || n * w + (n - 1) * gx <= colW) return n;
+    return Math.ceil(n / 2);
+  };
+
+  /** Height of the rows in a layout at card width w, or Infinity when the cards don't fit across. */
+  const height = (cols: 1 | 2, across: 6 | 3, w: number) => {
+    const colW = cols === 2 ? (width - COL_GAP) / 2 : width;
+    const cardH = w + extra;
+    const hs: number[] = [];
+    for (const r of rows) {
+      const k = perLine(r.n, across, colW, w);
+      if (k * w + (k - 1) * gx > colW + 0.5) return Infinity;
+      const lines = Math.ceil(r.n / k);
+      hs.push(r.label + lines * cardH + (lines - 1) * gy);
+    }
+    // Side by side, rows pair up into bands as tall as the taller of the two.
+    const bands: number[] = [];
+    for (let i = 0; i < hs.length; i += cols) bands.push(Math.max(...hs.slice(i, i + cols)));
+    return bands.reduce((a, b) => a + b, 0) + (bands.length - 1) * bandGap;
+  };
+
+  const layouts: [1 | 2, 6 | 3][] = [
+    [1, 6],
+    [2, 6],
+    [1, 3],
+    [2, 3],
+  ];
+  const fitFor = (cols: 1 | 2, across: 6 | 3, w: number): Fit => {
+    const colW = cols === 2 ? (width - COL_GAP) / 2 : width;
+    return { cols, across, card: w, four: perLine(4, across, colW, w) === 4 ? 4 : 2 };
+  };
+
+  /** The biggest card that fits, over every layout, never under min. */
+  const biggest = (min: number) => {
+    let best: Fit | null = null;
+    for (const [cols, across] of layouts) {
+      for (let w = Math.floor(width); w >= min && (!best || w > best.card); w--) {
+        if (height(cols, across, w) <= avail) {
+          best = fitFor(cols, across, w);
+          break;
+        }
+      }
+    }
+    return best;
+  };
+  const fit = biggest(MIN_CARD) ?? biggest(FLOOR);
+  if (fit) return fit;
+  // Nothing fits: whichever layout leaves the least below the fold, its cards MIN_CARD where they
+  // fit across, else as wide as fit (not under FLOOR).
+  let least: { fit: Fit; h: number } | null = null;
+  for (const [cols, across] of layouts) {
+    for (let w = MIN_CARD; w >= FLOOR; w--) {
+      const h = height(cols, across, w);
+      if (h === Infinity) continue;
+      if (h < (least?.h ?? Infinity)) least = { fit: fitFor(cols, across, w), h };
+      break;
+    }
+  }
+  return least?.fit ?? null;
 }
