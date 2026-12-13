@@ -5,9 +5,11 @@ import type { Mark } from '@/lib/notebook';
  * colour (a tick, a cross, a question mark, a pencil dot) and still reads for colour-blind
  * players and at a glance. A mark the game filled in itself (`auto`) sits inside a hand-drawn
  * ring on a soft wash of its colour: same family, clearly not your own handwriting.
+ * A blank with `hint` (the player passed on a theory naming this card) shows a small, thin
+ * pencilled cross instead of the dot: a note in the margin, clearly not a mark of your own.
  * Colour comes from currentColor.
  */
-export function MarkGlyph({ mark, auto = false, className = '' }: { mark: Mark; auto?: boolean; className?: string }) {
+export function MarkGlyph({ mark, auto = false, hint = false, className = '' }: { mark: Mark; auto?: boolean; hint?: boolean; className?: string }) {
   return (
     <svg aria-hidden viewBox="0 0 32 32" className={`block ${className}`} fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
       {auto && mark !== '' && (
@@ -32,7 +34,13 @@ export function MarkGlyph({ mark, auto = false, className = '' }: { mark: Mark; 
           </>
         )}
       </g>
-      {mark === '' && <circle cx="16" cy="16" r="1.7" fill="currentColor" stroke="none" />}
+      {mark === '' && !hint && <circle cx="16" cy="16" r="1.7" fill="currentColor" stroke="none" />}
+      {mark === '' && hint && (
+        <g strokeWidth="1.6" strokeDasharray="2.2 2">
+          <path d="M11.5 11.2l9.2 9.6" />
+          <path d="M20.6 11l-9.2 9.8" />
+        </g>
+      )}
     </svg>
   );
 }

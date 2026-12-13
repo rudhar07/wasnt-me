@@ -15,6 +15,7 @@ import {
   saveAutoSeen,
   allNarrowed,
   rowSource,
+  passHints,
   stillInPlay,
   theoryOnTable,
   type Mark,
@@ -71,6 +72,11 @@ export function Notebook({
   // The theory being asked about (or just answered): its rows get flagged, so you can see at a
   // glance what you already know about each of its cards.
   const onTable = theoryOnTable(game);
+  // Rookie notes also pencil in who passed on which cards (public: the whole table saw it).
+  // Detective mode leaves that to you.
+  const rookie = game.settings.notebookMode === 'rookie';
+  const passed = rookie ? passHints(game) : new Set<string>();
+  const passNote = game.leakerMode ? 'passed on a theory with this card (unless they’re the Leaker)' : 'passed on a theory with this card';
   const progressDone = cats.reduce((n, cat) => n + Math.min(cat.cards.filter((k) => isOut(k.id)).length, Math.max(0, cat.cards.length - 1)), 0);
 
   // A fact that arrives now (a card shown to you, a hand laid open) beats the guess you'd
@@ -194,7 +200,7 @@ export function Notebook({
             Detective notebook
           </h2>
           <p className="mt-0.5 font-hand text-[15px] leading-snug text-pen short:hidden">
-            {game.settings.notebookMode === 'rookie' ? 'Shown cards mark themselves.' : 'Only your hand marks itself.'}{' '}
+            {rookie ? 'Shown cards mark themselves; a dashed ✗: they passed on a theory with it.' : 'Only your hand marks itself.'}{' '}
             {/* The drawn marks mean nothing read aloud; say what a tap does instead. */}
             <span className="sr-only">Each tap on a box steps it through: doesn’t have it, has it, suspect, blank.</span>
             <span aria-hidden className="inline-flex items-center gap-0.5 whitespace-nowrap align-middle">
@@ -343,18 +349,20 @@ export function Notebook({
                             const answer = col.id === ANSWER_COL;
                             // Filled in by the game (a card you were shown), not by your hand.
                             const isAuto = m !== '' && auto[key] === m;
+                            const hint = m === '' && passed.has(key);
                             return (
                               <td key={col.id} className={`border-b border-l border-b-ink/25 border-l-ink/15 p-0 text-center ${answer ? STICKY_ANSWER_CELL : ''} ${rowBg}`}>
                                 <button
-                                  className={`press relative grid h-12 w-full min-w-12 place-items-center scroll-mt-16 scroll-ml-28 short:h-11 ${answer ? '' : 'scroll-mr-12'} ${MARK_TONE[m]} hover:bg-ink/10 ${answer ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-sticky/10') : ''}`}
+                                  className={`press relative grid h-12 w-full min-w-12 place-items-center scroll-mt-16 scroll-ml-28 short:h-11 ${answer ? '' : 'scroll-mr-12'} ${hint ? 'text-muted' : MARK_TONE[m]} hover:bg-ink/10 ${answer ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-sticky/10') : ''}`}
                                   data-cell={key}
                                   tabIndex={key === tabStop ? 0 : -1}
                                   onClick={() => cycle(card.id, col.id)}
-                                  aria-label={`${card.name}, ${answer ? 'answer' : col.me ? 'you' : col.label}: ${MARK_LABEL[m]}`}
+                                  aria-label={`${card.name}, ${answer ? 'answer' : col.me ? 'you' : col.label}: ${MARK_LABEL[m]}${hint ? `, ${passNote}` : ''}`}
+                                  title={hint ? `${col.label} ${passNote}` : undefined}
                                 >
                                   {/* Keyed by the mark, so a new mark stamps in. */}
                                   <MarkStamp key={m} mark={m} stamp={ready}>
-                                    <MarkGlyph mark={m} auto={isAuto} className="size-8 short:size-7" />
+                                    <MarkGlyph mark={m} auto={isAuto} hint={hint} className="size-8 short:size-7" />
                                   </MarkStamp>
                                   {m === 'check' && burst?.key === key && <StarBurst key={burst.n} onDone={() => setBurst(null)} />}
                                 </button>
