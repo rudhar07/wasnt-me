@@ -65,8 +65,8 @@ const STEPS: Step[] = [
     mood: 'triumph',
   },
   {
-    // The phone's bar (note and buttons together); on wide screens the bar itself, which is
-    // only a note while it's someone else's turn (the tour never runs on mine).
+    // The phone's bar (note and buttons together); on wide screens the bar itself (just a note
+    // while it's someone else's turn).
     find: () => firstVisible(['[data-phone-action-bar]', '[data-testid="action-bar"]', '[data-testid="action-note"]']),
     title: 'Your move',
     text: 'On your turn, make a theory, or accuse when you’re sure. The note here says what’s up.',
@@ -112,9 +112,10 @@ export function FirstRunTour({ game, held }: { game: PlayerView; held: boolean }
   }, []);
 
   const playing = !!game.me && game.phase !== 'GAME_OVER';
-  // Never on my own turn: my clock would keep running while I read. It steps aside when my
-  // turn comes round and picks up again on someone else's.
-  const myTurn = !!game.me && game.turn.playerId === game.me.id;
+  // Never while my own turn clock runs: it would keep ticking while I read. It steps aside when
+  // a timed turn of mine comes round and picks up again on someone else's. With the timer off
+  // nothing is lost, so whoever goes first still gets the tour before their first move.
+  const myTurn = !!game.me && game.turn.playerId === game.me.id && game.turn.deadline !== null;
   // Asked to show a card: even with the disprove sheet put away, its clock is running.
   const asked = !!game.me && game.phase === 'AWAITING_DISPROVE' && game.pending?.disprover === game.me.id;
   const busy = held || myTurn || asked;
