@@ -699,6 +699,8 @@ function FeedbackItem({ f, busy, onPatch }: { f: FeedbackRow; busy: boolean; onP
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Private note"
+          // The placeholder vanishes once there's a note, and isn't a name screen readers can rely on.
+          aria-label="Private note"
           maxLength={1000}
           className="min-h-11 min-w-[12rem] flex-1 rounded-lg border border-line bg-panel-2 px-2 text-sm"
         />
