@@ -350,7 +350,59 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       <AnimatePresence>
         {banner !== null && !inboxOpen && <YourTurnBanner key={banner} />}
       </AnimatePresence>
-      <PlayersStrip game={game} room={room} clockOffset={clockOffset} />
+      {/* A sideways phone has height for little more than a row of cards: the players and the
+          section tabs share one row there, pinned as the page scrolls (whose turn it is and its
+          clock ring stay in sight with the tabs). Elsewhere this wrapper isn't there at all. */}
+      <div className="contents max-lg:short:sticky max-lg:short:top-0 max-lg:short:z-20 max-lg:short:flex max-lg:short:items-end max-lg:short:border-b-2 max-lg:short:border-manila-dark-2 max-lg:short:bg-bg/95 max-lg:short:backdrop-blur">
+        <div className="max-lg:short:min-w-0 max-lg:short:flex-1">
+          <PlayersStrip game={game} room={room} clockOffset={clockOffset} />
+        </div>
+        {/* Mobile tabs */}
+        <nav className="sticky top-0 z-20 grid grid-cols-4 gap-1 border-b-2 border-manila-dark-2 bg-bg/95 px-2 pt-1 backdrop-blur lg:hidden short:static short:flex short:shrink-0 short:border-b-0 short:bg-transparent short:pt-1.5 short:pr-[max(0.5rem,env(safe-area-inset-right))] short:backdrop-blur-none" aria-label="Game sections">
+          {TABS.map(([t, TabIcon, label]) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              aria-current={tab === t ? 'page' : undefined}
+              className={`press relative flex min-h-12 flex-col items-center justify-center rounded-t-md font-mono text-xs short:min-h-11 short:min-w-12 short:gap-0.5 short:px-2 short:text-[10px] short:leading-none ${
+                tab === t ? 'bg-manila-dark-2 text-ink' : 'bg-panel-2 text-muted'
+              }`}
+            >
+              <motion.span
+                aria-hidden
+                initial={false}
+                animate={tab === t ? { y: [0, -10, 0, -3, 0], scale: [1, 1.45, 0.9, 1.12, 1], rotate: [0, -12, 8, -3, 0] } : { y: 0, scale: 1, rotate: 0 }}
+                transition={{ duration: 0.55, ease: 'easeOut' }}
+                className="inline-block text-lg"
+              >
+                <TabIcon aria-hidden size={20} weight={tab === t ? 'bold' : 'regular'} />
+              </motion.span>
+              {/* Below 640px wide a sideways phone shows the icons alone, so the players keep room. */}
+              <span className="text-center short:whitespace-nowrap max-sm:short:sr-only">{label}</span>
+              {t === 'log' && unread > 0 && tab !== 'log' && (
+                <motion.span
+                  key={unread}
+                  initial={{ scale: 0.2, y: -8 }}
+                  animate={{ scale: 1, y: 0 }}
+                  transition={{ type: 'spring', stiffness: 700, damping: 9 }}
+                  className="absolute top-1 right-[22%] rounded-full short:top-0.5 short:right-0.5 bg-accent px-1.5 font-mono text-[10px] text-accent-ink"
+                >
+                  {unread > 9 ? '9+' : unread}
+                </motion.span>
+              )}
+              {tab === t && (
+                <motion.span
+                  layoutId="tab-underline"
+                  // Only a tab switch moves it; without this every game update re-measured it.
+                  layoutDependency={tab}
+                  transition={{ type: 'spring', stiffness: 520, damping: 22 }}
+                  className="absolute inset-x-3 bottom-0 h-1 rounded-t-full bg-accent"
+                />
+              )}
+            </button>
+          ))}
+        </nav>
+      </div>
       {/* The banner is visual only, and on phones the log (the other live region) is usually on
           another tab: say it here so a screen-reader player knows their turn has started. */}
       <span className="sr-only" aria-live="polite">
@@ -368,50 +420,6 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       <Companion game={game} clockOffset={clockOffset} notesSolved={notesSolved} hush={momentOn || bannerPending} away={feedbackUp} accusing={accuseOpen && actions.accuse} />
       <FirstRunTour game={game} held={feedbackHeld || feedbackUp || bannerPending || banner !== null || momentOn || (over && revealOpen)} />
 
-      {/* Mobile tabs */}
-      <nav className="sticky top-0 z-20 grid grid-cols-4 gap-1 border-b-2 border-manila-dark-2 bg-bg/95 px-2 pt-1 backdrop-blur lg:hidden" aria-label="Game sections">
-        {TABS.map(([t, TabIcon, label]) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            aria-current={tab === t ? 'page' : undefined}
-            className={`press relative flex min-h-12 flex-col items-center justify-center rounded-t-md font-mono text-xs short:min-h-11 short:flex-row short:gap-1.5 ${
-              tab === t ? 'bg-manila-dark-2 text-ink' : 'bg-panel-2 text-muted'
-            }`}
-          >
-            <motion.span
-              aria-hidden
-              initial={false}
-              animate={tab === t ? { y: [0, -10, 0, -3, 0], scale: [1, 1.45, 0.9, 1.12, 1], rotate: [0, -12, 8, -3, 0] } : { y: 0, scale: 1, rotate: 0 }}
-              transition={{ duration: 0.55, ease: 'easeOut' }}
-              className="inline-block text-lg"
-            >
-              <TabIcon aria-hidden size={20} weight={tab === t ? 'bold' : 'regular'} />
-            </motion.span>
-            {label}
-            {t === 'log' && unread > 0 && tab !== 'log' && (
-              <motion.span
-                key={unread}
-                initial={{ scale: 0.2, y: -8 }}
-                animate={{ scale: 1, y: 0 }}
-                transition={{ type: 'spring', stiffness: 700, damping: 9 }}
-                className="absolute top-1 right-[22%] rounded-full bg-accent px-1.5 font-mono text-[10px] text-accent-ink"
-              >
-                {unread > 9 ? '9+' : unread}
-              </motion.span>
-            )}
-            {tab === t && (
-              <motion.span
-                layoutId="tab-underline"
-                // Only a tab switch moves it; without this every game update re-measured it.
-                layoutDependency={tab}
-                transition={{ type: 'spring', stiffness: 520, damping: 22 }}
-                className="absolute inset-x-3 bottom-0 h-1 rounded-t-full bg-accent"
-              />
-            )}
-          </button>
-        ))}
-      </nav>
       {/* Phones: the LOG tab hanging off the top of the table pulls out the incident drawer. */}
       {/* Not over the notebook either: hanging at its top right, it covered the last player's
           and the Answer? column's heads once the notebook scrolled up under it. */}
