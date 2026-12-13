@@ -210,7 +210,11 @@ test('one human plus three bots: a different case, Leaker mode, the vote and a r
       // A popup can open between the checks above and this tap; then just go round again.
       await me.getByRole('button', { name: /End turn/ }).click({ timeout: 3000 }).catch(() => undefined);
     } else if (await me.getByRole('button', { name: /Make theory/ }).isVisible()) {
-      for (const id of ['roommate', 'kettle', 'room_204']) await me.getByTestId(`board-${id}`).click({ timeout: 3000 }).catch(() => undefined);
+      // Only tap cards that aren't picked yet: a second tap on a picked card takes it back off.
+      for (const id of ['roommate', 'kettle', 'room_204']) {
+        const card = me.getByTestId(`board-${id}`);
+        if ((await card.getAttribute('aria-pressed').catch(() => null)) !== 'true') await card.click({ timeout: 3000 }).catch(() => undefined);
+      }
       await me.getByRole('button', { name: /Make theory/ }).click({ timeout: 3000 }).catch(() => undefined);
     }
     await me.waitForTimeout(250);
