@@ -422,7 +422,8 @@ function ago(ms: number): string {
 /**
  * Loading and updating one admin list. Only the newest load lands (switching filters fast
  * can't leave the old filter's rows on screen), failures are shown rather than passed off as
- * an empty list, and a row's buttons stay disabled while its change is on its way.
+ * an empty list, and a change shows at once: the row is updated in place (or leaves a filter
+ * it no longer fits) before the server answers, and is put back if the save fails.
  */
 interface Page<T> {
   items: T[];
@@ -432,17 +433,35 @@ interface Page<T> {
   next?: string | null;
 }
 
-function useList<T>(api: Api, path: string, setItems: React.Dispatch<React.SetStateAction<T[] | null>>) {
+/** Puts `row` where it belongs in `list`: replaced in place, inserted at `at`, or taken out if it doesn't fit. */
+function place<T extends { id: number }>(list: T[], row: T, fits: (r: T) => boolean, at: number): T[] {
+  const i = list.findIndex((r) => r.id === row.id);
+  if (!fits(row)) return i < 0 ? list : list.filter((r) => r.id !== row.id);
+  if (i >= 0) return list.map((r) => (r.id === row.id ? row : r));
+  const copy = [...list];
+  copy.splice(Math.max(0, Math.min(at, copy.length)), 0, row);
+  return copy;
+}
+
+function useList<T extends { id: number }>(api: Api, path: string, fits: (r: T) => boolean) {
+  const [items, setItems] = useState<T[] | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<ReadonlySet<number>>(new Set());
   // Where the next page of older rows starts; null when there's none (or the server doesn't page).
   const [next, setNext] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const seq = useRef(0);
-  // How many rows are on screen, so a refresh after a change can bring back the older pages
+  // Changes still on their way to the server: a load that lands meanwhile shows them too.
+  const pending = useRef(new Map<number, T>());
+  const fitsRef = useRef(fits);
+  fitsRef.current = fits;
+  // How many rows are on screen, so the auto-refresh can bring back the older pages
   // already opened with Show older instead of dropping back to the newest page.
   const shown = useRef(0);
   const shownFor = useRef(path);
+  useEffect(() => {
+    shown.current = items?.length ?? 0;
+  }, [items]);
   const load = useCallback(
     async (keepShown = false) => {
       const n = ++seq.current;
@@ -456,16 +475,16 @@ function useList<T>(api: Api, path: string, setItems: React.Dispatch<React.SetSt
           all = [...all, ...page.items];
         }
         if (n !== seq.current) return;
-        shown.current = all.length;
         shownFor.current = path;
-        setItems(all);
+        const mine = pending.current;
+        setItems(mine.size ? all.map((r) => mine.get(r.id) ?? r).filter((r) => fitsRef.current(r)) : all);
         setNext(page.more && page.next ? page.next : null);
         setError('');
       } catch (e) {
         if (n === seq.current) setError(e instanceof Error ? e.message : 'Failed to load.');
       }
     },
-    [api, path, setItems],
+    [api, path],
   );
   const loadMore = async () => {
     if (!next) return;
@@ -474,8 +493,11 @@ function useList<T>(api: Api, path: string, setItems: React.Dispatch<React.SetSt
     try {
       const page = await api<Page<T>>(`${path}&before=${encodeURIComponent(next)}`);
       if (n !== seq.current) return; // the list was reloaded or refiltered meanwhile
-      shown.current += page.items.length;
-      setItems((have) => [...(have ?? []), ...page.items]);
+      setItems((have) => {
+        const known = new Set((have ?? []).map((r) => r.id));
+        // A row that moved out of this filter since the first page can't come back in twice.
+        return [...(have ?? []), ...page.items.filter((r) => !known.has(r.id))];
+      });
       setNext(page.more && page.next ? page.next : null);
     } catch (e) {
       if (n === seq.current) setError(e instanceof Error ? e.message : 'Failed to load.');
@@ -483,21 +505,65 @@ function useList<T>(api: Api, path: string, setItems: React.Dispatch<React.SetSt
       setLoadingMore(false);
     }
   };
-  const run = async (id: number, task: () => Promise<void>) => {
-    setBusy((b) => new Set(b).add(id));
+  /**
+   * Shows `to` in place of `from` straight away, then saves it with `send`. If the save fails,
+   * `from` goes back where it was (or at `at`, for a row that had already left the list).
+   * Resolves to whether it saved.
+   */
+  const change = async (from: T, to: T, send: () => Promise<unknown>, at?: number): Promise<boolean> => {
+    const was = items?.findIndex((r) => r.id === from.id) ?? -1;
+    const where = was >= 0 ? was : (at ?? 0);
+    pending.current.set(from.id, to);
+    setBusy((b) => new Set(b).add(from.id));
+    setItems((have) => have && place(have, to, fitsRef.current, where));
     try {
-      await task();
+      await send();
+      return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'That didn’t save.');
+      setItems((have) => have && place(have, from, fitsRef.current, where));
+      setError(`That didn’t save: ${e instanceof Error ? e.message : 'try again.'}`);
+      return false;
     } finally {
+      pending.current.delete(from.id);
       setBusy((b) => {
-        const next = new Set(b);
-        next.delete(id);
-        return next;
+        const left = new Set(b);
+        left.delete(from.id);
+        return left;
       });
     }
   };
-  return { load, error, busy, run, more: { next, loadingMore, loadMore } };
+  return { items, load, error, busy, change, more: { next, loadingMore, loadMore } };
+}
+
+/** A row that just left the list because of a change: what happened, and a way back. */
+interface Moved<T> {
+  from: T;
+  to: T;
+  /** Where it was, so Undo puts it back in the same place. */
+  at: number;
+  label: string;
+}
+
+/** Pinned to the bottom of the screen, so it's seen even deep down a long list; it clears itself. */
+function MovedNote<T>({ moved, busy, onUndo, onDone }: { moved: Moved<T> | null; busy: boolean; onUndo: (m: Moved<T>) => void; onDone: () => void }) {
+  useEffect(() => {
+    if (!moved) return;
+    const t = window.setTimeout(onDone, 8000);
+    return () => window.clearTimeout(t);
+  }, [moved, onDone]);
+  return (
+    <div role="status" className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      {moved && (
+        <p className="panel pointer-events-auto flex items-center gap-3 py-1 pr-1 pl-3 text-sm shadow-lg">
+          <Ink name="check" className="text-ok" />
+          {moved.label}
+          <button type="button" className="btn-ghost min-h-11 px-3 text-xs" disabled={busy} onClick={() => onUndo(moved)}>
+            Undo
+          </button>
+        </p>
+      )}
+    </div>
+  );
 }
 
 function ListError({ error }: { error: string }) {
@@ -574,25 +640,38 @@ function Filter<T extends string>({ value, options, onChange }: { value: T; opti
 
 function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onChange: () => void }) {
   const [status, setStatus] = useState<'open' | 'resolved' | 'all'>('open');
-  const [items, setItems] = useState<ErrorRow[] | null>(null);
   const [open, setOpen] = useState<number | null>(null);
-  const { load, error, busy, run, more } = useList(api, `errors?status=${status}`, setItems);
+  const [moved, setMoved] = useState<Moved<ErrorRow> | null>(null);
+  const fits = (r: ErrorRow) => status === 'all' || (status === 'resolved') === Boolean(r.resolved);
+  const { items, load, error, busy, change, more } = useList<ErrorRow>(api, `errors?status=${status}`, fits);
   useEffect(() => {
     // The minute's auto-refresh keeps the older pages you opened; a new filter starts over.
     void load(true);
   }, [load, reloadKey]);
+  const clearMoved = useCallback(() => setMoved(null), []);
+  useEffect(clearMoved, [status, clearMoved]);
 
-  const toggle = (row: ErrorRow) =>
-    run(row.id, async () => {
-      await api(`errors/${row.id}`, { method: 'PATCH', body: JSON.stringify({ resolved: !row.resolved }) });
-      await load(true);
-      onChange();
-    });
+  const save = async (from: ErrorRow, to: ErrorRow, at?: number) => {
+    const ok = await change(from, to, () => api(`errors/${from.id}`, { method: 'PATCH', body: JSON.stringify({ resolved: Boolean(to.resolved) }) }), at);
+    if (ok) onChange();
+    return ok;
+  };
+  const toggle = async (row: ErrorRow) => {
+    const at = items?.findIndex((r) => r.id === row.id) ?? 0;
+    const to = { ...row, resolved: row.resolved ? 0 : 1 };
+    setMoved(null);
+    if ((await save(row, to)) && !fits(to)) setMoved({ from: row, to, at, label: to.resolved ? 'Marked resolved.' : 'Reopened.' });
+  };
 
   return (
     <section className="flex flex-col gap-3" data-testid="admin-bugs">
       <Filter value={status} onChange={setStatus} options={[['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All']]} />
       <ListError error={error} />
+      <MovedNote moved={moved} busy={moved ? busy.has(moved.to.id) : false} onDone={clearMoved} onUndo={(m) => {
+          setMoved(null);
+          void save(m.to, m.from, m.at);
+        }}
+      />
       {items === null && !error && <p className="text-muted">Loading…</p>}
       {items?.length === 0 && !error && (
         <Empty text={{ open: 'No open bugs. Nothing is broken that we know of.', resolved: 'No resolved bugs yet.', all: 'No bugs reported yet.' }[status]} />
@@ -640,24 +719,38 @@ const CATEGORY_LABEL: Record<string, [InkName, string]> = { bug: ['bug', 'Bug'],
 
 function Feedback({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onChange: () => void }) {
   const [status, setStatus] = useState<'new' | 'read' | 'done' | 'all'>('new');
-  const [items, setItems] = useState<FeedbackRow[] | null>(null);
-  const { load, error, busy, run, more } = useList(api, `feedback?status=${status}`, setItems);
+  const [moved, setMoved] = useState<Moved<FeedbackRow> | null>(null);
+  const fits = (r: FeedbackRow) => status === 'all' || r.status === status;
+  const { items, load, error, busy, change, more } = useList<FeedbackRow>(api, `feedback?status=${status}`, fits);
   useEffect(() => {
     // The minute's auto-refresh keeps the older pages you opened; a new filter starts over.
     void load(true);
   }, [load, reloadKey]);
+  const clearMoved = useCallback(() => setMoved(null), []);
+  useEffect(clearMoved, [status, clearMoved]);
 
-  const patch = (id: number, body: { status?: string; note?: string }) =>
-    run(id, async () => {
-      await api(`feedback/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
-      await load(true);
-      onChange();
-    });
+  const save = async (from: FeedbackRow, body: { status?: string; note?: string }, at?: number) => {
+    const to = { ...from, ...body };
+    const ok = await change(from, to, () => api(`feedback/${from.id}`, { method: 'PATCH', body: JSON.stringify(body) }), at);
+    if (ok) onChange();
+    return ok;
+  };
+  const patch = async (row: FeedbackRow, body: { status?: string; note?: string }) => {
+    const at = items?.findIndex((r) => r.id === row.id) ?? 0;
+    setMoved(null);
+    const to = { ...row, ...body };
+    if ((await save(row, body)) && !fits(to)) setMoved({ from: row, to, at, label: `Marked ${to.status}.` });
+  };
 
   return (
     <section className="flex flex-col gap-3" data-testid="admin-feedback">
       <Filter value={status} onChange={setStatus} options={[['new', 'New'], ['read', 'Read'], ['done', 'Done'], ['all', 'All']]} />
       <ListError error={error} />
+      <MovedNote moved={moved} busy={moved ? busy.has(moved.to.id) : false} onDone={clearMoved} onUndo={(m) => {
+          setMoved(null);
+          void save(m.to, { status: m.from.status }, m.at);
+        }}
+      />
       {items === null && !error && <p className="text-muted">Loading…</p>}
       {items?.length === 0 && !error && (
         <Empty
@@ -673,7 +766,7 @@ function Feedback({ api, reloadKey, onChange }: { api: Api; reloadKey: number; o
       )}
       <ul className="flex flex-col gap-2">
         {items?.map((f) => (
-          <FeedbackItem key={f.id} f={f} busy={busy.has(f.id)} onPatch={(b) => void patch(f.id, b)} />
+          <FeedbackItem key={f.id} f={f} busy={busy.has(f.id)} onPatch={(b) => void patch(f, b)} />
         ))}
       </ul>
       <MoreRows n={items?.length} more={more} />
