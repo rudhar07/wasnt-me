@@ -1,12 +1,15 @@
 'use client';
 
 import { motion } from 'motion/react';
+import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { Alibi } from '@/components/Mascot';
 import { reportError } from '@/lib/report';
 
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => reportError('react', error, error.digest), [error]);
+  // Already on the start page, Reload is the way back; anywhere else, a way out of a stuck room.
+  const away = usePathname() !== '/';
   return (
     <main className="desk flex min-h-dvh w-full items-center justify-center px-4 py-8">
     <div className="paper relative flex w-full max-w-sm flex-col items-center gap-4 px-5 pt-8 pb-6 text-center" style={{ rotate: '1deg' }}>
@@ -62,6 +65,18 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
           Reload
         </button>
       </motion.div>
+      {away && (
+        // A full page load, not a client-side hop, so whatever broke is left behind.
+        <motion.a
+          href="/"
+          className="inline-flex min-h-11 items-center px-3 text-sm text-muted underline decoration-dotted underline-offset-4 hover:text-ink"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3, delay: 0.55 }}
+        >
+          Back to start
+        </motion.a>
+      )}
     </div>
     </main>
   );
