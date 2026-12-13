@@ -154,7 +154,7 @@ function table(name: string, lineup: Level[], leakerMode = false) {
     const perSeat = st.wins / st.seats;
     lines.push(
       `  ${l.padEnd(8)} win ${pct(st.wins, GAMES)} of games (${(perSeat * 100).toFixed(1)}% per seat; fair = ${(100 / lineup.length).toFixed(1)}%)` +
-        ` | accusations ${st.accusations}, wrong ${st.wrong}, gambles ${st.gambles}` +
+        ` | accusations ${st.accusations}, wrong ${st.wrong}, before certain ${st.gambles}` +
         ` | lag after certain: mean ${mean(st.lag).toFixed(2)} own turns, max ${Math.max(0, ...st.lag)}` +
         ` | solved on own turn: median ${q(st.solveTurn, 0.5)}`,
     );

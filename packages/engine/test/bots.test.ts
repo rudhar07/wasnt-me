@@ -5,6 +5,7 @@ import {
   createGame,
   DEFAULT_SETTINGS,
   easyCandidates,
+  sharpCandidates,
   LEAKER_LIES,
   listCases,
   seededRng,
@@ -42,7 +43,8 @@ function botGame(levels: BotLevel[], seed: number, opts: { leakerMode?: boolean;
     rng,
     0,
   );
-  const accusations: Array<{ by: PlayerId; correct: boolean }> = [];
+  // `options`: how many answers the bot's own notes allowed when it accused; `listed`: it named one of them.
+  const accusations: Array<{ by: PlayerId; correct: boolean; options: number; listed: boolean }> = [];
   let slowest = 0;
   let lies = 0;
   // Times a bot made exactly the same theory as its previous one.
@@ -75,14 +77,18 @@ function botGame(levels: BotLevel[], seed: number, opts: { leakerMode?: boolean;
     }
     const r = applyAction(s, id, action, { now: step * 1000, rng });
     if ('error' in r) throw new Error(`bot ${id} made an illegal move: ${r.error.code} ${JSON.stringify(action)}`);
-    if (action.type === 'accuse') accusations.push({ by: id, correct: r.state.result?.winner === id });
+    if (action.type === 'accuse') {
+      const own = level === 'sharp' ? sharpCandidates(view, true) : easyCandidates(view);
+      const listed = own.some((o) => JSON.stringify(o) === JSON.stringify(action.accusation));
+      accusations.push({ by: id, correct: r.state.result?.winner === id, options: own.length, listed });
+    }
     s = r.state;
   }
   return { s, accusations, slowest, lies, repeats };
 }
 
 describe('bots', () => {
-  it('finish games in every case, never make illegal moves, and never accuse wrongly', () => {
+  it('finish games in every case, never make illegal moves, and only ever guess wrong between two answers', () => {
     for (const c of listCases()) {
       for (let seed = 1; seed <= 6; seed++) {
         const { s, accusations, slowest } = botGame(['sharp', 'easy', 'sharp', 'easy'].slice(0, 3 + (seed % 2)) as BotLevel[], seed, {
@@ -90,23 +96,31 @@ describe('bots', () => {
         });
         expect(s.phase).toBe('GAME_OVER');
         expect(s.result?.reason).toBe('solved');
-        // Both levels only accuse when they're sure, and their reasoning is sound.
-        expect(accusations.every((a) => a.correct)).toBe(true);
+        // Both levels accuse when they're sure (and are then right: their reasoning is sound), or
+        // take a guess between the last two answers their notes allow. Never a wild stab.
+        for (const a of accusations) {
+          expect(a.listed).toBe(true);
+          expect(a.options).toBeLessThanOrEqual(2);
+          if (a.options === 1) expect(a.correct).toBe(true);
+        }
         expect(slowest).toBeLessThan(SLOW_MS);
       }
     }
   });
 
-  it('a sharp bot beats easy bots most of the time', () => {
+  it('a sharp bot beats easy bots most of the time, but not every time', () => {
     let sharpWins = 0;
     for (let seed = 1; seed <= 20; seed++) {
       const { s } = botGame(['easy', 'sharp', 'easy'], seed);
       if (s.result?.winner === 'b1') sharpWins++;
     }
-    expect(sharpWins).toBeGreaterThanOrEqual(16);
+    // A fair share would be about 7 of 20. Seeded, so the count is fixed; the band leaves room
+    // for retuning without the test going flaky.
+    expect(sharpWins).toBeGreaterThanOrEqual(11);
+    expect(sharpWins).toBeLessThanOrEqual(19);
   });
 
-  it('play Leaker mode: lie sometimes, vote at the end, still never accuse wrongly', () => {
+  it('play Leaker mode: lie sometimes, vote at the end, still never accuse wildly', () => {
     let totalLies = 0;
     let totalRepeats = 0;
     for (let seed = 1; seed <= 12; seed++) {
@@ -114,7 +128,7 @@ describe('bots', () => {
       expect(s.vote?.open).toBe(false);
       expect(Object.keys(s.vote!.votes).length).toBe(5);
       expect(s.scores).not.toBeNull();
-      expect(accusations.every((a) => a.correct)).toBe(true);
+      for (const a of accusations) expect(a.listed && (a.correct || a.options === 2)).toBe(true);
       expect(lies).toBeLessThanOrEqual(LEAKER_LIES);
       totalLies += lies;
       totalRepeats += repeats;

@@ -1,15 +1,34 @@
 // Computer players. A bot decides ONLY from its own PlayerView, exactly like a human client.
-//  - easy: only uses cards shown to it directly (its hand, face-up cards, cards shown to it).
-//  - sharp: uses the full consistency solver, picks the theory (or log question) expected to rule
-//    out the most answers, and accuses when exactly one answer remains.
+//  - easy: plays like a casual player. It crosses off cards it has seen (now and then a shown card
+//    only sinks in a couple of turns later), reads its own clue if it's a simple one, notices when
+//    nobody could disprove its theory, rarely runs the logs, and with two answers left sometimes
+//    goes with a hunch (a wrong guess costs it a PIP, like anyone else).
+//  - sharp: plays like a good player with a notebook. It reasons with the full consistency solver
+//    but doesn't catch every hint from other players' exchanges, picks one of the theories (or a
+//    log question) that should rule out about the most answers, accuses once one answer is left,
+//    and with two left takes a calculated guess when someone else looks close to solving it.
 import { activeCategories, categoryOfCard, getCase } from './case';
-import { allAnswers } from './clues';
+import { allAnswers, holds } from './clues';
 import { absorb, consistentAnswers, initialKnowledge } from './solver';
-import type { Action, BotLevel, Case, CardId, PlayerId, PlayerView, Rng, Selection } from './types';
+import type { Action, BotLevel, Case, CardId, ClueLogic, PlayerId, PlayerView, Rng, Selection } from './types';
 import { availableActions } from './view';
 
 /** Chance that a Leaker bot pretends it can't disprove when it's allowed to. */
 const LIE_CHANCE: Record<BotLevel, number> = { easy: 30, sharp: 45 };
+/** Easy: chance that a card shown to it isn't noted until it has had this many more turns. */
+const EASY_SLIP = { chance: 0.25, turns: 2 } as const;
+/** Easy: chance, each turn with exactly two answers left (and no wrong guess yet), of a hunch. */
+const EASY_HUNCH = 0.3;
+/** Easy: chance, each turn while lots is still open, of running the logs. */
+const EASY_LOGS = { chance: 0.15, minAnswers: 20 } as const;
+/** Sharp: chance of missing what an exchange between two other players proves. */
+const SHARP_MISS = { disproved: 0.3, couldNot: 0.2 } as const;
+/** Sharp: theories scoring at least this share of the best one are all fair picks. */
+const SHARP_NEAR_BEST = 0.85;
+/** Sharp: chance of a calculated guess between the last two answers when someone else looks close. */
+const SHARP_GAMBLE = 0.5;
+/** Clue kinds an easy bot can't be bothered to work through. */
+const EASY_SKIPS_CLUE: ReadonlySet<ClueLogic['type']> = new Set(['PAIR_NOT', 'IF_THEN']);
 
 /** The action this bot wants to take right now, or null if it has nothing to do. */
 export function botAction(view: PlayerView, level: BotLevel, rng: Rng): Action | null {
@@ -21,39 +40,115 @@ export function botAction(view: PlayerView, level: BotLevel, rng: Rng): Action |
   if (!can.makeTheory && !can.endTurn && !can.accuse) return null;
 
   const c = getCase(view.caseId);
-  let candidates = level === 'sharp' ? sharpCandidates(view) : easyCandidates(view, c);
-  if (candidates.length === 0) candidates = easyCandidates(view, c); // never stall
+  let candidates = level === 'sharp' ? sharpCandidates(view, true) : easyCandidates(view, c);
+  if (candidates.length === 0) candidates = allAnswers(c, view.categories); // never stall
   if (can.accuse && candidates.length === 1) return { type: 'accuse', accusation: candidates[0]! };
+  if (level === 'easy' && can.accuse && candidates.length === 2 && noWrongGuessYet(view) && chance(view, `hunch:${view.turn.number}`) < EASY_HUNCH) {
+    return { type: 'accuse', accusation: candidates[rng.int(2)]! };
+  }
+  if (level === 'sharp' && can.accuse && candidates.length === 2 && noWrongGuessYet(view) && someoneLooksClose(view) && chance(view, `gamble:${view.turn.number}`) < SHARP_GAMBLE) {
+    return { type: 'accuse', accusation: candidates[rng.int(2)]! };
+  }
   if (can.endTurn) return { type: 'endTurn' };
   if (!can.makeTheory) return null;
-  if (level === 'easy') return { type: 'makeTheory', theory: randomTheory(candidates, view.categories, rng) };
+  if (level === 'easy') {
+    if (can.runLogs && candidates.length >= EASY_LOGS.minAnswers && chance(view, `logs:${view.turn.number}`) < EASY_LOGS.chance) {
+      const cats = activeCategories(c, view.settings).filter((k) => k.attributes.length);
+      const cat = cats[rng.int(cats.length)];
+      if (cat) return { type: 'runLogs', category: cat.id, attr: cat.attributes[rng.int(cat.attributes.length)]!.id };
+    }
+    return { type: 'makeTheory', theory: randomTheory(candidates, view.categories, rng) };
+  }
   return sharpTurn(view, c, candidates, can.runLogs, rng);
+}
+
+function noWrongGuessYet(view: PlayerView): boolean {
+  return view.players.find((p) => p.id === view.me?.id)?.wrongAccusations === 0;
+}
+
+/**
+ * A steady coin for this bot at this game moment: the same view always gives the same answer, so
+ * a bot asked twice about one decision never changes its mind (and the game's rng isn't touched).
+ */
+function chance(view: PlayerView, salt: string): number {
+  const key = `${view.gameId}|${view.me?.id}|${salt}`;
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return ((h ^ (h >>> 16)) >>> 0) / 0x1_0000_0000;
 }
 
 // ---------------------------------------------------------------------------
 // What could the answer be?
 // ---------------------------------------------------------------------------
 
-/** Cards this player has seen with their own eyes. */
-function seenCards(view: PlayerView): Set<CardId> {
+/** What a casual player has worked out: the answers its notes still allow. */
+export function easyCandidates(view: PlayerView, c: Case = getCase(view.caseId)): Selection[] {
+  const me = view.me?.id;
   const seen = new Set<CardId>([...(view.me?.hand ?? []), ...view.faceUp]);
   for (const p of view.players) for (const id of p.revealedHand ?? []) seen.add(id);
-  for (const { event: e } of view.log) {
-    if (e.type === 'disproved' && e.to === view.me?.id && e.card) seen.add(e.card);
+  // Nobody could disprove my theory: its cards I don't hold must be the answer (unless someone may be lying).
+  const trust = !(view.leakerMode && !view.me?.isLeaker);
+  const fixed: Selection = {};
+  const facts: Array<{ category: string; attr: string; value: boolean }> = [];
+  const myTurns = view.log.filter((l) => l.event.type === 'turnStarted' && l.event.player === me).map((l) => l.seq);
+  let theory: Selection | null = null;
+  for (const { seq, event: e } of view.log) {
+    if (e.type === 'theory') theory = e.player === me ? e.theory : null;
     if (e.type === 'playerLeft') e.cards.forEach((id) => seen.add(id));
+    if (e.type === 'disproved' && e.to === me && e.card) {
+      const slipped = chance(view, `slip:${seq}`) < EASY_SLIP.chance && myTurns.filter((t) => t > seq).length < EASY_SLIP.turns;
+      if (!slipped) seen.add(e.card);
+    }
+    if (e.type === 'nobodyDisproved' && e.player === me && theory && trust) {
+      for (const cat of view.categories) if (!seen.has(theory[cat]!)) fixed[cat] = theory[cat]!;
+    }
+    if (e.type === 'ranLogs' && e.player === me && e.category && e.attr && e.answer !== undefined) {
+      facts.push({ category: e.category, attr: e.attr, value: e.answer });
+    }
   }
-  return seen;
+  const clues = (view.me?.clues ?? []).filter((k) => !EASY_SKIPS_CLUE.has(k.type));
+  return allAnswers(c, view.categories).filter(
+    (s) =>
+      view.categories.every((cat) => !seen.has(s[cat]!) && (fixed[cat] === undefined || fixed[cat] === s[cat])) &&
+      clues.every((k) => holds(k, s, c)) &&
+      facts.every((f) => c.categories.find((k) => k.id === f.category)?.cards.find((x) => x.id === s[f.category])?.attrs[f.attr] === f.value),
+  );
 }
 
-export function easyCandidates(view: PlayerView, c: Case = getCase(view.caseId)): Selection[] {
-  const seen = seenCards(view);
-  return allAnswers(c, view.categories).filter((s) => Object.values(s).every((id) => !seen.has(id)));
-}
-
-export function sharpCandidates(view: PlayerView): Selection[] {
+/**
+ * Every answer this player's view still allows (the full solver). With `human`, the way a sharp
+ * bot sees it: now and then it misses what an exchange between two other players proved.
+ */
+export function sharpCandidates(view: PlayerView, human = false): Selection[] {
   const k = initialKnowledge(view);
-  for (const entry of view.log) absorb(k, entry);
+  const me = view.me?.id;
+  let theorist: PlayerId | null = null;
+  for (const entry of view.log) {
+    const e = entry.event;
+    if (e.type === 'theory') theorist = e.player;
+    if (human && theorist !== me) {
+      if (e.type === 'disproved' && e.to !== me && e.by !== me && chance(view, `miss:${entry.seq}`) < SHARP_MISS.disproved) continue;
+      if (e.type === 'couldNotDisprove' && e.player !== me && chance(view, `miss:${entry.seq}`) < SHARP_MISS.couldNot) continue;
+    }
+    absorb(k, entry);
+  }
   return consistentAnswers(k);
+}
+
+/**
+ * Public signs that another player is about to solve it: since my last turn nobody could
+ * disprove someone's theory (outside Leaker mode, where that may be a lie), or the game is
+ * dragging on.
+ */
+function someoneLooksClose(view: PlayerView): boolean {
+  const me = view.me?.id;
+  const active = view.players.filter((p) => !p.left && !p.lockedOut).length;
+  if (view.turn.number > 6 * Math.max(1, active)) return true;
+  if (view.leakerMode) return false;
+  const since = view.log.findLast((l) => l.event.type === 'turnStarted' && l.event.player === me && l.turn < view.turn.number)?.seq ?? -1;
+  return view.log.some((l) => l.seq > since && l.event.type === 'nobodyDisproved' && l.event.player !== me);
 }
 
 // ---------------------------------------------------------------------------
@@ -98,6 +193,7 @@ function sharpTurn(view: PlayerView, c: Case, candidates: Selection[], canRunLog
   const pool = all.some(fresh) ? all.filter(fresh) : all;
 
   let best: { theory: Selection; score: number }[] = [];
+  const scored: { theory: Selection; score: number }[] = [];
   for (const theory of pool) {
     const named = Object.values(theory).filter((id) => !mine.has(id));
     let total = 0;
@@ -113,10 +209,14 @@ function sharpTurn(view: PlayerView, c: Case, candidates: Selection[], canRunLog
       }
     }
     const score = total / n;
+    scored.push({ theory, score });
     if (!best.length || score > best[0]!.score + 1e-9) best = [{ theory, score }];
     else if (Math.abs(score - best[0]!.score) <= 1e-9) best.push({ theory, score });
   }
-  const pick = best[rng.int(best.length)]!;
+  // A good player doesn't always find the very best question: any close one will do.
+  const top = best[0]!.score;
+  const near = scored.filter((x) => x.score >= top * SHARP_NEAR_BEST - 1e-9);
+  const pick = near[rng.int(near.length)]!;
 
   if (canRunLogs) {
     let bestLog: { category: string; attr: string; score: number } | null = null;
@@ -127,7 +227,7 @@ function sharpTurn(view: PlayerView, c: Case, candidates: Selection[], canRunLog
         if (!bestLog || score > bestLog.score) bestLog = { category: cat.id, attr: a.id, score };
       }
     }
-    if (bestLog && bestLog.score > pick.score) return { type: 'runLogs', category: bestLog.category, attr: bestLog.attr };
+    if (bestLog && bestLog.score > top) return { type: 'runLogs', category: bestLog.category, attr: bestLog.attr };
   }
   return { type: 'makeTheory', theory: pick.theory };
 }
@@ -190,3 +290,4 @@ function botVote(view: PlayerView, level: BotLevel, rng: Rng): PlayerId {
 function theoryKey(t: Selection, cats: string[]): string {
   return cats.map((c) => t[c]).join('|');
 }
+
