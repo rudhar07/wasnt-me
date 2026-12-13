@@ -328,7 +328,7 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, rule
               {/* The stakes before the picking, not only on the last step. */}
               <p className="font-ui -mt-1 text-sm text-muted" data-testid="accuse-stakes">
                 Name one of each. Right wins the case;{' '}
-                <span className="font-semibold text-bad">{lastChance ? 'wrong and you’re out of accusations' : `wrong puts you on a PIP for ${PIP_TURNS} turns`}</span>.{' '}
+                <span className="font-semibold text-bad">{lastChance ? 'wrong and you’re out of accusations' : `wrong puts you on a PIP (Performance Improvement Plan): you skip your next ${PIP_TURNS} turns`}</span>.{' '}
                 <span className="whitespace-nowrap">
                   <span className="font-bold text-ink">{accusationsLeft}</span> left.
                 </span>
