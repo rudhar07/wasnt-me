@@ -33,10 +33,13 @@ export function useTableMoments(game: PlayerView): { moment: Moment | null; done
     // Nobody is watching a background tab: don't save moments up to play stale on the way back.
     if (!fresh.length || document.visibilityState === 'hidden') return;
     // The theorist gets their own answer in the shown-card dialog (the card itself, or nobody):
-    // playing the table's version underneath would run two animations at once.
+    // playing the table's version underneath would run two animations at once. Their own theory's
+    // case file is skipped too: the THEORY OUT stamp on their action bar already says it went in,
+    // and the big folder in the middle of the screen covered the board, the notebook and the bar's
+    // "waiting for…" line while their clock ran.
     const me = game.me?.id;
     const moments = momentsFrom(game, fresh).filter(
-      (m) => !(me && ((m.kind === 'shown' && m.to === me) || (m.kind === 'nobody' && m.player === me))),
+      (m) => !(me && ((m.kind === 'shown' && m.to === me) || ((m.kind === 'nobody' || m.kind === 'theory') && m.player === me))),
     );
     if (!moments.length) return;
     setQueue((q) => {
