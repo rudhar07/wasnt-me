@@ -632,6 +632,7 @@ export function LogResultModal({ result, onClose }: { result: LogResult | null; 
           <Burst delay={STAMP_AT + 0.17} color={result.answer ? 'var(--color-ok)' : 'var(--color-bad)'} />
           {/* Stamped down like a verdict: drops in big from above the page and slams flat, a little crooked. */}
           <motion.p
+            id="logres-answer"
             initial={{ scale: 2.4, rotate: -14, opacity: 0 }}
             animate={{ scale: 1, rotate: -3, opacity: 1 }}
             transition={{ duration: 0.2, ease: [0.5, 0, 0.9, 0.6], delay: STAMP_AT }}
@@ -639,12 +640,16 @@ export function LogResultModal({ result, onClose }: { result: LogResult | null; 
               result.answer ? 'border-ok text-ok' : 'border-bad text-bad'
             }`}
           >
-            {result.answer ? 'YES ✓' : 'NO ✗'}
+            {result.answer ? 'YES' : 'NO'}
+            <span aria-hidden> {result.answer ? '✓' : '✗'}</span>
           </motion.p>
         </motion.div>
-        <p className="font-ui text-sm">{result.detail}</p>
+        <p id="logres-detail" className="font-ui text-sm">
+          {result.detail}
+        </p>
         <p className="font-ui text-xs text-muted">Saved under “Your log queries” in the Hand tab. Nobody else saw the question or the answer.</p>
-        <button className="btn-primary font-sans" onClick={onClose} autoFocus>
+        {/* Focus lands here, so the answer is read out with it. */}
+        <button className="btn-primary font-sans" onClick={onClose} autoFocus aria-describedby="logres-answer logres-detail">
           Got it
         </button>
       </div>
