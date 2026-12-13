@@ -374,7 +374,12 @@ export function Lobby({
                   <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
                     {spectators.map((m) => (
                       <li key={m.id} className="flex items-center gap-1 font-hand text-lg leading-tight">
-                        <AvatarGlyph emoji={m.avatar.emoji} glyph={m.avatar.glyph} className="size-5 shrink-0" /> {m.name}
+                        <span aria-hidden className="grid size-7 shrink-0 place-items-center" style={{ background: avatarTint(m.avatar.color), color: '#1B1612' }}>
+                          <AvatarGlyph emoji={m.avatar.emoji} glyph={m.avatar.glyph} className="size-5" />
+                        </span>{' '}
+                        <span className={m.connected ? '' : 'text-muted'}>{m.name}</span>
+                        {m.id === room.you?.id && <span className="whitespace-pre text-muted"> (you)</span>}
+                        {!m.connected && <span className="font-mono text-[11px] text-muted"> away</span>}
                         {/* Someone watching can be just as unwelcome as someone seated. */}
                         {isHost && m.id !== room.you?.id && (
                           <button
