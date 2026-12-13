@@ -22,7 +22,8 @@ interface Step {
   /** Where to point, best first: the first one on screen wins (desktop panels, then phone tabs). */
   find: () => Element | null;
   title: string;
-  text: string;
+  /** What Alibi says; `mine` when it's my turn right now (untimed), so he can say so. */
+  text: (mine: boolean) => string;
   mood: AlibiMood;
 }
 
@@ -47,13 +48,16 @@ const STEPS: Step[] = [
   {
     find: () => firstVisible(['[data-testid="board"]']) ?? phoneTab('Board'),
     title: 'The board',
-    text: 'Every card that could be the answer, a row for each question. Tap one in every row to make a theory.',
+    text: (mine) =>
+      mine
+        ? 'Every card that could be the answer, a row for each question. It’s your turn: tap one in every row to make a theory.'
+        : 'Every card that could be the answer, a row for each question. Tap one in every row to make a theory.',
     mood: 'smug',
   },
   {
     find: () => firstVisible(['[data-testid="notebook"]']) ?? phoneTab('Notebook'),
     title: 'Your notebook',
-    text: 'Mark what you learn here. Cross things off until one card per row is left.',
+    text: () => 'Mark what you learn here. Cross things off until one card per row is left.',
     mood: 'shrug',
   },
   {
@@ -62,7 +66,7 @@ const STEPS: Step[] = [
       return hand?.closest('section') ?? hand ?? phoneTab('Hand');
     },
     title: 'Your hand',
-    text: 'Cards you hold. If you hold a card, it’s not the answer. Wasn’t me!',
+    text: () => 'Cards you hold. If you hold a card, it’s not the answer. Wasn’t me!',
     mood: 'triumph',
   },
   {
@@ -70,7 +74,10 @@ const STEPS: Step[] = [
     // while it's someone else's turn).
     find: () => firstVisible(['[data-phone-action-bar]', '[data-testid="action-bar"]', '[data-testid="action-note"]']),
     title: 'Your move',
-    text: 'On your turn, make a theory, or accuse when you’re sure. The note here says what’s up.',
+    text: (mine) =>
+      mine
+        ? 'Your move now! Pick a card in each row, then Make theory. Accuse only when you’re sure.'
+        : 'On your turn, make a theory, or accuse when you’re sure. The note here says what’s up.',
     mood: 'smug',
   },
 ];
@@ -120,6 +127,7 @@ export function FirstRunTour({ game, held }: { game: PlayerView; held: boolean }
   // Asked to show a card: even with the disprove sheet put away, its clock is running.
   const asked = !!game.me && game.phase === 'AWAITING_DISPROVE' && game.pending?.disprover === game.me.id;
   const busy = held || myTurn || asked;
+  const myTurnNow = !!game.me && game.turn.playerId === game.me.id && (game.phase === 'TURN' || game.phase === 'POST_THEORY');
   // Start on the first calm moment, once.
   useEffect(() => {
     if (done || step !== null || !playing || busy) return;
@@ -143,10 +151,10 @@ export function FirstRunTour({ game, held }: { game: PlayerView; held: boolean }
   if (done || step === null || !playing) return null;
   // Something needs the player: hide (keeping the step) and come back once it's dealt with.
   if (busy) return null;
-  return <TourLayer step={step} onStep={setStep} onClose={finish} />;
+  return <TourLayer step={step} mine={myTurnNow} onStep={setStep} onClose={finish} />;
 }
 
-function TourLayer({ step, onStep, onClose }: { step: number; onStep: (n: number) => void; onClose: () => void }) {
+function TourLayer({ step, mine, onStep, onClose }: { step: number; mine: boolean; onStep: (n: number) => void; onClose: () => void }) {
   const fewer = useFewerAnimations();
   const id = useId();
   const s = STEPS[step]!;
@@ -189,6 +197,12 @@ function TourLayer({ step, onStep, onClose }: { step: number; onStep: (n: number
   useEffect(() => {
     setTourOpen(true);
     return () => setTourOpen(false);
+  }, []);
+  // A hat tip to say hello on the first step.
+  const [greet, setGreet] = useState(true);
+  useEffect(() => {
+    const t = window.setTimeout(() => setGreet(false), 1300);
+    return () => window.clearTimeout(t);
   }, []);
 
   // Focus stays inside the tour; it goes back to where it was (or the action bar) afterwards.
@@ -242,6 +256,14 @@ function TourLayer({ step, onStep, onClose }: { step: number; onStep: (n: number
   } else {
     cardTop = (vh - cardH) / 2;
   }
+  // Where his eyes point: from his spot on the card towards the middle of the highlight.
+  let gaze: { x: number; y: number } | null = null;
+  if (hole) {
+    const dx = hole.left + hole.width / 2 - (cardLeft + 42);
+    const dy = hole.top + hole.height / 2 - (cardTop + 44);
+    const d = Math.hypot(dx, dy) || 1;
+    gaze = { x: (dx / d) * 2.8, y: (dy / d) * 2.4 };
+  }
   const slide = fewer ? { duration: 0 } : { type: 'spring' as const, stiffness: 380, damping: 32 };
 
   return (
@@ -279,7 +301,15 @@ function TourLayer({ step, onStep, onClose }: { step: number; onStep: (n: number
       >
         {/* Live: focus stays on Next from step to step, so nothing else would read the new step out. */}
         <div className="flex items-end gap-2" aria-live="polite">
-          <Alibi size={60} mood={s.mood} title={null} className="shrink-0" />
+          {/* He hops as each step comes up and keeps his eyes on what he's showing you. */}
+          <motion.span
+            key={step}
+            className="block shrink-0 origin-bottom"
+            animate={fewer ? undefined : { y: [0, 3, -12, 0], scaleY: [1, 0.9, 1.06, 1] }}
+            transition={{ duration: 0.5, ease: 'easeOut' }}
+          >
+            <Alibi size={60} mood={s.mood} title={null} animated lookAt={gaze} tipHat={greet && step === 0 && !fewer} />
+          </motion.span>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={step}
@@ -293,7 +323,7 @@ function TourLayer({ step, onStep, onClose }: { step: number; onStep: (n: number
                 {s.title} · {step + 1} of {STEPS.length}
               </p>
               <p id={`${id}-text`} className="mt-0.5 font-ui text-base leading-snug text-paper-ink">
-                {s.text}
+                {s.text(mine)}
               </p>
             </motion.div>
           </AnimatePresence>
