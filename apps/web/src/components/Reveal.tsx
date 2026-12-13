@@ -473,7 +473,7 @@ function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room:
           Points this game:{' '}
           {game.players
             .filter((p) => (game.scores?.[p.id] ?? 0) > 0)
-            .map((p) => `${p.name} +${game.scores![p.id]}`)
+            .map((p) => `${nameOf(game, p.id, meId)} +${game.scores![p.id]}`)
             .join(' · ') || 'nobody scored'}
         </p>
       )}
