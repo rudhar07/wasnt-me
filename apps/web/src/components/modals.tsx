@@ -247,6 +247,18 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm }: Ac
   const c = getCase(game.caseId);
   const cats = activeCategories(c, game.settings);
   const complete = cats.every((cat) => sel[cat.id]);
+  // This exact combination was already accused and was wrong: it can't be the answer.
+  const knownWrong = complete ? wrongAccusation(game, sel) : null;
+  const warning = knownWrong && (
+    <p
+      className="-rotate-1 bg-sticky px-2 py-1 text-center font-hand text-base leading-tight text-ink shadow-[0_2px_3px_rgb(28_26_23/0.25)]"
+      data-testid="repeat-accusation"
+    >
+      <Ink name="warning" className="mr-1" />
+      {knownWrong.player === game.me?.id ? 'You' : nameOf(game, knownWrong.player)} accused exactly this on turn {knownWrong.turn}, and
+      it was wrong. It can’t be the answer.
+    </p>
+  );
   // Forward to confirm slides in from the right; back to pick slides in from the left.
   const dir = step === 'confirm' ? 1 : -1;
 
@@ -299,6 +311,7 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm }: Ac
                   </div>
                 </fieldset>
               ))}
+              <div role="status">{warning}</div>
               {/* autoFocus here and on Back: switching steps swaps the buttons, so focus would drop to the page. */}
               <button className="btn-danger" disabled={!complete} onClick={() => setStep('confirm')} autoFocus>
                 Next
@@ -337,6 +350,7 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm }: Ac
                   )}
                 </AnimatePresence>
               </motion.div>
+              {warning}
               <ul className="font-ui flex flex-col gap-1 text-sm text-muted">
                 <li className="flex gap-1.5">
                   <Ink name="check" className="mt-0.5 text-ok" />
@@ -382,6 +396,17 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm }: Ac
       </div>
     </Modal>
   );
+}
+
+/** The latest wrong accusation of exactly this combination (anyone's: they're public), if any. */
+function wrongAccusation(game: PlayerView, sel: Selection): { player: string; turn: number } | null {
+  for (let i = game.log.length - 1; i >= 0; i--) {
+    const { event: e, turn } = game.log[i]!;
+    if (e.type === 'accused' && !e.correct && game.categories.every((cat) => e.accusation[cat] === sel[cat])) {
+      return { player: e.player, turn };
+    }
+  }
+  return null;
 }
 
 export function RunLogsModal({
