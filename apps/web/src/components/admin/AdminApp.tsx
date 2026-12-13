@@ -510,6 +510,16 @@ function ListError({ error }: { error: string }) {
   );
 }
 
+/** An empty list: Alibi with nothing on his desk, and what that means for this filter. */
+function Empty({ text }: { text: string }) {
+  return (
+    <div className="panel flex items-center gap-3 p-4" data-testid="admin-empty">
+      <Alibi size={48} mood="shrug" title={null} />
+      <p className="text-sm text-muted">{text}</p>
+    </div>
+  );
+}
+
 /** A page of the list, newest first. */
 const LIST_CAP = 200;
 
@@ -584,7 +594,9 @@ function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onCha
       <Filter value={status} onChange={setStatus} options={[['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All']]} />
       <ListError error={error} />
       {items === null && !error && <p className="text-muted">Loading…</p>}
-      {items?.length === 0 && !error && <p className="text-muted">No bugs here.</p>}
+      {items?.length === 0 && !error && (
+        <Empty text={{ open: 'No open bugs. Nothing is broken that we know of.', resolved: 'No resolved bugs yet.', all: 'No bugs reported yet.' }[status]} />
+      )}
       <ul className="flex flex-col gap-2">
         {items?.map((e) => (
           <li key={e.id} className="panel p-3">
@@ -647,7 +659,18 @@ function Feedback({ api, reloadKey, onChange }: { api: Api; reloadKey: number; o
       <Filter value={status} onChange={setStatus} options={[['new', 'New'], ['read', 'Read'], ['done', 'Done'], ['all', 'All']]} />
       <ListError error={error} />
       {items === null && !error && <p className="text-muted">Loading…</p>}
-      {items?.length === 0 && !error && <p className="text-muted">Nothing here yet.</p>}
+      {items?.length === 0 && !error && (
+        <Empty
+          text={
+            {
+              new: 'No new feedback. You’re all caught up.',
+              read: 'Nothing marked read.',
+              done: 'Nothing marked done yet.',
+              all: 'No feedback yet.',
+            }[status]
+          }
+        />
+      )}
       <ul className="flex flex-col gap-2">
         {items?.map((f) => (
           <FeedbackItem key={f.id} f={f} busy={busy.has(f.id)} onPatch={(b) => void patch(f.id, b)} />
