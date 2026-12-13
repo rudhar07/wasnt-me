@@ -1,6 +1,6 @@
 'use client';
 
-import { activeCategories, getCase, type PlayerView } from '@wasnt-me/engine';
+import { activeCategories, getCase, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { Target } from '@phosphor-icons/react';
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { nameOf } from '@/lib/events';
@@ -43,11 +43,14 @@ export function Notebook({
   auto,
   data,
   onChange,
+  picks,
 }: {
   game: PlayerView;
   auto: Marks;
   data: NotebookData;
   onChange: (d: NotebookData) => void;
+  /** Cards picked on the board for a theory not yet made: their rows light up as you choose. */
+  picks?: Partial<Selection>;
 }) {
   const c = getCase(game.caseId);
   const cats = activeCategories(c, game.settings);
@@ -74,6 +77,9 @@ export function Notebook({
   // The theory being asked about (or just answered): its rows get flagged, so you can see at a
   // glance what you already know about each of its cards.
   const onTable = theoryOnTable(game);
+  // The cards being picked on the board right now, so you can check what you know about each
+  // before you file the theory.
+  const picked = new Set(Object.values(picks ?? {}).filter((id): id is string => !!id));
   // Rookie notes also pencil in who passed on which cards (public: the whole table saw it).
   // Detective mode leaves that to you.
   const rookie = game.settings.notebookMode === 'rookie';
@@ -376,7 +382,9 @@ export function Notebook({
                       const lone = left.length === 1 && left[0] === card.id;
                       // Every other line of the page faintly shaded, so the eye can follow a row across.
                       const inTheory = onTable.has(card.id);
-                      const rowBg = lone ? LONE_ROW : inTheory ? THEORY_ROW : i % 2 ? STRIPE : 'bg-panel';
+                      // Once it's filed, "in the theory" says it: no need to say it twice.
+                      const isPick = picked.has(card.id) && !inTheory;
+                      const rowBg = lone ? LONE_ROW : isPick ? PICK_ROW : inTheory ? THEORY_ROW : i % 2 ? STRIPE : 'bg-panel';
                       const srcText =
                         src?.kind === 'hand'
                           ? 'yours'
@@ -405,12 +413,29 @@ export function Notebook({
                                 <StrikeLine out={out} />
                               </Knock>
                             </div>
-                            {(lone || inTheory) && <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${lone ? 'bg-ok' : 'bg-accent-text'}`} />}
-                            {(srcText || inTheory) && (
+                            {(lone || isPick || inTheory) && <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${lone ? 'bg-ok' : isPick ? 'bg-pen' : 'bg-accent-text'}`} />}
+                            {(srcText || inTheory || isPick) && (
                               <div className="mt-0.5 text-[12px] leading-none text-pen">
-                                {srcText}
-                                {srcText && inTheory && ' · '}
-                                {inTheory && <span className="font-bold text-accent-text">in the theory</span>}
+                                {[
+                                  srcText,
+                                  isPick && (
+                                    <span key="pick" className="font-bold text-ink">
+                                      your pick
+                                    </span>
+                                  ),
+                                  inTheory && (
+                                    <span key="theory" className="font-bold text-accent-text">
+                                      in the theory
+                                    </span>
+                                  ),
+                                ]
+                                  .filter(Boolean)
+                                  .map((part, n) => (
+                                    <Fragment key={n}>
+                                      {n > 0 && ' · '}
+                                      {part}
+                                    </Fragment>
+                                  ))}
                               </div>
                             )}
                           </th>
@@ -489,6 +514,8 @@ const STICKY_ANSWER_HEAD = 'sticky right-0 z-20 border-l-2 border-l-accent-text/
 const LONE_ROW = 'bg-[color-mix(in_srgb,var(--color-ok)_12%,var(--color-panel))]';
 // A card of the theory on the table: a warm red wash (opaque, rows scroll under sticky columns).
 const THEORY_ROW = 'bg-[color-mix(in_srgb,var(--color-accent)_16%,var(--color-panel))]';
+// A card picked on the board for the theory you're building: a cork-brown wash (opaque too).
+const PICK_ROW = 'bg-[color-mix(in_srgb,var(--color-cork)_35%,var(--color-panel))]';
 // The lone card's Answer? cell hints "this one?" with a soft green ring until it's ticked.
 const LONE_ANSWER = 'bg-ok/10 shadow-[inset_0_0_0_2px_var(--color-ok)]';
 const STICKY_ANSWER_CELL = 'sticky right-0 z-[5] border-l-2 border-l-accent-text/60';
