@@ -510,8 +510,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         logsLeft={actions.logsLeft}
         onClose={() => setLogsOpen(false)}
         onRun={(category, attr) => {
-          send({ type: 'runLogs', category, attr });
-          setLogsOpen(false);
+          // Socket down: keep the question open so it can go once the connection is back.
+          if (send({ type: 'runLogs', category, attr }) !== false) setLogsOpen(false);
         }}
       />
       <LogResultModal result={freshLogResult} onClose={() => setSeenLogSeq(latestLog?.seq ?? 0)} />
