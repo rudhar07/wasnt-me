@@ -260,14 +260,17 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   }
 
   // Not my turn: the pinned turn note says whose it is and what they're doing; this bar only
-  // adds what's true of me while I wait.
+  // adds what's true of me while I wait. My own theory waiting on a card is still my turn.
+  const theoryOut = game.phase === 'AWAITING_DISPROVE' && game.turn.playerId === me.id;
   return (
-    <Swap id={`wait:${meP?.pipTurns ?? 0}:${!!meP?.lockedOut}`}>
+    <Swap id={`wait:${meP?.pipTurns ?? 0}:${!!meP?.lockedOut}:${theoryOut}`}>
       {/* With nothing to add, phones (where the turn note sits right above) keep it for screen
           readers only, so the bar stays short; wide screens show it at the board's foot. It's
           where focus goes when my buttons go away, so it shows (ringed) for a keyboard user. */}
       <Note className={meP && (meP.pipTurns > 0 || meP.lockedOut) ? '' : 'sr-only focus-visible:not-sr-only lg:not-sr-only'}>
-        {!(meP && meP.pipTurns > 0) && !meP?.lockedOut && 'Not your move. Keep your notebook up to date.'}
+        {!(meP && meP.pipTurns > 0) &&
+          !meP?.lockedOut &&
+          (theoryOut ? 'Your theory is out. Note the card that comes back.' : 'Not your move. Keep your notebook up to date.')}
         {meP && meP.pipTurns > 0 && (
           <span className="flex items-center justify-center gap-2 text-bad">
             <Alibi size={32} mood="caught" title={null} />
