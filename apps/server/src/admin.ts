@@ -181,7 +181,24 @@ export function utcDayStart(ms: number): number {
 }
 
 /**
- * Today at a glance (since midnight UTC): how the tables went and what needs a look.
+ * The admin's timezone as `?tz=`: minutes the way the browser's `Date#getTimezoneOffset()` gives them
+ * (UTC minus local, so India is -330, New York 300). Anything missing or odd means UTC.
+ */
+export function tzOffsetParam(q: URLSearchParams): number {
+  const raw = q.get('tz');
+  if (raw === null || !/^-?\d{1,4}$/.test(raw.trim())) return 0;
+  const n = Number(raw.trim());
+  return Math.abs(n) <= 14 * 60 ? n : 0;
+}
+
+/** Midnight at the start of the local day `ms` falls on, for a zone `tzOffset` minutes behind UTC. */
+export function localDayStart(ms: number, tzOffset = 0): number {
+  const shift = tzOffset * 60_000;
+  return utcDayStart(ms - shift) + shift;
+}
+
+/**
+ * Today at a glance (since the admin's midnight, UTC by default): how the tables went and what needs a look.
  * `errors` = distinct bugs that happened today (`fresh` of them first seen today, `open` still unresolved).
  */
 function todaySummary(since: number, ev: Record<string, number | null>, err: Record<string, number | null>, feedback: number | null | undefined) {
@@ -197,10 +214,12 @@ function todaySummary(since: number, ev: Record<string, number | null>, err: Rec
   };
 }
 
-export async function adminSummary(db: D1Database, now = Date.now()) {
-  // The last 14 calendar days in UTC, today (so far) included: each bar is one whole dated day,
-  // not a 24 h window that straddles two dates.
-  const today = utcDayStart(now);
+export async function adminSummary(db: D1Database, now = Date.now(), tzOffset = 0) {
+  // The last 14 calendar days in the admin's timezone (UTC unless `tzOffset` says otherwise), today
+  // (so far) included: each bar is one whole dated day, not a 24 h window that straddles two dates.
+  // One fixed offset for all 14 days: a clock change inside the fortnight shifts the older bars by an hour.
+  const shift = tzOffset * 60_000;
+  const today = localDayStart(now, tzOffset);
   const since14 = today - 13 * DAY;
   const [totals, perDay, byCase, byPlayers, byReason, durations, openErrors, newFeedback, ratings, todayEvents, todayErrors, todayFeedback] = await db.batch([
     db.prepare(
@@ -241,7 +260,7 @@ export async function adminSummary(db: D1Database, now = Date.now()) {
   ]);
   const one = <T>(r: D1Result<T> | undefined): T => (rows(r as D1Result<T>)[0] ?? {}) as T;
   // Fill in missing days so the chart has 14 bars.
-  const days = Array.from({ length: 14 }, (_, i) => ({ day: i, date: new Date(since14 + i * DAY).toISOString().slice(0, 10), started: 0, finished: 0 }));
+  const days = Array.from({ length: 14 }, (_, i) => ({ day: i, date: new Date(since14 + i * DAY - shift).toISOString().slice(0, 10), started: 0, finished: 0 }));
   for (const r of rows(perDay as D1Result<{ day: number; started: number; finished: number }>)) {
     const d = days[r.day];
     if (d) Object.assign(d, { started: r.started ?? 0, finished: r.finished ?? 0 });

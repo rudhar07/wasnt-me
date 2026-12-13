@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adminErrors, adminFeedback, adminSummary, fingerprint, pageParams, parseFeedback, recordError, recordEvent, recordFeedback, safeEqual } from '../src/admin';
+import { adminErrors, adminFeedback, adminSummary, fingerprint, pageParams, parseFeedback, recordError, recordEvent, recordFeedback, safeEqual, tzOffsetParam } from '../src/admin';
 import { fakeD1 } from './helpers/d1';
 
 describe('feedback validation', () => {
@@ -182,5 +182,38 @@ describe('admin summary', () => {
   it('gives zeros, not nulls, on an empty day', async () => {
     const s = await adminSummary(fakeD1(), at('2026-12-14T09:30:00Z'));
     expect(s.today).toMatchObject({ rooms: 0, started: 0, finished: 0, abandoned: 0, errors: { seen: 0, fresh: 0, open: 0 }, feedback: 0 });
+  });
+
+  it("counts days and today in the admin's own timezone when told it", async () => {
+    const db = fakeD1();
+    // 03:30 on the 15th in India (UTC+5:30, getTimezoneOffset -330) is still the 14th in UTC.
+    const now = at('2026-12-14T22:00:00Z');
+    const start = (iso: string, id: string) =>
+      recordEvent(db, { type: 'game_started', room: 'ABCD', gameId: id, caseId: 'manor', players: 4, bots: 0, leaker: false, includeOptional: false }, at(iso));
+    await start('2026-12-14T18:00:00Z', 'late14'); // 23:30 on the 14th in India
+    await start('2026-12-14T19:00:00Z', 'early15'); // 00:30 on the 15th in India
+    await start('2026-12-14T21:00:00Z', 'now15');
+    const ist = await adminSummary(db, now, -330);
+    expect(ist.today.since).toBe(at('2026-12-14T18:30:00Z'));
+    expect(ist.today.started).toBe(2);
+    expect(ist.perDay.at(-1)).toMatchObject({ date: '2026-12-15', started: 2 });
+    expect(ist.perDay.at(-2)).toMatchObject({ date: '2026-12-14', started: 1 });
+    const utc = await adminSummary(db, now);
+    expect(utc.today.since).toBe(at('2026-12-14T00:00:00Z'));
+    expect(utc.today.started).toBe(3);
+    expect(utc.perDay.at(-1)).toMatchObject({ date: '2026-12-14', started: 3 });
+    // West of UTC: 17:00 on the 14th in New York (offset 300) after midnight UTC on the 15th.
+    const ny = await adminSummary(db, at('2026-12-15T01:00:00Z'), 300);
+    expect(ny.today.since).toBe(at('2026-12-14T05:00:00Z'));
+    expect(ny.perDay.at(-1)).toMatchObject({ date: '2026-12-14', started: 3 });
+  });
+
+  it('reads ?tz= leniently, UTC when missing or odd', () => {
+    expect(tzOffsetParam(new URLSearchParams(''))).toBe(0);
+    expect(tzOffsetParam(new URLSearchParams('tz=-330'))).toBe(-330);
+    expect(tzOffsetParam(new URLSearchParams('tz=300'))).toBe(300);
+    expect(tzOffsetParam(new URLSearchParams('tz=abc'))).toBe(0);
+    expect(tzOffsetParam(new URLSearchParams('tz=1.5'))).toBe(0);
+    expect(tzOffsetParam(new URLSearchParams('tz=9999'))).toBe(0);
   });
 });

@@ -5,6 +5,7 @@ import {
   adminErrors,
   adminFeedback,
   adminSummary,
+  tzOffsetParam,
   bearer,
   pageParams,
   parseFeedback,
@@ -313,7 +314,7 @@ async function handleAdmin(req: Request, env: Env, url: URL): Promise<Response> 
   const db = env.DB;
   const parts = url.pathname.replace(/^\/api\/admin\/?/, '').split('/').filter(Boolean);
   const status = url.searchParams.get('status') ?? '';
-  if (req.method === 'GET' && parts[0] === 'summary') return json(req, env, await adminSummary(db));
+  if (req.method === 'GET' && parts[0] === 'summary') return json(req, env, await adminSummary(db, Date.now(), tzOffsetParam(url.searchParams)));
   // Lists: { items, more, next }. `?limit=` (1–500, default 200) and `?before=<next>` page back through older rows.
   if (req.method === 'GET' && parts[0] === 'errors') return json(req, env, await adminErrors(db, status, pageParams(url.searchParams)));
   if (req.method === 'GET' && parts[0] === 'feedback') return json(req, env, await adminFeedback(db, status, pageParams(url.searchParams)));
