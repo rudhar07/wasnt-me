@@ -68,7 +68,10 @@ export function CategoryRow({
             <BoardCard
               key={card.id}
               card={card}
-              label={`${cat.label}: ${card.name}${tag ? ` (${tag})` : ''}${out ? ', ruled out in your notebook' : ''}${answer === card.id ? ', the answer' : ''}`}
+              // Starts with the name typed on the card ("Force push"), so a voice command saying what
+              // you see finds it; the full name and the row come after.
+              label={`${card.short}${card.name !== card.short ? ` (${card.name})` : ''}, ${cat.label}${tag ? `, ${tag}` : ''}${out ? ', ruled out in your notebook' : ''}${answer === card.id ? ', the answer' : ''}`}
+              category={cat.label}
               kind={kind}
               exhibit={String.fromCharCode(65 + i)}
               mark={mark}

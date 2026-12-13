@@ -96,7 +96,7 @@ export function CardZoom({
   card,
   kind,
   exhibit,
-  label,
+  category,
   out,
 }: {
   open: boolean;
@@ -104,14 +104,13 @@ export function CardZoom({
   card: Card;
   kind: ArtKind;
   exhibit: string;
-  /** The board button's label ("Where: Rooftop (yours)"); its category goes above the card. */
-  label: string;
+  /** Its row's name (Who, Where, ...), shown above the card. */
+  category: string;
   out: boolean;
 }) {
   const fewer = useFewerAnimations();
   if (typeof document === 'undefined') return null;
   const tilt = tiltFor(card.id);
-  const category = label.split(':')[0];
   const phrase = card.phrase.toLowerCase() === card.name.toLowerCase() ? null : card.phrase;
   return createPortal(
     <AnimatePresence>

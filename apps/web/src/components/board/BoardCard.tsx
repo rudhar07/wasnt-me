@@ -16,6 +16,7 @@ import { StrikeName } from './StrikeName';
 export function BoardCard({
   card,
   label,
+  category,
   kind,
   exhibit,
   mark,
@@ -34,6 +35,8 @@ export function BoardCard({
   card: Card;
   /** The button's accessible name. */
   label: string;
+  /** Its row's name (Who, How, ...), shown over the close-up. */
+  category: string;
   /** How it's drawn (polaroid, evidence bag, ...), from its category. */
   kind: ArtKind;
   /** Its exhibit letter in its category (A, B, ...). */
@@ -299,7 +302,7 @@ export function BoardCard({
         {poofs > 0 && <Poof key={`poof-${poofs}`} />}
         {confetti > 0 && <Confetti key={`confetti-${confetti}`} />}
       </div>
-      <CardZoom open={press.open} onClose={press.close} card={card} kind={kind} exhibit={exhibit} label={label} out={out} />
+      <CardZoom open={press.open} onClose={press.close} card={card} kind={kind} exhibit={exhibit} category={category} out={out} />
     </motion.div>
   );
 }
