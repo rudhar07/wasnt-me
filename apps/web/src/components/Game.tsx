@@ -6,7 +6,7 @@ import { HandPalm, Notebook as NotebookIcon, PushPin, Scroll, type Icon } from '
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import { myLogResults } from '@/lib/clues';
-import { countLines, describe, type EventLine } from '@/lib/events';
+import { describe, type EventLine } from '@/lib/events';
 import { useGameSounds, useSoundSetting } from '@/lib/sound';
 import { readJson, readStorage, removeStorage, writeJson, writeStorage } from '@/lib/storage';
 import { ANSWER_COL, autoMarks, cellKey, displayMark, loadNotebook, notebookKey, saveNotebook, type Mark, type NotebookData } from '@/lib/notebook';
@@ -371,7 +371,32 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const showShown =
     !!shownKey && game.lastTheory?.theorist === me?.id && shownDismissed !== shownKey && readStorage('wm:shown') !== shownKey;
 
-  const unread = useMemo(() => countLines(game, seenSeq), [game, seenSeq]);
+  // The Log tab's badge: what's new since you last looked, and never from before your own last
+  // turn (you were at the board for that, and its theory and answers came to you as they
+  // happened). Counted from the last look alone it piled up to "54 new" over a game spent on the
+  // board, which said nothing. The "Turn 6 · Beep" breaks aren't news either.
+  const unread = useMemo(() => {
+    const meId = me?.id;
+    let since = seenSeq;
+    if (meId) {
+      let next: number | null = null;
+      for (let i = game.log.length - 1; i >= 0; i--) {
+        const e = game.log[i]!;
+        if (e.event.type !== 'turnStarted') continue;
+        if (e.event.player === meId) {
+          since = Math.max(since, next === null ? lastSeq : next - 1);
+          break;
+        }
+        next = e.seq;
+      }
+    }
+    let n = 0;
+    for (let i = game.log.length - 1; i >= 0 && game.log[i]!.seq > since; i--) {
+      const line = describe(game, game.log[i]!);
+      if (line && line.icon !== 'turn') n++;
+    }
+    return n;
+  }, [game, seenSeq, me?.id, lastSeq]);
   // Phones: the log's own live region is on the Log tab, and a hidden tab says nothing, so other
   // players' moves went unheard on every other tab. While the log isn't on screen its new lines
   // are said here instead (never both: on a laptop, or on the Log tab, the log says them itself).
