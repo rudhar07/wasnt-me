@@ -26,6 +26,7 @@ import {
 } from '@wasnt-me/engine';
 import {
   AVATAR_COLORS,
+  BOT_GLYPHS,
   MAX_MESSAGE_BYTES,
   parseClientMessage,
   sanitizeName,
@@ -529,7 +530,7 @@ export class RoomCore {
           id,
           token: `bot:${id}`,
           name: this.uniqueName(base, null, onBoard),
-          avatar: { emoji: '🤖', color: AVATAR_COLORS[this.rng.int(AVATAR_COLORS.length)]! },
+          avatar: { emoji: '🤖', color: this.freeColor(), glyph: this.freeBotGlyph() },
           role: 'player',
           joinedAt: now,
           disconnectedAt: null,
@@ -1077,6 +1078,24 @@ export class RoomCore {
       // They only watched under the new id, so it has no scoreboard row worth keeping.
       this.s.scoreboard = this.s.scoreboard.filter((e) => e.id !== old);
     }
+  }
+
+  /** A colour nobody in the room has yet (else one the fewest have), so a bot never looks like someone else. */
+  private freeColor(): string {
+    const uses = new Map<string, number>(AVATAR_COLORS.map((c) => [c, 0]));
+    for (const m of this.s.members) {
+      const c = m.avatar.color.toUpperCase();
+      if (uses.has(c)) uses.set(c, uses.get(c)! + 1);
+    }
+    const fewest = Math.min(...uses.values());
+    const pool = AVATAR_COLORS.filter((c) => uses.get(c) === fewest);
+    return pool[this.rng.int(pool.length)]!;
+  }
+
+  /** The first robot drawing no other bot here has. */
+  private freeBotGlyph(): string {
+    const taken = new Set(this.s.members.map((m) => m.avatar.glyph));
+    return BOT_GLYPHS.find((g) => !taken.has(g)) ?? BOT_GLYPHS[this.s.members.filter((m) => m.bot).length % BOT_GLYPHS.length]!;
   }
 
   private newMemberId(): PlayerId {

@@ -99,6 +99,8 @@ export interface Settings {
 export interface Avatar {
   emoji: string;
   color: string;
+  /** Computer players only: which robot drawing to show (see BOT_GLYPHS in the server protocol). */
+  glyph?: string;
 }
 
 export type BotLevel = 'easy' | 'sharp';

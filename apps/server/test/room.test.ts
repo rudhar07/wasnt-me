@@ -395,6 +395,20 @@ describe('reconnecting and leaving', () => {
 });
 
 describe('bots', () => {
+  it('every bot gets its own name, drawing and a colour nobody else has, while colours last', () => {
+    const { t, send } = setup(['Arjun', 'Priya'], 0);
+    for (let i = 0; i < 4; i++) send('c1', { type: 'addBot', level: 'easy' }, 0);
+    const members = t.last('c1').room.members;
+    const bots = members.filter((m) => m.bot);
+    expect(bots).toHaveLength(4);
+    expect(new Set(bots.map((m) => m.name)).size).toBe(4);
+    expect(new Set(bots.map((m) => m.avatar.glyph)).size).toBe(4);
+    // Both humans picked #FF5A36 (AV): no bot shares it or another bot's colour.
+    expect(new Set(bots.map((m) => m.avatar.color)).size).toBe(4);
+    expect(bots.some((m) => m.avatar.color === '#FF5A36')).toBe(false);
+    expect(bots.every((m) => m.avatar.emoji === '🤖')).toBe(true);
+  });
+
   it('the host can add and remove bots; a human plus two bots play a whole game', () => {
     const { t, send, room, id } = setup(['Arjun'], 0);
     send('c1', { type: 'addBot', level: 'sharp' }, 0);

@@ -29,6 +29,13 @@ export const AVATAR_COLORS = [
   '#FF5A36', '#FFB020', '#3DDC97', '#38BDF8', '#A78BFA', '#F472B6', '#FACC15', '#94A3B8',
 ] as const;
 
+/**
+ * Drawings for computer players, sent as `avatar.glyph` (their `emoji` stays the robot, so an
+ * older page still draws a robot). Each bot in a room gets a different one.
+ */
+export const BOT_GLYPHS = ['robot', 'cpu', 'gear', 'circuitry', 'lightning', 'monitor'] as const;
+export type BotGlyph = (typeof BOT_GLYPHS)[number];
+
 // ---------------------------------------------------------------------------
 // Messages
 // ---------------------------------------------------------------------------
