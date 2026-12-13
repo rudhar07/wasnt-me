@@ -2,6 +2,7 @@
 
 import { motion } from 'motion/react';
 import { useId, useRef } from 'react';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { ChangeFlash, useChangeFlash } from './ChangeFlash';
 
 /**
@@ -26,6 +27,7 @@ export function FormRow({
   children: React.ReactNode;
 }) {
   const changed = useChangeFlash(watch, flash);
+  const fewer = useFewerAnimations();
   return (
     <div className="relative isolate flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2.5 [&>*:last-child]:ml-auto">
       <ChangeFlash n={changed} note={note} />
@@ -35,7 +37,8 @@ export function FormRow({
           <motion.div
             key={hint}
             className="font-sans text-xs text-muted"
-            initial={{ opacity: 0 }}
+            // A new hint fades in; with fewer animations it just swaps.
+            initial={fewer ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.2 }}
           >

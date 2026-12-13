@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import { useFewerAnimations } from '@/lib/motionPref';
 
 const SHOW_MS = 1600;
 
@@ -27,9 +28,21 @@ export function useChangeFlash(value: unknown, enabled: boolean): number {
 
 /**
  * Goes inside a `relative isolate` row: a highlighter swipe behind it plus a scribbled note
- * ("host changed this" by default). Never catches clicks.
+ * ("host changed this" by default). Never catches clicks. With fewer animations the highlight and
+ * the note are simply there for the moment and then gone: no swipe, no fade, no tilt.
  */
 export function ChangeFlash({ n, note = 'host changed this' }: { n: number; note?: string }) {
+  const fewer = useFewerAnimations();
+  if (fewer) {
+    return n > 0 ? (
+      <>
+        <span aria-hidden className="pointer-events-none absolute -inset-x-2 inset-y-0 -z-10 bg-sticky/15" />
+        <span className="pointer-events-none absolute -top-3 right-0 z-10 font-hand text-base leading-none text-pen" style={{ rotate: '-3deg' }}>
+          {note}
+        </span>
+      </>
+    ) : null;
+  }
   return (
     <>
       {n > 0 && (
