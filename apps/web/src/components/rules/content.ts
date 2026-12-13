@@ -51,7 +51,7 @@ export const RULES: Rules = {
     'On your turn, **guess**: pick one card from each group on the board, then tap **Make theory**.',
     `The next player who has one of those cards must **secretly show you one** (${DISPROVE_SECONDS} seconds). Only you see it. Others only see that a card was shown.`,
     'Nobody could show a card? Then those cards are the answer, or they are in your hand or face-up.',
-    `Or tap [logs] **Logs** to ask one secret yes/no question instead. You get ${LOGS_PER_GAME} per game.`,
+    `Or, instead of a theory, tap [logs] **Logs** to ask one secret yes/no question about the answer. **It uses up your turn.** You get ${LOGS_PER_GAME} per game.`,
     'Then [end] **End turn**. Pakka sure? Tap [accuse] **Accuse** any time in your turn, before or after a theory, and pick one card from each group.',
   ],
   scoring: [
