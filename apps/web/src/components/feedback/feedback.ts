@@ -80,7 +80,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
           ? 'Nobody showed a card. Each one is the answer, in your hand or face-up… unless the Leaker lied.'
           : 'Nobody could show a card. Each one is the answer, in your hand or face-up.',
         mood: 'smug',
-        sfx: 'whoosh',
+        sfx: null, // the game already stamps it as the "nobody" dialog opens
         delayMs: 0,
       });
     } else if (e.type === 'accused' && e.player === me && !e.correct) {

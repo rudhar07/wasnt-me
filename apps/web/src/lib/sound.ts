@@ -306,6 +306,9 @@ export function useGameSounds(game: PlayerView, enabled: boolean): void {
       }
       if (e.type === 'theory' && game.pending?.disprover === me) sfx = 'mustShow';
       if (e.type === 'disproved' && e.to === me) sfx = 'shown';
+      // Your own theory and nobody could answer it: the table's stamp for that is skipped for you
+      // (you get the dialog instead), so the dialog gets it.
+      if (e.type === 'nobodyDisproved' && e.player === me) sfx = 'stamp';
       if (e.type === 'ranLogs' && e.player === me) sfx = 'shown';
       if (e.type === 'accused' && !e.correct && e.player === me) sfx = 'wrong';
       if (e.type === 'gameOver') sfx = e.winner && e.winner === me ? 'win' : 'lose';
