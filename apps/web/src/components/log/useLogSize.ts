@@ -18,6 +18,16 @@ export function logMax(): number {
   return Math.max(LOG_MIN, window.innerHeight - 580);
 }
 
+/**
+ * What Expand opens it to: as tall as it gets, but no more than 40% of the window. On a big screen
+ * (2560x1440) opening it all the way took over half the board column and cut the board to its
+ * first row of cards; dragging the handle still goes all the way.
+ */
+export function logExpanded(): number {
+  if (typeof window === 'undefined') return 320;
+  return Math.max(LOG_MIN, Math.min(logMax(), Math.round(window.innerHeight * 0.4)));
+}
+
 /** The layout's own height for it (Game.tsx's --log-h defaults: less on short windows). */
 export function logDefault(): number {
   if (typeof window === 'undefined') return 200;

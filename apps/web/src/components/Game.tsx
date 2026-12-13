@@ -31,7 +31,7 @@ import { Reveal } from './Reveal';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { LeaveButton, nextHostAfter } from './LeaveButton';
 import { LogGrip } from './log/LogGrip';
-import { logDefault, logMax, STRIP_H, useLogSize } from './log/useLogSize';
+import { logDefault, logExpanded, logMax, STRIP_H, useLogSize } from './log/useLogSize';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { TopBar } from './TopBar';
 import { TurnNote } from './turn/TurnNote';
@@ -649,7 +649,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           <EventLog
             game={game}
             compact={logSlim}
-            expand={{ open: logOpen, onToggle: () => setLogH(logOpen ? null : logMax()) }}
+            expand={{ open: logOpen, onToggle: () => setLogH(logOpen ? null : logExpanded()) }}
             action={over && !revealOpen ? incidentReport('px-3 text-xs') : undefined}
           />
         </section>
