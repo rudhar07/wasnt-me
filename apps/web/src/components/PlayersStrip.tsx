@@ -61,6 +61,7 @@ export function PlayersStrip({
   const baton = useBatonHolder(over ? null : game.turn.playerId, game.log);
   // On a phone only a few chips fit; follow the turn so whoever holds it is on screen.
   useKeepInView(list, '[data-turn-active]', over ? null : game.turn.playerId);
+  const scrolls = useScrollsSideways(list);
   // Everything that can change a chip's size or which chip holds the turn. Motion measures the
   // strip's layout (a forced layout of the whole page) on every render of a layout element
   // unless told what it depends on; most game updates (log lines, clock ticks, notes) change
@@ -91,7 +92,17 @@ export function PlayersStrip({
       {/* layoutScroll: scrolling the strip sideways isn't mistaken for chips moving. */}
       {/* Namespaced so the baton's layoutId can't pair up with anything outside the strip. */}
       <LayoutGroup id="players-strip">
-        <motion.ul ref={list} layoutScroll layoutDependency={stripLayout} className="relative flex gap-3 overflow-x-auto px-3 pt-3 pb-2 short:pt-1.5 short:pb-1 lg:gap-5 lg:px-5 lg:pt-2" aria-label="Players">
+        {/* When the chips run off the edge (a phone, a full table), the strip takes keyboard focus
+            so the arrow keys can scroll it: Safari never focuses a scroller by itself. When they all
+            fit it's no stop at all. Its ring is drawn inside, as the strip runs edge to edge. */}
+        <motion.ul
+          ref={list}
+          layoutScroll
+          layoutDependency={stripLayout}
+          tabIndex={scrolls ? 0 : undefined}
+          className="relative flex gap-3 overflow-x-auto px-3 pt-3 pb-2 -outline-offset-4! short:pt-1.5 short:pb-1 lg:gap-5 lg:px-5 lg:pt-2"
+          aria-label="Players"
+        >
           {game.players.map((p, i) => {
             // Out of the game (left, or locked out by wrong accusations): taped over as suspended.
             const suspended = p.left || p.lockedOut;
@@ -239,6 +250,31 @@ export function PlayersStrip({
       </LayoutGroup>
     </div>
   );
+}
+
+/** Whether the strip is wider than its box, so there's something to scroll to. */
+function useScrollsSideways(ref: React.RefObject<HTMLElement | null>) {
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const check = () => setScrolls(el.scrollWidth > el.clientWidth + 1);
+    // The box itself resizes with the window; its chips grow and shrink inside it.
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    for (const child of el.children) observer.observe(child);
+    const added = new MutationObserver(() => {
+      for (const child of el.children) observer.observe(child);
+      check();
+    });
+    added.observe(el, { childList: true });
+    check();
+    return () => {
+      observer.disconnect();
+      added.disconnect();
+    };
+  }, [ref]);
+  return scrolls;
 }
 
 /** Each polaroid sits a little crooked on the desk; whoever's up is straightened under the lamp. */
