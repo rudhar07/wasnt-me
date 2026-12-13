@@ -128,14 +128,11 @@ export function Landing() {
       animate={leaving ? { opacity: 0.35, scale: 0.98 } : { opacity: 1, scale: 1 }}
       transition={{ duration: 0.25, ease: 'easeIn' }}
     >
-      {/* A typed strip along the top edge of the desk, with the manual close at hand. */}
-      <nav
-        aria-label="Site"
-        className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-4 pt-4 font-mono text-xs tracking-widest text-muted uppercase sm:max-w-xl lg:max-w-5xl lg:px-8 lg:pt-6 short:max-w-4xl"
-      >
-        <span className="truncate">Desk 4 · night shift</span>
-        <HowToPlayButton className="btn-ghost shrink-0 px-3 text-xs normal-case" label="Case manual" />
-      </nav>
+      {/* A typed strip along the top edge of the desk. The case manual lies with the other tag
+          further down (one way to the rules, not two). */}
+      <p className="mx-auto w-full max-w-md truncate px-4 pt-4 font-mono text-xs tracking-widest text-muted uppercase sm:max-w-xl lg:max-w-5xl lg:px-8 lg:pt-6 short:max-w-4xl">
+        Desk 4 · night shift
+      </p>
 
       {/* The case on the desk: the folder and the form to open or join one take the first screen;
           on a wide desk they lie side by side, with the rules in short and the tags below. */}
