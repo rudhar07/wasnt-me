@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AUTO_SHOW_MIN_MS, BOT_THINK_MS, clueCards, getCase, LEAKER_PASS_MAX_MS, seededRng, type GameState, type PlayerView } from '@wasnt-me/engine';
 import {
   AWAY_SKIP_MS,
+  FIRST_TURN_GRACE_MS,
   HOST_HANDOVER_MS,
   RECONNECT_GRACE_MS,
   ROOM_TTL_MS,
@@ -264,6 +265,29 @@ describe('game flow through the room', () => {
     const g2 = t.last('c1').game!;
     expect(g2.turn.number).toBe(2);
     expect(g2.log.some((e) => e.event.type === 'turnSkipped' && e.event.reason === 'timeout')).toBe(true);
+  });
+
+  it("gives the first turn extra time to read the opening briefing; later turns get the plain clock", () => {
+    const { t, send, room } = setup(['Arjun', 'Priya', 'Rahul'], 1_000);
+    send('c1', { type: 'updateSettings', settings: { turnSeconds: 45 } });
+    send('c1', { type: 'start' });
+    const g = t.last('c1').game!;
+    expect(g.turn.deadline).toBe(1_000 + 45_000 + FIRST_TURN_GRACE_MS);
+    room.tick(1_000 + 45_000);
+    expect(t.last('c1').game!.turn.number).toBe(1);
+    room.tick(g.turn.deadline!);
+    const g2 = t.last('c1').game!;
+    expect(g2.turn.number).toBe(2);
+    expect(g2.turn.deadline).toBe(g.turn.deadline! + 45_000);
+  });
+
+  it('leaves an untimed first turn untimed', () => {
+    const { t, send, room } = setup(['Arjun', 'Priya', 'Rahul'], 1_000);
+    send('c1', { type: 'updateSettings', settings: { turnSeconds: 0 } });
+    send('c1', { type: 'start' });
+    expect(t.last('c1').game!.turn.deadline).toBeNull();
+    room.tick(1_000 + 10 * 60_000);
+    expect(t.last('c1').game!.turn.number).toBe(1);
   });
 
   it('rejects game actions out of turn with an error, not a crash', () => {

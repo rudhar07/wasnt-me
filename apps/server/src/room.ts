@@ -48,6 +48,12 @@ export const HOST_HANDOVER_MS = 30_000;
 /** When the active player is disconnected, their turn is skipped after this long (even with the timer off). */
 export const AWAY_SKIP_MS = 30_000;
 export const ROOM_TTL_MS = 30 * 60_000;
+/**
+ * Extra time on the game's first turn clock (timed games only): everyone opens the case to a
+ * briefing (their clues, the Leaker's secret), so whoever goes first isn't half out of time
+ * before they've read it.
+ */
+export const FIRST_TURN_GRACE_MS = 15_000;
 export const MAX_MEMBERS = 16;
 /** Open sockets per room (members, their extra tabs, people looking before they join). */
 export const MAX_CONNECTIONS = 64;
@@ -468,6 +474,8 @@ export class RoomCore {
           this.rng,
           now,
         );
+        const first = this.s.game.turn;
+        if (first.deadline !== null) first.deadline += FIRST_TURN_GRACE_MS;
         this.noteTurn(now);
         this.s.gameStartedAt = now;
         const g = this.s.game;
