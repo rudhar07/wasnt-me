@@ -6,7 +6,7 @@ import { nameOf } from '@/lib/events';
 import { TextEffect } from '../fx/TextEffect';
 import { MiniCard } from './MiniCard';
 
-export const NOBODY_MS = 1800;
+export const NOBODY_MS = 1600;
 /** When the stamp lands, as a fraction of NOBODY_MS (the sound is timed to it). */
 export const NOBODY_STAMP_AT = 0.42;
 
@@ -50,8 +50,8 @@ export function NobodyMoment({ game, player, cards }: { game: PlayerView; player
           </motion.div>
         </div>
       </div>
-      <motion.div className="w-72 text-center" animate={{ opacity: [0, 0, 1, 1, 0] }} transition={{ duration: s, times: [0, 0.45, 0.55, 0.9, 1] }}>
-        <TextEffect as="p" per="word" preset="slide" delay={0.85} className="inline-block -rotate-1 bg-panel px-3 py-1 font-mono text-sm leading-snug text-ink shadow-[0_3px_8px_rgb(0_0_0/0.35)]">
+      <motion.div className="w-72 text-center" animate={{ opacity: [0, 0, 1, 1, 0] }} transition={{ duration: s, times: [0, 0.4, 0.48, 0.92, 1] }}>
+        <TextEffect as="p" per="word" preset="slide" delay={0.7} speedReveal={1.5} className="inline-block -rotate-1 bg-panel px-3 py-1 font-mono text-sm leading-snug text-ink shadow-[0_3px_8px_rgb(0_0_0/0.35)]">
           {nobodyLine(game, player)}
         </TextEffect>
       </motion.div>
