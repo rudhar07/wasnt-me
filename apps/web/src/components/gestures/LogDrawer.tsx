@@ -118,7 +118,8 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
         <button
           ref={tabRef}
           type="button"
-          aria-label="Open the incident drawer"
+          // The badge is drawn only: say the count in the name, or a screen reader never hears it.
+          aria-label={unread > 0 ? `Open the incident drawer, ${unread} new` : 'Open the incident drawer'}
           aria-expanded={open}
           className="pointer-events-auto absolute right-3 top-0 flex h-11 touch-none items-end gap-1 rounded-b-md bg-manila-dark-2 px-3 pb-1.5 font-mono text-xs tracking-[0.2em] text-ink uppercase shadow-[0_4px_8px_rgba(0,0,0,0.25)] select-none"
           onPointerDown={(e) => {
