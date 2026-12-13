@@ -6,7 +6,7 @@ import PartySocket from 'partysocket';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { serverConfig } from './config';
 import { getToken, loadProfile, type Profile } from './identity';
-import { applyIntents, expire, inFlight, isTracked, makeIntent, nextExpiry, refuse, settle, type Intent, type TrackedType } from './optimistic';
+import { applyIntents, expire, INTENT_TTL_MS, inFlight, isTracked, lateRefusal, makeIntent, nextExpiry, refuse, settle, settleReport, type Intent, type TrackedType } from './optimistic';
 import { readJson, readStorage, removeStorage, writeJson } from './storage';
 
 /**
@@ -81,6 +81,8 @@ export function useRoom(code: string, profile: Profile | null) {
     intentsRef.current = next;
     setIntents(next);
   }, []);
+  /** Turn moves a view settled only by the game moving on: a refusal may still follow (see lateRefusal). */
+  const overtakenRef = useRef<Intent[]>([]);
   const [status, setStatus] = useState<ConnectionStatus>('connecting');
   const [toasts, setToasts] = useState<Toast[]>([]);
   const socketRef = useRef<PartySocket | null>(null);
@@ -213,19 +215,30 @@ export function useRoom(code: string, profile: Profile | null) {
         const next = { room: msg.room, game: msg.game, clockOffset: best.offset, connection };
         serverRef.current = next;
         setServer(next);
-        updateIntents((prev) => settle(prev, next));
+        const { kept, overtaken } = settleReport(intentsRef.current, next);
+        updateIntents(() => kept);
+        const now = Date.now();
+        overtakenRef.current = [...overtakenRef.current.filter((i) => now - i.sentAt < INTENT_TTL_MS), ...overtaken];
       } else if (msg.type === 'toast') {
         pushToast(msg.message, msg.tone);
       } else if (msg.type === 'error') {
         // Refused: take back the move it answers (the toast below says why). Anything already
         // done by the last view is settled first, so an older move of the same kind isn't blamed.
         const last = serverRef.current;
-        updateIntents((prev) => refuse(last ? settle(prev, last) : prev, msg.for));
+        const pending = last ? settle(intentsRef.current, last) : intentsRef.current;
+        const late = lateRefusal(pending, overtakenRef.current, msg.for, msg.code, Date.now());
+        updateIntents(() => (late ? pending : refuse(pending, msg.for)));
         if (msg.code === 'ROOM_NOT_FOUND' || msg.code === 'KICKED' || msg.code === 'LEFT' || (msg.code === 'ROOM_FULL' && !joined)) {
           if (msg.code === 'LEFT') writeJson(LEFT_KEY, { code, at: Date.now(), id: leftMarkId() } satisfies LeftMark);
           terminal = true;
           setStatus(msg.code === 'KICKED' ? 'kicked' : msg.code === 'LEFT' ? 'left' : msg.code === 'ROOM_FULL' ? 'full' : 'not-found');
           ws.close();
+          return;
+        }
+        if (late) {
+          // Not "It's not your turn": the move was fine, the clock just beat it there.
+          overtakenRef.current = overtakenRef.current.filter((i) => i !== late);
+          pushToast('Too late: time ran out just before your move got there.', 'warn');
           return;
         }
         pushToast(msg.message, 'error');

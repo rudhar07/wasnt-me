@@ -127,10 +127,49 @@ function moot(i: Intent, v: ServerState): boolean {
  * while an earlier one is still on screen above it.
  */
 export function settle(intents: readonly Intent[], view: ServerState): Intent[] {
+  return settleReport(intents, view).kept;
+}
+
+/**
+ * Moves whose only sign of success is the game moving on (or the vote closing). A clock running
+ * out moves it on just the same, so one of these "settled" may still be refused a moment later.
+ */
+const MOVED_ON: ReadonlySet<TrackedType> = new Set<TrackedType>(['makeTheory', 'runLogs', 'endTurn', 'accuse', 'disprove', 'lie', 'vote']);
+
+/**
+ * `settle`, also returning the moves it let go of that it can't be sure went through (`overtaken`):
+ * keep those for a few seconds, so a refusal that follows can be told apart (see `lateRefusal`).
+ */
+export function settleReport(intents: readonly Intent[], view: ServerState): { kept: Intent[]; overtaken: Intent[] } {
   const live = intents.filter((i) => !moot(i, view));
   let k = 0;
   while (k < live.length && confirmed(live[k]!, view)) k++;
-  return k === 0 && live.length === intents.length ? (intents as Intent[]) : live.slice(k);
+  if (k === 0 && live.length === intents.length) return { kept: intents as Intent[], overtaken: [] };
+  const kept = live.slice(k);
+  const overtaken = intents.filter((i) => !kept.includes(i) && MOVED_ON.has(i.msg.type));
+  return { kept, overtaken };
+}
+
+/** What the server says to a move that arrives after the game has moved on without it. */
+const LATE_CODES: ReadonlySet<string> = new Set(['NOT_YOUR_TURN', 'WRONG_PHASE', 'NOT_ALLOWED', 'GAME_OVER']);
+
+/**
+ * A refusal of a move sent at the last instant: the server's clock ran out first, the timeout's
+ * view settled the move as if it had gone through, and then the move itself arrived too late.
+ * Returns that move (from `overtaken`, still recent at `now`) or null when the refusal is a real one,
+ * including when a move of that kind is still `pending` (then it's that one being refused).
+ */
+export function lateRefusal(
+  pending: readonly Intent[],
+  overtaken: readonly Intent[],
+  forType: ClientMessageType | undefined,
+  code: string,
+  now: number,
+): Intent | null {
+  if (!LATE_CODES.has(code)) return null;
+  const match = (i: Intent) => (forType === undefined ? MOVED_ON.has(i.msg.type) : i.msg.type === forType);
+  if (pending.some(match)) return null;
+  return overtaken.find((i) => match(i) && now - i.sentAt < INTENT_TTL_MS) ?? null;
 }
 
 /**

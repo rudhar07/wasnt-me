@@ -5,6 +5,7 @@ import {
   DEFAULT_SETTINGS,
   getCase,
   seededRng,
+  SYSTEM,
   viewFor,
   type GameState,
   type PlayerAction,
@@ -14,7 +15,7 @@ import {
 } from '@wasnt-me/engine';
 import type { RoomMember, RoomView } from '@wasnt-me/server/protocol';
 import { describe, expect, it } from 'vitest';
-import { applyIntents, expire, inFlight, INTENT_TTL_MS, isTracked, makeIntent, nextExpiry, refuse, settle, type Intent, type ServerState, type TrackedMessage } from './optimistic';
+import { applyIntents, expire, inFlight, INTENT_TTL_MS, isTracked, lateRefusal, makeIntent, nextExpiry, refuse, settle, settleReport, type Intent, type ServerState, type TrackedMessage } from './optimistic';
 
 const ids = ['p1', 'p2', 'p3', 'p4'];
 
@@ -246,6 +247,51 @@ describe('refusals', () => {
     const a = intent({ type: 'updateSettings', settings: { turnSeconds: 30 } }, base);
     const b = intent({ type: 'kick', playerId: 'p3' }, base);
     expect(refuse([a, b], undefined)).toEqual([]);
+  });
+});
+
+describe('a move that loses to the clock', () => {
+  const s0 = newGame({ turnSeconds: 30 });
+  const me = s0.turn.playerId;
+  const view = seen(s0, me);
+  // The server's clock ran out before the move arrived: the turn moved on without it.
+  const timedOut = applyAction(s0, SYSTEM, { type: 'timeout' }, { now: 40_000, rng: seededRng(9) });
+  if ('error' in timedOut) throw new Error(timedOut.error.message);
+  const after = seen(timedOut.state, me);
+
+  it('really is refused by the server once the clock has run out', () => {
+    const r = applyAction(timedOut.state, me, { type: 'endTurn' }, { now: 40_001, rng: seededRng(9) });
+    expect('error' in r && r.error.code).toBe('NOT_YOUR_TURN');
+  });
+
+  it('is let go of by the timeout view, but remembered as not sure', () => {
+    expect(after.game!.turn.number).not.toBe(view.game!.turn.number);
+    const i = intent({ type: 'endTurn' }, view, 1000);
+    const r = settleReport([i], after);
+    expect(r.kept).toEqual([]);
+    expect(r.overtaken).toEqual([i]);
+  });
+
+  it('so its "not your turn" refusal is told apart as late', () => {
+    const i = intent({ type: 'endTurn' }, view, 1000);
+    expect(lateRefusal([], [i], 'endTurn', 'NOT_YOUR_TURN', 2000)).toBe(i);
+    // Old servers don't say which message: any recent turn move will do.
+    expect(lateRefusal([], [i], undefined, 'NOT_YOUR_TURN', 2000)).toBe(i);
+  });
+
+  it('but not when it is a different move, a different error, too long ago, or one still pending', () => {
+    const i = intent({ type: 'endTurn' }, view, 1000);
+    expect(lateRefusal([], [i], 'accuse', 'NOT_YOUR_TURN', 2000)).toBeNull();
+    expect(lateRefusal([], [i], 'endTurn', 'INVALID_SELECTION', 2000)).toBeNull();
+    expect(lateRefusal([], [i], 'endTurn', 'NOT_YOUR_TURN', 1000 + INTENT_TTL_MS)).toBeNull();
+    const again = intent({ type: 'endTurn' }, after, 1500);
+    expect(lateRefusal([again], [i], 'endTurn', 'NOT_YOUR_TURN', 2000)).toBeNull();
+  });
+
+  it('lobby moves are never in doubt', () => {
+    const base = lobby();
+    const i = intent({ type: 'updateSettings', settings: { turnSeconds: 30 } }, base);
+    expect(settleReport([i], lobby({ settings: { ...DEFAULT_SETTINGS, turnSeconds: 30 } })).overtaken).toEqual([]);
   });
 });
 
