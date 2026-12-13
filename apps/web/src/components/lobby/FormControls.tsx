@@ -63,23 +63,51 @@ function InkTick({ on }: { on: boolean }) {
   );
 }
 
-/** An on/off setting as a printed checkbox that gets an ink tick. Still a switch underneath. */
-export function TickBox({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
+/**
+ * An on/off setting as a printed checkbox that gets an ink tick. Still a switch underneath.
+ * `held` is for a setting that's ticked but can't apply yet: the tick goes faint, the word says
+ * when it will (`held`), and the reason is read out with the switch (`heldWhy`).
+ */
+export function TickBox({
+  label,
+  checked,
+  disabled,
+  held,
+  heldWhy,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  held?: string;
+  heldWhy?: string;
+  onChange: (v: boolean) => void;
+}) {
+  const whyId = useId();
+  const waiting = checked && !!held;
   return (
     <button
       type="button"
       role="switch"
       aria-label={label}
       aria-checked={checked}
+      aria-describedby={waiting && heldWhy ? whyId : undefined}
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className="flex min-h-11 min-w-20 items-center justify-end gap-2.5 px-1 font-mono text-sm disabled:cursor-not-allowed"
     >
-      <span aria-hidden className={checked ? 'text-ink' : 'text-muted'}>
-        {checked ? 'Yes' : 'No'}
+      <span aria-hidden className={checked && !waiting ? 'text-ink' : 'text-muted'}>
+        {waiting ? held : checked ? 'Yes' : 'No'}
       </span>
-      <span aria-hidden className="relative size-6 shrink-0 border-2 border-ink/80 bg-panel">
-        <InkTick on={checked} />
+      {waiting && heldWhy && (
+        <span id={whyId} className="sr-only">
+          {heldWhy}
+        </span>
+      )}
+      <span aria-hidden className={`relative size-6 shrink-0 border-2 bg-panel ${waiting ? 'border-dashed border-ink/50' : 'border-ink/80'}`}>
+        <span className={waiting ? 'opacity-35' : undefined}>
+          <InkTick on={checked} />
+        </span>
       </span>
     </button>
   );

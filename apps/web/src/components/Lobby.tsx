@@ -71,6 +71,9 @@ export function Lobby({
   const away = awaySeats - stepIn;
   const need = Math.max(0, MIN_PLAYERS - here);
   const ready = here >= MIN_PLAYERS && here <= MAX_PLAYERS;
+  // The game only deals a Leaker with enough players: below that the switch can be ticked but
+  // stays off, so it says so instead of reading "Yes" and quietly doing nothing.
+  const leakerShort = Math.max(0, LEAKER_MIN_PLAYERS - here);
   const startLabel =
     need > 0
       ? `Need ${need} more player${need > 1 ? 's' : ''}${away > 0 ? ' here' : ''}`
@@ -193,12 +196,21 @@ export function Lobby({
                     watch={room.settings.leakerMode}
                     label="Leaker mode"
                     hint={
-                      players.length < LEAKER_MIN_PLAYERS
-                        ? `Needs ${LEAKER_MIN_PLAYERS}+ players. One secret player may lie twice.`
-                        : 'One secret player may pretend they can’t disprove, twice. Vote them out at the end.'
+                      !leakerShort
+                        ? 'One secret player may pretend they can’t disprove, twice. Vote them out at the end.'
+                        : room.settings.leakerMode
+                          ? `Off for now: needs ${LEAKER_MIN_PLAYERS}+ players, ${here} here. Comes on when ${leakerShort} more join${leakerShort > 1 ? '' : 's'}.`
+                          : `Needs ${LEAKER_MIN_PLAYERS}+ players. One secret player may lie twice.`
                     }
                   >
-                    <TickBox label="Leaker mode" checked={room.settings.leakerMode} disabled={!isHost} onChange={(v) => update({ leakerMode: v })} />
+                    <TickBox
+                      label="Leaker mode"
+                      checked={room.settings.leakerMode}
+                      disabled={!isHost}
+                      held={leakerShort ? `Off till ${LEAKER_MIN_PLAYERS}` : undefined}
+                      heldWhy={`Off for now: needs ${LEAKER_MIN_PLAYERS} or more players.`}
+                      onChange={(v) => update({ leakerMode: v })}
+                    />
                   </FormRow>
                 </div>
               </fieldset>
