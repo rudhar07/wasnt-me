@@ -16,6 +16,7 @@ import {
   TerminalWindow,
 } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
 import { nameOf } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
 import type { TrackedType } from '@/lib/optimistic';
@@ -53,11 +54,17 @@ export function ActionBar(props: Props) {
   const filed = !!game.me && game.turn.playerId === game.me.id && (game.phase === 'AWAITING_DISPROVE' || game.phase === 'POST_THEORY');
   // A key for "my turn just started", so the bar can jump for it.
   const myTurn = !!game.me && game.turn.playerId === game.me.id && game.phase === 'TURN' ? String(game.turn.number) : null;
+  const said = useMoveAnnouncement(game, props.sending);
   return (
     <>
       <TurnJump turn={myTurn}>
         <ActionBarBody {...props} />
       </TurnJump>
+      {/* "Filing…" on the button is visual only (Make theory keeps its name): say it, and say so
+          when a move snaps back without going through. Outside the swap, so it's always there. */}
+      <span className="sr-only" aria-live="polite">
+        {said}
+      </span>
       {/* Positioned against the bar's (fixed or sticky) container, over whatever the bar shows. */}
       <CaseFiledStamp filed={filed} />
     </>
@@ -287,6 +294,32 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
       </Note>
     </Swap>
   );
+}
+
+const SENDING: Record<(typeof TURN_MOVES)[number], string> = {
+  makeTheory: 'Filing your theory…',
+  runLogs: 'Running the logs…',
+  endTurn: 'Ending your turn…',
+  accuse: 'Accusing…',
+};
+
+/**
+ * What to tell a screen reader about my own move in flight: that it's going, and, if it's let
+ * go of while the turn is still where it was (refused, or no answer in time), that it didn't
+ * go through. A move that worked moves the turn on, and the page says what happened next.
+ */
+function useMoveAnnouncement(game: PlayerView, sending: TrackedType[]): string {
+  const busy = TURN_MOVES.find((t) => sending.includes(t)) ?? null;
+  const step = `${game.gameId}:${game.turn.number}:${game.phase}`;
+  const was = useRef<{ busy: typeof busy; step: string }>({ busy, step });
+  const [said, setSaid] = useState('');
+  useEffect(() => {
+    const prev = was.current;
+    was.current = { busy, step };
+    if (busy && busy !== prev.busy) setSaid(SENDING[busy]);
+    else if (!busy && prev.busy) setSaid(step === prev.step ? 'That move didn’t go through. Try again.' : '');
+  }, [busy, step]);
+  return said;
 }
 
 /** A decorative ink-line icon in front of a label, sized to the text. */
