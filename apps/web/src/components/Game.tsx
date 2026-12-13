@@ -131,19 +131,27 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     setTab(t);
   };
   useLayoutEffect(() => {
-    const saved = tabScroll.current[tab];
-    if (saved !== undefined) {
-      window.scrollTo(0, saved);
-      return;
-    }
-    // First visit: from the top of the section, just under the pinned tabs, if the page was
-    // already scrolled past that point (scrolled less, leave it be).
     const grid = gridRef.current;
     const nav = navRef.current;
-    if (!grid || !nav) return;
-    const pinned = getComputedStyle(nav).position === 'sticky' ? nav : nav.parentElement;
-    const top = grid.getBoundingClientRect().top + window.scrollY - (pinned?.offsetHeight ?? 0);
-    if (window.scrollY > top) window.scrollTo(0, Math.max(0, top));
+    const pinned = nav && (getComputedStyle(nav).position === 'sticky' ? nav : nav.parentElement);
+    const pinnedH = pinned?.offsetHeight ?? 0;
+    const saved = tabScroll.current[tab];
+    if (saved !== undefined) window.scrollTo(0, saved);
+    else if (grid && nav) {
+      // First visit: from the top of the section, just under the pinned tabs, if the page was
+      // already scrolled past that point (scrolled less, leave it be).
+      const top = grid.getBoundingClientRect().top + window.scrollY - pinnedH;
+      if (window.scrollY > top) window.scrollTo(0, Math.max(0, top));
+    }
+    // Phones: the notebook opened with its grid half under the action bar, below the players,
+    // the title and the how-to. Bring the whole grid box (sized to fit between the tabs and the
+    // action bar) into view, keeping as much of the title above it as still fits.
+    if (tab !== 'notebook' || phoneBar === null || !grid) return;
+    const box = grid.querySelector('[data-testid="notebook"] table')?.parentElement;
+    if (!box) return;
+    const rect = box.getBoundingClientRect();
+    const by = Math.min(rect.bottom - (window.innerHeight - phoneBar - 88), rect.top - pinnedH);
+    if (by > 1) window.scrollBy(0, by);
   }, [tab]);
   // The cards picked on the board, kept for this tab so a reload or reconnect mid-turn
   // doesn't throw them away (sessionStorage: gone once the tab is closed).
