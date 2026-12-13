@@ -230,7 +230,30 @@ type AccuseProps = {
   accusationsLeft: number;
   onClose: () => void;
   onConfirm: (s: Selection) => void;
+  /** Cards the player's notebook has crossed out of the answer (its Answer? column reads ✗). */
+  ruledOut?: ReadonlySet<string>;
 };
+
+/** What the player already knows rules a card out: they hold it, it's face-up, or their notebook crossed it off. */
+type Known = 'yours' | 'faceup' | 'ruledout';
+
+function knownAbout(game: PlayerView, ruledOut: ReadonlySet<string> | undefined, card: string): Known | null {
+  if (game.me?.hand.includes(card)) return 'yours';
+  if (game.faceUp.includes(card) || game.players.some((p) => p.revealedHand?.includes(card))) return 'faceup';
+  if (ruledOut?.has(card)) return 'ruledout';
+  return null;
+}
+
+const KNOWN_TAG: Record<Known, { text: string; spoken: string }> = {
+  yours: { text: 'Yours', spoken: 'yours' },
+  faceup: { text: 'Face-up', spoken: 'face-up' },
+  ruledout: { text: 'Ruled out', spoken: 'ruled out in your notebook' },
+};
+
+/** "A", "A and B", "A, B and C". */
+function andList(names: string[]): string {
+  return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
 
 export function AccuseModal(props: AccuseProps) {
   // Mounted fresh on every open: kept mounted, the first frame after reopening showed the last
@@ -238,7 +261,7 @@ export function AccuseModal(props: AccuseProps) {
   return props.open ? <AccuseDialog {...props} /> : null;
 }
 
-function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm }: AccuseProps) {
+function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, ruledOut }: AccuseProps) {
   const [sel, setSel] = useState<Selection>(initial);
   const [step, setStep] = useState<'pick' | 'confirm'>('pick');
   // The rubber stamp has landed on the folder (a held stamp waits a beat so you see it land).
@@ -254,15 +277,36 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm }: Ac
   const lastChance = accusationsLeft === 1;
   // This exact combination was already accused and was wrong: it can't be the answer.
   const knownWrong = complete ? wrongAccusation(game, sel) : null;
-  const warning = knownWrong && (
-    <p
-      className="-rotate-1 bg-sticky px-2 py-1 text-center font-hand text-base leading-tight text-ink shadow-[0_2px_3px_rgb(28_26_23/0.25)]"
-      data-testid="repeat-accusation"
-    >
-      <Ink name="warning" className="mr-1" />
-      {knownWrong.player === game.me?.id ? 'You' : nameOf(game, knownWrong.player)} accused exactly this on turn {knownWrong.turn}, and
-      it was wrong. It can’t be the answer.
-    </p>
+  // Picked cards the player already knows can't be the answer, by how they know it.
+  const knownPicks: Record<Known, string[]> = { yours: [], faceup: [], ruledout: [] };
+  for (const cat of cats) {
+    const card = cat.cards.find((k) => k.id === sel[cat.id]);
+    const known = card && knownAbout(game, ruledOut, card.id);
+    if (card && known) knownPicks[known].push(card.name);
+  }
+  const knownLines = [
+    knownPicks.yours.length > 0 && `You hold ${andList(knownPicks.yours)}, so this can’t be the answer.`,
+    knownPicks.faceup.length > 0 &&
+      `${andList(knownPicks.faceup)} ${knownPicks.faceup.length > 1 ? 'are' : 'is'} face-up on the table, so this can’t be the answer.`,
+    knownPicks.ruledout.length > 0 && `Your notebook has ${andList(knownPicks.ruledout)} ruled out.`,
+  ].filter((l): l is string => !!l);
+  const sticky = '-rotate-1 bg-sticky px-2 py-1 text-center font-hand text-base leading-tight text-ink shadow-[0_2px_3px_rgb(28_26_23/0.25)]';
+  const warning = (knownWrong || knownLines.length > 0) && (
+    <div className="flex flex-col gap-2">
+      {knownLines.length > 0 && (
+        <p className={sticky} data-testid="accuse-known">
+          <Ink name="warning" className="mr-1" />
+          {knownLines.join(' ')}
+        </p>
+      )}
+      {knownWrong && (
+        <p className={sticky} data-testid="repeat-accusation">
+          <Ink name="warning" className="mr-1" />
+          {knownWrong.player === game.me?.id ? 'You' : nameOf(game, knownWrong.player)} accused exactly this on turn {knownWrong.turn}, and
+          it was wrong. It can’t be the answer.
+        </p>
+      )}
+    </div>
   );
   // Forward to confirm slides in from the right; back to pick slides in from the left.
   const dir = step === 'confirm' ? 1 : -1;
@@ -295,20 +339,31 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm }: Ac
                   <fieldset key={cat.id} className="min-w-0">
                     <legend className="panel-title mb-1.5">{cat.label}</legend>
                     <div className="grid grid-cols-3 gap-1.5">
-                      {cat.cards.map((card) => {
+                      {/* Cards still in the running first; the ones you know are out follow, struck and tagged. */}
+                      {sortKnownLast(cat.cards, (id) => knownAbout(game, ruledOut, id)).map(({ card, known }) => {
                         const on = sel[cat.id] === card.id;
                         return (
                           <button
                             key={card.id}
                             data-testid={`accuse-${card.id}`}
+                            data-known={known ?? undefined}
                             aria-pressed={on}
                             onClick={() => setSel({ ...sel, [cat.id]: card.id })}
                             className={`press flex min-h-11 items-center gap-1 rounded-md border px-2 py-1 text-left text-[11px] leading-tight ${
-                              on ? 'border-accent bg-accent/15' : 'border-line bg-panel-2'
+                              on ? (known ? 'border-bad bg-bad/10' : 'border-accent bg-accent/15') : known ? 'border-dashed border-line' : 'border-line bg-panel-2'
                             }`}
                           >
                             <CardIcon cardId={card.id} size={14} />
-                            <span className="min-w-0">{card.short}</span>
+                            <span className="flex min-w-0 flex-col">
+                              <span className={known ? 'line-through decoration-accent-text decoration-2' : undefined}>{card.short}</span>
+                              {known && (
+                                <span className="font-mono text-[10px] tracking-wider text-muted uppercase">
+                                  <span className="sr-only">, </span>
+                                  <span aria-hidden>{KNOWN_TAG[known].text}</span>
+                                  <span className="sr-only">{KNOWN_TAG[known].spoken}</span>
+                                </span>
+                              )}
+                            </span>
                             {on && (
                               <motion.span
                                 aria-hidden
@@ -428,6 +483,12 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm }: Ac
       </div>
     </Modal>
   );
+}
+
+/** A category's cards with what you know about each, the ones still in the running first (otherwise in board order). */
+function sortKnownLast<C extends { id: string }>(cards: readonly C[], know: (id: string) => Known | null): { card: C; known: Known | null }[] {
+  const all = cards.map((card) => ({ card, known: know(card.id) }));
+  return [...all.filter((x) => !x.known), ...all.filter((x) => x.known)];
 }
 
 /** The latest wrong accusation of exactly this combination (anyone's: they're public), if any. */
