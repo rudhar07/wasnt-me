@@ -48,6 +48,9 @@ export function TurnNote({
     // Laptops and sideways phones give the note one line: while picking, it just says to pick
     // (Make theory and Accuse sit right under the board, and the full line stays for screen readers).
     const brief = pickStep && !ready ? 'Pick one card per row' : null;
+    // A card to show: on a sideways phone the Show … a card button right under the note says it,
+    // clock and all, so the note doesn't repeat it and gives that line back.
+    const showing = !t.myTurn;
     return (
       <motion.div
         // A fresh note is pinned for each step of my turn: it drops onto the desk and settles.
@@ -67,7 +70,7 @@ export function TurnNote({
         {/* A sideways phone or a laptop has no height to spare: the heading sits beside the line, not above it. */}
         <div className="min-w-0 flex-1 short:flex short:items-baseline short:gap-2 lg:flex lg:items-baseline lg:gap-3">
           <p className="font-display text-xl leading-none tracking-wider text-accent-text uppercase short:shrink-0 short:text-base lg:shrink-0">Your move</p>
-          <p className="mt-1 font-ui text-base leading-snug font-semibold text-ink short:mt-0 short:text-sm short:leading-tight lg:mt-0 lg:leading-tight">
+          <p className={`mt-1 font-ui text-base leading-snug font-semibold text-ink short:mt-0 short:text-sm short:leading-tight lg:mt-0 lg:leading-tight ${showing ? 'short:sr-only' : ''}`}>
             {brief === null ? (
               line
             ) : (
@@ -102,7 +105,7 @@ export function TurnNote({
         {secs !== null && (
           // My clock, right on the note: what to do and how long I have, in one glance.
           <span
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full border-2 px-2 py-1 font-ui text-base font-bold tabular-nums short:h-7 short:py-0 short:text-sm lg:h-8 lg:py-0 ${urgent ? 'border-bad bg-bad/15 text-bad' : hurry ? 'border-warn text-warn' : 'border-ink/70 text-ink'}`}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full border-2 px-2 py-1 font-ui text-base font-bold tabular-nums short:h-7 short:py-0 short:text-sm lg:h-8 lg:py-0 ${showing ? 'short:hidden' : ''} ${urgent ? 'border-bad bg-bad/15 text-bad' : hurry ? 'border-warn text-warn' : 'border-ink/70 text-ink'}`}
             role="timer"
             aria-label={`${secs} seconds left`}
           >
