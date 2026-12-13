@@ -18,9 +18,15 @@ interface Queue {
  * behind it: a newer arrival replaces the waiting one. `held` keeps it back while a dialog
  * covers the bottom of the screen, so it isn't spent unseen.
  */
-export function useFeedback(game: PlayerView, held = false): { item: FeedbackItem | null; dismiss: (seq: number) => void } {
+export function useFeedback(
+  game: PlayerView,
+  held = false,
+): { item: FeedbackItem | null; dismiss: (seq: number) => void; said: FeedbackItem | null } {
   const seen = useRef<{ gameId: string; seq: number } | null>(null);
   const [queue, setQueue] = useState<Queue>({ current: null, next: null });
+  // The newest item to arrive, for screen readers: said once as it arrives, whether or not a
+  // dialog is holding the sheet back, and never again when the held sheet finally shows.
+  const [said, setSaid] = useState<FeedbackItem | null>(null);
   // Delayed arrivals check this, so nothing pops up over the reveal or in a different game.
   const live = useRef({ gameId: game.gameId, over: game.phase === 'GAME_OVER' });
   useEffect(() => {
@@ -30,6 +36,7 @@ export function useFeedback(game: PlayerView, held = false): { item: FeedbackIte
 
   const arrive = useCallback((item: FeedbackItem, gameId: string) => {
     if (live.current.gameId !== gameId || live.current.over) return;
+    setSaid(item);
     setQueue((q) => (q.current ? { current: q.current, next: item } : { current: item, next: null }));
   }, []);
 
@@ -48,6 +55,7 @@ export function useFeedback(game: PlayerView, held = false): { item: FeedbackIte
     seen.current = { gameId: game.gameId, seq: last };
     if (!prev || prev.gameId !== game.gameId || game.phase === 'GAME_OVER') {
       setQueue({ current: null, next: null });
+      setSaid(null);
       return;
     }
     const fresh = game.log.filter((e) => e.seq > prev.seq);
@@ -82,5 +90,5 @@ export function useFeedback(game: PlayerView, held = false): { item: FeedbackIte
     return () => window.clearTimeout(t);
   }, [current, dismiss]);
 
-  return { item: current, dismiss };
+  return { item: current, dismiss, said };
 }

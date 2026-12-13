@@ -37,7 +37,7 @@ export function FeedbackSheet({
   held?: boolean;
   onShowing?: (showing: boolean) => void;
 }) {
-  const { item, dismiss } = useFeedback(game, held);
+  const { item, dismiss, said } = useFeedback(game, held);
   const showing = !!item;
   // Taps go through the sheet, but it still hides whatever sits under it (on a phone, the
   // bottom rows of the notebook and its Answer? column). Once the player gets on with the game
@@ -73,17 +73,23 @@ export function FeedbackSheet({
   // tappable. The clip trims the panel's below-the-edge run-off there; Alibi still leaps out the top.
   const bar = useBottomBarHeight();
   return (
-    // Always mounted so screen readers keep listening. Taps go straight through to the board:
-    // a sheet that closed on tap ate the first tap or two on the cards under it.
-    <div
-      role="status"
-      aria-live="polite"
-      aria-atomic="true"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-[35]"
-      style={bar ? { bottom: bar, clipPath: 'inset(-100vh 0 0 0)' } : undefined}
-    >
-      <AnimatePresence mode="wait">{item && <Sheet key={item.seq} item={item} soundOn={soundOn} fewer={fewer} compact={!!bar} />}</AnimatePresence>
-    </div>
+    <>
+      {/* Screen readers hear each item once, as it arrives, from this always-mounted region. The
+          sheet itself is visual only: as the live region it was read out again when a held item
+          finally showed after a dialog closed, long after the moment it was about. */}
+      <span role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {said ? `${said.headline} ${said.detail}` : ''}
+      </span>
+      {/* Taps go straight through to the board: a sheet that closed on tap ate the first tap or
+          two on the cards under it. */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-[35]"
+        style={bar ? { bottom: bar, clipPath: 'inset(-100vh 0 0 0)' } : undefined}
+      >
+        <AnimatePresence mode="wait">{item && <Sheet key={item.seq} item={item} soundOn={soundOn} fewer={fewer} compact={!!bar} />}</AnimatePresence>
+      </div>
+    </>
   );
 }
 
