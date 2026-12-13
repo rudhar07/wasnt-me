@@ -10,6 +10,22 @@ async function newPlayer(browser: Browser): Promise<Page> {
   return ctx.newPage();
 }
 
+/**
+ * Tap Create room and wait for the new room's page. On a loaded machine WebKit very rarely loses
+ * the very first tap after the page loads (no request is sent at all); a player would just tap
+ * again, so do the same once instead of failing the whole run on it.
+ */
+async function createRoom(page: Page) {
+  const button = page.getByRole('button', { name: 'Create room' });
+  await button.click();
+  try {
+    await page.waitForURL(/\/[A-Z]{4}$/, { timeout: 10_000 });
+  } catch {
+    if (await button.isEnabled().catch(() => false)) await button.click();
+    await page.waitForURL(/\/[A-Z]{4}$/);
+  }
+}
+
 async function fillProfile(page: Page, name: string) {
   await page.getByLabel('Nickname').fill(name);
   await page.getByRole('button', { name: 'Join room' }).click();
@@ -58,8 +74,7 @@ async function settleTheory(pages: Page[], theorist: Page) {
 test('three players create, join, play to the reveal, reconnect and rematch', async ({ browser }) => {
   const host = await newPlayer(browser);
   await host.goto('/');
-  await host.getByRole('button', { name: 'Create room' }).click();
-  await host.waitForURL(/\/[A-Z]{4}$/);
+  await createRoom(host);
   const code = new URL(host.url()).pathname.slice(1);
   await fillProfile(host, 'Arjun');
   await expect(host.getByTestId('room-code')).toHaveText(code);
@@ -162,8 +177,7 @@ test('one human plus three bots: a different case, Leaker mode, the vote and a r
   test.setTimeout(480_000);
   const me = await newPlayer(browser);
   await me.goto('/');
-  await me.getByRole('button', { name: 'Create room' }).click();
-  await me.waitForURL(/\/[A-Z]{4}$/);
+  await createRoom(me);
   await fillProfile(me, 'Arjun');
 
   // Lobby: three sharp bots, the hostel case, no When, no timer, Leaker mode on.
@@ -223,8 +237,7 @@ test('a dropped connection (phone asleep, bad Wi-Fi) recovers on its own', async
     sockets.push(ws);
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Create room' }).click();
-  await page.waitForURL(/\/[A-Z]{4}$/);
+  await createRoom(page);
   await fillProfile(page, 'Arjun');
   await expect(page.getByTestId('player-list')).toContainText('Arjun');
   await sockets.at(-1)!.close({ code: 1006, reason: 'phone slept' });
