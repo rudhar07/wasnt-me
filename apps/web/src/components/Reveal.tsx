@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { findCard, getCase, revealSentence, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { hindsightLine, nameOf } from '@/lib/events';
+import type { TrackedType } from '@/lib/optimistic';
 import { useSoundSetting } from '@/lib/sound';
 import { FeedbackButton } from './Feedback';
 import { Ink, type InkName } from './icons/Ink';
@@ -30,6 +31,7 @@ export function Reveal({
   game,
   room,
   send,
+  sending = [],
   onClose,
   clockOffset,
 }: {
@@ -37,6 +39,8 @@ export function Reveal({
   game: PlayerView;
   room: RoomView;
   send: (m: ClientMessage) => void;
+  /** Moves sent that the server hasn't settled yet (from useRoom). */
+  sending?: TrackedType[];
   onClose: () => void;
   clockOffset: number;
 }) {
@@ -281,7 +285,10 @@ export function Reveal({
                 }}
                 className="btn-primary w-full py-4 text-lg"
                 disabled={!!game.vote?.open}
-                onClick={() => send({ type: 'rematch' })}
+                // Pressed until the lobby arrives, so a second tap can't send it twice.
+                aria-disabled={sending.includes('rematch') || undefined}
+                aria-busy={sending.includes('rematch') || undefined}
+                onClick={() => !sending.includes('rematch') && send({ type: 'rematch' })}
                 data-testid="rematch"
               >
                 <Ink name={game.vote?.open ? 'vote' : 'rematch'} size={20} className="mr-2" />

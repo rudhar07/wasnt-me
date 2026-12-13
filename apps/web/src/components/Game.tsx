@@ -542,7 +542,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       <InboxModal open={inboxOpen && !(actions.disprove && !disproveHidden) && !showShown} game={game} onClose={closeInbox} />
 
       {over && revealOpen && (
-        <Reveal code={code} game={game} room={room} send={send} clockOffset={clockOffset} onClose={() => setRevealOpen(false)} />
+        <Reveal code={code} game={game} room={room} send={send} sending={snapshot.sending} clockOffset={clockOffset} onClose={() => setRevealOpen(false)} />
       )}
       {/* At the log's bottom-left corner: from 1400px that's past the hand column, whose foot
           holds Leave room. */}
