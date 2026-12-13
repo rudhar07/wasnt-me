@@ -19,13 +19,14 @@ interface Activation {
 const activation = (): Activation | undefined => (navigator as Navigator & { userActivation?: Activation }).userActivation;
 
 /**
- * The shared audio context, or null when nothing should play right now: before the first tap
- * or key on the page (browsers refuse to start audio then, and say so in the console), and while the
+ * The shared audio context, or null when nothing should play right now: in a background tab
+ * (timers that fire there, or come due as it returns, stay quiet), before the first tap or key
+ * on the page (browsers refuse to start audio then, and say so in the console), and while the
  * phone has it paused, unless this is a tap that can wake it (a stalled context would otherwise
  * save every sound up and play them all at once on the next tap).
  */
 function audio(): AudioContext | null {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined' || document.visibilityState === 'hidden') return null;
   const user = activation();
   if (!ctx) {
     if (user && !user.hasBeenActive) return null;
