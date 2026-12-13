@@ -65,6 +65,8 @@ export function useRoom(code: string, profile: Profile | null) {
   const socketRef = useRef<PartySocket | null>(null);
   /** Asks the server for a pong now (unless already waiting for one). */
   const probeRef = useRef<() => void>(() => {});
+  /** A move went out and the server hasn't said anything since: if the socket drops now, it may be lost. */
+  const unackedRef = useRef(false);
   const profileRef = useRef<Profile | null>(profile);
   profileRef.current = profile;
 
@@ -149,13 +151,19 @@ export function useRoom(code: string, profile: Profile | null) {
       sendJoin();
     });
     ws.addEventListener('close', () => {
-      if (!terminal) setStatus('reconnecting');
+      if (terminal) return;
+      setStatus('reconnecting');
+      if (unackedRef.current) {
+        unackedRef.current = false;
+        pushToast('The connection dropped just after your move. Once you’re back, check it went through.', 'warn');
+      }
     });
     ws.addEventListener('message', (e: MessageEvent) => {
       // Anything at all from the server proves the socket is alive.
       const waiting = pingAt !== null;
       heardAt = Date.now();
       pingAt = null;
+      unackedRef.current = false;
       let msg: ServerMessage;
       try {
         msg = JSON.parse(String(e.data)) as ServerMessage;
@@ -230,6 +238,7 @@ export function useRoom(code: string, profile: Profile | null) {
         return false;
       }
       ws.send(JSON.stringify(msg));
+      unackedRef.current = true;
       // If the socket died quietly, this would vanish: check now rather than in a while.
       probeRef.current();
       return true;
