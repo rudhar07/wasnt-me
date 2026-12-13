@@ -32,6 +32,8 @@ export const metadata: Metadata = {
     type: 'website',
     url: '/',
   },
+  // Added to an iPhone's home screen: opens full screen under its own name.
+  appleWebApp: { capable: true, title: "Wasn't Me", statusBarStyle: 'black' },
   twitter: {
     card: 'summary_large_image',
     title: "Wasn't Me · Someone did it.",
