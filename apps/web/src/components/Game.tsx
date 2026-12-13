@@ -503,7 +503,6 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         open={actions.disprove && !disproveHidden}
         game={game}
         clockOffset={clockOffset}
-        connection={snapshot.connection}
         onPick={(card) => send({ type: 'disprove', card })}
         onLie={() => send({ type: 'lie' })}
         onHide={() => setDisproveHidden(true)}

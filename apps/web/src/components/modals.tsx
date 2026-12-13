@@ -21,7 +21,6 @@ export function DisproveModal({
   open,
   game,
   clockOffset,
-  connection,
   onPick,
   onLie,
   onHide,
@@ -29,8 +28,6 @@ export function DisproveModal({
   open: boolean;
   game: PlayerView;
   clockOffset: number;
-  /** Changes on every reconnect; see below. */
-  connection: number;
   /** Return false when the message couldn't be sent, so the pick stays open. */
   onPick: (card: string) => boolean;
   onLie: () => boolean;
@@ -41,17 +38,12 @@ export function DisproveModal({
   // Pretending is only possible for the first few seconds (as long as an honest pass can take).
   const lieSecs = useCountdown(open && p?.canLie ? (p.lieUntil ?? null) : null, clockOffset);
   const [sent, setSent] = useState<string | null>(null);
-  // A reconnect means a pick sent just before the drop may never have arrived. If the
-  // server is still waiting on us after reconnecting, unlock so the player can pick again
-  // (the server ignores a duplicate once the phase has moved on).
-  useEffect(() => setSent(null), [p?.theorist, game.turn.number, connection]);
-  // Refused (e.g. "Too late to pretend now"): no new view comes, so unlock after a moment
-  // rather than leave every card disabled until the timer picks one at random.
+  // A pick closes the sheet straight away (the shown card is on screen before the server
+  // answers). It only comes back if the pick didn't take: refused ("Too late to pretend now"),
+  // lost with a dropped socket, or never answered. Then it's a fresh pick.
   useEffect(() => {
-    if (!sent) return;
-    const t = window.setTimeout(() => setSent(null), 2000);
-    return () => window.clearTimeout(t);
-  }, [sent]);
+    if (open) setSent(null);
+  }, [open, p?.theorist, game.turn.number]);
   if (!open || !p || !game.me) return null;
   const c = getCase(game.caseId);
   const valid = new Set(p.validCards ?? []);
