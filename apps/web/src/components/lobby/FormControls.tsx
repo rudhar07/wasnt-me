@@ -53,6 +53,9 @@ export function FormRow({
 
 /** A hand-drawn wobbly tick, inked in with one stroke. */
 function InkTick({ on }: { on: boolean }) {
+  // pathLength isn't a transform, so MotionConfig's reduced motion lets it draw: with fewer
+  // animations the tick is just there (or gone).
+  const fewer = useFewerAnimations();
   return (
     <svg aria-hidden viewBox="0 0 24 24" className="absolute -top-1.5 -right-1 size-7 overflow-visible" fill="none">
       <motion.path
@@ -63,7 +66,7 @@ function InkTick({ on }: { on: boolean }) {
         strokeLinejoin="round"
         initial={false}
         animate={{ pathLength: on ? 1 : 0, opacity: on ? 1 : 0 }}
-        transition={{ duration: on ? 0.22 : 0.1, ease: 'easeOut' }}
+        transition={fewer ? { duration: 0 } : { duration: on ? 0.22 : 0.1, ease: 'easeOut' }}
       />
     </svg>
   );
