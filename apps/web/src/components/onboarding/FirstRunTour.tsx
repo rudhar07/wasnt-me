@@ -84,16 +84,31 @@ const STEPS: Step[] = [
 
 type Box = { top: number; left: number; width: number; height: number };
 
-/** The step's target as a box on screen, clipped to the window (the board can be taller than a phone). */
+/**
+ * The step's target as a box on screen, clipped to the window (the board can be taller than a
+ * phone) and to every scrolling panel it sits in: on a laptop the hand runs on below the left
+ * column's fold, and ringing all of it lit up the log strip laid over the bottom of that column.
+ */
 function measure(el: Element | null): Box | null {
   if (!el) return null;
   const r = el.getBoundingClientRect();
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const top = Math.max(4, r.top - PAD);
-  const left = Math.max(4, r.left - PAD);
-  const bottom = Math.min(vh - 4, r.bottom + PAD);
-  const right = Math.min(vw - 4, r.right + PAD);
+  let vTop = 0;
+  let vLeft = 0;
+  let vBottom = window.innerHeight;
+  let vRight = window.innerWidth;
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const cs = getComputedStyle(p);
+    if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+    const c = p.getBoundingClientRect();
+    vTop = Math.max(vTop, c.top);
+    vLeft = Math.max(vLeft, c.left);
+    vBottom = Math.min(vBottom, c.bottom);
+    vRight = Math.min(vRight, c.right);
+  }
+  const top = Math.max(vTop + 4, r.top - PAD);
+  const left = Math.max(vLeft + 4, r.left - PAD);
+  const bottom = Math.min(vBottom - 4, r.bottom + PAD);
+  const right = Math.min(vRight - 4, r.right + PAD);
   if (bottom <= top || right <= left) return null;
   return { top, left, width: right - left, height: bottom - top };
 }
@@ -177,6 +192,7 @@ function TourLayer({
   const cardRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const [box, setBox] = useState<Box | null>(null);
+  const [, setViewport] = useState('');
   const [cardH, setCardH] = useState(180);
 
   // Bring the target into view, then follow it (tabs, scrolling, resizing, the log growing).
@@ -187,6 +203,9 @@ function TourLayer({
       if (r.top < 0 || r.top > window.innerHeight - 80) el.scrollIntoView({ block: 'nearest', behavior: fewer ? 'auto' : 'smooth' });
     }
     const update = () => {
+      // The card is placed against the window: a resize that leaves the target's box alone
+      // (a laptop window made narrower round a centred board) still has to move it.
+      setViewport((v) => (v === `${window.innerWidth}x${window.innerHeight}` ? v : `${window.innerWidth}x${window.innerHeight}`));
       const next = measure(s.find());
       setBox((b) =>
         b && next && b.top === next.top && b.left === next.left && b.width === next.width && b.height === next.height ? b : next,
