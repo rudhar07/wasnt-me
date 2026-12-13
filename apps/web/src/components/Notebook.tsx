@@ -265,12 +265,15 @@ export function Notebook({
   return (
     <div className="paper torn notepad relative flex min-h-0 flex-1 -rotate-[0.4deg] flex-col pt-2 short:pt-0" data-testid="notebook">
       <CrackedBanner solved={solved} gameId={game.gameId} />
-      <div className="flex items-center justify-between gap-2 border-b-2 border-ink/40 px-3 py-2 short:py-0.5">
-        <div className="min-w-0">
+      {/* Title and button share the top line; the how-to runs the full width under both, so on a
+          phone it takes three lines instead of five squeezed beside the button, and the grid
+          starts that much higher. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b-2 border-ink/40 px-3 py-2 short:py-0.5">
+        <div className="contents">
           <h2 id={headingId} className="font-display text-lg leading-none tracking-wide text-ink uppercase short:text-sm">
             Detective notebook
           </h2>
-          <p className="mt-0.5 font-hand text-[15px] leading-snug text-pen short:hidden">
+          <p className="col-span-2 mt-0.5 font-hand text-[15px] leading-snug text-pen short:hidden">
             {rookie ? 'Shown cards mark themselves; dashed ✗ = they passed on it.' : 'Only your hand marks itself.'}{' '}
             {/* The column new players miss: it's where a card gets ruled out of the answer. */}
             <span className="whitespace-nowrap">
@@ -287,7 +290,7 @@ export function Notebook({
           </p>
         </div>
         <button
-          className="btn-ghost min-h-11 shrink-0 px-3 font-ui text-[13px] font-bold"
+          className="btn-ghost col-start-2 row-start-1 min-h-11 shrink-0 px-3 font-ui text-[13px] font-bold"
           // No aria-pressed: the label already flips between Show and Hide, and "Show ruled-out,
           // pressed" would read as the opposite of what's on screen.
           onClick={() => onChange({ ...data, hideRuledOut: !data.hideRuledOut })}
