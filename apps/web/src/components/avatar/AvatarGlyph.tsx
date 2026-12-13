@@ -6,12 +6,17 @@ import {
   Butterfly,
   Cactus,
   Cat,
+  Circuitry,
+  Cpu,
   Dog,
   Feather,
   Fish,
   Footprints,
+  Gear,
   Ghost,
   Horse,
+  Lightning,
+  Monitor,
   PawPrint,
   Rabbit,
   Robot,
@@ -44,6 +49,16 @@ const GLYPHS: Record<string, [Icon, string]> = {
   '🤖': [Robot, 'Robot'],
 };
 
+/** A bot's own drawing (the server sends `avatar.glyph`; its emoji stays the robot). */
+const BOT_GLYPHS: Record<string, [Icon, string]> = {
+  robot: [Robot, 'Robot'],
+  cpu: [Cpu, 'Chip'],
+  gear: [Gear, 'Gear'],
+  circuitry: [Circuitry, 'Circuit'],
+  lightning: [Lightning, 'Spark'],
+  monitor: [Monitor, 'Monitor'],
+};
+
 /** The bright avatar colours, toned down to sit with the desk's inks (the ids stay as stored). */
 const TINTS: Record<string, [string, string]> = {
   '#FF5A36': ['#C9694F', 'Brick'],
@@ -69,7 +84,18 @@ export function avatarLabel(emoji: string): string {
   return GLYPHS[emoji]?.[1] ?? 'Detective';
 }
 
-export function AvatarGlyph({ emoji, className, weight = 'bold' }: { emoji: string; className?: string; weight?: 'bold' | 'regular' | 'duotone' }) {
-  const G = GLYPHS[emoji]?.[0] ?? PawPrint;
+export function AvatarGlyph({
+  emoji,
+  glyph,
+  className,
+  weight = 'bold',
+}: {
+  emoji: string;
+  /** A bot's own drawing, when the server sent one. */
+  glyph?: string;
+  className?: string;
+  weight?: 'bold' | 'regular' | 'duotone';
+}) {
+  const G = (glyph && BOT_GLYPHS[glyph]?.[0]) || GLYPHS[emoji]?.[0] || PawPrint;
   return <G aria-hidden weight={weight} className={className} />;
 }

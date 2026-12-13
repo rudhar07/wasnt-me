@@ -96,7 +96,7 @@ export function TopBar({
               style={{ background: `${avatarTint(active.avatar.color)}33`, boxShadow: `inset 0 0 0 2px ${avatarTint(active.avatar.color)}`, color: avatarTint(active.avatar.color) }}
               aria-hidden
             >
-              <AvatarGlyph emoji={active.avatar.emoji} className="size-4" />
+              <AvatarGlyph emoji={active.avatar.emoji} glyph={active.avatar.glyph} className="size-4" />
             </motion.span>
           )}
           {/* On my own clock the turn note (or the disprove sheet) counts down, and so does my

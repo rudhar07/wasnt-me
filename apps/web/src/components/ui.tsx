@@ -20,7 +20,7 @@ export function AvatarBadge({ avatar, size = 'md', dim = false }: { avatar: Avat
       className={`inline-flex shrink-0 items-center justify-center rounded-full ${px} ${dim ? 'opacity-40 grayscale' : ''}`}
       style={{ background: `${tint}26`, boxShadow: `inset 0 0 0 2px ${tint}`, color: tint }}
     >
-      <AvatarGlyph emoji={avatar.emoji} className={glyph} />
+      <AvatarGlyph emoji={avatar.emoji} glyph={avatar.glyph} className={glyph} />
     </span>
   );
 }
