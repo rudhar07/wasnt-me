@@ -394,6 +394,31 @@ describe('reconnecting and leaving', () => {
   });
 });
 
+describe('a full table', () => {
+  it('a late human never takes a bot seat: they watch, are told why, and get the first seat that frees', () => {
+    const { t, send, join, id } = setup(['Arjun', 'Priya'], 0);
+    for (let i = 0; i < 4; i++) send('c1', { type: 'addBot', level: 'easy' }, 0);
+    join('c3', 'Rahul', 0);
+    let room = t.last('c3').room;
+    expect(room.you?.role).toBe('spectator');
+    expect(room.members.filter((m) => m.role === 'player')).toHaveLength(6);
+    expect(t.errors('c3')).toEqual([]);
+    expect(t.toasts('c3').some((m) => m.includes('seats are taken'))).toBe(true);
+    const bot = room.members.find((m) => m.bot)!;
+    send('c1', { type: 'kick', playerId: bot.id }, 0);
+    room = t.last('c3').room;
+    expect(room.members.find((m) => m.id === id('c3'))?.role).toBe('player');
+  });
+
+  it('ROOM_FULL only once there is no room left to watch either', () => {
+    const names = Array.from({ length: 16 }, (_, i) => `Player${i}`);
+    const { t, join } = setup(names, 0);
+    expect(t.last('c16').room.you?.role).toBe('spectator');
+    join('c17', 'Latecomer', 0);
+    expect(t.errors('c17')).toEqual(['ROOM_FULL']);
+  });
+});
+
 describe('bots', () => {
   it('every bot gets its own name, drawing and a colour nobody else has, while colours last', () => {
     const { t, send } = setup(['Arjun', 'Priya'], 0);
