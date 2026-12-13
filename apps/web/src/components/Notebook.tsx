@@ -19,6 +19,7 @@ import {
   passHints,
   stillInPlay,
   theoryOnTable,
+  tipRuledOut,
   type Mark,
   type Marks,
   type NotebookData,
@@ -91,6 +92,10 @@ export function Notebook({
   const rookie = game.settings.notebookMode === 'rookie';
   const passed = rookie ? passHints(game) : new Set<string>();
   const passNote = game.leakerMode ? 'passed on a theory with this card (unless they’re the Leaker)' : 'passed on a theory with this card';
+  // What your own tips prove outright. Rookie notes cross those cards out by themselves (they're
+  // in `auto`), tagged "your tip".
+  const tips = tipRuledOut(game);
+  const tipOut = new Set(tips.flatMap((t) => t.cards));
   const progressDone = cats.reduce((n, cat) => n + Math.min(cat.cards.filter((k) => isOut(k.id)).length, Math.max(0, cat.cards.length - 1)), 0);
 
   // A fact that arrives now (a card shown to you, a hand laid open) beats the guess you'd
@@ -274,7 +279,7 @@ export function Notebook({
             Detective notebook
           </h2>
           <p className="col-span-2 mt-0.5 font-hand text-[15px] leading-snug text-pen short:hidden">
-            {rookie ? 'Shown cards mark themselves; dashed ✗ = they passed on it.' : 'Only your hand marks itself.'}{' '}
+            {rookie ? 'Shown cards and your tips mark themselves; dashed ✗ = they passed on it.' : 'Only your hand marks itself.'}{' '}
             {/* The column new players miss: it's where a card gets ruled out of the answer. */}
             <span className="whitespace-nowrap">
               <span className="sr-only">A cross</span>
@@ -411,7 +416,9 @@ export function Notebook({
                               ? `shown by ${nameOf(game, src.by)}`
                               : src?.kind === 'left'
                                 ? `${nameOf(game, src.by)}’s (left)`
-                                : null;
+                                : tipOut.has(card.id) && out
+                                  ? 'your tip'
+                                  : null;
                       return (
                         <tr key={card.id} data-testid={`nb-row-${card.id}`}>
                           <th

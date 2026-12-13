@@ -1,5 +1,5 @@
 // Detective notebook: pure helpers (no React). The notebook only ever lives in this browser.
-import type { CardId, NotebookMode, PlayerId, PlayerView } from '@wasnt-me/engine';
+import { getCase, holds, type CardId, type Clue, type NotebookMode, type PlayerId, type PlayerView } from '@wasnt-me/engine';
 import { readJson, removeStorage, writeJson } from './storage';
 import { theoriesIn } from './theories';
 
@@ -19,10 +19,12 @@ export function nextMark(m: Mark): Mark {
 export const MARK_LABEL: Record<Mark, string> = { '': 'blank', x: "doesn't have it", check: 'has it', maybe: 'suspect' };
 
 /**
- * Marks filled in automatically. Only things the player has been shown directly:
+ * Marks filled in automatically. Only things the player has been shown or told directly:
  * - both modes: your own hand
- * - Rookie also: face-up cards (incl. hands of players who left) and every card shown to you
- * Never conclusions (e.g. "couldn't disprove" ✗s) — working those out is the game.
+ * - Rookie also: face-up cards (incl. hands of players who left), every card shown to you, and
+ *   the cards your own tips plainly rule out (tipRuledOut)
+ * Never conclusions (e.g. "couldn't disprove" ✗s, or an "if … then …" tip) — working those out is
+ * the game.
  */
 export function autoMarks(game: PlayerView, mode: NotebookMode): Marks {
   const marks: Marks = {};
@@ -46,7 +48,36 @@ export function autoMarks(game: PlayerView, mode: NotebookMode): Marks {
       marks[cellKey(e.card, ANSWER_COL)] = 'x';
     }
   }
+  for (const tip of tipRuledOut(game)) for (const c of tip.cards) marks[cellKey(c, ANSWER_COL)] = 'x';
   return marks;
+}
+
+/** One of your private tips that rules cards out for certain, and the cards it rules out. */
+export interface TipFact {
+  clue: Clue;
+  cards: CardId[];
+}
+
+/**
+ * What your own tips prove outright: "it wasn't X, and it wasn't Y" rules out X and Y, and "it was
+ * someone senior" rules out every card of that category that isn't. Tips are always true. The
+ * "if … then …" kinds only rule out pairs of cards, never one card alone, so they're left to you.
+ * Only your tips (game.me.clues): nobody else's are ever in your view.
+ */
+export function tipRuledOut(game: PlayerView): TipFact[] {
+  const clues = game.me?.clues ?? [];
+  if (!clues.length) return [];
+  const c = getCase(game.caseId);
+  const out: TipFact[] = [];
+  for (const clue of clues) {
+    if (clue.type !== 'DOUBLE_NO' && clue.type !== 'ATTRIBUTE') continue;
+    if (!game.categories.includes(clue.category)) continue;
+    const cat = c.categories.find((k) => k.id === clue.category);
+    // A card is out when the tip can't hold with it as the answer (the engine's own truth test).
+    const cards = (cat?.cards ?? []).filter((k) => !holds(clue, { [clue.category]: k.id }, c)).map((k) => k.id);
+    if (cards.length) out.push({ clue, cards });
+  }
+  return out;
 }
 
 /** Where we learned about a card, for the little tag next to the row. */
