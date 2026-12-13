@@ -431,7 +431,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       <div
         style={gridStyle}
         className={`grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 short:px-2 short:pt-2 ${phoneBar ? 'pb-[calc(var(--bar-h)+88px)] short:pb-[calc(var(--bar-h)+4px)]' : 'pb-44'} lg:grid-cols-[var(--hand-w)_minmax(0,1fr)_var(--nb-w)] lg:grid-rows-[minmax(0,1fr)_var(--log-h)] lg:pb-3 lg:[--log-h:200px] lg:[@media(max-height:900px)]:[--log-h:132px] ${logDrag ? 'cursor-row-resize select-none' : fewer ? '' : 'lg:transition-[grid-template-rows] lg:duration-300 lg:ease-out'}`}>
-        <aside className={panel('hand', 'lg:row-span-1 lg:overflow-y-auto')}>
+        <aside className={panel('hand', 'lg:row-span-1 lg:overflow-y-auto min-[87.5rem]:row-span-2')}>
           <HandPanel game={game} />
           {/* The landing and lobby have this too, but a game can't be left to reach them. On wide
               screens they sit at the column's foot, not hard under the last card. */}
@@ -470,8 +470,11 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         </aside>
 
         {/* On wide screens the log stops short of the notebook, leaving Alibi a strip of his own
-            (he used to float over the bottom of the hand column and hide its last card). */}
-        <section ref={logRef} className={panel('log', 'lg:relative lg:col-span-2 lg:overflow-visible lg:pr-[76px]')}>
+            (he used to float over the bottom of the hand column and hide its last card). From
+            1400px it sits under the board alone: the hand column runs the full height beside it,
+            so the last cards, Fewer animations and Leave room aren't cut off above the log, and
+            the log lines up with the board instead of starting under the hand. */}
+        <section ref={logRef} className={panel('log', 'lg:relative lg:col-span-2 lg:overflow-visible lg:pr-[76px] min-[87.5rem]:col-span-1 min-[87.5rem]:col-start-2')}>
           <LogGrip height={logH} current={logNow} onResize={setLogH} onDragging={setLogDrag} />
           <EventLog game={game} expand={{ open: logOpen, onToggle: () => setLogH(logOpen ? null : logMax()) }} />
         </section>
@@ -542,10 +545,12 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       {over && revealOpen && (
         <Reveal code={code} game={game} room={room} send={send} clockOffset={clockOffset} onClose={() => setRevealOpen(false)} />
       )}
+      {/* At the log's bottom-left corner: from 1400px that's past the hand column, whose foot
+          holds Leave room. */}
       {over && !revealOpen && (
         <button
           data-focus-fallback
-          className="btn-primary fixed right-3 bottom-24 z-40 shadow-xl lg:right-auto lg:bottom-4 lg:left-3"
+          className="btn-primary fixed right-3 bottom-24 z-40 shadow-xl lg:right-auto lg:bottom-4 lg:left-3 min-[87.5rem]:left-[calc(var(--hand-w)+1.5rem)]"
           onClick={() => setRevealOpen(true)}
         >
           <Ink name="files" /> Incident report
