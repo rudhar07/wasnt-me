@@ -458,8 +458,11 @@ export function RunLogsModal({
       } labelledBy="logs-title" onClose={onClose}>
       <div className="flex flex-col gap-3" data-testid="logs-modal">
         <p className="font-ui text-sm text-muted">
-          Ask the server one yes/no question about what really happened. Only you see the answer. It uses up your turn.{' '}
-          <span className="font-semibold text-ink">{logsLeft} left</span> this game.
+          Ask the server one yes/no question about what really happened. Only you see the answer.{' '}
+          <span className="font-semibold text-ink">It ends your turn.</span>{' '}
+          <span className="whitespace-nowrap">
+            <span className="font-semibold text-ink">{logsLeft}</span> left this game.
+          </span>
         </p>
         <ul className="flex flex-col gap-1.5">
           {questions.map((q) => {
@@ -492,14 +495,21 @@ export function RunLogsModal({
             );
           })}
         </ul>
+        {/* The primary action gets the room: on a phone its label no longer wraps onto two lines. */}
         <div className="flex gap-2">
           <button className="btn-ghost flex-1" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn-primary flex-1" disabled={!pick} data-testid="logs-run" onClick={() => pick && onRun(pick.category, pick.attr)}>
+          <button
+            className="btn-primary flex-[2] whitespace-nowrap"
+            disabled={!pick}
+            data-testid="logs-run"
+            onClick={() => pick && onRun(pick.category, pick.attr)}
+          >
             Run query (ends turn)
           </button>
         </div>
+        {!pick && <p className="-mt-1 text-center font-mono text-[11px] text-muted">Pick a question first.</p>}
       </div>
     </Modal>
   );
