@@ -96,10 +96,13 @@ export function Companion({
   const perched = accusing && perch !== null;
   // No room for a bubble above him (or it would cover the dialog's corner): keep it in.
   const bubbleRoom = !perched || (!perch.side && perch.top > 72);
-  const speaking = !!bubble && !hush && !away && bubbleRoom;
+  // A phone's notebook tab is all small cells (Answer? runs down his side of it): he ducks and
+  // keeps his remarks in there, whatever happens, rather than popping a bubble over the grid.
+  const aside = !perched && clear.notebook;
+  const speaking = !!bubble && !hush && !away && bubbleRoom && !aside;
   // Something tappable under his spot: duck (unless he has something to say, or has keyboard
   // focus) and let every tap through to it either way.
-  const blocked = !perched && clear.blocked;
+  const blocked = !perched && (clear.blocked || aside);
   const ducked = blocked && !speaking && !focused;
 
   return (
@@ -197,11 +200,11 @@ function useDialogPerch(active: boolean): Perch | null {
  * behind the phone bar (or the bottom of the screen) with only his hat peeking. Checked as
  * anything scrolls, on resize, and a few times a second for tab switches and new layouts.
  */
-function useClearSpot(root: RefObject<HTMLDivElement | null>, active: boolean): { blocked: boolean; drop: number } {
-  const [state, setState] = useState({ blocked: false, drop: SIZE });
+function useClearSpot(root: RefObject<HTMLDivElement | null>, active: boolean): { blocked: boolean; drop: number; notebook: boolean } {
+  const [state, setState] = useState({ blocked: false, drop: SIZE, notebook: false });
   useEffect(() => {
     if (!active) {
-      setState((s) => (s.blocked ? { ...s, blocked: false } : s));
+      setState((s) => (s.blocked || s.notebook ? { ...s, blocked: false, notebook: false } : s));
       return;
     }
     let frame = 0;
@@ -215,7 +218,10 @@ function useClearSpot(root: RefObject<HTMLDivElement | null>, active: boolean): 
       const floor = bar && bar.height > 0 ? bar.top : window.innerHeight;
       const drop = Math.max(0, Math.round(floor - r.top - PEEK));
       const blocked = coversControl(r, el);
-      setState((s) => (s.blocked === blocked && s.drop === drop ? s : { blocked, drop }));
+      // Phones only (the bar is there): the notebook tab is open when its sheet is laid out.
+      const nb = bar && bar.height > 0 ? document.querySelector('[data-testid="notebook"]')?.getBoundingClientRect() : undefined;
+      const notebook = !!nb && nb.width > 0 && nb.height > 0;
+      setState((s) => (s.blocked === blocked && s.drop === drop && s.notebook === notebook ? s : { blocked, drop, notebook }));
     };
     const soon = () => {
       if (!frame) frame = requestAnimationFrame(check);
