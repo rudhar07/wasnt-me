@@ -200,7 +200,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   useEffect(() => {
     if (!myTurnNow) return;
     setBannerDue(turnKey);
-    // A quick Make theory or Accuse ends the turn inside the 1.9s: take the banner down with it,
+    // A quick Make theory or Accuse ends the turn inside the 1.3s: take the banner down with it,
     // or it would hang over everyone else's turns until mine comes round again.
     return () => setBannerDue(null);
   }, [myTurnNow, turnKey]);
@@ -213,7 +213,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     const t = window.setTimeout(() => {
       setBanner(null);
       setBannerDone(bannerDue);
-    }, 1900);
+    }, 1300);
     return () => {
       window.clearTimeout(t);
       setBanner(null);
