@@ -412,7 +412,12 @@ export function Lobby({
             </>
           ) : (
             <p className="min-w-0 flex-1 font-mono text-sm text-ink">
-              {room.you?.role === 'spectator' ? 'Observing. ' : ''}Waiting for {hostName} to start
+              {room.you?.role === 'spectator'
+                ? players.length >= MAX_PLAYERS
+                  ? `All ${MAX_PLAYERS} seats are taken: you're observing, and get a seat if one frees up. `
+                  : 'Observing. '
+                : ''}
+              {need > 0 ? `Waiting for ${need} more player${need > 1 ? 's' : ''}, then ${hostName} starts` : `Waiting for ${hostName} to start`}
               <span aria-hidden className="typing-dots">
                 …
               </span>
