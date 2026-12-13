@@ -3,22 +3,29 @@
 // reduced motion, and never with the in-app "Fewer animations".
 const CSS = `
 @keyframes wm-r-glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(163 50 42 / 0); }
-  50% { box-shadow: 0 0 0 3px rgb(163 50 42 / .45), 0 0 18px 3px rgb(163 50 42 / .3); }
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion='reduced']) .wm-r-glow::before { animation: wm-r-glow 1.8s ease-in-out infinite; }
+  html:not([data-motion='reduced']) .wm-r-glow::after { animation: wm-r-glow 1.8s ease-in-out infinite; }
 }
-/* The glow lives on a pseudo-element and only animates box-shadow: the button itself never
-   moves, so taps (and test robots waiting for it to hold still) land straight away. */
+/* The glow lives on pseudo-elements: a steady ring on ::before, and on ::after the full glow
+   painted once, whose opacity breathes (compositor only, nothing repainted per frame). The
+   button itself never moves, so taps (and test robots waiting for it to hold still) land
+   straight away. */
 .wm-r-glow { position: relative; }
-.wm-r-glow::before {
+.wm-r-glow::before,
+.wm-r-glow::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  box-shadow: 0 0 0 2px rgb(163 50 42 / .45);
+}
+.wm-r-glow::before { box-shadow: 0 0 0 2px rgb(163 50 42 / .45); }
+.wm-r-glow::after {
+  box-shadow: 0 0 0 3px rgb(163 50 42 / .45), 0 0 18px 3px rgb(163 50 42 / .3);
+  opacity: 0;
 }
 `;
 
