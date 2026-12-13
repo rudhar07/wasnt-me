@@ -121,6 +121,26 @@ export function Lobby({
       send({ type: 'kick', playerId: id });
     } else setArmedKick(id);
   };
+  // Bots asked for that haven't shown up yet: each holds a seat (drawn as on its way), so quick
+  // taps can't ask for more than the free seats and get "All 6 seats are taken" back.
+  const botCount = room.members.filter((m) => m.bot).length;
+  const [botsAsked, setBotsAsked] = useState(0);
+  const lastBotCount = useRef(botCount);
+  useEffect(() => {
+    const arrived = botCount - lastBotCount.current;
+    lastBotCount.current = botCount;
+    if (arrived > 0) setBotsAsked((n) => Math.max(0, n - arrived));
+  }, [botCount]);
+  useEffect(() => {
+    if (!botsAsked) return;
+    const t = window.setTimeout(() => setBotsAsked(0), 4000);
+    return () => window.clearTimeout(t);
+  }, [botsAsked]);
+  const seatsFree = MAX_PLAYERS - players.length - botsAsked;
+  const addBot = (level: 'easy' | 'sharp') => {
+    if (seatsFree <= 0) return;
+    if (send({ type: 'addBot', level }) !== false) setBotsAsked((n) => n + 1);
+  };
   const optional = c?.categories.filter((cat) => cat.optional) ?? [];
   const optionalLabel = `Include ${optional.map((cat) => cat.label).join(' & ')}`;
 
@@ -312,8 +332,12 @@ export function Lobby({
                 </AnimatePresence>
               </ul>
               {/* The seats still to fill before the game can start, drawn as empty photo corners. */}
-              {Array.from({ length: need }, (_, i) => (
-                <EmptySeat key={`open-${i}`} tilt={TILTS[(players.length + i) % TILTS.length]!} first={i === 0} />
+              {Array.from({ length: Math.max(need, botsAsked) }, (_, i) => (
+                <EmptySeat
+                  key={`open-${i}`}
+                  tilt={TILTS[(players.length + i) % TILTS.length]!}
+                  label={i < botsAsked ? 'Bot on its way' : i === botsAsked ? 'Seat open' : 'And one more'}
+                />
               ))}
               </div>
               {soloBots && room.members.some((m) => m.bot) && (
@@ -322,14 +346,14 @@ export function Lobby({
                 </p>
               )}
               {/* The bot tags go away once the table is full, and come back if a seat frees up. */}
-              {isHost && players.length < MAX_PLAYERS && (
+              {isHost && seatsFree > 0 && (
                 <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center" data-testid="add-bots">
                   <span className="font-hand text-lg leading-none text-pen sm:mr-auto">short on detectives?</span>
                   <div className="grid grid-cols-2 gap-2 sm:flex">
-                    <button className="btn-ghost px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'easy' })}>
+                    <button className="btn-ghost px-3 text-xs" onClick={() => addBot('easy')}>
                       + Easy bot
                     </button>
-                    <button className="btn-ghost px-3 text-xs" onClick={() => send({ type: 'addBot', level: 'sharp' })}>
+                    <button className="btn-ghost px-3 text-xs" onClick={() => addBot('sharp')}>
                       + Sharp bot
                     </button>
                   </div>
@@ -383,7 +407,7 @@ export function Lobby({
             <>
               <p className={`min-w-0 grow-[999] basis-36 font-mono text-xs leading-snug ${ready ? 'text-ok' : 'text-muted'}`}>
                 {/* On a phone the bot tags are a long scroll below this: "add a bot" takes you there. */}
-                {here < MIN_PLAYERS && away === 0 && players.length < MAX_PLAYERS ? (
+                {here < MIN_PLAYERS && away === 0 && seatsFree > 0 ? (
                   <>
                     Needs {MIN_PLAYERS}+ players: invite friends or{' '}
                     <button
@@ -451,11 +475,11 @@ export function Lobby({
 }
 
 /** A seat nobody has taken yet: the photo corners are stuck on, the photo isn't. */
-function EmptySeat({ tilt, first }: { tilt: number; first: boolean }) {
+function EmptySeat({ tilt, label }: { tilt: number; label: string }) {
   return (
     <div aria-hidden className="relative flex min-w-0 flex-col p-2 pb-1.5" style={{ rotate: `${tilt / 2}deg` }}>
       <span className="grid aspect-[5/4] place-items-center border-2 border-dashed border-pen/40 font-mono text-3xl text-pen/40">?</span>
-      <span className="mt-1 font-hand text-xl leading-tight text-pen">{first ? 'Seat open' : 'And one more'}</span>
+      <span className="mt-1 font-hand text-xl leading-tight text-pen">{label}</span>
       <span className="min-h-5 font-mono text-[11px] text-pen">
         waiting
         <span className="typing-dots">…</span>
