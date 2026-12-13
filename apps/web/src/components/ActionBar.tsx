@@ -40,6 +40,9 @@ type Props = {
   onRunLogs: () => void;
   onShowDisprove: () => void;
   clockOffset: number;
+  /** Goes up on every (re)connection: a move sent on a socket that then died may never have
+   * arrived, so the one-tap lock starts afresh on the new connection. */
+  connection?: number;
 };
 
 export function ActionBar(props: Props) {
@@ -59,14 +62,14 @@ export function ActionBar(props: Props) {
   );
 }
 
-function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, onShowDisprove, clockOffset }: Props) {
+function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, onShowDisprove, clockOffset, connection = 0 }: Props) {
   const me = game.me;
   const meP = me ? game.players.find((p) => p.id === me.id) : undefined;
   // One Make theory / End turn per step: a quick second tap would reach the server after the
   // turn moved on and come back as a red "It's not your turn".
   const sentFor = useRef<string | null>(null);
   const once = (m: ClientMessage) => {
-    const step = `${game.turn.number}:${game.phase}:${m.type}`;
+    const step = `${connection}:${game.turn.number}:${game.phase}:${m.type}`;
     if (sentFor.current === step) return;
     // Dropped (socket down): leave it open for another try.
     if (send(m) !== false) sentFor.current = step;
