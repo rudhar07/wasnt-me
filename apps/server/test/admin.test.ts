@@ -117,4 +117,39 @@ describe('admin summary', () => {
     expect(s.perDay.at(-1)).toMatchObject({ date: '2026-12-14', started: 2 });
     expect(s.perDay.reduce((n, d) => n + d.started, 0)).toBe(4);
   });
+
+  it('sums up today since midnight UTC: tables, bugs and feedback', async () => {
+    const db = fakeD1();
+    const now = at('2026-12-14T09:30:00Z');
+    const game = { room: 'ABCD', caseId: 'manor', players: 4, bots: 0, leaker: false, winnerBot: false, turns: 9, durationMs: 60_000 };
+    await recordEvent(db, { type: 'room_created', room: 'ABCD' }, at('2026-12-13T22:00:00Z'));
+    await recordEvent(db, { type: 'room_created', room: 'ABCD' }, at('2026-12-14T01:00:00Z'));
+    await recordEvent(db, { type: 'room_created', room: 'EFGH' }, at('2026-12-14T02:00:00Z'));
+    await recordEvent(db, { type: 'game_over', gameId: 'a', reason: 'solved', ...game }, at('2026-12-14T03:00:00Z'));
+    await recordEvent(db, { type: 'game_over', gameId: 'b', reason: 'cold', ...game }, at('2026-12-14T04:00:00Z'));
+    await recordEvent(db, { type: 'game_over', gameId: 'c', reason: 'abandoned', ...game }, at('2026-12-14T05:00:00Z'));
+    await recordEvent(db, { type: 'game_over', gameId: 'd', reason: 'abandoned', ...game }, at('2026-12-13T05:00:00Z'));
+    await recordError(db, { source: 'client', kind: 'error', message: 'old one', path: '/' }, at('2026-12-10T05:00:00Z'));
+    await recordError(db, { source: 'client', kind: 'error', message: 'old one', path: '/' }, at('2026-12-14T06:00:00Z')); // back again today
+    await recordError(db, { source: 'server', kind: 'error', message: 'new one', path: '/' }, at('2026-12-14T07:00:00Z'));
+    await recordError(db, { source: 'server', kind: 'error', message: 'quiet', path: '/' }, at('2026-12-12T07:00:00Z'));
+    await recordFeedback(db, { category: 'bug', rating: null, message: 'today', room: null, path: null, ua: null }, at('2026-12-14T08:00:00Z'));
+    await recordFeedback(db, { category: 'bug', rating: null, message: 'before', room: null, path: null, ua: null }, at('2026-12-13T08:00:00Z'));
+    const s = await adminSummary(db, now);
+    expect(s.today).toEqual({
+      since: at('2026-12-14T00:00:00Z'),
+      rooms: 2,
+      started: 0,
+      finished: 2,
+      abandoned: 1,
+      errors: { seen: 2, fresh: 1, open: 2 },
+      feedback: 1,
+    });
+    expect(s.totals.abandoned).toBe(2);
+  });
+
+  it('gives zeros, not nulls, on an empty day', async () => {
+    const s = await adminSummary(fakeD1(), at('2026-12-14T09:30:00Z'));
+    expect(s.today).toMatchObject({ rooms: 0, started: 0, finished: 0, abandoned: 0, errors: { seen: 0, fresh: 0, open: 0 }, feedback: 0 });
+  });
 });

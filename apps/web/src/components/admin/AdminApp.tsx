@@ -18,6 +18,16 @@ interface Summary {
   openErrors: { n: number; hits: number };
   newFeedback: number;
   rating: { avg: number | null; n: number };
+  /** Since midnight UTC. Missing from a server that predates it. */
+  today?: {
+    since: number;
+    rooms: number;
+    started: number;
+    finished: number;
+    abandoned: number;
+    errors: { seen: number; fresh: number; open: number };
+    feedback: number;
+  };
 }
 interface ErrorRow {
   id: number;
@@ -244,7 +254,7 @@ function Dashboard({ password, onLogout, onRejected }: { password: string; onLog
           </button>
         ))}
       </nav>
-      {tab === 'overview' && (summary ? <Overview s={summary} /> : <p className="text-muted">Loading…</p>)}
+      {tab === 'overview' && (summary ? <Overview s={summary} onOpen={setTab} /> : <p className="text-muted">Loading…</p>)}
       {tab === 'bugs' && <Bugs api={api} reloadKey={tick} onChange={refresh} />}
       {tab === 'feedback' && <Feedback api={api} reloadKey={tick} onChange={refresh} />}
     </main>
@@ -259,7 +269,49 @@ function pct(a: number | null | undefined, b: number | null | undefined): string
   return b ? `${Math.round(((a ?? 0) / b) * 100)}%` : '–';
 }
 
-function Overview({ s }: { s: Summary }) {
+/** Today at a glance: how the tables went, and what is waiting for you. The last two open their tab. */
+function Today({ s, onOpen }: { s: Summary; onOpen: (t: Tab) => void }) {
+  const d = s.today;
+  if (!d) return null;
+  const midnight = new Date(d.since).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const card = 'panel flex min-h-24 flex-col p-3 text-left';
+  return (
+    <section aria-labelledby="today" className="flex flex-col gap-2">
+      <h2 id="today" className="panel-title">
+        Today <span className="normal-case tracking-normal">· since midnight UTC ({midnight} your time)</span>
+      </h2>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="admin-today">
+        <div className={card}>
+          <div className="panel-title">Rooms opened</div>
+          <div className="mt-1 text-2xl font-black tabular-nums">{d.rooms}</div>
+          <div className="text-xs text-muted">{d.started} {d.started === 1 ? 'game' : 'games'} started</div>
+        </div>
+        <div className={card}>
+          <div className="panel-title">Games ended</div>
+          <div className="mt-1 text-2xl font-black tabular-nums">
+            {d.finished}
+            <span className="text-sm font-semibold text-muted"> finished</span>
+          </div>
+          <div className={`text-xs ${d.abandoned > d.finished ? 'text-warn' : 'text-muted'}`}>{d.abandoned} abandoned</div>
+        </div>
+        <button type="button" className={`${card} border-line hover:border-accent`} onClick={() => onOpen('bugs')}>
+          <span className="panel-title">Errors today</span>
+          <span className={`mt-1 text-2xl font-black tabular-nums ${d.errors.open ? 'text-bad' : 'text-ok'}`}>{d.errors.seen}</span>
+          <span className="text-xs text-muted">
+            {d.errors.seen === 0 ? 'All quiet' : `${d.errors.fresh} new · ${d.errors.open} still open`}
+          </span>
+        </button>
+        <button type="button" className={`${card} border-line hover:border-accent`} onClick={() => onOpen('feedback')}>
+          <span className="panel-title">Unread feedback</span>
+          <span className={`mt-1 text-2xl font-black tabular-nums ${s.newFeedback ? 'text-warn' : 'text-ok'}`}>{s.newFeedback}</span>
+          <span className="text-xs text-muted">{d.feedback} came in today</span>
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function Overview({ s, onOpen }: { s: Summary; onOpen: (t: Tab) => void }) {
   const t = s.totals;
   const started = t.started ?? 0;
   const avgMs = s.durations.avgMs;
@@ -267,7 +319,7 @@ function Overview({ s }: { s: Summary }) {
   const tiles: Array<[string, string, string?]> = [
     ['Rooms created', String(t.rooms ?? 0), `${t.rooms24h ?? 0} in the last 24 h`],
     ['Games started', String(started), `${t.started24h ?? 0} in the last 24 h · ${t.started7d ?? 0} this week`],
-    ['Games finished', String(t.finished ?? 0), `${pct(t.finished, started)} completion`],
+    ['Games finished', String(t.finished ?? 0), `${pct(t.finished, started)} completion${t.abandoned ? ` · ${t.abandoned} abandoned` : ''}`],
     ['Avg game', avgGame, s.durations.avgTurns ? `${Math.round(s.durations.avgTurns)} turns` : undefined],
     ['With bots', pct(t.withBots, started), `bots won ${t.botWins ?? 0} games`],
     ['Leaker mode', pct(t.withLeaker, started), `When included in ${pct(t.withWhen, started)}`],
@@ -276,14 +328,18 @@ function Overview({ s }: { s: Summary }) {
   ];
   return (
     <div className="flex flex-col gap-4">
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Key numbers">
-        {tiles.map(([label, value, sub]) => (
-          <div key={label} className="panel p-3">
-            <div className="panel-title">{label}</div>
-            <div className="mt-1 text-2xl font-black tabular-nums">{value}</div>
-            {sub && <div className="text-xs text-muted">{sub}</div>}
-          </div>
-        ))}
+      <Today s={s} onOpen={onOpen} />
+      <section className="flex flex-col gap-2" aria-label="All time">
+        {s.today && <h2 className="panel-title">All time</h2>}
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {tiles.map(([label, value, sub]) => (
+            <div key={label} className="panel p-3">
+              <div className="panel-title">{label}</div>
+              <div className="mt-1 text-2xl font-black tabular-nums">{value}</div>
+              {sub && <div className="text-xs text-muted">{sub}</div>}
+            </div>
+          ))}
+        </div>
       </section>
       <GamesPerDay days={s.perDay} />
       <div className="grid gap-4 md:grid-cols-3">

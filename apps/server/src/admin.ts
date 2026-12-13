@@ -180,16 +180,35 @@ export function utcDayStart(ms: number): number {
   return Math.floor(ms / DAY) * DAY;
 }
 
+/**
+ * Today at a glance (since midnight UTC): how the tables went and what needs a look.
+ * `errors` = distinct bugs that happened today (`fresh` of them first seen today, `open` still unresolved).
+ */
+function todaySummary(since: number, ev: Record<string, number | null>, err: Record<string, number | null>, feedback: number | null | undefined) {
+  const n = (v: number | null | undefined) => Number(v ?? 0);
+  return {
+    since,
+    rooms: n(ev.rooms),
+    started: n(ev.started),
+    finished: n(ev.finished),
+    abandoned: n(ev.abandoned),
+    errors: { seen: n(err.seen), fresh: n(err.fresh), open: n(err.open) },
+    feedback: n(feedback),
+  };
+}
+
 export async function adminSummary(db: D1Database, now = Date.now()) {
   // The last 14 calendar days in UTC, today (so far) included: each bar is one whole dated day,
   // not a 24 h window that straddles two dates.
-  const since14 = utcDayStart(now) - 13 * DAY;
-  const [totals, perDay, byCase, byPlayers, byReason, durations, openErrors, newFeedback, ratings] = await db.batch([
+  const today = utcDayStart(now);
+  const since14 = today - 13 * DAY;
+  const [totals, perDay, byCase, byPlayers, byReason, durations, openErrors, newFeedback, ratings, todayEvents, todayErrors, todayFeedback] = await db.batch([
     db.prepare(
       `SELECT
          SUM(type = 'room_created') AS rooms,
          SUM(type = 'game_started') AS started,
          SUM(type = 'game_over' AND COALESCE(reason, '') != 'abandoned') AS finished,
+         SUM(type = 'game_over' AND reason = 'abandoned') AS abandoned,
          SUM(type = 'game_started' AND at >= ?1) AS started24h,
          SUM(type = 'game_started' AND at >= ?2) AS started7d,
          SUM(type = 'room_created' AND at >= ?1) AS rooms24h,
@@ -212,6 +231,13 @@ export async function adminSummary(db: D1Database, now = Date.now()) {
     db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(count), 0) AS hits FROM errors WHERE resolved = 0`),
     db.prepare(`SELECT COUNT(*) AS n FROM feedback WHERE status = 'new'`),
     db.prepare(`SELECT AVG(rating) AS avg, COUNT(rating) AS n FROM feedback WHERE rating IS NOT NULL`),
+    db.prepare(
+      `SELECT SUM(type = 'room_created') AS rooms, SUM(type = 'game_started') AS started,
+         SUM(type = 'game_over' AND COALESCE(reason, '') != 'abandoned') AS finished, SUM(type = 'game_over' AND reason = 'abandoned') AS abandoned
+       FROM events WHERE at >= ?1`,
+    ).bind(today),
+    db.prepare(`SELECT COUNT(*) AS seen, COALESCE(SUM(first_seen >= ?1), 0) AS fresh, COALESCE(SUM(resolved = 0), 0) AS open FROM errors WHERE last_seen >= ?1`).bind(today),
+    db.prepare(`SELECT COUNT(*) AS n FROM feedback WHERE created_at >= ?1`).bind(today),
   ]);
   const one = <T>(r: D1Result<T> | undefined): T => (rows(r as D1Result<T>)[0] ?? {}) as T;
   // Fill in missing days so the chart has 14 bars.
@@ -230,6 +256,12 @@ export async function adminSummary(db: D1Database, now = Date.now()) {
     openErrors: one(openErrors as D1Result<{ n: number; hits: number }>),
     newFeedback: one(newFeedback as D1Result<{ n: number }>).n ?? 0,
     rating: one(ratings as D1Result<{ avg: number | null; n: number }>),
+    today: todaySummary(
+      today,
+      one(todayEvents as D1Result<Record<string, number | null>>),
+      one(todayErrors as D1Result<Record<string, number | null>>),
+      one(todayFeedback as D1Result<{ n: number | null }>).n,
+    ),
   };
 }
 
