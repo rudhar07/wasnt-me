@@ -557,8 +557,12 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       </div>
 
       {/* Mobile: action bar pinned to the bottom */}
-      <div data-phone-action-bar className="fixed inset-x-0 bottom-0 z-30 border-t-4 border-frame bg-panel-2/95 shadow-[0_-4px_12px_rgb(28_26_23/0.18)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden short:py-2 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        {phoneBar !== null && !over && turnNote('mb-2.5 short:mb-1.5')}
+      <div data-phone-action-bar className="fixed inset-x-0 bottom-0 z-30 border-t-4 border-frame bg-panel-2/95 shadow-[0_-4px_12px_rgb(28_26_23/0.18)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden short:min-[760px]:flex short:min-[760px]:items-center short:min-[760px]:gap-3 short:py-2 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        {/* A sideways phone has height for little more than a row of cards: when it's wide enough
+            the turn note sits beside the buttons instead of on a line of its own above them
+            (narrower, it would wrap to four lines and take back what it saved). */}
+        {phoneBar !== null && !over && turnNote('mb-2.5 short:mb-1.5 short:min-[760px]:mb-0 short:min-[760px]:min-w-0 short:min-[760px]:basis-[42%] short:min-[760px]:self-stretch')}
+        <div className="short:min-[760px]:min-w-0 short:min-[760px]:flex-1">
         <ActionBar
           game={game}
           actions={actions}
@@ -570,6 +574,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           clockOffset={clockOffset}
           sending={snapshot.sending}
         />
+        </div>
       </div>
 
       {/* Phones: drag the handle above the action bar to peek at your cards. */}
