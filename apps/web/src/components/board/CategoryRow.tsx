@@ -15,6 +15,7 @@ export function CategoryRow({
   ruledOut,
   hand,
   faceUp,
+  answer,
   hops,
   wave,
   index,
@@ -27,6 +28,8 @@ export function CategoryRow({
   ruledOut: Set<string>;
   hand: Set<string>;
   faceUp: Set<string>;
+  /** Once the case is closed: the card in this category that it really was. */
+  answer?: CardId;
   hops: number;
   /** Goes up each time the theory gets a pick in every category (sets off the wave). */
   wave: number;
@@ -65,11 +68,12 @@ export function CategoryRow({
             <BoardCard
               key={card.id}
               card={card}
-              label={`${cat.label}: ${card.name}${tag ? ` (${tag})` : ''}${out ? ', ruled out in your notebook' : ''}`}
+              label={`${cat.label}: ${card.name}${tag ? ` (${tag})` : ''}${out ? ', ruled out in your notebook' : ''}${answer === card.id ? ', the answer' : ''}`}
               kind={kind}
               exhibit={String.fromCharCode(65 + i)}
               mark={mark}
               selected={picked === card.id}
+              answer={answer === card.id}
               out={out}
               last={left === 1}
               hops={hops}

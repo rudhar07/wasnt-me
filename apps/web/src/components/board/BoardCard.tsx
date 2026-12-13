@@ -20,6 +20,7 @@ export function BoardCard({
   exhibit,
   mark,
   selected,
+  answer = false,
   out,
   last,
   hops,
@@ -40,6 +41,8 @@ export function BoardCard({
   /** In your hand (a MINE sticky note) or face up for everyone (an ON THE TABLE tag). */
   mark: 'mine' | 'table' | null;
   selected: boolean;
+  /** The case is closed and this is what it really was: an ANSWER stamp goes on it. */
+  answer?: boolean;
   /** Ruled out in the notebook. */
   out: boolean;
   /** The last card standing in its category. */
@@ -227,6 +230,19 @@ export function BoardCard({
               }
             />
             {mark === 'mine' ? <MineSticky /> : mark === 'table' ? <TableTag /> : null}
+            {answer && (
+              // A rubber stamp thumped across the picture: this is what it really was.
+              <span aria-hidden className="pointer-events-none absolute inset-x-0 top-[58%] z-[4] flex justify-center">
+                <motion.span
+                  className="paper-scope rounded-[2px] border-2 border-accent bg-paper/90 px-1 py-0.5 font-mono text-[10px] leading-none font-black tracking-[0.15em] text-accent uppercase shadow-[1px_2px_3px_rgb(0_0_0/0.35)] @[10rem]/card:border-[3px] @[10rem]/card:px-2 @[10rem]/card:py-1 @[10rem]/card:text-sm @[16rem]/card:text-lg"
+                  initial={fewer ? false : { opacity: 0, scale: 2.4, rotate: -24 }}
+                  animate={{ opacity: 1, scale: 1, rotate: -8 }}
+                  transition={{ type: 'spring', stiffness: 520, damping: 18, delay: 0.2 }}
+                >
+                  Answer
+                </motion.span>
+              </span>
+            )}
             {/* A big red marker cross scrawled over ruled-out evidence: over its picture, sized
                 to it, so the struck-out name underneath stays readable on a small card. */}
             <AnimatePresence initial={false}>

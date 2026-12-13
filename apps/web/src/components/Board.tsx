@@ -42,6 +42,8 @@ export function Board({
   const ready = cats.length > 0 && cats.every((cat) => !!selection[cat.id]);
   const wave = useSolvedHop(ready);
   useCardCap(frameRef, rowsRef);
+  // Case closed: the real answer gets stamped on the board.
+  const answer = game.phase === 'GAME_OVER' ? game.answer : null;
 
   // What's happening with the current theory (if any).
   const current = game.pending ?? game.lastTheory;
@@ -137,6 +139,7 @@ export function Board({
           ruledOut={ruledOut}
           hand={hand}
           faceUp={faceUp}
+          answer={answer?.[cat.id]}
           hops={hops}
           wave={wave}
           onCrossOut={onCrossOut}
