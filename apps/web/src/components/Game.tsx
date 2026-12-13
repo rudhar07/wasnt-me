@@ -31,6 +31,7 @@ import { Reveal } from './Reveal';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { LeaveButton, nextHostAfter } from './LeaveButton';
 import { LogGrip } from './log/LogGrip';
+import { LogStrip, STRIP_H } from './log/LogStrip';
 import { logDefault, logMax, useLogSize } from './log/useLogSize';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { TopBar } from './TopBar';
@@ -394,6 +395,58 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   // as it is: on a short one Expand only has a little room to give, and must still read Shrink
   // (a 1280x720 screen less the browser's bars leaves under 24px past the default: tallest counts).
   const logOpen = logH !== null && (logH > logDefault() + 24 || logH >= logMax());
+  // A short laptop window (1280x800, 1366x768) can't fit the whole board above the log at its
+  // default height: the log folds down to a one-line strip and the board gets the room, until the
+  // window grows (or the player opens the log again, or drags it to a size of their own).
+  const boardRef = useRef<HTMLElement>(null);
+  const [squeezed, setSqueezed] = useState<{ gameId: string; w: number; h: number } | null>(null);
+  const logSlim = logH === null && squeezed?.gameId === game.gameId;
+  const gameId = game.gameId;
+  useEffect(() => {
+    const section = boardRef.current;
+    if (!section || logH !== null || logSlim) return;
+    let raf = 0;
+    // After the board has picked its card size for the room it has (useCardCap, on the same
+    // resize), so only a board that really can't fit counts.
+    const check = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        raf = requestAnimationFrame(() => {
+          if (!window.matchMedia('(min-width: 64rem)').matches || !section.clientHeight) return;
+          const rows = section.querySelector<HTMLElement>('[data-fit]');
+          if (!rows) return;
+          const bar = section.querySelector<HTMLElement>(':scope > [data-board-actions]');
+          const top = section.getBoundingClientRect().top - section.scrollTop;
+          const cut = rows.getBoundingClientRect().bottom - top > section.clientHeight - (bar?.offsetHeight ?? 0) + 1;
+          if (cut) setSqueezed({ gameId, w: window.innerWidth, h: window.innerHeight });
+        });
+      });
+    };
+    const ro = new ResizeObserver(check);
+    ro.observe(section);
+    check();
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [logH, logSlim, gameId]);
+  // A bigger window may have room for the whole log again: try it at its own height once the
+  // resize settles (the check above folds it straight back if not).
+  useEffect(() => {
+    if (!squeezed) return;
+    let t = 0;
+    const onResize = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(() => {
+        if (window.innerHeight > squeezed.h || window.innerWidth > squeezed.w) setSqueezed(null);
+      }, 200);
+    };
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [squeezed]);
   const fewer = useFewerAnimations();
   // The pinned turn note's height (two or three lines on a narrow phone) as --turn-note-h on the
   // panels, for anything sized to the window that has to clear it as well as the tabs. On phones
@@ -406,7 +459,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     '--turn-note-h': `${over ? 0 : noteH}px`,
     // Never squeezes the board out, even if the window gets shorter after resizing (the same
     // 580px of room for the turn note, board header and a row of cards as useLogSize keeps).
-    ...(logH ? { '--log-h': `clamp(96px, ${logH}px, calc(100dvh - 580px))` } : {}),
+    ...(logH ? { '--log-h': `clamp(96px, ${logH}px, calc(100dvh - 580px))` } : logSlim ? { '--log-h': `${STRIP_H}px` } : {}),
   } as React.CSSProperties;
 
   // The pinned turn note: one copy only (its test id is unique), above the phone action bar or
@@ -526,10 +579,10 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           </div>
         </aside>
 
-        <section className={panel('board', `gap-3 lg:overflow-y-auto ${myMove ? 'turn-glow' : ''}`)}>
+        <section ref={boardRef} className={panel('board', `gap-3 lg:overflow-y-auto ${myMove ? 'turn-glow' : ''}`)}>
           {phoneBar === null && !over && turnNote('sticky top-0 z-10 shrink-0 shadow-[0_4px_10px_rgb(0_0_0/0.35)]')}
           <Board game={game} selection={selection} onSelect={setSelection} ruledOut={ruledOut} onCrossOut={crossOut} />
-          <div className="sticky bottom-0 z-10 hidden border-t-4 border-frame bg-panel-2/95 px-2 pt-2 pb-1 shadow-[0_-4px_12px_rgb(28_26_23/0.15)] backdrop-blur lg:block">
+          <div data-board-actions className="sticky bottom-0 z-10 hidden border-t-4 border-frame bg-panel-2/95 px-2 pt-2 pb-1 shadow-[0_-4px_12px_rgb(28_26_23/0.15)] backdrop-blur lg:block">
             <ActionBar
               game={game}
               actions={actions}
@@ -555,7 +608,12 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             the log lines up with the board instead of starting under the hand. */}
         <section ref={logRef} className={panel('log', 'lg:relative lg:col-span-2 lg:overflow-visible lg:pr-[76px] min-[87.5rem]:col-span-1 min-[87.5rem]:col-start-2')}>
           <LogGrip height={logH} current={logNow} onResize={setLogH} onDragging={setLogDrag} />
-          <EventLog game={game} expand={{ open: logOpen, onToggle: () => setLogH(logOpen ? null : logMax()) }} />
+          {logSlim && <LogStrip game={game} onExpand={() => setLogH(logMax())} />}
+          {/* Folded to the strip, the full log stays on the page for screen readers (its new lines
+              are still announced) but out of sight on a laptop. */}
+          <div className={`flex min-h-0 flex-1 flex-col ${logSlim ? 'lg:sr-only' : ''}`}>
+            <EventLog game={game} expand={logSlim ? undefined : { open: logOpen, onToggle: () => setLogH(logOpen ? null : logMax()) }} />
+          </div>
         </section>
       </div>
 
