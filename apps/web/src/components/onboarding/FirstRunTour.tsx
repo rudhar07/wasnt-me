@@ -7,6 +7,7 @@ import { useFewerAnimations } from '@/lib/motionPref';
 import { readStorage, writeStorage } from '@/lib/storage';
 import { Alibi, type AlibiMood } from '../Mascot';
 import { focusActionArea } from '../ui';
+import { setTourOpen } from './tourState';
 
 /** Set once the tour has been finished or skipped: it never shows again in this browser. */
 export const TOUR_DONE_KEY = 'wm:tour-done';
@@ -184,6 +185,11 @@ function TourLayer({ step, onStep, onClose }: { step: number; onStep: (n: number
     const h = cardRef.current?.offsetHeight;
     if (h && h !== cardH) setCardH(h);
   });
+
+  useEffect(() => {
+    setTourOpen(true);
+    return () => setTourOpen(false);
+  }, []);
 
   // Focus stays inside the tour; it goes back to where it was (or the action bar) afterwards.
   useEffect(() => {

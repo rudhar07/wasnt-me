@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import { useFewerAnimations } from '@/lib/motionPref';
 import { useBottomBarHeight } from '../useBottomBarHeight';
 import { Alibi } from '../Mascot';
+import { useTourOpen } from '../onboarding/tourState';
 import { coversControl, onScreen } from './clearance';
 import { useCompanion, type Bubble, type CompanionMove } from './useCompanion';
 
@@ -55,7 +56,7 @@ export function Companion({
   clockOffset,
   notesSolved,
   hush = false,
-  away = false,
+  away: sheetUp = false,
   accusing = false,
 }: {
   game: PlayerView;
@@ -68,6 +69,8 @@ export function Companion({
   /** The Accuse dialog is open: he climbs onto its top edge and sweats it out with you. */
   accusing?: boolean;
 }) {
+  // The first-game tour has its own Alibi doing the talking: this one steps out of sight meanwhile.
+  const away = useTourOpen() || sheetUp;
   const barHeight = useBottomBarHeight();
   const { mood, bubble, move, hurry, sweating, lookAt, tipHat, tapFoot, peer, poke } = useCompanion(game, clockOffset, notesSolved, accusing);
   const perch = useDialogPerch(accusing);
