@@ -739,6 +739,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         game={game}
         initial={selection}
         accusationsLeft={actions.accusationsLeft}
+        ruledOut={ruledOut}
         onClose={() => setAccuseOpen(false)}
         onConfirm={(accusation) => {
           send({ type: 'accuse', accusation });
@@ -750,6 +751,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         open={logsOpen && actions.runLogs}
         game={game}
         logsLeft={actions.logsLeft}
+        ruledOut={ruledOut}
         onClose={() => setLogsOpen(false)}
         onRun={(category, attr) => {
           // Socket down: keep the question open so it can go once the connection is back.
