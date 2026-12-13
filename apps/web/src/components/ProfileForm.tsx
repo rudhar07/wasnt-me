@@ -127,7 +127,7 @@ export function ProfileForm({
       >
         <span aria-hidden className="absolute inset-x-0 top-0 flex h-7 items-center justify-between bg-accent px-4 font-mono text-[11px] tracking-widest text-accent-ink uppercase">
           <span>Detective ID</span>
-          <span>No. {code}</span>
+          <span>Room {code}</span>
         </span>
         <motion.div variants={FIELD} className="flex items-center gap-4">
           <div ref={hopper} className="polaroid shrink-0 p-1.5 pb-3" style={{ rotate: '-3deg' }}>
