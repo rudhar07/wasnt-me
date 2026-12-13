@@ -87,6 +87,7 @@ export interface RoomMember {
   name: string;
   avatar: Avatar;
   role: 'player' | 'spectator';
+  /** False once they have been gone a few seconds (AWAY_SHOW_MS in room.ts), so a quick reconnect never shows as away. */
   connected: boolean;
   isHost: boolean;
   bot: BotLevel | null;

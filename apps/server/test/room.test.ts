@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AUTO_SHOW_MIN_MS, BOT_THINK_MS, clueCards, getCase, LEAKER_PASS_MAX_MS, seededRng, type GameState, type PlayerView } from '@wasnt-me/engine';
 import {
+  AWAY_SHOW_MS,
   AWAY_SKIP_MS,
   FIRST_TURN_GRACE_MS,
   HOST_HANDOVER_MS,
@@ -307,6 +308,7 @@ describe('reconnecting and leaving', () => {
     const before = t.last('c2').game!.me!;
     const seat = id('c2');
     room.disconnect('c2', 2_000);
+    room.tick(2_000 + AWAY_SHOW_MS);
     expect(t.last('c1').room.members.find((m) => m.id === seat)?.connected).toBe(false);
     join('c2b', 'Priya', 2_000 + RECONNECT_GRACE_MS - 1);
     expect(t.last('c2b').room.you?.id).toBe(seat);
@@ -344,6 +346,8 @@ describe('reconnecting and leaving', () => {
     const conn = ['c1', 'c2', 'c3'].find((c) => t.last(c).room.you!.id === active)!;
     room.disconnect(conn, 100);
     const watcher = ['c1', 'c2', 'c3'].find((c) => c !== conn)!;
+    expect(room.nextWakeAt()).toBe(100 + AWAY_SHOW_MS); // when the others are shown they're away
+    room.tick(100 + AWAY_SHOW_MS);
     expect(room.nextWakeAt()).toBe(100 + AWAY_SKIP_MS);
     room.tick(100 + AWAY_SKIP_MS);
     const g = t.last(watcher).game!;
@@ -351,10 +355,39 @@ describe('reconnecting and leaving', () => {
     expect(g.log.some((e) => e.event.type === 'turnSkipped' && e.event.reason === 'away')).toBe(true);
   });
 
+  it("doesn't flash someone as away while they reconnect, and shows it once they've really gone", () => {
+    const { t, send, room, join, id } = setup(['Arjun', 'Priya', 'Rahul'], 0);
+    send('c1', { type: 'start' }, 0);
+    const seat = id('c2');
+    const shown = () => t.last('c1').room.members.find((m) => m.id === seat)?.connected;
+    const views = () => t.sent.get('c1')!.filter((m) => m.type === 'view').length;
+    // A blip: the socket drops and the same tab is back a second later. Nobody sees "away".
+    const before = views();
+    room.disconnect('c2', 1_000);
+    expect(views()).toBe(before);
+    join('c2b', 'Priya', 2_000);
+    expect(shown()).toBe(true);
+    room.tick(1_000 + AWAY_SHOW_MS);
+    expect(shown()).toBe(true);
+    // A socket redialled under the same connection id lets go of its member first: same, no flicker.
+    room.connect('c2b', 3_000);
+    expect(shown()).toBe(true);
+    send('c2b', { type: 'join', token: tok('Priya'), name: 'Priya', avatar: AV }, 3_200);
+    expect(shown()).toBe(true);
+    // Really gone: shown as away once AWAY_SHOW_MS has passed, at a wake-up the room asks for.
+    room.disconnect('c2b', 10_000);
+    expect(shown()).toBe(true);
+    expect(room.nextWakeAt()).toBe(10_000 + AWAY_SHOW_MS);
+    room.tick(10_000 + AWAY_SHOW_MS);
+    expect(shown()).toBe(false);
+    expect(room.nextWakeAt()).toBeGreaterThan(10_000 + AWAY_SHOW_MS);
+  });
+
   it('a socket that joins as someone else lets go of its first identity', () => {
-    const { t, send, id } = setup(['Arjun', 'Priya']);
+    const { t, send, id, room } = setup(['Arjun', 'Priya']);
     const first = id('c2');
     send('c2', { type: 'join', token: tok('Fill1'), name: 'Fill1', avatar: AV });
+    room.tick(1_000 + AWAY_SHOW_MS);
     const members = t.last('c1').room.members;
     expect(members.find((m) => m.id === first)?.connected).toBe(false);
     expect(members.find((m) => m.name === 'Fill1')?.connected).toBe(true);
@@ -753,9 +786,13 @@ describe('persistence', () => {
     const t2 = new FakeTransport();
     const restored = RoomCore.restore(snap, 5_000, t2, seededRng(3));
     expect(restored.nextWakeAt()).toBeLessThanOrEqual(5_000 + RECONNECT_GRACE_MS);
-    restored.connect('n1', 6_000);
+    // Everyone gets the usual moment to reconnect before they're shown as away.
+    restored.connect('n0', 6_000);
+    expect(t2.last('n0').room.members.every((m) => m.connected)).toBe(true);
+    restored.tick(5_000 + AWAY_SHOW_MS);
+    restored.connect('n1', 9_000);
     expect(t2.last('n1').room.members.every((m) => !m.connected)).toBe(true);
-    restored.receive('n1', JSON.stringify({ type: 'join', token: tok('Priya'), name: 'Priya', avatar: AV }), 6_000);
+    restored.receive('n1', JSON.stringify({ type: 'join', token: tok('Priya'), name: 'Priya', avatar: AV }), 9_000);
     expect(t2.last('n1').room.you?.id).toBe(seat);
     expect(t2.last('n1').game!.me!.hand).toEqual(hand);
     expect(JSON.stringify(snap)).not.toContain('"expired":true');

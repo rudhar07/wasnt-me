@@ -47,6 +47,13 @@ export const RECONNECT_GRACE_MS = 5 * 60_000;
 export const HOST_HANDOVER_MS = 30_000;
 /** When the active player is disconnected, their turn is skipped after this long (even with the timer off). */
 export const AWAY_SKIP_MS = 30_000;
+/**
+ * Others see someone as away only once they've been gone this long. A reconnect (a network blip,
+ * a phone waking, a socket redialled with the same id) is over in a second or two, and showing
+ * "away" for it just makes their chip flicker. Presentation only: the away rules (skip, host
+ * handover, start) still go by the real connection.
+ */
+export const AWAY_SHOW_MS = 4_000;
 export const ROOM_TTL_MS = 30 * 60_000;
 /**
  * Extra time on the game's first turn clock (timed games only): everyone opens the case to a
@@ -139,6 +146,8 @@ export class RoomCore {
   private botPlan: { key: string; bot: PlayerId; at: number; action: Action | null } | null = null;
   /** A decision point a bot had nothing to do at (so we don't keep asking). */
   private botSkipKey: string | null = null;
+  /** Member id -> the `disconnectedAt` everyone has been shown as away (see AWAY_SHOW_MS). */
+  private readonly awayShown = new Map<PlayerId, number>();
 
   private constructor(
     snapshot: RoomSnapshot,
@@ -182,6 +191,8 @@ export class RoomCore {
     for (const m of s.members) m.disconnectedAt = m.bot ? null : (m.disconnectedAt ?? now);
     s.hindsight ??= null;
     const room = new RoomCore(s, transport, rng);
+    // Whoever was already away before the restart was shown so; everyone else gets the usual moment to reconnect.
+    for (const m of s.members) if (m.disconnectedAt !== null && m.disconnectedAt < now) room.awayShown.set(m.id, m.disconnectedAt);
     if (s.hindsight?.pending.length) room.scheduleHindsight();
     return room;
   }
@@ -244,9 +255,9 @@ export class RoomCore {
     this.conns.delete(connId);
     const m = conn.memberId ? this.member(conn.memberId) : undefined;
     if (m && !this.isConnected(m.id)) {
+      // No broadcast yet: nobody is shown as away until AWAY_SHOW_MS has passed (tick says so then).
       m.disconnectedAt = now;
       this.dirty = true;
-      this.broadcast(now);
     }
     this.tick(now);
   }
@@ -337,6 +348,7 @@ export class RoomCore {
     let changed = false;
     for (let i = 0; i < 50; i++) {
       const step =
+        this.processAwayShown(now) ||
         this.processDepartures(now) ||
         this.processHostHandover(now) ||
         this.processAwaySkip(now) ||
@@ -358,7 +370,9 @@ export class RoomCore {
     if (this.s.expired) return null;
     const times: number[] = [this.s.lastActivity + ROOM_TTL_MS];
     for (const m of this.s.members) {
-      if (m.disconnectedAt !== null) times.push(m.disconnectedAt + RECONNECT_GRACE_MS);
+      if (m.disconnectedAt === null) continue;
+      times.push(m.disconnectedAt + RECONNECT_GRACE_MS);
+      if (this.awayShown.get(m.id) !== m.disconnectedAt) times.push(m.disconnectedAt + AWAY_SHOW_MS);
     }
     const host = this.s.hostId ? this.member(this.s.hostId) : undefined;
     if (host?.disconnectedAt != null && this.nextHostCandidate()) times.push(host.disconnectedAt + HOST_HANDOVER_MS);
@@ -758,6 +772,14 @@ export class RoomCore {
   // Timer steps (each returns true if it changed something)
   // -------------------------------------------------------------------------
 
+  /** Someone has been gone long enough that it isn't a reconnect: show them as away. */
+  private processAwayShown(now: number): boolean {
+    const m = this.s.members.find((x) => x.disconnectedAt !== null && now - x.disconnectedAt >= AWAY_SHOW_MS && this.awayShown.get(x.id) !== x.disconnectedAt);
+    if (!m) return false;
+    this.awayShown.set(m.id, m.disconnectedAt!);
+    return true;
+  }
+
   private processDepartures(now: number): boolean {
     const gone = this.s.members.find((m) => m.disconnectedAt !== null && now - m.disconnectedAt >= RECONNECT_GRACE_MS);
     if (!gone) return false;
@@ -966,19 +988,25 @@ export class RoomCore {
     this.transport.send(connId, {
       type: 'view',
       serverNow: now,
-      room: this.roomView(me),
+      room: this.roomView(me, now),
       game: this.s.game ? viewFor(this.s.game, me?.id ?? null) : null,
     });
   }
 
-  private roomView(me: Member | undefined): RoomView {
+  /** Shown as here until they've been gone AWAY_SHOW_MS (or already announced away). */
+  private shownConnected(m: Member, now: number): boolean {
+    if (m.disconnectedAt === null) return true;
+    return this.awayShown.get(m.id) !== m.disconnectedAt && now - m.disconnectedAt < AWAY_SHOW_MS;
+  }
+
+  private roomView(me: Member | undefined, now: number): RoomView {
     const order = [...this.players(), ...this.s.members.filter((m) => m.role === 'spectator')];
     const members: RoomMember[] = order.map((m) => ({
       id: m.id,
       name: m.name,
       avatar: { ...m.avatar },
       role: m.role,
-      connected: m.disconnectedAt === null,
+      connected: this.shownConnected(m, now),
       isHost: m.id === this.s.hostId,
       bot: m.bot ?? null,
     }));
@@ -1021,6 +1049,7 @@ export class RoomCore {
     // Picked while the host still has a seat, so it's the seat after theirs (not seat one).
     const next = this.s.hostId === id ? this.nextHostCandidate() : undefined;
     this.s.members = this.s.members.filter((m) => m.id !== id);
+    this.awayShown.delete(id);
     if (this.s.hostId === id) {
       this.s.hostId = null;
       // Only someone who's here can take over. With nobody here, whoever arrives next becomes host on join.
