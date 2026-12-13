@@ -399,7 +399,7 @@ export function Notebook({
                                 <StrikeLine out={out} />
                               </Knock>
                             </div>
-                            {inTheory && <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-accent-text" />}
+                            {(lone || inTheory) && <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${lone ? 'bg-ok' : 'bg-accent-text'}`} />}
                             {(srcText || inTheory) && (
                               <div className="mt-0.5 text-[12px] leading-none text-pen">
                                 {srcText}
@@ -478,7 +478,9 @@ const STRIPE = 'bg-[color-mix(in_srgb,var(--color-ink)_8%,var(--color-panel))]';
 // make the table wider than a phone (or the desktop notebook column).
 const STICKY_ANSWER_HEAD = 'sticky right-0 z-20 border-l-2 border-l-accent-text/60';
 // Opaque green-tinted panel with an edge bar.
-const LONE_ROW = 'bg-[color-mix(in_srgb,var(--color-ok)_12%,var(--color-panel))] shadow-[inset_3px_0_0_var(--color-ok)]';
+// The edge bar is drawn in the card cell alone (a span, below): as a shadow it landed on every
+// cell of the row and knocked out the card column's red margin rule.
+const LONE_ROW = 'bg-[color-mix(in_srgb,var(--color-ok)_12%,var(--color-panel))]';
 // A card of the theory on the table: a warm red wash (opaque, rows scroll under sticky columns).
 const THEORY_ROW = 'bg-[color-mix(in_srgb,var(--color-accent)_16%,var(--color-panel))]';
 // The lone card's Answer? cell hints "this one?" with a soft green ring until it's ticked.
