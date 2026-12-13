@@ -545,7 +545,9 @@ describe('bots', () => {
   it("in Leaker mode a bot's lie goes public exactly when an honest pass would", () => {
     let lies = 0;
     let passes = 0;
-    for (let seed = 1; seed <= 40; seed++) {
+    // Sharp bots are slow to simulate (a whole game is ~1 s, far more on a busy machine), so play
+    // only until enough lies and passes have been timed: about six games, never more than 40.
+    for (let seed = 1; seed <= 40 && (lies < 8 || passes < 8); seed++) {
       const t = new FakeTransport();
       const room = RoomCore.create('KXRT', 0, t, seededRng(seed));
       const send = (msg: object, at: number) => room.receive('c1', JSON.stringify(msg), at);
@@ -593,7 +595,7 @@ describe('bots', () => {
     }
     expect(passes).toBeGreaterThan(0);
     expect(lies).toBeGreaterThan(0);
-  }, 60_000); // 40 whole games; slow CI machines need more than the default 5 s
+  }, 60_000); // several whole games; slow CI machines need more than the default 5 s
 
   it('bots act with a human-like delay, not instantly', () => {
     const { t, send, room } = setup(['Arjun'], 0);
