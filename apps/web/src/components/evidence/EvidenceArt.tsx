@@ -91,7 +91,8 @@ export function timeOf(card: Card): string | null {
  */
 export function CardPicture({ card, kind, dim = false }: { card: Card; kind: ArtKind; dim?: boolean }) {
   if (kind === 'polaroid' && hasPortrait(card.id))
-    return <SuspectPortrait cardId={card.id} mood={dim ? 'caught' : 'neutral'} className="block size-full" title={null} />;
+    // Same face ruled out or not, so the suspect on the board still looks like the one in your hand.
+    return <SuspectPortrait cardId={card.id} mood="neutral" className="block size-full" title={null} />;
   const Icon = cardIcon(card.id);
   return <Icon aria-hidden size="100%" weight="regular" className="block size-full" />;
 }
@@ -219,7 +220,7 @@ export function EvidenceArt({
       <span
         className={`relative flex w-full items-center justify-center overflow-hidden rounded-[1px] ${
           size === 'board' ? 'aspect-square short:aspect-[2/1]' : 'aspect-square'
-        } ${dim ? 'opacity-55 grayscale' : ''}`}
+        } ${dim ? 'opacity-70 saturate-[0.45]' : ''}`}
         style={{
           background: portrait ? 'var(--color-photo)' : 'var(--color-paper-2)',
           boxShadow: 'inset 0 0 0 1px rgb(28 26 23 / 0.14), inset 0 0 14px rgb(60 40 20 / 0.3)',
