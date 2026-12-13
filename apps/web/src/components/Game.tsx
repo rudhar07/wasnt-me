@@ -421,9 +421,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       <FirstRunTour game={game} held={feedbackHeld || feedbackUp || bannerPending || banner !== null || momentOn || (over && revealOpen)} />
 
       {/* Phones: the LOG tab hanging off the top of the table pulls out the incident drawer. */}
-      {/* Not over the notebook either: hanging at its top right, it covered the last player's
-          and the Answer? column's heads once the notebook scrolled up under it. */}
-      {tab !== 'log' && tab !== 'notebook' && <LogDrawer game={game} unread={unread} onSeen={() => setSeenLog(game.log.length)} />}
+      {/* Over the board only: hanging at the top right of any other tab it covered something
+          (the notebook's last player and Answer? heads, the "only you" chip on Hand & tips). */}
+      {tab === 'board' && <LogDrawer game={game} unread={unread} onSeen={() => setSeenLog(game.log.length)} />}
 
       {/* On phones the content scrolls clear of the action bar and Alibi floating above it.
           Short desktop windows (a 1280x800 laptop) give the log less height, or the board above
