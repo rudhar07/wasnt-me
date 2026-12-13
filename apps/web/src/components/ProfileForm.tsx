@@ -22,11 +22,14 @@ export function ProfileForm({
   onSubmit,
   onCancel,
   taken = [],
+  takenNames = [],
 }: {
   code: string;
   initial: Profile | null;
   /** Avatars already in the room, so a new player's random one doesn't copy someone else's. */
   taken?: readonly Avatar[];
+  /** Names already in the room: the server numbers a copy ("Arjun 2"), so say so before joining. */
+  takenNames?: readonly string[];
   onSubmit: (p: Profile) => void;
   onCancel?: () => void;
 }) {
@@ -38,6 +41,7 @@ export function ProfileForm({
   // Long enough as typed but still refused: it's blank-looking or invisible characters (or
   // brackets) that don't count, so "2–16 characters" alone wouldn't explain it.
   const unseen = !clean && !tooLong && typed >= NAME_MIN;
+  const clash = !!clean && takenNames.some((n) => n.toLowerCase() === clean.toLowerCase());
   // No pop for the avatar you start with, only for ones you pick.
   const [first, setFirst] = useState(true);
   // The room's line-up usually lands a moment after the form opens. If the avatar we rolled
@@ -167,14 +171,18 @@ export function ProfileForm({
             />
             <motion.span
               id="nick-hint"
-              className={`text-xs transition-colors duration-200 ${clean ? 'text-ok' : tooLong || unseen ? 'text-warn' : 'text-muted'}`}
+              className={`text-xs transition-colors duration-200 ${clash || tooLong || unseen ? 'text-warn' : clean ? 'text-ok' : 'text-muted'}`}
               // A small shake when the name runs past the limit.
               initial={false}
               animate={tooLong ? { x: [0, -4, 4, -2, 0] } : { x: 0 }}
               transition={{ duration: 0.3 }}
             >
-              {unseen ? 'Use at least 2 letters, numbers or symbols you can see.' : '2–16 characters.'}
-              {clean && (
+              {unseen
+                ? 'Use at least 2 letters, numbers or symbols you can see.'
+                : clash
+                  ? `Someone here is already ${clean}: you’ll get a number after it, or pick another name.`
+                  : '2–16 characters.'}
+              {clean && !clash && (
                 <motion.span
                   aria-hidden
                   className="ml-1 inline-block font-bold"

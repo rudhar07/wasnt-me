@@ -47,6 +47,7 @@ export function Lobby({
   send,
   sending = [],
   addingBots = 0,
+  askedName,
   onEditProfile,
 }: {
   room: RoomView;
@@ -55,6 +56,8 @@ export function Lobby({
   sending?: TrackedType[];
   /** Bots asked for that the server hasn't seated yet (from useRoom). */
   addingBots?: number;
+  /** The name you joined with: the server numbers it if someone here already has it. */
+  askedName?: string;
   onEditProfile: () => void;
 }) {
   const isHost = !!room.you?.isHost;
@@ -140,6 +143,12 @@ export function Lobby({
   // Short of players with nobody away: the bot buttons go in the sign-off strip, right above
   // Start, so a host on a phone fills the table without scrolling down to the folder for them.
   const botsInStrip = isHost && here < MIN_PLAYERS && away === 0 && seatsFree > 0;
+  // Someone here already had your name, so the server numbered yours ("Arjun 2"): say so rather
+  // than let it look like a typo. Only a number added to the name you asked for counts, so an
+  // edit still on its way to the server doesn't read as a rename.
+  const youName = room.members.find((m) => m.id === room.you?.id)?.name ?? '';
+  const numbered = /^(.*) \d+$/.exec(youName);
+  const renamed = !!askedName && !!numbered && youName !== askedName && askedName.toLowerCase().startsWith(numbered[1]!.toLowerCase());
   const optional = c?.categories.filter((cat) => cat.optional) ?? [];
   const optionalLabel = `Include ${optional.map((cat) => cat.label).join(' & ')}`;
 
@@ -155,6 +164,11 @@ export function Lobby({
             <HowToPlayButton className="btn-ghost px-3 text-xs" label="Case manual" />
           </span>
         </nav>
+        {renamed && (
+          <p role="status" className="-mt-4 font-mono text-xs text-warn">
+            Someone here is already {askedName}, so you’re <span className="text-ink">{youName}</span> in this room. Edit me to pick another name.
+          </p>
+        )}
 
         {/* Still short on people: the invite slip sits on top. Once the crew is here it moves
             down below the folder, out of the way but still there for latecomers. */}
