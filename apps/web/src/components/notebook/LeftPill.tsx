@@ -14,8 +14,11 @@ const TONE = {
   none: 'border-bad/60 bg-bad/10 text-bad',
 };
 
-/** "N left" pill on a category heading: how many of its cards could still be the answer. */
-export function LeftPill({ left }: { left: number }) {
+/**
+ * "N left" pill on a category heading: how many of its cards could still be the answer. Down to
+ * one, it names that card instead ("Solved: Intern"), so a solved category reads at a glance.
+ */
+export function LeftPill({ left, lone }: { left: number; lone?: string }) {
   const [scope, animate] = useAnimate<HTMLSpanElement>();
   const reduce = useFewerAnimations();
   const shown = useRef(left);
@@ -35,14 +38,20 @@ export function LeftPill({ left }: { left: number }) {
   return (
     <span
       ref={scope}
-      title={left === 1 ? 'Only one card left in this category' : left === 0 ? 'Everything is crossed off: a mark must be wrong' : undefined}
+      title={left === 1 ? 'Only one card left in this category: your answer for it' : left === 0 ? 'Everything is crossed off: a mark must be wrong' : undefined}
       className={`ml-2 inline-flex origin-left items-center rounded-full border px-2 py-0.5 align-middle short:py-0 font-ui text-[12px] font-bold tracking-normal normal-case tabular-nums transition-colors duration-300 ${tone}`}
     >
       {left === 1 && (
         <Target aria-hidden weight="bold" className="mr-1 size-3.5" />
       )}
-      <RollingNumber value={left} />
-      &nbsp;left{left === 0 && ' · check your marks'}
+      {left === 1 && lone ? (
+        <>Solved: {lone}</>
+      ) : (
+        <>
+          <RollingNumber value={left} />
+          &nbsp;left{left === 0 && ' · check your marks'}
+        </>
+      )}
     </span>
   );
 }

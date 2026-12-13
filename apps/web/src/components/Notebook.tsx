@@ -346,7 +346,7 @@ export function Notebook({
                       {/* A full-width cell can't stick, so the label inside it does. */}
                       <span className="sticky left-2.5 inline-flex items-center font-mono text-[13px] tracking-[0.2em] text-ink uppercase">
                         {cat.label}
-                        <LeftPill left={left.length} />
+                        <LeftPill left={left.length} lone={left.length === 1 ? cat.cards.find((k) => k.id === left[0])?.short : undefined} />
                         {hidden.length > 0 && (
                           <span className="ml-2 font-ui text-[12px] tracking-normal text-muted normal-case">
                             · <RollingNumber value={hidden.length} /> ruled out (hidden)
