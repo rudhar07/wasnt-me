@@ -40,6 +40,12 @@ export function PlayersStrip({
   const freshTurn = game.turn.number !== firstTurn.current;
   const skips = useSkips(game.log);
   const acted = useActed(game.log);
+  // Theories each player has filed: public, everyone saw them in the log.
+  const theories = useMemo(() => {
+    const n: Record<string, number> = {};
+    for (const l of game.log) if (l.event.type === 'theory') n[l.event.player] = (n[l.event.player] ?? 0) + 1;
+    return n;
+  }, [game.log]);
   const settled = useSettled();
   // Someone else's turn and nothing has happened for a few seconds: they're thinking.
   const newestSeq = game.log.length ? game.log[game.log.length - 1]!.seq : 0;
@@ -69,6 +75,7 @@ export function PlayersStrip({
         p.pipTurns,
         p.lockedOut,
         p.logsUsed,
+        theories[p.id] ?? 0,
         p.left,
         connected.get(p.id) ?? false,
       ].join(','),
@@ -81,7 +88,7 @@ export function PlayersStrip({
       {/* layoutScroll: scrolling the strip sideways isn't mistaken for chips moving. */}
       {/* Namespaced so the baton's layoutId can't pair up with anything outside the strip. */}
       <LayoutGroup id="players-strip">
-        <motion.ul ref={list} layoutScroll layoutDependency={stripLayout} className="relative flex gap-3 overflow-x-auto px-3 pt-3 pb-2 short:pt-1.5 short:pb-1" aria-label="Players">
+        <motion.ul ref={list} layoutScroll layoutDependency={stripLayout} className="relative flex gap-3 overflow-x-auto px-3 pt-3 pb-2 short:pt-1.5 short:pb-1 lg:gap-5 lg:px-5" aria-label="Players">
           {game.players.map((p, i) => {
             // Out of the game (left, or locked out by wrong accusations): taped over as suspended.
             const suspended = p.left || p.lockedOut;
@@ -112,7 +119,8 @@ export function PlayersStrip({
                 data-turn-active={active || undefined}
                 // isolate: the turn pill sits under the chip's content but over its background.
                 // A small mugshot polaroid: the avatar against a height chart, a number plate with the name.
-                className={`relative isolate flex min-h-11 shrink-0 items-center gap-2 rounded-[2px] bg-panel p-1 pr-2 shadow-[0_2px_4px_rgb(28_26_23/0.25)] short:min-h-9 short:py-0.5 ${p.wrongAccusations ? 'animate-shake' : ''} ${
+                // On a wide screen the polaroids share out the row (up to a size) instead of huddling left.
+                className={`relative isolate flex min-h-11 shrink-0 items-center gap-2 rounded-[2px] bg-panel p-1 pr-2 shadow-[0_2px_4px_rgb(28_26_23/0.25)] short:min-h-9 short:py-0.5 lg:max-w-72 lg:min-w-36 lg:flex-1 lg:shrink lg:basis-0 ${p.wrongAccusations ? 'animate-shake' : ''} ${
                   disproving && !active ? 'ring-2 ring-warn' : ''
                 }`}
               >
@@ -133,9 +141,10 @@ export function PlayersStrip({
                   {active && turnClock !== null && <CountdownRing deadline={turnClock} totalSeconds={game.settings.turnSeconds} clockOffset={clockOffset} />}
                 </span>
                 {suspended && <SuspendedTape />}
-                <div className="flex flex-col leading-tight short:flex-row short:items-center short:gap-1.5">
+                {/* On a wide screen the name sits left and the tally runs down the right, like an index card. */}
+                <div className="flex min-w-0 flex-col leading-tight short:flex-row short:items-center short:gap-1.5 lg:flex-1 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
                   {/* Only the name gets cut short, so a long one never hides "(you)" or the bot mark. */}
-                  <span className="flex max-w-28 min-w-0 rounded-[1px] bg-paper px-1 py-px font-mono text-[11px] text-paper-ink">
+                  <span className="flex max-w-28 min-w-0 self-start rounded-[1px] bg-paper px-1 py-px font-mono text-[11px] text-paper-ink lg:max-w-full lg:text-xs">
                     {active && (
                       <span className="shrink-0 whitespace-pre" aria-label="Current turn">
                         ▶{' '}
@@ -147,14 +156,23 @@ export function PlayersStrip({
                       <span className="shrink-0 whitespace-pre" title={`${p.bot} bot`}>
                         {' '}
                         <Ink name="robot" size={13} />
+                        <span className="hidden xl:inline"> {p.bot}</span>
                       </span>
                     )}
                   </span>
-                  <span className="mt-0.5 flex gap-1.5 font-mono text-[10px] text-muted short:mt-0">
+                  <span className="mt-0.5 flex gap-1.5 font-mono text-[10px] text-muted short:mt-0 lg:mt-0 lg:grid lg:grid-flow-col lg:grid-rows-[repeat(3,auto)] lg:justify-end lg:justify-items-end lg:gap-x-3 lg:gap-y-0 lg:text-[11px] lg:leading-[14px] lg:whitespace-nowrap">
+                    {/* Phones get the bare counts; a wide screen has room to say what they are. */}
                     <span title="Cards in hand" className="inline-flex items-center gap-0.5">
                       <Ink name="card" size={11} />
                       {p.handCount}
+                      <span className="hidden lg:inline">{p.handCount === 1 ? ' card' : ' cards'}</span>
                     </span>
+                    {!!theories[p.id] && (
+                      <span title="Theories filed" className="hidden items-center gap-0.5 lg:inline-flex">
+                        <Ink name="search" size={11} />
+                        {theories[p.id]} {theories[p.id] === 1 ? 'theory' : 'theories'}
+                      </span>
+                    )}
                     {/* Others always see "showing…" so an honest pass still looks like a lie to them. */}
                     {disproving && (
                       <span className="text-warn">
@@ -175,12 +193,14 @@ export function PlayersStrip({
                       <Pop settled={settled} title="Wrong accusations">
                         <Ink name="wrong" size={11} />
                         {p.wrongAccusations}
+                        <span className="hidden lg:inline"> wrong</span>
                       </Pop>
                     )}
                     {p.logsUsed > 0 && (
                       <Pop key={`logs${p.logsUsed}`} settled={settled} title="Times they ran the logs">
                         <Ink name="logs" size={11} />
                         {p.logsUsed}
+                        <span className="hidden lg:inline">{p.logsUsed === 1 ? ' log' : ' logs'}</span>
                       </Pop>
                     )}
                     {p.left ? (
