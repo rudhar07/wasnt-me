@@ -97,6 +97,18 @@ export function describe(game: PlayerView, entry: LogEntry): EventLine | null {
   }
 }
 
+/**
+ * How many entries after `afterSeq` print a line in the log. Some print nothing (a turn that just
+ * ended), and counting those put a badge on the Log tab with nothing new behind it.
+ */
+export function countLines(game: PlayerView, afterSeq: number): number {
+  let n = 0;
+  for (let i = game.log.length - 1; i >= 0 && game.log[i]!.seq > afterSeq; i--) {
+    if (describe(game, game.log[i]!)) n++;
+  }
+  return n;
+}
+
 /** One line of Hindsight for the reveal screen. */
 export function hindsightLine(game: PlayerView, h: HindsightResult): { icon: InkName; text: string } {
   const meId = game.me?.id ?? null;

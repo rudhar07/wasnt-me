@@ -6,6 +6,7 @@ import { HandPalm, Notebook as NotebookIcon, PushPin, Scroll, type Icon } from '
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import { myLogResults } from '@/lib/clues';
+import { countLines } from '@/lib/events';
 import { useGameSounds, useSoundSetting } from '@/lib/sound';
 import { readJson, readStorage, removeStorage, writeJson, writeStorage } from '@/lib/storage';
 import { ANSWER_COL, autoMarks, cellKey, displayMark, loadNotebook, notebookKey, saveNotebook, type NotebookData } from '@/lib/notebook';
@@ -129,10 +130,11 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const [revealOpen, setRevealOpen] = useState(true);
   // Lines already there when the page opened (a reload, a spectator arriving mid-game) aren't
   // news: only what lands after counts towards the LOG tab's unread badge. Kept per game, so a
-  // new game reached without a remount counts from its start.
-  const [seen, setSeen] = useState(() => ({ gameId: game.gameId, n: game.log.length }));
-  const seenLog = seen.gameId === game.gameId ? seen.n : 0;
-  const setSeenLog = useCallback((n: number) => setSeen({ gameId: game.gameId, n }), [game.gameId]);
+  // new game reached without a remount counts from its start. By seq, the last entry seen.
+  const lastSeq = game.log.at(-1)?.seq ?? 0;
+  const [seen, setSeen] = useState(() => ({ gameId: game.gameId, seq: lastSeq }));
+  const seenSeq = seen.gameId === game.gameId ? seen.seq : 0;
+  const markLogSeen = useCallback(() => setSeen({ gameId: game.gameId, seq: lastSeq }), [game.gameId, lastSeq]);
   const [logsOpen, setLogsOpen] = useState(false);
   // The turn ran out (or passed) with Accuse or Run logs open: forget it, or it would reopen
   // by itself next turn and hold back feedback the whole round.
@@ -296,10 +298,10 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const showShown =
     !!shownKey && game.lastTheory?.theorist === me?.id && shownDismissed !== shownKey && readStorage('wm:shown') !== shownKey;
 
-  const unread = game.log.length - seenLog;
+  const unread = useMemo(() => countLines(game, seenSeq), [game, seenSeq]);
   useEffect(() => {
-    if (tab === 'log') setSeenLog(game.log.length);
-  }, [tab, game.log.length, setSeenLog]);
+    if (tab === 'log') markLogSeen();
+  }, [tab, markLogSeen]);
 
   const over = game.phase === 'GAME_OVER';
 
@@ -423,7 +425,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       {/* Phones: the LOG tab hanging off the top of the table pulls out the incident drawer. */}
       {/* Over the board only: hanging at the top right of any other tab it covered something
           (the notebook's last player and Answer? heads, the "only you" chip on Hand & tips). */}
-      {tab === 'board' && <LogDrawer game={game} unread={unread} onSeen={() => setSeenLog(game.log.length)} />}
+      {tab === 'board' && <LogDrawer game={game} unread={unread} onSeen={markLogSeen} />}
 
       {/* On phones the content scrolls clear of the action bar and Alibi floating above it.
           Short desktop windows (a 1280x800 laptop) give the log less height, or the board above
