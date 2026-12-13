@@ -283,7 +283,8 @@ export function useSoundSetting(): [boolean, (on: boolean) => void] {
 /**
  * Play effects for new log entries. Two layers: small table sounds everyone hears (paper and
  * string, on top of the overlay cues in TableMoments, which already stamp nobody-had-one and
- * accusations), then at most one cue that matters to this player (your turn, a card for you…).
+ * accusations), then at most one cue that matters to this player (a card for you…). The your-turn
+ * ping isn't here: YourTurnBanner plays it as it shows.
  */
 export function useGameSounds(game: PlayerView, enabled: boolean): void {
   const seen = useRef<{ gameId: string; seq: number } | null>(null);
@@ -303,7 +304,6 @@ export function useGameSounds(game: PlayerView, enabled: boolean): void {
         // The theorist turns the card over.
         if (e.to === me) table.add('flip');
       }
-      if (e.type === 'turnStarted' && e.player === me) sfx = 'yourTurn';
       if (e.type === 'theory' && game.pending?.disprover === me) sfx = 'mustShow';
       if (e.type === 'disproved' && e.to === me) sfx = 'shown';
       if (e.type === 'ranLogs' && e.player === me) sfx = 'shown';
@@ -313,7 +313,7 @@ export function useGameSounds(game: PlayerView, enabled: boolean): void {
     table.forEach((t) => play(t));
     if (!sfx) return;
     // Android phones also feel it (lib/haptics: off with sound off or Fewer animations).
-    if (sfx === 'yourTurn' || sfx === 'mustShow' || sfx === 'shown') buzz(sfx);
+    if (sfx === 'mustShow' || sfx === 'shown') buzz(sfx);
     // Accusation results and the final verdict wait for their animation, so they land with it.
     // Not cancelled by the next update (bots move fast and would swallow it), so they check the
     // sound switch again when they go off.

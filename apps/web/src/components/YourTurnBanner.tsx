@@ -1,7 +1,10 @@
 'use client';
 
 import { motion } from 'motion/react';
+import { useEffect } from 'react';
+import { buzz } from '@/lib/haptics';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { playIfOn } from '@/lib/sound';
 
 const LINES = ['THE FILE’S ON', 'YOUR DESK'];
 /** When the first letter lands, and the gap between letters, in seconds. */
@@ -14,6 +17,12 @@ const TYPE_STEP = 0.012;
  */
 export function YourTurnBanner() {
   const fewer = useFewerAnimations();
+  // The ping (and the Android buzz) go off as the banner shows, not when the turn arrives: the
+  // banner waits for a table moment or the tips dialog, and the ping used to run ahead of it.
+  useEffect(() => {
+    playIfOn('yourTurn');
+    buzz('yourTurn');
+  }, []);
   let i = 0;
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-40 flex flex-col items-center justify-center px-4">
