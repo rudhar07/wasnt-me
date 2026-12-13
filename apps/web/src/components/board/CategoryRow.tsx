@@ -1,6 +1,7 @@
 'use client';
 
 import type { CardId, Category } from '@wasnt-me/engine';
+import type { CSSProperties } from 'react';
 import { artFor } from '../evidence/EvidenceArt';
 import { BoardCard } from './BoardCard';
 import { LeftCount } from './LeftCount';
@@ -44,7 +45,9 @@ export function CategoryRow({
   const pickedCard = picked ? cat.cards.find((card) => card.id === picked) : undefined;
   const kind = artFor(cat.id);
   return (
-    <fieldset>
+    // --line: its cards to a line once the board has picked a layout (a row alone across the
+    // board on a very wide screen narrows to them, so its label sits over its first card).
+    <fieldset style={{ '--line': cat.cards.length === 4 ? 'var(--four)' : 'var(--across)' } as CSSProperties}>
       {/* The row's label: a strip of paper pinned on the cork. */}
       <legend className="relative mb-2.5 ml-1 -rotate-1 bg-panel px-2 py-0.5 font-mono text-xs tracking-wider text-ink uppercase shadow-[0_1px_3px_rgb(0_0_0/0.3)] short:mb-1.5 lg:[@media(max-height:900px)]:mb-1.5">
         {cat.label}
