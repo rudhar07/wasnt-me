@@ -45,8 +45,9 @@ export function TurnNote({
     const urgent = secs !== null && secs <= 10;
     const hurry = secs !== null && t.total > 0 && (secs / t.total < 0.35 || secs <= 15);
     const line = ready ? (t.status.endsWith('accuse') ? 'File your theory — or accuse' : 'File your theory') : t.status;
-    // Laptops and sideways phones give the note one line: while picking, it just says to pick
-    // (Make theory and Accuse sit right under the board, and the full line stays for screen readers).
+    // While picking, the note just says to pick: Theory and Accuse sit right under it (under the
+    // board on a laptop), so the rest of the line only cost an upright phone a third line of
+    // board. The full line stays for screen readers.
     const brief = pickStep && !ready ? 'Pick one card per row' : null;
     // A card to show: on a sideways phone the Show … a card button right under the note says it,
     // clock and all, so the note doesn't repeat it and gives that line back.
@@ -75,10 +76,8 @@ export function TurnNote({
               line
             ) : (
               <>
-                <span className="short:sr-only lg:sr-only">{line}</span>
-                <span aria-hidden className="hidden short:inline lg:inline">
-                  {brief}
-                </span>
+                <span className="sr-only">{line}</span>
+                <span aria-hidden>{brief}</span>
               </>
             )}
             {pickStep && !ready && (
