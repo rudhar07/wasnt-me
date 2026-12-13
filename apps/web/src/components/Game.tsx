@@ -393,6 +393,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             {tab === t && (
               <motion.span
                 layoutId="tab-underline"
+                // Only a tab switch moves it; without this every game update re-measured it.
+                layoutDependency={tab}
                 transition={{ type: 'spring', stiffness: 520, damping: 22 }}
                 className="absolute inset-x-3 bottom-0 h-1 rounded-t-full bg-accent"
               />

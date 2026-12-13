@@ -1,7 +1,7 @@
 import type { GameEvent, LogEntry, PlayerView } from '@wasnt-me/engine';
 import type { RoomView } from '@wasnt-me/server/protocol';
 import { AnimatePresence, LayoutGroup, motion, useAnimate } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Baton } from './turn/Baton';
 import { CountdownRing } from './turn/CountdownRing';
 import { MyTurnPulse } from './turn/MyTurnPulse';
@@ -52,12 +52,36 @@ export function PlayersStrip({
   const baton = useBatonHolder(over ? null : game.turn.playerId, game.log);
   // On a phone only a few chips fit; follow the turn so whoever holds it is on screen.
   useKeepInView(list, '[data-turn-active]', over ? null : game.turn.playerId);
+  // Everything that can change a chip's size or which chip holds the turn. Motion measures the
+  // strip's layout (a forced layout of the whole page) on every render of a layout element
+  // unless told what it depends on; most game updates (log lines, clock ticks, notes) change
+  // none of this, so they no longer pay for a measure.
+  const stripLayout = game.players
+    .map((p) =>
+      [
+        p.id,
+        p.name,
+        p.wrongAccusations,
+        p.id === game.turn.playerId && !over,
+        game.pending?.disprover === p.id,
+        game.pending?.disprover === p.id && p.id === meId && (game.pending?.validCards?.length === 0 || game.pending?.lied),
+        p.handCount,
+        p.pipTurns,
+        p.lockedOut,
+        p.logsUsed,
+        p.left,
+        connected.get(p.id) ?? false,
+      ].join(','),
+    )
+    .join('|');
+  // The baton keeps its element between renders, so only a new holder (or hop) re-renders it.
+  const batonEl = useMemo(() => <Baton hop={baton.hopping} />, [baton.hopping]);
   return (
     <div className="relative">
       {/* layoutScroll: scrolling the strip sideways isn't mistaken for chips moving. */}
       {/* Namespaced so the baton's layoutId can't pair up with anything outside the strip. */}
       <LayoutGroup id="players-strip">
-        <motion.ul ref={list} layoutScroll className="relative flex gap-3 overflow-x-auto px-3 pt-3 pb-2 short:pt-1.5 short:pb-1" aria-label="Players">
+        <motion.ul ref={list} layoutScroll layoutDependency={stripLayout} className="relative flex gap-3 overflow-x-auto px-3 pt-3 pb-2 short:pt-1.5 short:pb-1" aria-label="Players">
           {game.players.map((p, i) => {
             // Out of the game (left, or locked out by wrong accusations): taped over as suspended.
             const suspended = p.left || p.lockedOut;
@@ -73,6 +97,7 @@ export function PlayersStrip({
                 // Slide neighbours along when a chip grows or shrinks (e.g. "showing…" appears).
                 // "position" so the text inside isn't stretched while it moves.
                 layout="position"
+                layoutDependency={stripLayout}
                 // Someone who left drains to grey rather than just blinking out.
                 animate={{ scale: active ? 1.1 : 1, rotate: active ? 0 : TILTS[i % TILTS.length], opacity: p.left ? 0.6 : 1, filter: p.left ? 'grayscale(1)' : 'grayscale(0)' }}
                 // A loose spring, so the chip overshoots as it grows and wobbles back.
@@ -91,8 +116,8 @@ export function PlayersStrip({
                   disproving && !active ? 'ring-2 ring-warn' : ''
                 }`}
               >
-                {active && <TurnPill fewer={fewer} />}
-                {baton.holder === p.id && <Baton hop={baton.hopping} />}
+                {active && <TurnPill fewer={fewer} layoutDependency={stripLayout} />}
+                {baton.holder === p.id && batonEl}
                 {active && p.id === meId && freshTurn && <MyTurnPulse key={game.turn.number} />}
                 {p.left && !leftAtMount.current.has(p.id) && <WaveOut />}
                 <AnimatePresence>{disproving && <WaitingGlow key="waiting" />}</AnimatePresence>
@@ -246,10 +271,11 @@ function AvatarMoves({ jump, hop, fewer, children }: { jump: number; hop: number
  * makes it spring from the last player's chip to the next, so the whole table sees the turn
  * pass. It's decoration only: it never takes taps and never moves the chips themselves.
  */
-function TurnPill({ fewer }: { fewer: boolean }) {
+function TurnPill({ fewer, layoutDependency }: { fewer: boolean; layoutDependency: string }) {
   return (
     <motion.span
       layoutId="turn-pill"
+      layoutDependency={layoutDependency}
       aria-hidden
       // The desk lamp's warm pool of light falls on whoever's turn it is.
       className="pointer-events-none absolute -inset-2 -z-10 rounded-full bg-[radial-gradient(ellipse_at_center,rgb(207_194_165/0.22),rgb(207_194_165/0.07)_55%,transparent_75%)]"

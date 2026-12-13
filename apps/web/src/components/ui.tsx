@@ -50,11 +50,13 @@ const TOAST_TONE = {
 const TOAST_ICON = { info: 'info', good: 'check', warn: 'warning', error: 'noDisprove' } as const satisfies Record<string, InkName>;
 
 export function Toasts({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: number) => void }) {
+  // The notes only need re-measuring when one comes or goes, not on every game update.
+  const stack = toasts.map((t) => t.id).join(',');
   return (
     <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-[60] flex flex-col items-center gap-2 px-4">
       <AnimatePresence initial={false}>
         {toasts.map((t) => (
-          <ToastItem key={t.id} toast={t} onDismiss={onDismiss} />
+          <ToastItem key={t.id} toast={t} onDismiss={onDismiss} stack={stack} />
         ))}
       </AnimatePresence>
     </div>
@@ -82,13 +84,14 @@ const TOAST_FLOURISH: Record<Toast['tone'], { animate: TargetAndTransition; tran
 const SWIPE_DISTANCE = 80;
 const SWIPE_SPEED = 500;
 
-function ToastItem({ toast: t, onDismiss }: { toast: Toast; onDismiss: (id: number) => void }) {
+function ToastItem({ toast: t, onDismiss, stack }: { toast: Toast; onDismiss: (id: number) => void; stack: string }) {
   const x = useMotionValue(0);
   // A swipe ends with a pointerup on the button, which would also count as a tap.
   const dragged = useRef(false);
   return (
     <motion.div
       layout
+      layoutDependency={stack}
       // Drops in from above small and springs past full size; leaves with a quick shrink.
       initial={{ opacity: 0, y: -60, scale: 0.6 }}
       animate={{ opacity: 1, y: 0, ...TOAST_FLOURISH[t.tone].animate }}
