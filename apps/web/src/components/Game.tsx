@@ -493,6 +493,13 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   );
   const myMove = !!me && game.turn.playerId === me.id && (game.phase === 'TURN' || game.phase === 'POST_THEORY');
 
+  // Back to the report after closing it to look at the board.
+  const incidentReport = (className: string) => (
+    <button data-focus-fallback className={`btn-primary ${className}`} onClick={() => setRevealOpen(true)}>
+      <Ink name="files" /> Incident report
+    </button>
+  );
+
   const panel = (t: Tab, extra = '') => `${tab === t ? 'flex' : 'hidden'} lg:flex flex-col min-h-0 min-w-0 ${extra}`;
 
   return (
@@ -639,7 +646,12 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             the log lines up with the board instead of starting under the hand. */}
         <section ref={logRef} aria-label="Incident log" className={panel('log', 'lg:relative lg:col-span-2 lg:overflow-visible lg:pr-[76px] min-[87.5rem]:col-span-1 min-[87.5rem]:col-start-2')}>
           <LogGrip height={logH} current={logNow} onResize={setLogH} onDragging={setLogDrag} />
-          <EventLog game={game} compact={logSlim} expand={{ open: logOpen, onToggle: () => setLogH(logOpen ? null : logMax()) }} />
+          <EventLog
+            game={game}
+            compact={logSlim}
+            expand={{ open: logOpen, onToggle: () => setLogH(logOpen ? null : logMax()) }}
+            action={over && !revealOpen ? incidentReport('px-3 text-xs') : undefined}
+          />
         </section>
       </div>
 
@@ -718,17 +730,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       {over && revealOpen && (
         <Reveal code={code} game={game} room={room} send={send} sending={snapshot.sending} clockOffset={clockOffset} onClose={() => setRevealOpen(false)} />
       )}
-      {/* At the log's bottom-left corner: from 1400px that's past the hand column, whose foot
-          holds Leave room. */}
-      {over && !revealOpen && (
-        <button
-          data-focus-fallback
-          className="btn-primary fixed right-3 bottom-24 z-40 shadow-xl lg:right-auto lg:bottom-4 lg:left-3 min-[87.5rem]:left-[calc(var(--hand-w)+1.5rem)]"
-          onClick={() => setRevealOpen(true)}
-        >
-          <Ink name="files" /> Incident report
-        </button>
-      )}
+      {/* Phones: floating over the board, clear of the action bar. Wide screens have it in the
+          log's title bar: floating at the log's corner it sat on the log's newest lines. */}
+      {over && !revealOpen && incidentReport('fixed right-3 bottom-24 z-40 shadow-xl lg:hidden')}
     </div>
   );
 }

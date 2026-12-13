@@ -2,7 +2,7 @@
 
 import type { PlayerView } from '@wasnt-me/engine';
 import { motion } from 'motion/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { describe, type EventLine } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { Ink, type InkName } from '@/components/icons/Ink';
@@ -28,10 +28,13 @@ export function EventLog({
   game,
   expand,
   compact = false,
+  action,
 }: {
   game: PlayerView;
   expand?: { open: boolean; onToggle: () => void };
   compact?: boolean;
+  /** A button for the title bar, wide screens only (the game-over Incident report). */
+  action?: ReactNode;
 }) {
   const lines = useMemo(() => game.log.map((e) => describe(game, e)).filter((l): l is EventLine => !!l), [game]);
   // The newest event for the folded line, not the "Turn 3 · Arjun" chapter break.
@@ -95,6 +98,7 @@ export function EventLog({
             </span>
           </p>
         )}
+        {action && <div className="ml-auto hidden shrink-0 lg:block">{action}</div>}
         {expand && (
           <button type="button" className="btn-ghost hidden shrink-0 px-2.5 py-1 text-xs lg:inline-flex" aria-expanded={expand.open} onClick={expand.onToggle}>
             <span aria-hidden>{expand.open ? '▾' : '▴'}</span>
