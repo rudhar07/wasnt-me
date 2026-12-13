@@ -12,12 +12,15 @@ export function Modal({
   children,
   onClose,
   labelledBy,
+  wide = false,
 }: {
   open: boolean;
   title?: React.ReactNode;
   children: React.ReactNode;
   onClose?: () => void;
   labelledBy?: string;
+  /** Room for a two-column layout on a laptop (the Accuse pick), instead of the usual narrow sheet. */
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   // Callers pass a fresh onClose every render; keep it in a ref so a room update doesn't
@@ -66,7 +69,7 @@ export function Modal({
   return createPortal(
     <AnimatePresence onExitComplete={() => setShown(false)}>
       {open && (
-        <ModalLayer key="modal" panelRef={ref} title={title} onClose={onClose} labelledBy={labelledBy}>
+        <ModalLayer key="modal" panelRef={ref} title={title} onClose={onClose} labelledBy={labelledBy} wide={wide}>
           {children}
         </ModalLayer>
       )}
@@ -81,12 +84,14 @@ function ModalLayer({
   children,
   onClose,
   labelledBy,
+  wide,
 }: {
   panelRef: React.RefObject<HTMLDivElement | null>;
   title?: React.ReactNode;
   children: React.ReactNode;
   onClose?: () => void;
   labelledBy?: string;
+  wide?: boolean;
 }) {
   // While it shrinks away it is no longer a dialog: it takes no taps or focus, and screen
   // readers and tests stop seeing it (so a new dialog opening at once is the only one).
@@ -110,7 +115,7 @@ function ModalLayer({
         aria-labelledby={labelledBy}
         tabIndex={-1}
         {...motionIn}
-        className="paper max-h-[92dvh] w-full max-w-lg origin-bottom overflow-y-auto rounded-b-none border-t-[6px] border-manila-dark-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink outline-none max-sm:shadow-[0_80px_0_0_var(--color-panel),0_-10px_30px_-6px_rgb(0_0_0/0.4)] sm:origin-center sm:rounded-[4px] sm:p-5 sm:shadow-[0_2px_3px_rgb(0_0_0/0.2),0_28px_60px_-12px_rgb(0_0_0/0.55)]"
+        className={`paper max-h-[92dvh] w-full ${wide ? 'max-w-lg sm:max-w-xl lg:max-w-3xl' : 'max-w-lg'} origin-bottom overflow-y-auto rounded-b-none border-t-[6px] border-manila-dark-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink outline-none max-sm:shadow-[0_80px_0_0_var(--color-panel),0_-10px_30px_-6px_rgb(0_0_0/0.4)] sm:origin-center sm:rounded-[4px] sm:p-5 sm:shadow-[0_2px_3px_rgb(0_0_0/0.2),0_28px_60px_-12px_rgb(0_0_0/0.55)]`}
       >
         {(title || onClose) && (
           <div className="mb-3 flex items-start justify-between gap-3 border-b border-dashed border-line pb-2">

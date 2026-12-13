@@ -273,7 +273,7 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm }: Ac
           <Ink name={step === 'pick' ? 'point' : 'warning'} className="mr-1.5" />
           {step === 'pick' ? 'Accuse' : 'This is final.'}
         </>
-      } labelledBy="accuse-title" onClose={onClose}>
+      } labelledBy="accuse-title" onClose={onClose} wide>
       {/* Clip sideways so the slide doesn't flash a horizontal scrollbar; padding keeps focus rings visible. */}
       <div data-testid="accuse-modal" className="-mx-2 overflow-x-clip px-2">
         {/* mode="wait": the old step leaves before the new one mounts, so its autoFocus button takes focus
@@ -289,41 +289,44 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm }: Ac
                   <span className="font-bold text-ink">{accusationsLeft}</span> left.
                 </span>
               </p>
-              {cats.map((cat) => (
-                <fieldset key={cat.id}>
-                  <legend className="panel-title mb-1.5">{cat.label}</legend>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {cat.cards.map((card) => {
-                      const on = sel[cat.id] === card.id;
-                      return (
-                        <button
-                          key={card.id}
-                          data-testid={`accuse-${card.id}`}
-                          aria-pressed={on}
-                          onClick={() => setSel({ ...sel, [cat.id]: card.id })}
-                          className={`press flex min-h-11 items-center gap-1 rounded-md border px-2 py-1 text-left text-[11px] leading-tight ${
-                            on ? 'border-accent bg-accent/15' : 'border-line bg-panel-2'
-                          }`}
-                        >
-                          <CardIcon cardId={card.id} size={14} />
-                          <span className="min-w-0">{card.short}</span>
-                          {on && (
-                            <motion.span
-                              aria-hidden
-                              className="ml-auto text-accent-text"
-                              initial={{ scale: 0, rotate: -30 }}
-                              animate={{ scale: 1, rotate: 0 }}
-                              transition={{ type: 'spring', stiffness: 700, damping: 15 }}
-                            >
-                              ✓
-                            </motion.span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </fieldset>
-              ))}
+              {/* On a laptop the groups sit two by two, so the whole pick fits without scrolling. */}
+              <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-x-5">
+                {cats.map((cat) => (
+                  <fieldset key={cat.id} className="min-w-0">
+                    <legend className="panel-title mb-1.5">{cat.label}</legend>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {cat.cards.map((card) => {
+                        const on = sel[cat.id] === card.id;
+                        return (
+                          <button
+                            key={card.id}
+                            data-testid={`accuse-${card.id}`}
+                            aria-pressed={on}
+                            onClick={() => setSel({ ...sel, [cat.id]: card.id })}
+                            className={`press flex min-h-11 items-center gap-1 rounded-md border px-2 py-1 text-left text-[11px] leading-tight ${
+                              on ? 'border-accent bg-accent/15' : 'border-line bg-panel-2'
+                            }`}
+                          >
+                            <CardIcon cardId={card.id} size={14} />
+                            <span className="min-w-0">{card.short}</span>
+                            {on && (
+                              <motion.span
+                                aria-hidden
+                                className="ml-auto text-accent-text"
+                                initial={{ scale: 0, rotate: -30 }}
+                                animate={{ scale: 1, rotate: 0 }}
+                                transition={{ type: 'spring', stiffness: 700, damping: 15 }}
+                              >
+                                ✓
+                              </motion.span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                ))}
+              </div>
               <div role="status">{warning}</div>
               <div className="flex flex-col gap-1.5">
                 {/* autoFocus here and on Back: switching steps swaps the buttons, so focus would drop to the page. */}
@@ -336,7 +339,7 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm }: Ac
               </div>
             </motion.div>
           ) : (
-            <motion.div key="confirm" custom={dir} variants={stepSlide} initial="enter" animate="center" exit="exit" className="flex flex-col gap-4">
+            <motion.div key="confirm" custom={dir} variants={stepSlide} initial="enter" animate="center" exit="exit" className="mx-auto flex w-full max-w-lg flex-col gap-4">
               {/* The accusation in a manila folder; it gives one nervous shudder as it slides in (the
                   point of no return), and the stamp lands on it. */}
               <motion.div
