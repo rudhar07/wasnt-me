@@ -36,7 +36,8 @@ import { ProgressBar } from './notebook/ProgressBar';
 import { RollingNumber } from './notebook/RollingNumber';
 import { StarBurst } from './notebook/StarBurst';
 import { StrikeLine } from './notebook/StrikeLine';
-import { AvatarGlyph } from './avatar/AvatarGlyph';
+import { AvatarGlyph, avatarTint } from './avatar/AvatarGlyph';
+import { twinTags } from './PlayersStrip';
 
 export function Notebook({
   game,
@@ -55,7 +56,12 @@ export function Notebook({
   const c = getCase(game.caseId);
   const cats = activeCategories(c, game.settings);
   const meId = game.me?.id ?? null;
-  const cols = [...game.players.map((p) => ({ id: p.id, label: p.name, emoji: p.avatar.emoji, glyph: p.avatar.glyph, me: p.id === meId })), { id: ANSWER_COL, label: 'Answer?', emoji: '', glyph: undefined, me: false }];
+  // Look-alike players (the same drawing) get the players strip's short tag on their column too.
+  const tags = twinTags(game.players);
+  const cols = [
+    ...game.players.map((p) => ({ id: p.id, label: p.name, emoji: p.avatar.emoji, glyph: p.avatar.glyph, color: p.avatar.color, tag: tags[p.id], me: p.id === meId })),
+    { id: ANSWER_COL, label: 'Answer?', emoji: '', glyph: undefined, color: '', tag: undefined, me: false },
+  ];
   const mark = (card: string, col: string) => displayMark(data.marks, auto, cellKey(card, col));
   const isOut = (card: string) => mark(card, ANSWER_COL) === 'x';
   const outCount = cats.reduce((n, cat) => n + cat.cards.filter((k) => isOut(k.id)).length, 0);
@@ -337,9 +343,17 @@ export function Notebook({
                       {/* On a phone on its side, names only: the header row is height the rows need. */}
                       <span
                         aria-hidden
-                        className={`grid size-7 place-items-center rounded-full text-[15px] leading-none short:hidden ${answer ? 'text-accent-text' : col.me ? 'bg-ink/10 ring-2 ring-accent-text' : 'bg-ink/10 ring-1 ring-ink/30'}`}
+                        className={`relative grid size-7 place-items-center rounded-full text-[15px] leading-none short:hidden ${answer ? 'text-accent-text' : col.me ? 'bg-ink/10 ring-2 ring-accent-text' : 'bg-ink/10 ring-1 ring-ink/30'}`}
                       >
                         {answer ? <Target weight="bold" className="size-5" /> : <AvatarGlyph emoji={col.emoji} glyph={col.glyph} className="size-4" />}
+                        {col.tag && (
+                          <span
+                            className="absolute -right-2 -bottom-1 rounded-[1px] border-l-[3px] bg-paper px-0.5 font-mono text-[9px] leading-[11px] font-bold text-paper-ink shadow-[0_1px_1px_rgb(28_26_23/0.35)]"
+                            style={{ borderColor: avatarTint(col.color) }}
+                          >
+                            {col.tag}
+                          </span>
+                        )}
                       </span>
                       <span
                         className={`block truncate ${answer ? 'text-[11px] tracking-tight sm:text-[12px] sm:tracking-normal' : 'max-w-10 text-[12px] sm:max-w-16'} leading-tight font-bold ${col.me ? 'rounded-sm bg-accent-text px-1.5 text-[#1b1612]' : 'text-ink'}`}
