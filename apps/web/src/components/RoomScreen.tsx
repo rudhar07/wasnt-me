@@ -201,7 +201,7 @@ export function RoomScreen({ code }: { code: string }) {
       ];
     }
     if (snapshot.room.stage === 'lobby' || !snapshot.game) {
-      return ['lobby', <Lobby room={snapshot.room} send={send} sending={snapshot.sending} onEditProfile={() => setEditing(true)} />];
+      return ['lobby', <Lobby room={snapshot.room} send={send} sending={snapshot.sending} addingBots={snapshot.addingBots} onEditProfile={() => setEditing(true)} />];
     }
     // Only when the table's code hasn't arrived yet (landing straight in a game, or a very slow
     // network): the case loader holds the spot until it does.

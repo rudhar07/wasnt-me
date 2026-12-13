@@ -46,12 +46,15 @@ export function Lobby({
   room,
   send,
   sending = [],
+  addingBots = 0,
   onEditProfile,
 }: {
   room: RoomView;
   send: (m: ClientMessage) => boolean | void;
   /** Moves sent that the server hasn't settled yet (from useRoom). */
   sending?: TrackedType[];
+  /** Bots asked for that the server hasn't seated yet (from useRoom). */
+  addingBots?: number;
   onEditProfile: () => void;
 }) {
   const isHost = !!room.you?.isHost;
@@ -126,25 +129,13 @@ export function Lobby({
       send({ type: 'kick', playerId: id });
     } else setArmedKick(id);
   };
-  // Bots asked for that haven't shown up yet: each holds a seat (drawn as on its way), so quick
-  // taps can't ask for more than the free seats and get "All 6 seats are taken" back.
-  const botCount = room.members.filter((m) => m.bot).length;
-  const [botsAsked, setBotsAsked] = useState(0);
-  const lastBotCount = useRef(botCount);
-  useEffect(() => {
-    const arrived = botCount - lastBotCount.current;
-    lastBotCount.current = botCount;
-    if (arrived > 0) setBotsAsked((n) => Math.max(0, n - arrived));
-  }, [botCount]);
-  useEffect(() => {
-    if (!botsAsked) return;
-    const t = window.setTimeout(() => setBotsAsked(0), 4000);
-    return () => window.clearTimeout(t);
-  }, [botsAsked]);
+  // Bots asked for that haven't shown up yet (from useRoom): each holds a seat (drawn as on its
+  // way), so quick taps can't ask for more than the free seats and get "All 6 seats are taken" back.
+  const botsAsked = addingBots;
   const seatsFree = MAX_PLAYERS - players.length - botsAsked;
   const addBot = (level: 'easy' | 'sharp') => {
     if (seatsFree <= 0) return;
-    if (send({ type: 'addBot', level }) !== false) setBotsAsked((n) => n + 1);
+    send({ type: 'addBot', level });
   };
   // Short of players with nobody away: the bot buttons go in the sign-off strip, right above
   // Start, so a host on a phone fills the table without scrolling down to the folder for them.
