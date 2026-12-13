@@ -622,7 +622,13 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         {/* A sideways phone has height for little more than a row of cards: when it's wide enough
             the turn note sits beside the buttons instead of on a line of its own above them
             (narrower, it would wrap to four lines and take back what it saved). */}
-        {phoneBar !== null && !over && turnNote('mb-2.5 short:mb-1.5 short:min-[760px]:mb-0 short:min-[760px]:min-w-0 short:min-[760px]:basis-[42%] short:min-[760px]:self-stretch')}
+        {/* Asked to show a card, the button already says "Show Arjun a card" with the clock on it:
+            sideways, the note saying the same again only cost the board a line. */}
+        {phoneBar !== null &&
+          !over &&
+          turnNote(
+            `mb-2.5 short:mb-1.5 short:min-[760px]:mb-0 short:min-[760px]:min-w-0 short:min-[760px]:basis-[42%] short:min-[760px]:self-stretch ${actions.disprove ? 'short:hidden' : ''}`,
+          )}
         <div className="short:min-[760px]:min-w-0 short:min-[760px]:flex-1">
         <ActionBar
           game={game}
