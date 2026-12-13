@@ -138,7 +138,7 @@ export function Reveal({
           Once per game, like the rest of the reveal: coming back to it (reload, View board) doesn't rain it again. */}
       {(outcome === 'win' || (result?.reason === 'solved' && !meId)) && reached('verdict') && !replay && <Confetti />}
       <SkipHint show={!settled} />
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 lg:max-w-5xl lg:px-8 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
         <div className="flex justify-end gap-2">
           <FeedbackButton room={code} className="btn-ghost min-w-11 shrink-0 px-3 text-xs" label={<Ink name="chat" size={18} weight="bold" />} />
           <button className="btn-ghost shrink-0 px-3 text-xs" onClick={onClose}>
@@ -188,7 +188,7 @@ export function Reveal({
         {/* The whole table jolts when the stamp comes down. */}
         <motion.div
           ref={fileRef}
-          className="relative"
+          className="relative mx-auto w-full max-w-2xl"
           animate={reached('verdict') ? { x: [0, -16, 14, -10, 6, -3, 0], y: [0, 10, -4, 3, -1, 0, 0], scale: [1, 0.97, 1.01, 1, 1, 1, 1] } : undefined}
           transition={snap ?? { delay: 0.12, duration: 0.5, ease: 'easeOut' }}
         >
@@ -231,95 +231,107 @@ export function Reveal({
         </motion.div>
 
         {/* The game in numbers: cards that pop in one by one and count up. */}
-        {settled && <StatCards game={game} replay={replay} soundOn={soundOn} />}
-
-        <SlideIn show={settled} instant={replay}>
-          <section className="folder relative rounded-sm p-4 font-mono text-sm shadow-[0_6px_14px_rgb(28_26_23/0.3)]">
-            <p className="text-[11px] tracking-widest text-ink/70 uppercase">{c.reveal.reportTitle} · status: closed</p>
-            <p className="mt-2 font-sans text-base leading-snug font-semibold" data-testid="root-cause">
-              <span className="font-bold text-accent-text">{c.reveal.causeLabel}:</span> {revealSentence(c, answer)}
-            </p>
-            {wrong.length > 0 && (
-              <div className="mt-3 text-xs text-ink/75">
-                <p className="font-bold">Contributing factors (wrong accusations):</p>
-                <ul className="mt-1 list-inside list-disc">
-                  {wrong.slice(-5).map((w, i) => (
-                    <li key={i}>
-                      {nameOf(game, w.player, meId)}: {game.categories.map((k) => findCard(c, w.accusation[k]!)?.short).join(' · ')}
-                    </li>
-                  ))}
-                </ul>
-                {wrong.length > 5 && <p className="mt-1">…and {wrong.length - 5} more.</p>}
-              </div>
-            )}
-            <p className="mt-3 text-xs text-ink/75">{c.reveal.footnote}</p>
-          </section>
-        </SlideIn>
-
-        {game.leakerMode && game.vote && (
-          <SlideIn show={settled} instant={replay} delay={0.1}>
-            <LeakerVote game={game} room={room} send={send} clockOffset={clockOffset} />
-          </SlideIn>
+        {settled && (
+          <div className="mx-auto w-full max-w-2xl">
+            <StatCards game={game} replay={replay} soundOn={soundOn} />
+          </div>
         )}
 
-        <SlideIn show={settled} instant={replay} delay={0.2}>
-          <section className="paper torn rotate-[0.4deg] p-4" data-testid="hindsight">
-            <h2 className="mb-3 font-display text-lg tracking-wide uppercase">Hindsight · when could you have known?</h2>
-            {room.hindsight ? (
-              <ul className="flex flex-col gap-2 font-hand text-lg leading-snug text-pen">
-                {room.hindsight.map((h) => {
-                  const line = hindsightLine(game, h);
-                  return (
-                    <li key={h.player} className="flex gap-2">
-                      <Ink name={line.icon} size={20} className="mt-0.5" />
-                      <span>{line.text}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="animate-pulse font-mono text-xs text-muted">
-                {game.vote?.open ? 'Hindsight appears once the Leaker vote closes…' : 'Replaying everyone’s notes…'}
-              </p>
+        {/* The rest of the report: on a laptop, what happened on the left and the scores with
+            Rematch beside it, so the payoff is up without scrolling past the whole story. */}
+        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+          <div className="flex min-w-0 flex-col gap-5">
+            <SlideIn show={settled} instant={replay}>
+              <section className="folder relative rounded-sm p-4 font-mono text-sm shadow-[0_6px_14px_rgb(28_26_23/0.3)]">
+                <p className="text-[11px] tracking-widest text-ink/70 uppercase">{c.reveal.reportTitle} · status: closed</p>
+                <p className="mt-2 font-sans text-base leading-snug font-semibold" data-testid="root-cause">
+                  <span className="font-bold text-accent-text">{c.reveal.causeLabel}:</span> {revealSentence(c, answer)}
+                </p>
+                {wrong.length > 0 && (
+                  <div className="mt-3 text-xs text-ink/75">
+                    <p className="font-bold">Contributing factors (wrong accusations):</p>
+                    <ul className="mt-1 list-inside list-disc">
+                      {wrong.slice(-5).map((w, i) => (
+                        <li key={i}>
+                          {nameOf(game, w.player, meId)}: {game.categories.map((k) => findCard(c, w.accusation[k]!)?.short).join(' · ')}
+                        </li>
+                      ))}
+                    </ul>
+                    {wrong.length > 5 && <p className="mt-1">…and {wrong.length - 5} more.</p>}
+                  </div>
+                )}
+                <p className="mt-3 text-xs text-ink/75">{c.reveal.footnote}</p>
+              </section>
+            </SlideIn>
+
+            {game.leakerMode && game.vote && (
+              <SlideIn show={settled} instant={replay} delay={0.1}>
+                <LeakerVote game={game} room={room} send={send} clockOffset={clockOffset} />
+              </SlideIn>
             )}
-          </section>
-        </SlideIn>
 
-        <SlideIn show={settled} instant={replay} delay={0.3}>
-          <Scoreboard room={room} start={scoresGo} gains={gains} played={played} />
-        </SlideIn>
+            <SlideIn show={settled} instant={replay} delay={0.2}>
+              <section className="paper torn rotate-[0.4deg] p-4" data-testid="hindsight">
+                <h2 className="mb-3 font-display text-lg tracking-wide uppercase">Hindsight · when could you have known?</h2>
+                {room.hindsight ? (
+                  <ul className="flex flex-col gap-2 font-hand text-lg leading-snug text-pen">
+                    {room.hindsight.map((h) => {
+                      const line = hindsightLine(game, h);
+                      return (
+                        <li key={h.player} className="flex gap-2">
+                          <Ink name={line.icon} size={20} className="mt-0.5" />
+                          <span>{line.text}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="animate-pulse font-mono text-xs text-muted">
+                    {game.vote?.open ? 'Hindsight appears once the Leaker vote closes…' : 'Replaying everyone’s notes…'}
+                  </p>
+                )}
+              </section>
+            </SlideIn>
+          </div>
 
-        <SlideIn show={settled} instant={replay} className="pb-4" delay={0.4}>
-          {room.you?.isHost ? (
-            <Beckon show={settled} replay={replay} active={!game.vote?.open}>
-              <button
-                ref={(el) => {
-                  nextRef.current = el;
-                }}
-                className="btn-primary w-full py-4 text-lg"
-                disabled={!!game.vote?.open}
-                // Pressed until the lobby arrives, so a second tap can't send it twice.
-                aria-disabled={sending.includes('rematch') || undefined}
-                aria-busy={sending.includes('rematch') || undefined}
-                onClick={() => !sending.includes('rematch') && send({ type: 'rematch' })}
-                data-testid="rematch"
-              >
-                <Ink name={game.vote?.open ? 'vote' : 'rematch'} size={20} className="mr-2" />
-                {game.vote?.open ? 'Waiting for votes…' : 'Rematch'}
-              </button>
-            </Beckon>
-          ) : (
-            <p
-              ref={(el) => {
-                nextRef.current = el;
-              }}
-              tabIndex={-1}
-              className="text-center font-mono text-sm text-muted outline-none"
-            >
-              Waiting for {host?.name ?? 'the host'} to start a rematch…
-            </p>
-          )}
-        </SlideIn>
+          <div className="flex min-w-0 flex-col gap-5">
+            <SlideIn show={settled} instant={replay} delay={0.3}>
+              <Scoreboard room={room} start={scoresGo} gains={gains} played={played} />
+            </SlideIn>
+
+            <SlideIn show={settled} instant={replay} className="pb-4" delay={0.4}>
+              {room.you?.isHost ? (
+                <Beckon show={settled} replay={replay} active={!game.vote?.open}>
+                  <button
+                    ref={(el) => {
+                      nextRef.current = el;
+                    }}
+                    className="btn-primary w-full py-4 text-lg"
+                    disabled={!!game.vote?.open}
+                    // Pressed until the lobby arrives, so a second tap can't send it twice.
+                    aria-disabled={sending.includes('rematch') || undefined}
+                    aria-busy={sending.includes('rematch') || undefined}
+                    onClick={() => !sending.includes('rematch') && send({ type: 'rematch' })}
+                    data-testid="rematch"
+                  >
+                    <Ink name={game.vote?.open ? 'vote' : 'rematch'} size={20} className="mr-2" />
+                    {game.vote?.open ? 'Waiting for votes…' : 'Rematch'}
+                  </button>
+                </Beckon>
+              ) : (
+                <p
+                  ref={(el) => {
+                    nextRef.current = el;
+                  }}
+                  tabIndex={-1}
+                  className="text-center font-mono text-sm text-muted outline-none"
+                >
+                  Waiting for {host?.name ?? 'the host'} to start a rematch…
+                </p>
+              )}
+            </SlideIn>
+          </div>
+        </div>
       </div>
     </div>
   );
