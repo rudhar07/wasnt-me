@@ -508,12 +508,15 @@ export function RunLogsModal({
   logsLeft,
   onClose,
   onRun,
+  ruledOut,
 }: {
   open: boolean;
   game: PlayerView;
   logsLeft: number;
   onClose: () => void;
   onRun: (category: string, attr: string) => void;
+  /** Cards the player's notebook has crossed out of the answer, struck in each question's YES list. */
+  ruledOut?: ReadonlySet<string>;
 }) {
   const [pick, setPick] = useState<LogQuestion | null>(null);
   useEffect(() => {
@@ -521,6 +524,10 @@ export function RunLogsModal({
   }, [open]);
   if (!open) return null;
   const questions = logQuestions(game);
+  const c = getCase(game.caseId);
+  // The case file is public: which cards a YES would cover, so the answer means something without
+  // knowing each card's hidden traits.
+  const yesCards = (q: LogQuestion) => c.categories.find((k) => k.id === q.category)?.cards.filter((card) => card.attrs[q.attr]) ?? [];
   return (
     <Modal open title={
         <>
@@ -549,7 +556,22 @@ export function RunLogsModal({
                   }`}
                 >
                   <span className="w-12 shrink-0 text-[10px] tracking-widest text-muted uppercase">{q.categoryLabel}</span>
-                  <span className="flex-1">{q.question}</span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span>{q.question}</span>
+                    <span className="font-ui text-[11px] leading-snug text-muted" data-testid={`logs-yes-${q.category}-${q.attr}`}>
+                      <span className="font-semibold text-ink">YES</span> means one of:{' '}
+                      {yesCards(q).map((card, i, all) => {
+                        const out = ruledOut?.has(card.id) || game.me?.hand.includes(card.id) || game.faceUp.includes(card.id);
+                        return (
+                          <span key={card.id}>
+                            <span className={out ? 'line-through decoration-accent-text decoration-2' : undefined}>{card.short}</span>
+                            {out && <span className="sr-only"> (ruled out)</span>}
+                            {i < all.length - 1 ? ', ' : ''}
+                          </span>
+                        );
+                      })}
+                    </span>
+                  </span>
                   {on && (
                     <motion.span
                       aria-hidden
