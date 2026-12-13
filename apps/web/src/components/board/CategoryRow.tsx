@@ -75,7 +75,8 @@ export function CategoryRow({
               selected={picked === card.id}
               answer={answer === card.id}
               out={out}
-              last={left === 1}
+              // Once the case is closed the ANSWER stamp says which it was: no more pointing at a guess.
+              last={left === 1 && !answer}
               hops={hops}
               order={index * 2 + i}
               cheer={cheer}
