@@ -68,7 +68,7 @@ function CategoryBar({ cat, ruledOut, picked }: { cat: Category; ruledOut: Set<s
 
 /**
  * The board's progress meter: a fat "Case cracked" bar on top, then one small segmented bar
- * per category (one segment per card) and a running count of suspects left.
+ * per category (one segment per card) and a running count of cards still to rule out.
  * Fixed height, so the card grid below never jumps when it changes.
  */
 export function SuspectMeter({
@@ -88,6 +88,9 @@ export function SuspectMeter({
 }) {
   const total = cats.reduce((n, cat) => n + leftIn(cat, ruledOut), 0);
   const cards = cats.reduce((n, cat) => n + cat.cards.length, 0);
+  // Counted in the bar's own unit (cards still to cross out, the last one in each row is the
+  // answer), so "6/18 cracked" sits beside "12 to rule out", never beside "16 suspects left".
+  const toGo = cats.reduce((n, cat) => n + Math.max(0, leftIn(cat, ruledOut) - 1), 0);
   return (
     // Every line is a fixed height, so the card grid below never jumps when it changes.
     <div className="flex flex-col gap-1.5 short:flex-row short:items-end short:gap-3 lg:[@media(max-height:900px)]:flex-row lg:[@media(max-height:900px)]:items-end lg:[@media(max-height:900px)]:gap-3" data-testid="suspect-meter">
@@ -131,7 +134,7 @@ export function SuspectMeter({
               exit={{ y: 10, opacity: 0 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
             >
-              <RollingNumber value={total} className="font-semibold text-ink" /> {total === 1 ? 'suspect' : 'suspects'} left<DropTag value={total} />
+              <RollingNumber value={toGo} className="font-semibold text-ink" /> more to rule out<DropTag value={toGo} />
             </motion.div>
           )}
         </AnimatePresence>

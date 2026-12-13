@@ -64,6 +64,7 @@ export function CrackedBar({ done, max, solved }: { done: number; max: number; s
           aria-valuemin={0}
           aria-valuemax={max}
           aria-valuenow={Math.min(done, max)}
+          aria-valuetext={`${Math.min(done, max)} of ${max} cards ruled out`}
           className="relative h-[18px] w-full overflow-hidden rounded-full bg-panel-2 shadow-[inset_0_2px_0_rgb(0_0_0/0.35)] ring-1 ring-line"
         >
           {/* Slides in from the left; its far side is twice the track wide, so an overshoot

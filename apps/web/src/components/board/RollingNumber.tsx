@@ -8,7 +8,7 @@ const followChange = (prev: number, next: number) => Math.sign(next - prev);
 
 /**
  * A number that rolls digit by digit when it changes. The trend follows the change, so
- * "suspects left" spins down as it falls and "cracked" spins up as it climbs. The width
+ * "more to rule out" spins down as it falls and "cracked" spins up as it climbs. The width
  * glides when the digit count changes, so nothing beside it jumps. Screen readers get the
  * settled value. With fewer animations (or in a hidden tab) it just shows the new value.
  */
