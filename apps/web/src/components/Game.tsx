@@ -206,7 +206,23 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     // or it would hang over everyone else's turns until mine comes round again.
     return () => setBannerDue(null);
   }, [myTurnNow, turnKey]);
-  const [bannerDone, setBannerDone] = useState<string | null>(null);
+  // Which turn's banner has run, kept for this tab: a reload mid-turn must not play it again.
+  const bannerKey = `wm:turn-banner:${code}`;
+  const [bannerDone, setBannerShown] = useState<string | null>(() => {
+    try {
+      return window.sessionStorage.getItem(bannerKey);
+    } catch {
+      return null;
+    }
+  });
+  const setBannerDone = (done: string) => {
+    setBannerShown(done);
+    try {
+      window.sessionStorage.setItem(bannerKey, done);
+    } catch {
+      // Storage blocked: a reload just shows it once more.
+    }
+  };
   // The tips dialog holds it back too: it hides the banner, and the turn's one splash would
   // otherwise run out unseen behind it on the first turn.
   useEffect(() => {
