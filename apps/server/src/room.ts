@@ -194,6 +194,11 @@ export class RoomCore {
     return clone(this.s);
   }
 
+  /** A save failed: report the state as changed again so the next save writes it. */
+  markDirty(): void {
+    this.dirty = true;
+  }
+
   /** True if state changed since the last call (adapters persist on true). */
   takeDirty(): boolean {
     const d = this.dirty;

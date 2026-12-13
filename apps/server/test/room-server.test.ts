@@ -84,4 +84,18 @@ describe('room server', () => {
     const view = c.sent.map((m) => JSON.parse(m)).filter((m) => m.type === 'view').at(-1);
     expect(view.room.members).toHaveLength(2);
   });
+
+  it('keeps the next alarm set when storing the room fails, and stores it on the next save', async () => {
+    const { s, storage } = await server();
+    const c = conn('a');
+    await s.onConnect(c as never);
+    storage.alarm = null;
+    storage.failPut = true;
+    await s.onMessage(c as never, JSON.stringify({ type: 'join', token: 'token-a-0123456789abcdef', name: 'Arjun', avatar: AV }));
+    expect(storage.alarm).not.toBeNull();
+    storage.failPut = false;
+    await s.onMessage(c as never, JSON.stringify({ type: 'ping' }));
+    const stored = storage.data.get('room') as { members: Array<{ name: string }> };
+    expect(stored.members.map((m) => m.name)).toEqual(['Arjun']);
+  });
 });

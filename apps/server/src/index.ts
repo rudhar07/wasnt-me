@@ -229,10 +229,22 @@ export class RoomServer extends Server<Env> {
       await this.ctx.storage.deleteAll();
       return;
     }
-    if (core.takeDirty()) await this.ctx.storage.put(STORAGE_KEY, core.snapshot());
-    const wake = core.nextWakeAt();
-    if (wake === null) await this.ctx.storage.deleteAlarm();
-    else await this.ctx.storage.setAlarm(wake);
+    try {
+      if (core.takeDirty()) {
+        try {
+          await this.ctx.storage.put(STORAGE_KEY, core.snapshot());
+        } catch (err) {
+          core.markDirty(); // write it again next time
+          throw err;
+        }
+      }
+    } finally {
+      // Set even when the write failed: the room still lives in memory, and without the alarm its
+      // turn timers and bots would stop until someone sent a message.
+      const wake = core.nextWakeAt();
+      if (wake === null) await this.ctx.storage.deleteAlarm();
+      else await this.ctx.storage.setAlarm(wake);
+    }
   }
 }
 
