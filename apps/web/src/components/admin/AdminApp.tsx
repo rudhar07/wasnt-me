@@ -343,7 +343,7 @@ function GamesPerDay({ days }: { days: Summary['perDay'] }) {
   const h = hover !== null ? days[hover] : null;
   return (
     <section className="panel p-4" aria-labelledby="gpd">
-      <div className="mb-2 flex items-baseline justify-between">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 id="gpd" className="panel-title">
           Games started per day · last 14 days (UTC)
         </h2>
