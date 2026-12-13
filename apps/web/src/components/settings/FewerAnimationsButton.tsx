@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from 'motion/react';
 import { useMotionPref } from '@/lib/motionPref';
-import { Ink } from '../icons/Ink';
+import { FilmStrip } from '@phosphor-icons/react/ssr';
 
 /**
  * "Fewer animations" on/off, remembered per browser. A plain pressed/unpressed button (not a
@@ -19,7 +19,7 @@ export function FewerAnimationsButton({ className = 'btn-ghost px-3 text-xs' }: 
       title={fewer ? 'Animations cut down. Tap to follow your phone again.' : 'Animations follow your phone. Tap to cut them down.'}
       onClick={() => setPref(fewer ? 'system' : 'fewer')}
     >
-      <Ink name="film" />
+      <FilmStrip size="1.15em" weight="bold" className="inline-block shrink-0 align-[-0.18em]" aria-hidden />
       <span>Fewer animations</span>
       {/* A tiny track whose dot slides over. Ironically, about the only thing left moving. */}
       <span
