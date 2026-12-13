@@ -12,15 +12,55 @@ export type Sfx = 'yourTurn' | 'mustShow' | 'shown' | 'wrong' | 'win' | 'lose' |
 const KEY = 'wm:sound';
 let ctx: AudioContext | null = null;
 
+interface Activation {
+  hasBeenActive: boolean;
+  isActive: boolean;
+}
+const activation = (): Activation | undefined => (navigator as Navigator & { userActivation?: Activation }).userActivation;
+
+/**
+ * The shared audio context, or null when nothing should play right now: before the first tap
+ * or key on the page (browsers refuse to start audio then, and say so in the console), and while the
+ * phone has it paused, unless this is a tap that can wake it (a stalled context would otherwise
+ * save every sound up and play them all at once on the next tap).
+ */
 function audio(): AudioContext | null {
   if (typeof window === 'undefined') return null;
+  const user = activation();
   if (!ctx) {
+    if (user && !user.hasBeenActive) return null;
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
   }
-  if (ctx.state === 'suspended') void ctx.resume();
+  if (ctx.state === 'closed') return null;
+  if (ctx.state !== 'running') {
+    // "suspended", or iOS's "interrupted" after a call or a trip to the home screen.
+    ctx.resume().catch(() => {});
+    if (user && !user.isActive) return null;
+  }
   return ctx;
+}
+
+/**
+ * iOS Safari only lets audio start inside a tap. Sound may already be on from last time, so the
+ * first sound of a visit would come from a game update, not a tap, and never play: wake the
+ * context on every tap or key (a no-op once it runs), with a silent blip older iPhones need.
+ */
+function unlock(): void {
+  if (readStorage(KEY) !== '1' || ctx?.state === 'running') return;
+  const a = audio();
+  if (!a) return;
+  const blip = a.createBufferSource();
+  blip.buffer = a.createBuffer(1, 1, a.sampleRate);
+  blip.connect(a.destination);
+  blip.start();
+}
+
+if (typeof window !== 'undefined') {
+  for (const type of ['pointerup', 'touchend', 'keydown'] as const) {
+    window.addEventListener(type, unlock, { capture: true, passive: true });
+  }
 }
 
 function tone(freq: number, start: number, dur: number, type: OscillatorType = 'sine', gain = 0.12): void {
