@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { MIN_PLAYERS } from '@wasnt-me/engine';
+import { MAX_PLAYERS, MIN_PLAYERS } from '@wasnt-me/engine';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { loadProfile, saveProfile, type Profile } from '@/lib/identity';
 import { useRoom } from '@/lib/useRoom';
@@ -125,6 +125,10 @@ export function RoomScreen({ code }: { code: string }) {
   const slow = waiting && slowSeq === waitSeq;
 
   const [screen, body] = pickScreen();
+  // Arriving at a full table, the server says "All 6 seats are taken..." as a toast; the lobby's
+  // own strip already says the same while you're observing there, so don't say it twice.
+  const observing = screen === 'lobby' && snapshot?.room.you?.role === 'spectator';
+  const shownToasts = observing ? toasts.filter((t) => !t.message.startsWith(`All ${MAX_PLAYERS} seats are taken.`)) : toasts;
   // Editing your profile from the lobby you're still in the room: keep its toasts ("You're
   // now the host", someone leaving) and the connection strip, or they're gone before you're back.
   const inRoom = mounted && screen !== 'gone' && (screen !== 'profile' || (editing && !!snapshot?.room.you));
@@ -147,7 +151,7 @@ export function RoomScreen({ code }: { code: string }) {
         <ScrollTop />
         {body}
       </ScreenTransition>
-      {inRoom && <Toasts toasts={toasts} onDismiss={dismissToast} />}
+      {inRoom && <Toasts toasts={shownToasts} onDismiss={dismissToast} />}
       {wipe && <CaseWipe key={wipe.id} label={wipe.label} reverse={wipe.reverse} onDone={() => setWipe(null)} />}
     </>
   );
