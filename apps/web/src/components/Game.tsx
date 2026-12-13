@@ -454,8 +454,11 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
               </motion.span>
               {/* Below 640px wide a sideways phone shows the icons alone, so the players keep room. */}
               <span className="text-center short:whitespace-nowrap max-sm:short:sr-only">{label}</span>
+              {/* The badge is drawn only: its bare number ran into the name ("Log6"). */}
+              {t === 'log' && unread > 0 && tab !== 'log' && <span className="sr-only">({unread} new)</span>}
               {t === 'log' && unread > 0 && tab !== 'log' && (
                 <motion.span
+                  aria-hidden
                   key={unread}
                   initial={{ scale: 0.2, y: -8 }}
                   animate={{ scale: 1, y: 0 }}
