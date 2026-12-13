@@ -52,7 +52,7 @@ export const RULES: Rules = {
     `The next player who has one of those cards must **secretly show you one** (${DISPROVE_SECONDS} seconds). Only you see it. Others only see that a card was shown.`,
     'Nobody could show a card? Then those cards are the answer, or they are in your hand or face-up.',
     `Or tap [logs] **Logs** to ask one secret yes/no question instead. You get ${LOGS_PER_GAME} per game.`,
-    'Then [end] **End turn**. Pakka sure? Tap [accuse] **Accuse** and pick one card from each group.',
+    'Then [end] **End turn**. Pakka sure? Tap [accuse] **Accuse** any time in your turn, before or after a theory, and pick one card from each group.',
   ],
   scoring: [
     'Accuse right and you win the round!',
