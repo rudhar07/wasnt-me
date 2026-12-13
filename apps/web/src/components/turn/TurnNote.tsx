@@ -116,7 +116,7 @@ export function TurnNote({
 
   const bare = withoutEllipsis(t.status);
   return (
-    <div ref={ref} data-testid="turn-status" className={`flex min-h-11 items-center gap-2.5 rounded-sm bg-panel/80 px-3 py-1.5 ${className}`}>
+    <div ref={ref} data-testid="turn-status" className={`flex min-h-11 items-center gap-2.5 rounded-sm bg-panel/80 px-3 py-1.5 short:min-h-9 short:py-1 ${className}`}>
       {holder && <AvatarBadge avatar={holder.avatar} size="sm" />}
       <motion.p
         key={t.status}
