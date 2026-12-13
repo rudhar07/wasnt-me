@@ -13,7 +13,7 @@ import { CircleOne, FormRow, TickBox } from './lobby/FormControls';
 import { InvitePanel } from './lobby/InvitePanel';
 import { useLonelyNudge } from './lobby/InviteNudge';
 import { LobbyAlibi } from './lobby/LobbyAlibi';
-import { useSoloBots } from './lobby/useSoloBots';
+import { isSoloRoom, useSoloBots } from './lobby/useSoloBots';
 import { Scoreboard } from './Scoreboard';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { LeaveButton, nextHostAfter } from './LeaveButton';
@@ -94,8 +94,12 @@ export function Lobby({
   const nudge = useLonelyNudge(alone);
   const fewer = useFewerAnimations();
   const humans = room.members.filter((m) => !m.bot).length;
+  // Came in through "Play vs bots" and still the only person here: a game to start, not a party
+  // to gather, so the invite slip waits below the folder (still there if a friend wants in).
+  const solo = isHost && humans === 1 && isSoloRoom(room.code);
+  const bots = room.members.filter((m) => m.bot).length;
   // A full table has no seat to invite anyone to: the slip goes below the folder then too.
-  const inviteUp = humans < 3 && players.length < MAX_PLAYERS;
+  const inviteUp = !solo && humans < 3 && players.length < MAX_PLAYERS;
   const shown = c ?? listCases()[0]!;
   // One start at a time: Start stays pressed until the game screen arrives (a second tap would
   // get "Only in the lobby." back), and lets go at once if the server refuses.
@@ -111,8 +115,8 @@ export function Lobby({
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
   }, []);
-  // Came in through "Play vs bots": two sharp bots join so you can start right away.
-  const soloBots = useSoloBots(room, send);
+  // Came in through "Play vs bots": two easy bots join, with no timer, so you can start right away.
+  useSoloBots(room, send);
   // The room code takes focus once per visit here (arriving, back from a game or the profile
   // form), not each time the invite slip remounts in its new spot.
   const focusClaimed = useRef(false);
@@ -353,11 +357,6 @@ export function Lobby({
                 />
               ))}
               </div>
-              {soloBots && room.members.some((m) => m.bot) && (
-                <p role="status" className="font-hand text-lg leading-tight text-pen">
-                  Bots added: start whenever you’re ready
-                </p>
-              )}
               {/* The bot tags go away once the table is full, and come back if a seat frees up. While
                   the table is still short they sit in the sign-off strip instead, by Start. */}
               {isHost && seatsFree > 0 && !botsInStrip && (
@@ -424,8 +423,10 @@ export function Lobby({
         <div className="mx-auto flex w-full max-w-md flex-wrap items-center gap-x-3 gap-y-2 sm:max-w-2xl lg:max-w-5xl">
           {isHost ? (
             <>
-              <p className={`min-w-0 grow-[999] basis-36 font-mono text-xs leading-snug ${ready ? 'text-ok' : 'text-muted'}`}>
-                {startStatus(here, away)}
+              <p role="status" className={`min-w-0 grow-[999] basis-36 font-mono text-xs leading-snug ${ready ? 'text-ok' : 'text-muted'}`}>
+                {solo && ready && !away
+                  ? `You vs ${bots} bot${bots > 1 ? 's' : ''} · no timer · start when you’re ready`
+                  : startStatus(here, away)}
               </p>
               {botsInStrip && (
                 <div className="grid shrink-0 grow grid-cols-2 gap-2 sm:grow-0" data-testid="add-bots">
