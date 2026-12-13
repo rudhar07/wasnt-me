@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { serverConfig } from '@/lib/config';
 import { Alibi } from '../Mascot';
 import { Ink, type InkName } from '../icons/Ink';
+import { copyText, errorReport, feedbackReport, type ErrorReportRow, type FeedbackReportRow } from './report';
 
 const KEY = 'wm:admin';
 
@@ -29,32 +30,8 @@ interface Summary {
     feedback: number;
   };
 }
-interface ErrorRow {
-  id: number;
-  source: string;
-  kind: string;
-  message: string;
-  stack: string | null;
-  path: string | null;
-  room: string | null;
-  ua: string | null;
-  count: number;
-  first_seen: number;
-  last_seen: number;
-  resolved: number;
-}
-interface FeedbackRow {
-  id: number;
-  created_at: number;
-  category: string;
-  rating: number | null;
-  message: string;
-  room: string | null;
-  path: string | null;
-  ua: string | null;
-  status: string;
-  note: string | null;
-}
+type ErrorRow = ErrorReportRow;
+type FeedbackRow = FeedbackReportRow;
 
 type Tab = 'overview' | 'bugs' | 'feedback';
 
@@ -704,6 +681,26 @@ function Filter<T extends string>({
   );
 }
 
+/** Copies a row's details as plain text; says so on the button for a moment. */
+function CopyButton({ text }: { text: () => string }) {
+  const [done, setDone] = useState<'copied' | 'failed' | null>(null);
+  useEffect(() => {
+    if (!done) return;
+    const t = window.setTimeout(() => setDone(null), 2000);
+    return () => window.clearTimeout(t);
+  }, [done]);
+  return (
+    <button
+      type="button"
+      className="btn-ghost min-h-11 min-w-20 px-3 text-xs"
+      title="Copy the details as text, to paste into an issue or a note"
+      onClick={async () => setDone((await copyText(text())) ? 'copied' : 'failed')}
+    >
+      <span aria-live="polite">{done === 'copied' ? 'Copied' : done === 'failed' ? 'Couldn’t copy' : 'Copy'}</span>
+    </button>
+  );
+}
+
 /** A search box for a list. Gives the text once typing pauses, so each key doesn't fetch. */
 function SearchBox({ label, onSearch }: { label: string; onSearch: (q: string) => void }) {
   const [text, setText] = useState('');
@@ -791,7 +788,7 @@ function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onCha
             <div className="mt-1 font-mono text-[11px] text-muted">
               {[e.path && `path ${e.path}`, e.room && `room ${e.room}`].filter(Boolean).join(' · ')}
             </div>
-            <div className="mt-2 flex gap-2">
+            <div className="mt-2 flex flex-wrap gap-2">
               <button className="btn-ghost min-h-11 px-3 text-xs" disabled={busy.has(e.id)} onClick={() => void toggle(e)}>
                 {e.resolved ? '↺ Reopen' : '✓ Mark resolved'}
               </button>
@@ -800,6 +797,7 @@ function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onCha
                   {open === e.id ? 'Hide details' : 'Details'}
                 </button>
               )}
+              <CopyButton text={() => errorReport(e)} />
             </div>
             {open === e.id && (
               <pre className="mt-2 max-h-64 overflow-auto rounded bg-black/40 p-2 font-mono text-[11px] whitespace-pre-wrap text-muted">
@@ -923,6 +921,7 @@ function FeedbackItem({ f, busy, onPatch }: { f: FeedbackRow; busy: boolean; onP
               Mark {s}
             </button>
           ))}
+        <CopyButton text={() => feedbackReport(f)} />
         <input
           value={note}
           onChange={(e) => setNote(e.target.value)}
@@ -935,6 +934,7 @@ function FeedbackItem({ f, busy, onPatch }: { f: FeedbackRow; busy: boolean; onP
         <button className="btn-ghost min-h-11 px-3 text-xs" disabled={busy || note === (f.note ?? '')} onClick={() => onPatch({ note })}>
           Save note
         </button>
+
       </div>
     </li>
   );
