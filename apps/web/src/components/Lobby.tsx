@@ -3,7 +3,7 @@
 import { findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Settings } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
 import type { TrackedType } from '@/lib/optimistic';
 import { FeedbackButton } from './Feedback';
@@ -94,6 +94,12 @@ export function Lobby({
     if (starting) return;
     if (send({ type: 'start' }) !== false) setStamped((n) => n + 1);
   };
+  // Arrive at the top, where the room code is. The page keeps whatever scroll the screen before
+  // left it at: on a sideways phone, scrolling down to Join room on the profile form used to drop
+  // you into the lobby with the code and invite buttons pushed off the top.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
   // Came in through "Play vs bots": two sharp bots join so you can start right away.
   const soloBots = useSoloBots(room, send);
   // The room code takes focus once per visit here (arriving, back from a game or the profile
