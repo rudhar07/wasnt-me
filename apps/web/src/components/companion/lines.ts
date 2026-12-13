@@ -16,7 +16,9 @@ export type Situation =
   | 'stamping'
   | 'pass'
   | 'bluff'
-  | 'sly';
+  | 'sly'
+  | 'shown'
+  | 'timedOut';
 
 export const LINES: Record<Situation, string[]> = {
   myTurn: ['Your move, detective!', 'Chalo, theory banao!', 'Your turn! Dimaag lagao', 'Showtime, jasoos!', 'Go go go!'],
@@ -33,6 +35,8 @@ export const LINES: Record<Situation, string[]> = {
   stamping: ['Aaaah!', 'No going back!', 'Here it comes…'],
   pass: ['Nothing from {name}? Hmm…', '{name} had nothing. Interesting…', '{name} passes. Noted.'],
   bluff: ['{name} passed… or did they?', 'Nothing, {name}? Sure, sure…', 'Hmm. Could be a bluff…'],
+  shown: ['Shh… our secret', 'Poker face, detective', 'Sent! Act natural', 'Hehe, only they saw that'],
+  timedOut: ['Time’s up! Soye the kya?', 'Arre, too slow!', 'Clock won that one…', 'Next time, jaldi!'],
   sly: ['{name} is checking the logs…', 'What is {name} up to?', 'Sneaky, {name}…'],
 };
 

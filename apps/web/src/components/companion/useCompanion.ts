@@ -77,6 +77,11 @@ function reactionTo(game: PlayerView, entry: LogEntry, meId: PlayerId | null): R
       return { situation: 'sly', name: nameOf(game, e.player), mood: 'sideeye', chatter: true, rank: 6 };
     case 'disproved':
       if (meId && e.to === meId) return { situation: 'clue', mood: 'triumph', move: 'spin', rank: 30 };
+      // I showed someone a card (not one sent for me when my clock ran out): a conspiratorial wink.
+      if (meId && e.by === meId && !e.timedOut && !e.left) return { situation: 'shown', mood: 'smug', move: 'hop', rank: 25 };
+      return null;
+    case 'turnSkipped':
+      if (meId && e.player === meId && e.reason === 'timeout') return { situation: 'timedOut', mood: 'caught', move: 'slump', rank: 35 };
       return null;
     case 'nobodyDisproved':
       if (meId && e.player === meId) return { situation: 'nobody', mood: 'panic', move: 'gasp', rank: 30 };
