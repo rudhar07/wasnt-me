@@ -411,6 +411,8 @@ type Api = ReturnType<typeof useAdminApi>;
 
 function ago(ms: number): string {
   const s = Math.round((Date.now() - ms) / 1000);
+  // Times are the server's: with this computer's clock running behind, a fresh one is "in the future".
+  if (s < 5) return 'just now';
   if (s < 60) return `${s}s ago`;
   if (s < 3600) return `${Math.round(s / 60)}m ago`;
   if (s < 86400) return `${Math.round(s / 3600)}h ago`;
