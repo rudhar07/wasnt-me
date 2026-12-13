@@ -2,10 +2,11 @@
 
 import type { PlayerView } from '@wasnt-me/engine';
 import { AnimatePresence, motion, useAnimate, type DOMKeyframesDefinition } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { useBottomBarHeight } from '../useBottomBarHeight';
 import { Alibi } from '../Mascot';
+import { coversControl } from './clearance';
 import { useCompanion, type Bubble, type CompanionMove } from './useCompanion';
 
 const SIZE = 64;
@@ -38,11 +39,16 @@ const MOVES: Record<CompanionMove, { keyframes: DOMKeyframesDefinition; duration
 };
 /** Space kept between Alibi and the top of the phone action bar. */
 const GAP = 10;
+/** Ducked out of the way, this much of his hat still shows over the bar's edge. */
+const PEEK = 14;
 
 /**
  * Alibi, always on the game screen: a little companion floating bottom-right on phones (just
  * above the action bar) and, on wide screens, in the strip Game keeps free at the right end of
  * the log row (left of the notebook, var(--nb-w) wide), where he covers no card, line or button.
+ * Whenever a card or button scrolls in under his spot (a phone board runs right past him) he
+ * ducks behind the bar, only his hat peeking, and lets taps through; he pops back up to speak
+ * (still letting taps through) and stands again once the spot is free.
  */
 export function Companion({
   game,
@@ -66,6 +72,9 @@ export function Companion({
   const { mood, bubble, move, hurry, sweating, lookAt, tipHat, tapFoot, peer, poke } = useCompanion(game, clockOffset, notesSolved, accusing);
   const perch = useDialogPerch(accusing);
   const still = useFewerAnimations();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [focused, setFocused] = useState(false);
+  const clear = useClearSpot(rootRef, !accusing && !away && game.phase !== 'GAME_OVER');
   const [scope, animate] = useAnimate<HTMLSpanElement>();
   useEffect(() => {
     if (!scope.current) return;
@@ -84,9 +93,16 @@ export function Companion({
   const perched = accusing && perch !== null;
   // No room for a bubble above him (or it would cover the dialog's corner): keep it in.
   const bubbleRoom = !perched || (!perch.side && perch.top > 72);
+  const speaking = !!bubble && !hush && !away && bubbleRoom;
+  // Something tappable under his spot: duck (unless he has something to say, or has keyboard
+  // focus) and let every tap through to it either way.
+  const blocked = !perched && clear.blocked;
+  const ducked = blocked && !speaking && !focused;
 
   return (
     <div
+      ref={rootRef}
+      data-companion
       // Until the bar is measured (and on wide screens) the classes place it: ~150px bar on phones.
       // A sideways phone has no spare height: he would sit on top of the board's cards, so he sits out.
       className={
@@ -99,14 +115,21 @@ export function Companion({
       {/* Always in the page, so screen readers hear each new line as it pops in. */}
       {/* Ambient chatter: kept out of screen readers, which already get the game's own status lines. */}
       <div aria-hidden className="absolute right-0 bottom-full mb-2">
-        <AnimatePresence>{bubble && !hush && !away && bubbleRoom && <SpeechBubble key={bubble.id} bubble={bubble} still={still} />}</AnimatePresence>
+        <AnimatePresence>{speaking && <SpeechBubble key={bubble!.id} bubble={bubble!} still={still} />}</AnimatePresence>
       </div>
+      <motion.div
+        initial={false}
+        animate={{ y: ducked ? clear.drop : 0 }}
+        transition={still ? { duration: 0 } : ducked ? { duration: 0.22, ease: 'easeIn' } : { type: 'spring', stiffness: 520, damping: 26 }}
+      >
       <button
         type="button"
         aria-label="Alibi"
         onClick={poke}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         tabIndex={perched ? -1 : undefined}
-        className={`block touch-manipulation rounded-full ${perched ? '' : 'pointer-events-auto'}`}
+        className={`block touch-manipulation rounded-full ${perched || blocked ? '' : 'pointer-events-auto'}`}
       >
         <span ref={scope} className="block origin-bottom">
           {/* Clock nearly out: a nervous tremble, a few shakes and then still (he's a button: no endless shaking under a finger). */}
@@ -125,6 +148,7 @@ export function Companion({
           </motion.span>
         </span>
       </button>
+      </motion.div>
     </div>
   );
 }
@@ -162,6 +186,48 @@ function useDialogPerch(active: boolean): Perch | null {
     };
   }, [active]);
   return perch;
+}
+
+/**
+ * Whether a control sits under Alibi's spot right now, and how far down he has to drop to hide
+ * behind the phone bar (or the bottom of the screen) with only his hat peeking. Checked as
+ * anything scrolls, on resize, and a few times a second for tab switches and new layouts.
+ */
+function useClearSpot(root: RefObject<HTMLDivElement | null>, active: boolean): { blocked: boolean; drop: number } {
+  const [state, setState] = useState({ blocked: false, drop: SIZE });
+  useEffect(() => {
+    if (!active) {
+      setState((s) => (s.blocked ? { ...s, blocked: false } : s));
+      return;
+    }
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const el = root.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (!r.width) return;
+      const bar = document.querySelector('[data-phone-action-bar]')?.getBoundingClientRect();
+      const floor = bar && bar.height > 0 ? bar.top : window.innerHeight;
+      const drop = Math.max(0, Math.round(floor - r.top - PEEK));
+      const blocked = coversControl(r, el);
+      setState((s) => (s.blocked === blocked && s.drop === drop ? s : { blocked, drop }));
+    };
+    const soon = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    check();
+    const id = window.setInterval(check, 300);
+    window.addEventListener('scroll', soon, { capture: true, passive: true });
+    window.addEventListener('resize', soon);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearInterval(id);
+      window.removeEventListener('scroll', soon, { capture: true });
+      window.removeEventListener('resize', soon);
+    };
+  }, [root, active]);
+  return state;
 }
 
 /** Fat drops flying off Alibi's head while the clock runs out. */
