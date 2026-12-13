@@ -37,8 +37,32 @@ export function FeedbackSheet({
   held?: boolean;
   onShowing?: (showing: boolean) => void;
 }) {
-  const { item } = useFeedback(game, held);
+  const { item, dismiss } = useFeedback(game, held);
   const showing = !!item;
+  // Taps go through the sheet, but it still hides whatever sits under it (on a phone, the
+  // bottom rows of the notebook and its Answer? column). Once the player gets on with the game
+  // (a tap, a scroll, a key), the sheet has made its point: it slides away at once rather than
+  // sit over the cell they're about to mark. A short grace first, so the tap still in progress
+  // when it lands (Got it, a card shown) doesn't sweep it away before it's read.
+  useEffect(() => {
+    if (!item) return;
+    const seq = item.seq;
+    const go = () => dismiss(seq);
+    let armed = false;
+    const t = window.setTimeout(() => {
+      armed = true;
+      window.addEventListener('pointerdown', go, { capture: true, passive: true });
+      window.addEventListener('wheel', go, { capture: true, passive: true });
+      window.addEventListener('keydown', go, true);
+    }, DISMISS_GRACE_MS);
+    return () => {
+      window.clearTimeout(t);
+      if (!armed) return;
+      window.removeEventListener('pointerdown', go, true);
+      window.removeEventListener('wheel', go, true);
+      window.removeEventListener('keydown', go, true);
+    };
+  }, [item, dismiss]);
   const onShowingRef = useRef(onShowing);
   onShowingRef.current = onShowing;
   useEffect(() => onShowingRef.current?.(showing), [showing]);
@@ -62,6 +86,9 @@ export function FeedbackSheet({
     </div>
   );
 }
+
+/** How long a sheet stays put before the player's next tap, scroll or key sends it away. */
+const DISMISS_GRACE_MS = 700;
 
 /** Shoots up past its resting spot and settles back: a big, bouncy arrival. */
 const BOUNCE = {
