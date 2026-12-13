@@ -1,6 +1,6 @@
 'use client';
 
-import { findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Settings } from '@wasnt-me/engine';
+import { activeCategories, findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Settings } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -181,7 +181,7 @@ export function Lobby({
             <button className="btn-ghost px-3 text-xs" onClick={onEditProfile}>
               Edit me
             </button>
-            <HowToPlayButton className="btn-ghost px-3 text-xs" label="Case manual" />
+            <HowToPlayButton className="btn-ghost px-3 text-xs" label="Case manual" groups={c ? activeCategories(c, room.settings).map((k) => k.label) : undefined} />
           </span>
         </nav>
         {renamed && (
