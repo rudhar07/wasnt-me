@@ -151,7 +151,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
               seq,
               tone: 'good',
               headline: 'PIP served!',
-              detail: 'That was your last skipped turn. Back in action next round.',
+              detail: 'That was your last skipped turn. You’re back in the game now.',
               mood: 'triumph',
               sfx: 'tick',
               delayMs: 0,
