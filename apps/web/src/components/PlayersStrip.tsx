@@ -91,7 +91,7 @@ export function PlayersStrip({
       {/* layoutScroll: scrolling the strip sideways isn't mistaken for chips moving. */}
       {/* Namespaced so the baton's layoutId can't pair up with anything outside the strip. */}
       <LayoutGroup id="players-strip">
-        <motion.ul ref={list} layoutScroll layoutDependency={stripLayout} className="relative flex gap-3 overflow-x-auto px-3 pt-3 pb-2 short:pt-1.5 short:pb-1 lg:gap-5 lg:px-5" aria-label="Players">
+        <motion.ul ref={list} layoutScroll layoutDependency={stripLayout} className="relative flex gap-3 overflow-x-auto px-3 pt-3 pb-2 short:pt-1.5 short:pb-1 lg:gap-5 lg:px-5 lg:pt-2" aria-label="Players">
           {game.players.map((p, i) => {
             // Out of the game (left, or locked out by wrong accusations): taped over as suspended.
             const suspended = p.left || p.lockedOut;
@@ -173,7 +173,7 @@ export function PlayersStrip({
                       </span>
                     )}
                   </span>
-                  <span className="mt-0.5 flex gap-1.5 font-mono text-[10px] text-muted short:mt-0 lg:mt-0 lg:grid lg:grid-flow-col lg:grid-rows-[repeat(3,auto)] lg:justify-end lg:justify-items-end lg:gap-x-3 lg:gap-y-0 lg:text-[11px] lg:leading-[14px] lg:whitespace-nowrap">
+                  <span className="mt-0.5 flex gap-1.5 font-mono text-[10px] text-muted short:mt-0 lg:mt-0 lg:grid lg:grid-flow-col lg:grid-rows-[repeat(3,auto)] lg:justify-end lg:justify-items-end lg:gap-x-3 lg:gap-y-0 lg:text-[11px] lg:leading-3 lg:whitespace-nowrap">
                     {/* Phones get the bare counts; a wide screen has room to say what they are. */}
                     <span title="Cards in hand" className="inline-flex items-center gap-0.5">
                       <Ink name="card" size={11} />
