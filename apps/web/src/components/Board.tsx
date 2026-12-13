@@ -62,11 +62,11 @@ export function Board({
 
   return (
     // A cork board in a wooden frame; everything on it is pinned paper.
-    <div className="cork-frame rounded-md p-2 short:p-1.5" data-testid="board">
-    <div className="cork flex flex-col gap-4 rounded-sm p-3 short:gap-2.5 short:px-2.5 short:py-2">
+    <div className="cork-frame rounded-md p-2 short:p-1.5 lg:flex lg:grow lg:flex-col" data-testid="board">
+    <div className="@container/cork cork flex flex-col gap-4 rounded-sm p-3 short:gap-2.5 short:px-2.5 short:py-2 lg:grow">
       {/* The case report pinned at the top: title, ready stamp and the meter.
           A sideways phone puts the title row beside the meter (and drops the title): one slim line. */}
-      <div className="relative flex -rotate-[0.4deg] flex-col gap-4 bg-panel px-3 pt-3 pb-2 shadow-[0_2px_5px_rgb(0_0_0/0.3)] short:flex-row short:items-center short:gap-3 short:py-1.5">
+      <div className="relative flex -rotate-[0.4deg] flex-col gap-4 bg-panel px-3 pt-3 pb-2 shadow-[0_2px_5px_rgb(0_0_0/0.3)] short:flex-row short:items-center short:gap-3 short:py-1.5 lg:flex-row lg:items-center lg:gap-6 lg:py-2">
         <Pin />
         <div className="flex items-center justify-between short:order-last short:shrink-0">
           <div className="flex min-w-0 items-center gap-2">
@@ -87,7 +87,7 @@ export function Board({
           )}
         </div>
 
-        <div className="min-w-0 short:flex-1">
+        <div className="min-w-0 short:flex-1 lg:flex-1">
           <SuspectMeter cats={cats} ruledOut={ruledOut} solved={solved} selection={selection} lockedOut={!!game.players.find((p) => p.id === game.me?.id)?.lockedOut} />
         </div>
       </div>
@@ -106,6 +106,17 @@ export function Board({
         </div>
       )}
 
+      {/* On a laptop or bigger every card is capped so the whole board fits the screen's height
+          (the board column is a size container there): what's left after the turn note, case
+          report and action bar (~270px), split between the bands of rows, less each band's label
+          (~56px), over a card's height-to-width (~1.25). Never under 80px, where labels stop
+          fitting: then it scrolls. A wide board puts two categories side by side, so half as
+          many bands and bigger cards, each still one line of six (wrapping to two lines of three
+          there would double each band's height). */}
+      <div
+        className="flex flex-col gap-4 short:gap-2.5 [--bands:var(--rows)] @[1040px]/cork:grid @[1040px]/cork:grid-cols-2 @[1040px]/cork:gap-x-6 @[1040px]/cork:[--bands:var(--half)] @[1040px]/cork:[&_.board-grid]:grid-cols-[repeat(6,minmax(0,var(--card-cap,1fr)))] @[1040px]/cork:[&_.board-grid-4>:first-child]:col-start-2 lg:[--card-cap:max(80px,calc(((100cqh-270px)/var(--bands)-56px)/1.25))]"
+        style={{ '--rows': cats.length, '--half': Math.ceil(cats.length / 2) } as React.CSSProperties}
+      >
       {cats.map((cat, i) => (
         <CategoryRow
           // Keyed on the game too, so a new game deals its cards in afresh.
@@ -121,6 +132,7 @@ export function Board({
           onPick={(card) => onSelect((prev) => ({ ...prev, [cat.id]: card }))}
         />
       ))}
+      </div>
 
       <MyTheories game={game} />
     </div>
