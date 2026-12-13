@@ -96,7 +96,8 @@ export function InvitePanel({
             className="polaroid -mt-2 shrink-0 cursor-zoom-in"
             style={{ padding: '5px 5px 4px', rotate: '3deg' }}
             onClick={() => setQrOpen(true)}
-            aria-label="Show a QR code of the invite link"
+            // Starts with the words printed on it, so "click scan me" works by voice too.
+            aria-label="Scan me: show a big QR code of the invite link"
           >
             <QrCode text={link} className="block size-16 lg:size-28" />
             <span aria-hidden className="block text-center font-hand text-sm leading-none lg:text-base">
