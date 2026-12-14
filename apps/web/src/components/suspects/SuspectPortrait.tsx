@@ -9,11 +9,12 @@ import { Backdrop, Face, MoodFx, UnifyFilter, exprFor, type Ids, type Suspect, t
 import { POSTMORTEM_CAST } from './postmortem';
 import { MAGGI_CAST } from './maggi';
 import { STOLEN_PROOF_CAST } from './stolenProof';
+import { SHAADI_CAST } from './shaadi';
 
 export type { SuspectMood } from './kit';
 export { SUSPECT_MOODS } from './kit';
 
-const CAST: Record<string, Suspect> = { ...POSTMORTEM_CAST, ...MAGGI_CAST, ...STOLEN_PROOF_CAST };
+const CAST: Record<string, Suspect> = { ...POSTMORTEM_CAST, ...MAGGI_CAST, ...STOLEN_PROOF_CAST, ...SHAADI_CAST };
 
 /** Every card id that has a portrait. */
 export const PORTRAIT_IDS: readonly string[] = Object.keys(CAST);
