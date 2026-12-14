@@ -360,8 +360,11 @@ html[data-motion='reduced'] *::after {
 @utility panel-title {
   @apply font-mono text-[12px] tracking-[0.1em] text-muted uppercase;
 }
+/* One type rule for every button: the primary action (.btn-primary, the red stamp pad) is set
+   like a stamp, in Anton capitals; everything else (.btn-ghost, .btn-danger, plain .btn) is
+   typed, in the typewriter face and sentence case. Callers set size and spacing, never the face. */
 @utility btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[3px] px-4 font-mono text-sm tracking-[0.04em] select-none disabled:cursor-not-allowed disabled:opacity-45;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[3px] px-4 font-mono tracking-[0.04em] normal-case text-sm select-none disabled:cursor-not-allowed disabled:opacity-45;
   /* Springy: a long, overshooting release so the button bounces back up past where it
      rests, and a near-instant press (below) so it feels like it gives way under a thumb. */
   transition-property: transform, box-shadow, filter, background-color, border-color, color, opacity;
@@ -392,7 +395,7 @@ html[data-motion='reduced'] *::after {
 }
 /* A red ink stamp pad: dark soaked red with uneven ink, cream type, a dark rubber base. */
 @utility btn-primary {
-  @apply btn bg-accent text-accent-ink not-disabled:hover:brightness-110 active:brightness-95;
+  @apply btn bg-accent font-display tracking-[0.06em] text-accent-ink uppercase not-disabled:hover:brightness-110 active:brightness-95;
   background-image:
     linear-gradient(180deg, transparent, rgb(60 10 6 / 0.25)),
     radial-gradient(ellipse at 80% 90%, rgb(40 0 0 / 0.25), transparent 60%);

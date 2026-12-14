@@ -291,7 +291,7 @@ export function Notebook({
           </p>
         </div>
         <button
-          className="btn-ghost col-start-2 row-start-1 min-h-11 shrink-0 px-3 font-ui text-[13px] font-bold"
+          className="btn-ghost col-start-2 row-start-1 min-h-11 shrink-0 px-3 text-[13px]"
           // No aria-pressed: the label already flips between Show and Hide, and "Show ruled-out,
           // pressed" would read as the opposite of what's on screen.
           onClick={() => onChange({ ...data, hideRuledOut: !data.hideRuledOut })}

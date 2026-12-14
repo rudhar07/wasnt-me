@@ -160,7 +160,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
             {secs !== null && (
               // The last ten seconds roll over like the top bar's clock, with a rattling alarm.
               <span className="tabular-nums">
-                · {urgent && <AlarmClock secs={secs} />} <RollingNumber value={secs} roll={urgent} />s
+                · {urgent && <AlarmClock secs={secs} />} <RollingNumber value={secs} roll={urgent} /><span className="normal-case">s</span>
               </span>
             )}
           </button>
@@ -207,7 +207,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                 {/* A narrow bar (a small phone, or the board column of a 1024px tablet) drops "Make" so the
                     label stays on one line and Accuse stays on screen; the name stays whole. */}
                 <button
-                  className={`${complete && !lit ? 'btn-ghost' : 'btn-primary'} flex-1 font-display tracking-wider whitespace-nowrap uppercase px-3 ${SQUASH}`}
+                  className={`${complete && !lit ? 'btn-ghost' : 'btn-primary'} flex-1 whitespace-nowrap px-3 ${SQUASH}`}
                   disabled={!complete}
                   aria-disabled={held}
                   aria-busy={busy === 'makeTheory' || undefined}
