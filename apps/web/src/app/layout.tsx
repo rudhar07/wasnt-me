@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { Anton, Atkinson_Hyperlegible, Caveat, Courier_Prime, Permanent_Marker, Special_Elite } from 'next/font/google';
+import { Anton, Atkinson_Hyperlegible, Caveat, Permanent_Marker, Special_Elite } from 'next/font/google';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { MotionProvider } from '@/components/MotionProvider';
 import './globals.css';
 
-// The evidence desk: typed reports, typewriter labels, big stamped headlines, handwriting.
-const courier = Courier_Prime({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-courier-prime' });
+// The evidence desk: one typewriter (Special Elite) for labels, chrome, card names and tags,
+// big stamped headlines, handwriting.
 const typewriter = Special_Elite({ subsets: ['latin'], weight: '400', variable: '--font-special-elite' });
 const anton = Anton({ subsets: ['latin'], weight: '400', variable: '--font-anton' });
 const caveat = Caveat({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-caveat' });
@@ -13,9 +13,9 @@ const caveat = Caveat({ subsets: ['latin'], weight: ['600', '700'], variable: '-
 // landing page or lobby uses it, and on a slow phone network its 29 KB held up the scripts that
 // make the page's buttons work. It loads the first time a card is ruled out instead.
 const marker = Permanent_Marker({ subsets: ['latin'], weight: '400', variable: '--font-permanent-marker', preload: false });
-// A clean, very legible sans for dense UI: the notebook grid, card lists, small data.
+// A clean, very legible sans for body text and dense UI: prose, the notebook grid, card lists.
 const ui = Atkinson_Hyperlegible({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-atkinson' });
-const fontVars = [courier, typewriter, anton, caveat, marker, ui].map((f) => f.variable).join(' ');
+const fontVars = [typewriter, anton, caveat, marker, ui].map((f) => f.variable).join(' ');
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
   ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000');

@@ -68,7 +68,8 @@
   --color-paper-2: #c4b697;
   --color-paper-ink: #1c1a17;
 
-  --font-sans: var(--font-courier-prime), 'Courier New', ui-monospace, monospace;
+  /* Body text (anything that doesn't pick a face) is Atkinson; the one typewriter is font-mono. */
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-special-elite), 'Courier New', ui-monospace, monospace;
   --font-display: var(--font-anton), Impact, 'Arial Narrow', sans-serif;
   --font-hand: var(--font-caveat), 'Bradley Hand', cursive;
