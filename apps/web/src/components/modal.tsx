@@ -42,6 +42,11 @@ export function Modal({
     // preventScroll: the dialog floats over the page, so focusing it must never scroll what's
     // behind (in phone landscape that pushed the game's header and timer off screen).
     if (!ref.current?.contains(document.activeElement)) ref.current?.focus({ preventScroll: true });
+    // A child's autoFocus scrolls a tall sheet to its button (Accuse's Next sits below the fold on a
+    // phone), so it opened on its last line with the title and the stakes out of sight. On a touch
+    // screen open it at the top: nobody is tabbing there, and the button is still focused for a
+    // screen reader.
+    else if (ref.current && window.matchMedia('(pointer: coarse)').matches) ref.current.scrollTop = 0;
     const onKey = (e: KeyboardEvent) => {
       // With two dialogs open, only the one on top handles keys.
       if (!ref.current || !isTopDialog(ref.current)) return;
