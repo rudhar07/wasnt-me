@@ -6,16 +6,21 @@ import { createPortal } from 'react-dom';
 import { ReactionGlyph } from './ReactionGlyph';
 import { REACT_BURST, REACTION_ORDER, REACTION_WORDS, takeReactToken, type Bucket } from './store';
 
+/** How long "one at a time" stays on the slip after a tap the allowance didn't cover. */
+const EASY_MS = 1_500;
+
 /**
  * The top bar's "react" button: one tap lays out the reactions on a paper slip just below it,
- * one tap on a reaction sends it and puts the slip away. Escape, Tab or a tap anywhere else
- * puts it away too, and focus goes back to the button. Arrow keys move along the slip.
+ * one tap on a reaction sends it and puts the slip away (or, with the allowance spent for a
+ * moment, keeps it up and says so). Escape, Tab or a tap anywhere else puts it away too, and focus goes back to the button. Arrow keys move along the slip.
  *
  * The slip hangs in a portal, fixed under the button: inside the bar it would sit under the
  * phone's sticky section tabs.
  */
 export function ReactButton({ onReact, className }: { onReact: (r: ReactionId) => void; className: string }) {
   const [open, setOpen] = useState(false);
+  // Out of reactions for a moment: the slip stays up and says so, instead of a tap that does nothing.
+  const [easy, setEasy] = useState(false);
   const [at, setAt] = useState<{ top: number; right: number } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const slip = useRef<HTMLDivElement>(null);
@@ -25,6 +30,7 @@ export function ReactButton({ onReact, className }: { onReact: (r: ReactionId) =
 
   const close = useCallback((refocus: boolean) => {
     setOpen(false);
+    setEasy(false);
     if (refocus) button.current?.focus();
   }, []);
 
@@ -74,8 +80,18 @@ export function ReactButton({ onReact, className }: { onReact: (r: ReactionId) =
     }
   };
 
+  useEffect(() => {
+    if (!easy) return;
+    const t = window.setTimeout(() => setEasy(false), EASY_MS);
+    return () => window.clearTimeout(t);
+  }, [easy]);
+
   const send = (r: ReactionId) => {
-    if (takeReactToken(bucket.current, Date.now())) onReact(r);
+    if (!takeReactToken(bucket.current, Date.now())) {
+      setEasy(true);
+      return;
+    }
+    onReact(r);
     close(true);
   };
 
@@ -119,6 +135,10 @@ export function ReactButton({ onReact, className }: { onReact: (r: ReactionId) =
                 {REACTION_WORDS[r]}
               </button>
             ))}
+            {/* Always there (a live region has to be in place before it speaks); empty, it takes back the grid's gap. */}
+            <p role="status" className={`col-span-full text-center font-mono text-[11px] leading-tight ${easy ? 'py-0.5' : '-mt-1'}`}>
+              {easy ? 'Easy… one at a time.' : ''}
+            </p>
           </div>,
           document.body,
         )}
