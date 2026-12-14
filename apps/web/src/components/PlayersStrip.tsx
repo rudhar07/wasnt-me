@@ -293,7 +293,7 @@ const TILTS = [-2, 1.5, -1, 2.5, -2.5, 1];
 /** Height-chart lines behind a mugshot. */
 const HEIGHT_CHART: React.CSSProperties = {
   backgroundColor: 'var(--color-photo)',
-  backgroundImage: 'repeating-linear-gradient(to bottom, rgb(236 227 208 / 0.1) 0 1px, transparent 1px 6px)',
+  backgroundImage: 'repeating-linear-gradient(to bottom, color-mix(in srgb, var(--color-cream) 10%, transparent) 0 1px, transparent 1px 6px)',
 };
 
 /** A strip of tape across the polaroid: this player is out of the case. */

@@ -83,7 +83,7 @@ export function EventLog({
     // The manila folder is lighter than the desk, so the desk's muted, red and green inks fall
     // under 4.5:1 on it (the title and turn breaks ~3.9:1, a red line ~3.6:1 at the folder's top).
     // Lighter inks of the same hues, for this folder only.
-    <div className="case-folder flex min-h-0 flex-1 flex-col [--color-accent-text:#efa08a] [--color-bad:#efa08a] [--color-muted:#c2b496] [--color-ok:#8fcb9f]">
+    <div className="case-folder flex min-h-0 flex-1 flex-col [--color-accent-text:var(--color-red-pale)] [--color-bad:var(--color-red-pale)] [--color-muted:#c2b496] [--color-ok:#8fcb9f]">
       <div className={`flex items-center justify-between gap-2 border-b border-line p-3 lg:py-2 ${compact ? 'lg:flex-1 lg:gap-3 lg:border-b-0 lg:py-1' : ''}`}>
         <h2 className="panel-title shrink-0">Incident log</h2>
         {compact && (

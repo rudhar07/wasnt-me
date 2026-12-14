@@ -1,3 +1,6 @@
+import { RED_LIGHT } from '@/lib/palette';
+
+
 // The drawings are Phosphor's own (MIT), copied in for just the two weights drawn here: regular for
 // the big mugshot, bold everywhere else. Importing the Phosphor components instead ships all six
 // weights of every avatar (thin, light, fill, duotone too) with the join form, about twice the bytes.
@@ -66,7 +69,7 @@ const BOT_GLYPHS: Record<string, [Icon, string]> = {
 
 /** The bright avatar colours, toned down to sit with the desk's inks (the ids stay as stored). */
 const TINTS: Record<string, [string, string]> = {
-  '#FF5A36': ['#C9694F', 'Brick'],
+  '#FF5A36': [RED_LIGHT.toUpperCase(), 'Brick'], // the desk's light red
   '#FFB020': ['#C99A4A', 'Ochre'],
   '#3DDC97': ['#6FA58A', 'Sage'],
   '#38BDF8': ['#6E9CB4', 'Slate blue'],

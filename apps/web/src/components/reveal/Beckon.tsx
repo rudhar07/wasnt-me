@@ -2,6 +2,7 @@
 
 import { motion } from 'motion/react';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { RED, withAlpha } from '@/lib/palette';
 
 /**
  * Wraps the big "what next" button: it bounces up into place, then every couple of seconds glows
@@ -24,8 +25,8 @@ export function Beckon({ show, replay, active, children }: { show: boolean; repl
         // A glow, not a hop: a button that keeps moving makes taps (and test robots) miss.
         animate={
           active && show && !still
-            ? { filter: ['drop-shadow(0 0 0 rgb(163 50 42 / 0))', 'drop-shadow(0 0 10px rgb(163 50 42 / 0.45))', 'drop-shadow(0 0 0 rgb(163 50 42 / 0))'] }
-            : { filter: 'drop-shadow(0 0 0 rgb(163 50 42 / 0))' }
+            ? { filter: [`drop-shadow(0 0 0 ${withAlpha(RED, 0)})`, `drop-shadow(0 0 10px ${withAlpha(RED, 0.45)})`, `drop-shadow(0 0 0 ${withAlpha(RED, 0)})`] }
+            : { filter: `drop-shadow(0 0 0 ${withAlpha(RED, 0)})` }
         }
         transition={active && show && !still ? { duration: 1.4, repeat: Infinity, repeatDelay: 1.5, delay: 2, ease: 'easeInOut' } : { duration: 0.2 }}
       >

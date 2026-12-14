@@ -11,7 +11,7 @@ export const CASE_FILE_MS = 1500;
 
 /** Manila card stock (the desk token, with a fallback), the front flap a shade lighter. */
 const MANILA = 'var(--color-manila-dark-2, #4A3C29)';
-const MANILA_FLAP = 'linear-gradient(180deg, rgb(236 227 208 / 0.05), transparent 40%), var(--color-manila-dark-2, #4A3C29)';
+const MANILA_FLAP = 'linear-gradient(180deg, color-mix(in srgb, var(--color-cream) 5%, transparent), transparent 40%), var(--color-manila-dark-2, #4A3C29)';
 
 /** A theory: its cards are tossed into a case file, which shuts and is flung in a big arc to the next player. */
 export function CaseFileMoment({ game, cards, next }: { game: PlayerView; cards: CardId[]; next: PlayerId | null }) {

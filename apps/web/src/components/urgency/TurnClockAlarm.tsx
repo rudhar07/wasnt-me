@@ -30,7 +30,7 @@ export function TurnClockAlarm({ secs }: { secs: number | null }) {
             // Re-keyed so the loop really does speed up for the last three seconds.
             key={frantic ? 'fast' : 'steady'}
             className="absolute inset-0 rounded-xl"
-            style={{ boxShadow: '0 0 0 2px var(--color-bad), 0 0 18px 2px rgb(224 122 100 / 0.6), inset 0 0 14px rgb(224 122 100 / 0.35)' }}
+            style={{ boxShadow: '0 0 0 2px var(--color-bad), 0 0 18px 2px color-mix(in srgb, var(--color-red-light) 60%, transparent), inset 0 0 14px color-mix(in srgb, var(--color-red-light) 35%, transparent)' }}
             animate={fewer ? { opacity: 0.7 } : { opacity: [0.25, 1, 0.25] }}
             transition={fewer ? { duration: 0.2 } : { duration: frantic ? 0.5 : 1, repeat: Infinity, ease: 'easeInOut' }}
           />

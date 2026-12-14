@@ -381,7 +381,7 @@ const CSS = `
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  box-shadow: 0 0 0 3px rgb(163 50 42 / 0.5), 0 0 0 9px rgb(163 50 42 / 0.15);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-red) 50%, transparent), 0 0 0 9px color-mix(in srgb, var(--color-red) 15%, transparent);
   opacity: 0;
 }
 /* The notes point to one answer: a steady coral ring round Accuse (all that shows with Fewer

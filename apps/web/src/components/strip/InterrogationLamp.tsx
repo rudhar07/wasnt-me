@@ -21,12 +21,12 @@ const ANCHOR = 'left-[22px] short:left-[20px]';
 /** The cone of light: narrow at the shade, widening over the mugshot, fading as it falls. */
 const CONE: React.CSSProperties = {
   clipPath: 'polygon(38% 0, 62% 0, 100% 100%, 0 100%)',
-  background: 'linear-gradient(to bottom, rgb(236 227 208 / 0.6), rgb(236 227 208 / 0.28) 55%, rgb(236 227 208 / 0.06))',
+  background: 'linear-gradient(to bottom, color-mix(in srgb, var(--color-cream) 60%, transparent), color-mix(in srgb, var(--color-cream) 28%, transparent) 55%, color-mix(in srgb, var(--color-cream) 6%, transparent))',
 };
 
 /** Where the light lands: a soft pool on the mugshot. */
 const POOL: React.CSSProperties = {
-  background: 'radial-gradient(ellipse at center, rgb(236 227 208 / 0.3), rgb(236 227 208 / 0) 70%)',
+  background: 'radial-gradient(ellipse at center, color-mix(in srgb, var(--color-cream) 30%, transparent), color-mix(in srgb, var(--color-cream) 0%, transparent) 70%)',
 };
 
 function Shade({ lit }: { lit: boolean }) {
@@ -42,7 +42,7 @@ function Shade({ lit }: { lit: boolean }) {
       />
       <span
         aria-hidden
-        className={`absolute top-[5px] left-1/2 -ml-[3px] h-[3px] w-[6px] rounded-b-full ${lit ? 'bg-ink shadow-[0_0_6px_2px_rgb(236_227_208/0.55)]' : 'bg-line'}`}
+        className={`absolute top-[5px] left-1/2 -ml-[3px] h-[3px] w-[6px] rounded-b-full ${lit ? 'bg-ink shadow-[0_0_6px_2px_color-mix(in_srgb,var(--color-cream)_55%,transparent)]' : 'bg-line'}`}
       />
     </>
   );

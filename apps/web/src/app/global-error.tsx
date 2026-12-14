@@ -7,6 +7,7 @@ const EXTINGUISHER = 'M219.45,44.51,170.07,29.7,185,22.93A12,12,0,1,0,175,1.08l-
 import { useEffect } from 'react';
 import { Alibi } from '@/components/Mascot';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { CREAM, RED, RED_LIGHT } from '@/lib/palette';
 import { reportError } from '@/lib/report';
 
 // Last-resort boundary (the root layout itself failed), so no app styles and no web fonts: the
@@ -45,7 +46,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
           padding: '32px 16px',
           boxSizing: 'border-box',
           background: 'radial-gradient(ellipse 70% 55% at 50% 30%, rgb(240 200 140 / 0.1), transparent 70%), #0b0907',
-          color: '#ece3d0',
+          color: CREAM,
           fontFamily: TYPE,
           textAlign: 'center',
         }}
@@ -71,7 +72,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
             <span className="ge-alibi">
               <Alibi size={100} mood="panic" title={null} />
             </span>
-            <span className="ge-ext" style={{ color: '#e07a64' }}>
+            <span className="ge-ext" style={{ color: RED_LIGHT }}>
               {/* No app styles here: sized inline. */}
               <PathIcon d={EXTINGUISHER} size={44} />
             </span>
@@ -88,7 +89,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
           <button
             className="ge-rise"
             onClick={() => window.location.reload()}
-            style={{ marginTop: 20, minHeight: 44, padding: '0 24px', borderRadius: 4, border: 0, background: '#a3322a', color: '#f3ebdd', fontFamily: TYPE, fontSize: 16, fontWeight: 700, cursor: 'pointer', animationDelay: '0.4s' }}
+            style={{ marginTop: 20, minHeight: 44, padding: '0 24px', borderRadius: 4, border: 0, background: RED, color: CREAM, fontFamily: TYPE, fontSize: 16, fontWeight: 700, cursor: 'pointer', animationDelay: '0.4s' }}
           >
             Reload
           </button>

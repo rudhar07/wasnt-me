@@ -4,9 +4,10 @@
 // nodes. Everything here is a no-op on the server and with "Fewer animations".
 import confetti from 'canvas-confetti';
 import { prefersFewerAnimations } from './motionPref';
+import { RED, RED_LIGHT } from './palette';
 
 // The desk's own colours: evidence red, its lighter type red, aged paper and lamp amber.
-export const CONFETTI_COLORS = ['#a3322a', '#e07a64', '#cfc2a5', '#d9a04a'];
+export const CONFETTI_COLORS = [RED, RED_LIGHT, '#cfc2a5', '#d9a04a'];
 
 /** Never more than this many pieces in the air at once, across every effect. */
 const BUDGET = 150;

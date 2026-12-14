@@ -3,6 +3,7 @@
 import { useAnimate } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { RED, withAlpha } from '@/lib/palette';
 
 /**
  * Wraps a button and makes it come alive the moment `ready` turns true: one big "I'm ready!"
@@ -28,7 +29,7 @@ export function ReadyNudge({ ready, className = '', children }: { ready: boolean
     if (ring.current) {
       animate(
         ring.current,
-        { opacity: [0, 1, 0], boxShadow: ['0 0 0 0 rgb(163 50 42 / 0.9)', '0 0 0 8px rgb(163 50 42 / 0.45)', '0 0 0 22px rgb(163 50 42 / 0)'] },
+        { opacity: [0, 1, 0], boxShadow: [`0 0 0 0 ${withAlpha(RED, 0.9)}`, `0 0 0 8px ${withAlpha(RED, 0.45)}`, `0 0 0 22px ${withAlpha(RED, 0)}`] },
         { duration: 0.8, ease: 'easeOut' },
       );
     }

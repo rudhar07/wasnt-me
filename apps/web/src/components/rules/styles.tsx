@@ -22,9 +22,9 @@ const CSS = `
   border-radius: inherit;
   pointer-events: none;
 }
-.wm-r-glow::before { box-shadow: 0 0 0 2px rgb(163 50 42 / .45); }
+.wm-r-glow::before { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-red) 45%, transparent); }
 .wm-r-glow::after {
-  box-shadow: 0 0 0 3px rgb(163 50 42 / .45), 0 0 18px 3px rgb(163 50 42 / .3);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-red) 45%, transparent), 0 0 18px 3px color-mix(in srgb, var(--color-red) 30%, transparent);
   opacity: 0;
 }
 `;

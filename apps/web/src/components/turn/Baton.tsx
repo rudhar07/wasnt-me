@@ -16,7 +16,7 @@ export function Baton({ hop = false }: { hop?: boolean }) {
           with a big squash and a bounce. Kept on an inner span so it never fights the layout
           slide for the transform. */}
       <motion.span
-        className="block size-full rounded-full bg-accent shadow-[0_0_8px_2px_rgb(163_50_42/0.5)]"
+        className="block size-full rounded-full bg-accent shadow-[0_0_8px_2px_color-mix(in_srgb,var(--color-red)_50%,transparent)]"
         initial={{ scaleX: 1, scaleY: 1, y: 0 }}
         animate={
           hop

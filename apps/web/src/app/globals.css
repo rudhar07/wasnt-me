@@ -47,14 +47,21 @@
   --color-panel: #1b1612; /* charcoal file / worn leather */
   --color-panel-2: #221c16;
   --color-line: #3a3026;
-  --color-ink: #ece3d0;
+  /* Evidence red: one scale, and every red on the desk is one of these. */
+  --color-red: #a3322a; /* base: fills, primary buttons, string, stamps, pins */
+  --color-red-dark: #82241d; /* red on paper (5.4:1), and the red's own shadows */
+  --color-red-light: #e07a64; /* ONLY red text and icons on the dark desk, where the base fails 4.5:1 */
+  --color-red-pale: #efa08a; /* ONLY red text on the lighter manila folders (the log), where light fails (4.4:1) */
+  /* One cream: light text on the desk, and text on red (5.4:1 on the base, 7.4:1 on dark). */
+  --color-cream: #ece3d0;
+  --color-ink: var(--color-cream);
   --color-muted: #a89a7c;
-  --color-accent: #a3322a; /* evidence red, for fills, string and stamps */
-  --color-accent-ink: #f3ebdd;
-  --color-accent-text: #e07a64; /* red type on a dark surface */
+  --color-accent: var(--color-red);
+  --color-accent-ink: var(--color-cream);
+  --color-accent-text: var(--color-red-light); /* red type on a dark surface */
   --color-ok: #7dbe8e;
   --color-warn: #d9a04a;
-  --color-bad: #e07a64;
+  --color-bad: var(--color-red-light);
   --color-manila: #c4b697; /* small manila tags: the paper, dark ink */
   --color-manila-dark: #3b3022; /* big manila folders, light ink */
   --color-manila-dark-2: #4a3c29;
@@ -138,10 +145,10 @@
   @keyframes cta-glow {
     0%,
     100% {
-      filter: drop-shadow(0 0 0 rgb(163 50 42 / 0));
+      filter: drop-shadow(0 0 0 color-mix(in srgb, var(--color-red) 0%, transparent));
     }
     50% {
-      filter: drop-shadow(0 0 8px rgb(163 50 42 / 0.4));
+      filter: drop-shadow(0 0 8px color-mix(in srgb, var(--color-red) 40%, transparent));
     }
   }
   @keyframes shine {
@@ -213,10 +220,10 @@
   }
   @keyframes pulse-ring {
     0% {
-      box-shadow: 0 0 0 0 rgb(163 50 42 / 0.5);
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-red) 50%, transparent);
     }
     100% {
-      box-shadow: 0 0 0 10px rgb(163 50 42 / 0);
+      box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-red) 0%, transparent);
     }
   }
 }
@@ -229,6 +236,8 @@
      left of the notebook follows its width. */
   --hand-w: clamp(240px, calc(100vw - 860px), 280px);
   --nb-w: clamp(380px, calc(100vw - 680px), 460px);
+  /* The red's deepest shade, for the rubber base under a red button and a pin's shadow side. */
+  --red-shadow: color-mix(in srgb, var(--color-red-dark) 70%, #000);
   /* Soft shadows for paper lying on the desk: resting, lifted. */
   --shadow-paper: 0 1px 1px rgb(0 0 0 / 0.45), 0 8px 18px -4px rgb(0 0 0 / 0.65);
   --shadow-lift: 0 2px 3px rgb(0 0 0 / 0.5), 0 20px 36px -8px rgb(0 0 0 / 0.8);
@@ -239,8 +248,8 @@
      rather than to black, so nothing at the edge of the table reads as in shadow. */
   --lamp: radial-gradient(ellipse 95% 80% at 50% 42%, rgb(52 38 24 / 0.95) 0%, rgb(30 23 16 / 0.95) 55%, #15100b 100%);
   /* Ruling on the dark sheets: a dim red margin rule and barely-there lines. */
-  --rule-red: rgb(224 122 100 / 0.4);
-  --rule-line: rgb(236 227 208 / 0.12);
+  --rule-red: color-mix(in srgb, var(--color-red-light) 40%, transparent);
+  --rule-line: color-mix(in srgb, var(--color-cream) 12%, transparent);
 }
 
 /* Small paper objects (board cards, polaroids, index cards, sticky notes, hand slips, tags):
@@ -255,14 +264,14 @@
     --color-ink: var(--color-paper-ink);
     --color-muted: #4a3d2c;
     --color-line: #9c8b6a;
-    --color-accent: #82241d;
-    --color-accent-text: #82241d;
+    --color-accent: var(--color-red-dark);
+    --color-accent-text: var(--color-red-dark);
     --color-pen: #3b3022; /* handwriting on paper: dark sepia */
     --color-ok: #2e6b43;
     --color-warn: #7a4a06;
-    --color-bad: #82241d;
+    --color-bad: var(--color-red-dark);
     --color-photo: #2a2520;
-    --rule-red: rgb(130 36 29 / 0.45);
+    --rule-red: color-mix(in srgb, var(--color-red-dark) 45%, transparent);
     --rule-line: rgb(28 26 23 / 0.2);
     color: var(--color-ink);
   }
@@ -299,7 +308,7 @@ body {
 /* A paper object that takes focus itself: its ring lands on the dark surface round it, not
    on the paper, so it stays chalk. */
 :where(.polaroid, .index-card, .sticky-note, .card-back, .paper-slip, .bg-manila, .bg-sticky, .bg-paper, .bg-paper-2, .paper-scope):focus-visible {
-  outline-color: #ece3d0;
+  outline-color: var(--color-cream);
 }
 
 /* Alibi: blink every few seconds, tip the hat on demand. */
@@ -400,13 +409,13 @@ html[data-motion='reduced'] *::after {
     linear-gradient(180deg, transparent, rgb(60 10 6 / 0.25)),
     radial-gradient(ellipse at 80% 90%, rgb(40 0 0 / 0.25), transparent 60%);
   box-shadow:
-    0 4px 0 #5a1712,
+    0 4px 0 var(--red-shadow),
     0 6px 10px -2px rgb(0 0 0 / 0.5),
     inset 0 0 0 1px rgb(0 0 0 / 0.2);
   @media (hover: hover) {
     &:hover:not(:disabled, [aria-disabled='true']) {
       box-shadow:
-        0 6px 0 #5a1712,
+        0 6px 0 var(--red-shadow),
         0 10px 14px -2px rgb(0 0 0 / 0.5),
         inset 0 0 0 1px rgb(0 0 0 / 0.12);
     }
@@ -415,7 +424,7 @@ html[data-motion='reduced'] *::after {
   &:active:not(:disabled, [aria-disabled='true']) {
     transform: translateY(4px) scale(1.03, 0.92);
     box-shadow:
-      0 0 0 #5a1712,
+      0 0 0 var(--red-shadow),
       inset 0 0 0 1px rgb(0 0 0 / 0.18);
   }
 }
@@ -423,7 +432,7 @@ html[data-motion='reduced'] *::after {
    top. A caller's border-accent still shows. */
 @utility btn-ghost {
   @apply btn border border-line bg-panel-2 text-ink;
-  background-image: linear-gradient(rgb(224 122 100 / 0.4), rgb(224 122 100 / 0.4));
+  background-image: linear-gradient(color-mix(in srgb, var(--color-red-light) 40%, transparent), color-mix(in srgb, var(--color-red-light) 40%, transparent));
   background-size: 100% 2px;
   background-position: 0 5px;
   background-repeat: no-repeat;
@@ -447,13 +456,13 @@ html[data-motion='reduced'] *::after {
   @apply btn border-2 border-bad bg-panel text-bad not-disabled:hover:bg-bad/10;
   box-shadow:
     inset 0 0 0 2px var(--color-panel),
-    inset 0 0 0 3px rgb(224 122 100 / 0.4),
+    inset 0 0 0 3px color-mix(in srgb, var(--color-red-light) 40%, transparent),
     0 4px 8px -3px rgb(0 0 0 / 0.5);
   &:active:not(:disabled, [aria-disabled='true']) {
     transform: translateY(2px) scale(1.03, 0.92);
     box-shadow:
       inset 0 0 0 2px var(--color-panel),
-      inset 0 0 0 3px rgb(224 122 100 / 0.4);
+      inset 0 0 0 3px color-mix(in srgb, var(--color-red-light) 40%, transparent);
   }
 }
 @utility chip {
@@ -492,7 +501,7 @@ html[data-motion='reduced'] *::after {
     inset: 0;
     pointer-events: none;
     translate: -130% 0;
-    background: linear-gradient(105deg, transparent 30%, rgb(243 235 221 / 0.14) 48%, rgb(243 235 221 / 0.04) 56%, transparent 70%);
+    background: linear-gradient(105deg, transparent 30%, color-mix(in srgb, var(--color-cream) 14%, transparent) 48%, color-mix(in srgb, var(--color-cream) 4%, transparent) 56%, transparent 70%);
   }
   @media (prefers-reduced-motion: no-preference) {
     html:not([data-motion='reduced']) &:not(:disabled, [aria-disabled='true']) {
@@ -538,7 +547,7 @@ html[data-motion='reduced'] *::after {
   @apply rounded-[4px];
   background-color: var(--color-manila);
   background-image:
-    radial-gradient(circle at 50% 46%, #b8473a 0 5px, #8f2a22 5px 7px, transparent 7.5px),
+    radial-gradient(circle at 50% 46%, var(--color-red) 0 5px, var(--color-red-dark) 5px 7px, transparent 7.5px),
     linear-gradient(to bottom right, transparent calc(50% - 1px), rgb(50 34 18 / 0.5) calc(50% - 1px) 50%, transparent 50%),
     linear-gradient(to bottom left, transparent calc(50% - 1px), rgb(50 34 18 / 0.5) calc(50% - 1px) 50%, transparent 50%),
     linear-gradient(180deg, #cfc2a5, var(--color-manila) 45%, #b3a584);
@@ -546,7 +555,7 @@ html[data-motion='reduced'] *::after {
   background-position: 0 0, 0 0, 100% 0, 0 0;
   background-repeat: no-repeat;
   box-shadow:
-    inset 0 1px 0 rgb(243 235 221 / 0.15),
+    inset 0 1px 0 color-mix(in srgb, var(--color-cream) 15%, transparent),
     inset 0 0 0 1px rgb(50 34 18 / 0.35),
     var(--shadow-lift);
 }
@@ -555,7 +564,7 @@ html[data-motion='reduced'] *::after {
   @apply rounded-[4px] text-ink;
   background: linear-gradient(180deg, var(--color-manila-dark-2), var(--color-manila-dark) 40%, #33291c);
   box-shadow:
-    inset 0 1px 0 rgb(236 227 208 / 0.08),
+    inset 0 1px 0 color-mix(in srgb, var(--color-cream) 8%, transparent),
     var(--shadow-lift);
 }
 @utility case-folder-tab {
@@ -658,7 +667,7 @@ html[data-motion='reduced'] *::after {
   translate: -50% 0;
   border-radius: 9999px;
   pointer-events: none;
-  background: radial-gradient(circle at 35% 30%, #c8675a, #a3322a 45%, #5a1712);
+  background: radial-gradient(circle at 35% 30%, var(--color-red-light), var(--color-red) 45%, var(--red-shadow));
   box-shadow: 1px 3px 3px rgb(0 0 0 / 0.4);
 }
 /* Any piece of paper on the desk: no border, just paper and a soft shadow. */
@@ -687,7 +696,7 @@ html[data-motion='reduced'] *::after {
   position: relative;
   background: linear-gradient(180deg, var(--color-manila-dark-2), var(--color-manila-dark) 30%, #33291c);
   box-shadow:
-    inset 0 1px 0 rgb(236 227 208 / 0.08),
+    inset 0 1px 0 color-mix(in srgb, var(--color-cream) 8%, transparent),
     var(--shadow-paper);
 }
 @utility folder-tab {
@@ -733,8 +742,8 @@ html[data-motion='reduced'] *::after {
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(to top right, transparent calc(50% - 2.5px), rgb(184 71 58 / 0.85) calc(50% - 2.5px) calc(50% + 2.5px), transparent calc(50% + 2.5px)),
-    linear-gradient(to bottom right, transparent calc(50% - 2.5px), rgb(184 71 58 / 0.85) calc(50% - 2.5px) calc(50% + 2.5px), transparent calc(50% + 2.5px));
+    linear-gradient(to top right, transparent calc(50% - 2.5px), color-mix(in srgb, var(--color-red) 85%, transparent) calc(50% - 2.5px) calc(50% + 2.5px), transparent calc(50% + 2.5px)),
+    linear-gradient(to bottom right, transparent calc(50% - 2.5px), color-mix(in srgb, var(--color-red) 85%, transparent) calc(50% - 2.5px) calc(50% + 2.5px), transparent calc(50% + 2.5px));
 }
 /* An answer typed onto a line on paper: no box, just the line underneath. */
 @utility field {
@@ -996,7 +1005,7 @@ html[data-motion='reduced'] .typing-dots {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: 0 0 0 4px rgb(163 50 42 / 0.85);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-red) 85%, transparent);
   opacity: 0;
   animation: turn-ring 1.3s ease-out infinite;
   will-change: transform, opacity;
@@ -1009,14 +1018,14 @@ html[data-motion='reduced'] .typing-dots {
 /* Fewer animations (in-app, or the phone's reduced motion): a steady ring. */
 .turn-ring-still,
 html[data-motion='reduced'] .turn-ring {
-  box-shadow: 0 0 0 3px rgb(163 50 42 / 0.6);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-red) 60%, transparent);
 }
 html[data-motion='reduced'] .turn-ring::after {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .turn-ring {
-    box-shadow: 0 0 0 3px rgb(163 50 42 / 0.6);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-red) 60%, transparent);
   }
   .turn-ring::after {
     display: none;

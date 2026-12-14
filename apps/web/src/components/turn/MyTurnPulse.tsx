@@ -1,6 +1,7 @@
 'use client';
 
 import { motion } from 'motion/react';
+import { RED, withAlpha } from '@/lib/palette';
 
 // Sparks burst from the avatar: angle (deg) and distance (px), kept short so they stay inside the strip.
 const SPARKS: [number, number][] = [
@@ -22,9 +23,9 @@ export function MyTurnPulse() {
     <span aria-hidden className="pointer-events-none absolute inset-0">
       <motion.span
         className="absolute inset-0 rounded-lg"
-        initial={{ boxShadow: '0 0 0 0px rgb(163 50 42 / 0.85)' }}
+        initial={{ boxShadow: `0 0 0 0px ${withAlpha(RED, 0.85)}` }}
         animate={{
-          boxShadow: ['0 0 0 0px rgb(163 50 42 / 1)', '0 0 0 12px rgb(163 50 42 / 0)', '0 0 0 0px rgb(163 50 42 / 0.9)', '0 0 0 10px rgb(163 50 42 / 0)', '0 0 0 0px rgb(163 50 42 / 0.7)', '0 0 0 8px rgb(163 50 42 / 0)'],
+          boxShadow: [`0 0 0 0px ${withAlpha(RED, 1)}`, `0 0 0 12px ${withAlpha(RED, 0)}`, `0 0 0 0px ${withAlpha(RED, 0.9)}`, `0 0 0 10px ${withAlpha(RED, 0)}`, `0 0 0 0px ${withAlpha(RED, 0.7)}`, `0 0 0 8px ${withAlpha(RED, 0)}`],
         }}
         transition={{ duration: 1.5, ease: 'easeOut', times: [0, 0.3, 0.33, 0.63, 0.66, 1] }}
       />

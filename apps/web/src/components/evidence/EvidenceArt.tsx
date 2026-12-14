@@ -63,7 +63,7 @@ export function Pin({ red = false, className = '' }: { red?: boolean; className?
       className={`pointer-events-none absolute top-0 left-1/2 z-[2] block -translate-x-1/2 -translate-y-1/2 rounded-full ${red ? 'size-3.5' : 'size-3'} ${className}`}
       style={{
         background: red
-          ? 'radial-gradient(circle at 35% 30%, #C8675A 0 18%, #A3322A 45%, #5A1712 100%)'
+          ? 'radial-gradient(circle at 35% 30%, var(--color-red-light) 0 18%, var(--color-red) 45%, var(--red-shadow) 100%)'
           : 'radial-gradient(circle at 35% 30%, #CFC2A5 0 18%, #8E7449 45%, #4A3C29 100%)',
         boxShadow: '1px 2px 2px rgb(0 0 0 / 0.45)',
       }}

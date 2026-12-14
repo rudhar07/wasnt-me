@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 
 const MANILA = '#4A3C29';
 const MANILA_LO = '#2E251A';
-const INK = '#ECE3D0';
+const INK = 'var(--color-cream)';
 
 /** The sealed case file that sits over the answer cards, wobbles, then breaks open. Purely decorative. */
 export function Envelope({ show, open, instant = false }: { show: boolean; open: boolean; instant?: boolean }) {
@@ -36,7 +36,7 @@ export function Envelope({ show, open, instant = false }: { show: boolean; open:
                 <span className="font-display text-base tracking-[0.25em]" style={{ color: INK }}>
                   CASE FILE
                 </span>
-                <span className="rounded-sm border px-1.5 font-mono text-[9px] tracking-widest text-[#E07A64]" style={{ borderColor: '#E07A64' }}>
+                <span className="rounded-sm border px-1.5 font-mono text-[9px] tracking-widest text-red-light" style={{ borderColor: 'var(--color-red-light)' }}>
                   CONFIDENTIAL
                 </span>
               </div>
@@ -59,7 +59,7 @@ export function Envelope({ show, open, instant = false }: { show: boolean; open:
                 transition={{ duration: 0.32, ease: 'easeIn' }}
               />
               <motion.span
-                className="absolute top-[3.6rem] left-1/2 -ml-3.5 size-7 rounded-full border-2 border-[#5A1712] bg-[#A3322A] shadow"
+                className="absolute top-[3.6rem] left-1/2 -ml-3.5 size-7 rounded-full border-2 border-[var(--red-shadow)] bg-red shadow"
                 animate={open ? { scale: [1, 1.8, 0], rotate: 120, y: -40, opacity: [1, 1, 0] } : { scale: 1 }}
                 transition={{ duration: 0.28, ease: 'easeOut' }}
               />
