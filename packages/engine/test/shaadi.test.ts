@@ -34,7 +34,13 @@ describe('Shaadi Scandal', () => {
     ]);
     expect(c.categories.find((k) => k.id === 'when')!.ordered).toBe(true);
     expect(c.clueSenders).toHaveLength(9);
-    for (const s of c.clueSenders) expect(c.senderVoices?.[s]?.open.length).toBeGreaterThanOrEqual(3);
+    for (const s of c.clueSenders) {
+      const voice = c.senderVoices![s]!;
+      expect(voice.open.length).toBeGreaterThanOrEqual(3);
+      // A tip's body starts lower-case, so an opener runs into it (", ", ": " or mid-sentence), never ends a sentence.
+      for (const o of voice.open) expect(o === '' || /([,:]|[a-z]) $/.test(o), `${s} "${o}"`).toBe(true);
+      for (const x of voice.close) expect(x === '' || x.startsWith(' '), `${s} "${x}"`).toBe(true);
+    }
   });
 
   it('has one spare card per category, flagged, with every trait, and no id shared with another card', () => {
