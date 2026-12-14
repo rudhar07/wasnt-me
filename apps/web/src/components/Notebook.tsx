@@ -3,7 +3,6 @@
 import { activeCategories, gameCase, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { Target } from '@/components/icons/Phosphor';
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
-import { clueMessage } from '@/lib/clues';
 import { nameOf } from '@/lib/events';
 import { buzz } from '@/lib/haptics';
 import {
@@ -19,7 +18,6 @@ import {
   rowSource,
   stillInPlay,
   theoryOnTable,
-  tipRuledOut,
   type Mark,
   type Marks,
   type NotebookData,
@@ -93,20 +91,7 @@ export function Notebook({
   // (the last card you had left in a category is no longer singled out).
   const answer = new Set(over && game.answer ? Object.values(game.answer) : []);
   const rookie = game.settings.notebookMode === 'rookie';
-  // What your own tips prove outright: in both modes each tip offers a "Note it" until its cards
-  // are crossed out (your own marks); the notebook never crosses them out by itself.
-  const tips = tipRuledOut(game);
-  const tipOut = new Set(tips.flatMap((t) => t.cards));
-  const toNote = over ? [] : tips.filter((t) => t.cards.some((id) => !isOut(id)));
   const cardName = (id: string) => cats.flatMap((cat) => cat.cards).find((k) => k.id === id)?.short ?? id;
-  // The tip's row goes once it's noted (its button with it), so say what happened.
-  const [noted, setNoted] = useState('');
-  const noteTip = (cards: readonly string[]) => {
-    const marks = { ...data.marks };
-    for (const id of cards) if (!isOut(id)) marks[cellKey(id, ANSWER_COL)] = 'x';
-    onChange({ ...data, marks });
-    setNoted(`Noted: ${cards.map(cardName).join(', ')} crossed out under Answer?`);
-  };
   const progressDone = cats.reduce((n, cat) => n + Math.min(cat.cards.filter((k) => isOut(k.id)).length, Math.max(0, cat.cards.length - 1)), 0);
 
   // A fact that arrives now (a card shown to you, a hand laid open) beats the guess you'd
@@ -322,32 +307,6 @@ export function Notebook({
         </button>
       </div>
 
-      <span role="status" className="sr-only">
-        {noted}
-      </span>
-      {/* Detective mode: a tip that proves cards aren't the answer, one tap from the notebook. */}
-      {toNote.length > 0 && (
-        <ul aria-label="Tips you can note" className="border-b border-ink/25 px-3 py-1 short:py-0">
-          {toNote.map((t) => (
-            <li key={`${t.clue.sender}:${t.cards.join(',')}`} className="flex items-center gap-2 py-0.5">
-              <p className="line-clamp-2 min-w-0 flex-1 font-hand text-[15px] leading-snug text-pen">
-                <span className="font-mono text-[12px] font-bold text-accent-text">{t.clue.sender}</span> “{clueMessage(game.caseId, t.clue)}”
-              </p>
-              <button
-                className="btn-ghost min-h-11 shrink-0 px-3 font-ui text-[13px] font-bold"
-                aria-label={`Note it: cross out ${t.cards.map(cardName).join(', ')} under Answer?`}
-                onClick={() => noteTip(t.cards)}
-              >
-                <span className="inline-flex items-center gap-1">
-                  <MarkGlyph mark="x" className={`size-4 ${MARK_TONE.x}`} />
-                  Note it
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
       <ProgressBar done={progressDone} total={outMax} solved={solved} />
 
       {/* On phones the box gets its own height so it scrolls itself and the sticky
@@ -454,9 +413,7 @@ export function Notebook({
                               ? `shown by ${nameOf(game, src.by)}`
                               : src?.kind === 'left'
                                 ? `${nameOf(game, src.by)}’s (left)`
-                                : tipOut.has(card.id) && out
-                                  ? 'your tip'
-                                  : null;
+                                : null;
                       return (
                         <tr key={card.id} data-testid={`nb-row-${card.id}`}>
                           <th
