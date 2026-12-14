@@ -5,13 +5,15 @@ import { type RefObject, useEffect, useRef } from 'react';
 
 /**
  * Scrolls a horizontal strip sideways so the element matching `selector` is in view whenever
- * `key` changes. Only the strip's own scrollLeft moves (never the page, never focus), it does
+ * `key` changes. Given several selectors, the first must be in view and each of the others is
+ * kept in view alongside it when they fit together (else the first wins). Only the strip's own scrollLeft moves (never the page, never focus), it does
  * nothing when the element is already fully visible, and it jumps instead of gliding for
  * people who prefer reduced motion or on the very first render. If someone has just been
  * swiping or scrolling the strip themselves, it leaves them be rather than yanking it away.
  * The strip must be positioned (e.g. `relative`) so it is its items' offset parent.
  */
-export function useKeepInView(list: RefObject<HTMLElement | null>, selector: string, key: unknown) {
+export function useKeepInView(list: RefObject<HTMLElement | null>, selector: string | readonly string[], key: unknown) {
+  const selectors = typeof selector === 'string' ? selector : selector.join('\n');
   const reduced = useFewerAnimations();
   const first = useRef(true);
   const lastTouched = useRef(0);
@@ -39,19 +41,25 @@ export function useKeepInView(list: RefObject<HTMLElement | null>, selector: str
     // Wait a frame so the chips have settled into their new sizes.
     const raf = requestAnimationFrame(() => {
       const strip = list.current;
-      const el = strip?.querySelector<HTMLElement>(selector);
-      if (!strip || !el || strip.scrollWidth <= strip.clientWidth) return;
+      const [first, ...others] = selectors.split('\n').map((s) => strip?.querySelector<HTMLElement>(s));
+      if (!strip || !first || strip.scrollWidth <= strip.clientWidth) return;
       // Layout boxes, not getBoundingClientRect: mid-turn the chips are still sliding and scaling
-      // (motion transforms), which would aim the scroll at where they're animating from.
+      // (transforms), which would aim the scroll at where they're animating from.
       // offsetLeft is relative to the strip because the strip is the chips' offset parent.
-      const left = el.offsetLeft;
-      const width = el.offsetWidth;
       const pad = 12;
-      if (left >= strip.scrollLeft + pad && left + width <= strip.scrollLeft + strip.clientWidth - pad) return;
-      const target = left - (strip.clientWidth - width) / 2;
+      let left = first.offsetLeft;
+      let right = left + first.offsetWidth;
+      for (const el of others) {
+        if (!el) continue;
+        const l = Math.min(left, el.offsetLeft);
+        const r = Math.max(right, el.offsetLeft + el.offsetWidth);
+        if (r - l <= strip.clientWidth - 2 * pad) [left, right] = [l, r];
+      }
+      if (left >= strip.scrollLeft + pad && right <= strip.scrollLeft + strip.clientWidth - pad) return;
+      const target = left - (strip.clientWidth - (right - left)) / 2;
       const max = strip.scrollWidth - strip.clientWidth;
       strip.scrollTo({ left: Math.max(0, Math.min(max, target)), behavior: smooth ? 'smooth' : 'auto' });
     });
     return () => cancelAnimationFrame(raf);
-  }, [list, selector, key, reduced]);
+  }, [list, selectors, key, reduced]);
 }

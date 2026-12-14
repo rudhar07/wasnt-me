@@ -64,8 +64,10 @@ export function PlayersStrip({
   // The interrogation lamp hangs over whoever is being asked to show a card (swinging over anyone
   // who passed on the way), and clicks off over whoever showed one.
   const lamp = useInterrogationLamp(game.log, over ? null : (game.pending?.disprover ?? null), fewer);
-  // On a phone only a few chips fit; follow the turn so whoever holds it is on screen.
-  useKeepInView(list, '[data-turn-active]', over ? null : game.turn.playerId);
+  // On a phone only a few chips fit; follow the turn so whoever holds it is on screen. While a
+  // theory is out, follow the lamp instead (keeping the theorist in view too when both fit), so
+  // you can see who's being asked.
+  useKeepInView(list, lamp.holder ? ASKED_THEN_TURN : TURN, over ? null : `${game.turn.playerId}:${lamp.holder ?? ''}`);
   const scrolls = useScrollsSideways(list);
   // Everything that can change a chip's size or which chip holds the turn, the baton or the lamp.
   // The strip is measured (and anything that moved slides) only when this changes; most game
@@ -129,6 +131,7 @@ export function PlayersStrip({
               }}
               data-testid={`player-${p.name}`}
               data-turn-active={active || undefined}
+              data-asked={lamp.holder === p.id || undefined}
               // isolate: the turn pill sits under the chip's content but over its background.
               // A small mugshot polaroid: the avatar against a height chart, a number plate with the name.
               // On a wide screen the polaroids share out the row (up to a size) instead of huddling left.
@@ -275,6 +278,9 @@ function useScrollsSideways(ref: React.RefObject<HTMLElement | null>) {
   }, [ref]);
   return scrolls;
 }
+
+const TURN = ['[data-turn-active]'] as const;
+const ASKED_THEN_TURN = ['[data-asked]', '[data-turn-active]'] as const;
 
 /** Each polaroid sits a little crooked on the desk; whoever's up is straightened under the lamp. */
 const TILTS = [-2, 1.5, -1, 2.5, -2.5, 1];
