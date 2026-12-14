@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { Alibi } from '../Mascot';
 
 /** True once you've been alone in the room for a while; it never fires a second time. */
@@ -29,17 +30,22 @@ export function Wiggle({ on, index, children }: { on: boolean; index: number; ch
   );
 }
 
-/** A small prompt under the invite buttons while you're still waiting on your first guest. */
+/**
+ * A small prompt under the invite buttons while you're still waiting on your first guest. It
+ * unfolds into place; with fewer animations it's just there (height and fade aren't transforms,
+ * so MotionConfig alone would still run them).
+ */
 export function LonelyHint({ show }: { show: boolean }) {
+  const fewer = useFewerAnimations();
   return (
     <AnimatePresence initial={false}>
       {show && (
         <motion.p
           key="hint"
           className="overflow-hidden font-hand text-lg leading-tight text-pen"
-          initial={{ opacity: 0, height: 0 }}
+          initial={fewer ? false : { opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: 'auto' }}
-          exit={{ opacity: 0, height: 0 }}
+          exit={fewer ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, height: 0 }}
           transition={{ duration: 0.25 }}
         >
           <span className="flex items-center justify-center gap-2 pt-3">
