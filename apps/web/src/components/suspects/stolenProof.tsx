@@ -277,4 +277,85 @@ const undergrad: Suspect = {
   ),
 };
 
-export const STOLEN_PROOF_CAST: Record<string, Suspect> = { professor, phd, rival, head, librarian, undergrad };
+// ---- The Olympiad Kid: a small grape in a school blazer, enormous round glasses, a pencil behind the
+// "ear" and a gold medal on a ribbon. Precocious. Has already spotted the error in your working.
+const GRAPE = tone('#a68ab5', '#76598a', '#4b3560');
+const BLAZER = tone('#6d7f9c', '#4b5c7a', '#313e55');
+const GOLD = tone('#ecc56a', '#c99a45', '#8a6420');
+
+const olympiad_kid: Suspect = {
+  neutral: { eyes: 'open', brows: 'cocky', mouth: 'half', gaze: { x: 1.8, y: -0.6 } },
+  moods: {
+    smug: { eyes: 'shut', brows: 'raised', mouth: 'smirk' },
+    sweating: { eyes: 'wide', brows: 'worried', mouth: 'flat', fx: ['sweat'], gaze: { x: -2.2, y: 0.8 } },
+    caught: { mouth: 'o' },
+  },
+  head: { l: 22, r: 98, top: 14, y: 60 },
+  draw: ({ ids, mood, face }) => {
+    const ly = 60;
+    const medalUp = mood === 'celebrating';
+    return (
+      <>
+        <defs>
+          <BodyGradient id={ids('grape')} t={GRAPE} />
+          <BodyGradient id={ids('gold')} t={GOLD} cx={0.35} cy={0.3} />
+        </defs>
+        {/* school blazer over a white shirt */}
+        <Clothes d="M12 124 C13 110 22 102 36 99 C46 104 74 104 84 99 C98 102 107 110 108 124 Z" t={BLAZER} id={ids('blazer')} />
+        <path d="M40 100 L60 124 L80 100 Q60 108 40 100Z" fill={WHITE} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+        <path d="M36 99 L48 112 L44 115 L58 124 M84 99 L72 112 L76 115 L62 124" fill="none" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
+        {/* crest on the breast pocket */}
+        <path d="M86 108 H98 V114 Q98 119 92 121 Q86 119 86 114Z" fill={GOLD.mid} stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M87.8 116.5 L92 112 L96.2 116.5" stroke={BLAZER.lo} strokeWidth="1.6" fill="none" strokeLinejoin="round" />
+        {/* stem and tendril */}
+        <path d="M60 22 C59 16 60 11 64 7" stroke={INK} strokeWidth="6" strokeLinecap="round" fill="none" />
+        <path d="M60 22 C59 16 60 11 64 7" stroke="#7a8a45" strokeWidth="3" strokeLinecap="round" fill="none" />
+        <path d="M62 12 C68 10 72 14 70 18 C68 21 64 19 66 16" stroke={INK} strokeWidth="1.8" fill="none" strokeLinecap="round" />
+        {/* pencil tucked behind the far "ear", poking out both sides */}
+        <g transform="rotate(62 92 46)">
+          <rect x="91" y="24" width="6" height="30" rx="1" fill="#d9b245" stroke={INK} strokeWidth="2" />
+          <rect x="91" y="20" width="6" height="5" rx="1.6" fill="#c98a8a" stroke={INK} strokeWidth="1.6" />
+          <path d="M91 54 L94 61 L97 54Z" fill="#e6d3b0" stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M93.2 59 L94 61 L94.8 59Z" fill={INK} />
+          <path d="M93 27 V50" stroke="#fff" strokeWidth="1.2" opacity=".4" />
+        </g>
+        {/* the grape: a tall, slightly lopsided oval */}
+        <Blob d="M60 20 C82 19 96 38 96 62 C96 86 82 102 60 102 C38 102 24 86 24 62 C24 38 38 21 60 20Z" fill={url(ids, 'grape')} />
+        <Glint x={40} y={36} rx={8} ry={4} o={0.42} />
+        <path d="M30 70 Q31 82 38 90" stroke={GRAPE.hi} strokeWidth="1.6" fill="none" strokeLinecap="round" opacity=".5" />
+        {face({ x: 61, y: ly, spread: 13, r: 8.4, lid: GRAPE.mid, mouthY: 84, mouthW: 13, cheek: '#c26a8a' })}
+        {/* enormous round glasses */}
+        <g fill="none" stroke={INK}>
+          <circle cx={48} cy={ly} r="13" strokeWidth="3" />
+          <circle cx={74} cy={ly} r="12.4" strokeWidth="3" />
+          <path d="M35 58 L25 54" strokeWidth="2.6" strokeLinecap="round" />
+        </g>
+        <path d="M39 52 Q42 48.5 47 48" stroke="#fff" strokeWidth="1.8" fill="none" opacity=".6" strokeLinecap="round" />
+        <path d="M66 52 Q68.5 49.5 72 49" stroke="#fff" strokeWidth="1.5" fill="none" opacity=".5" strokeLinecap="round" />
+        {/* the gold medal on its ribbon */}
+        {medalUp ? (
+          <g>
+            <path d="M44 101 Q30 96 24 80 M54 104 Q36 100 30 82" stroke={INK} strokeWidth="5.4" fill="none" strokeLinecap="round" />
+            <path d="M44 101 Q30 96 24 80 M54 104 Q36 100 30 82" stroke={RED} strokeWidth="3" fill="none" strokeLinecap="round" />
+            <circle cx="24" cy="74" r="9" fill={url(ids, 'gold')} stroke={INK} strokeWidth="2.2" />
+            <circle cx="24" cy="74" r="5.6" fill="none" stroke={GOLD.lo} strokeWidth="1.2" />
+            <circle cx="21" cy="71" r="1.6" fill="#fff" opacity=".6" />
+            <Mitten x={20} y={92} t={GRAPE} rot={-6} />
+          </g>
+        ) : (
+          <g>
+            <path d="M44 100 L56 116 M76 100 L64 116" stroke={INK} strokeWidth="5.6" strokeLinecap="round" />
+            <path d="M44 100 L56 116 M76 100 L64 116" stroke={RED} strokeWidth="3.2" strokeLinecap="round" />
+            <circle cx="60" cy="118" r="8" fill={url(ids, 'gold')} stroke={INK} strokeWidth="2.2" />
+            <circle cx="60" cy="118" r="5" fill="none" stroke={GOLD.lo} strokeWidth="1.2" />
+            <circle cx="57.4" cy="115.4" r="1.5" fill="#fff" opacity=".6" />
+          </g>
+        )}
+        {/* smug: one finger pushing the glasses up */}
+        {mood === 'smug' && <Mitten x={34} y={76} t={GRAPE} rot={20} />}
+      </>
+    );
+  },
+};
+
+export const STOLEN_PROOF_CAST: Record<string, Suspect> = { professor, phd, rival, head, librarian, undergrad, olympiad_kid };
