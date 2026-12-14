@@ -37,6 +37,7 @@ import { TopBar } from './TopBar';
 import { TurnNote } from './turn/TurnNote';
 import { focusActionArea } from './ui';
 import { Ink } from './icons/Ink';
+import { ReactionAnnouncer } from './reactions/ReactionAnnouncer';
 
 /**
  * "Tips seen" flags are kept for the last few games only, newest first: one key per game used
@@ -684,6 +685,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             : 'Your notes are down to one card in every category. Looks solved, accuse?'
           : ''}
       </span>
+      <ReactionAnnouncer players={game.players} meId={me?.id} />
       <div className="sr-only" aria-live="polite" data-testid="log-news">
         {news.map((l) => (
           <p key={l.seq}>{l.tone === 'private' ? `Private: ${l.text}` : l.text}</p>
