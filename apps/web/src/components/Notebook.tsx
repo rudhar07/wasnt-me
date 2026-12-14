@@ -12,13 +12,11 @@ import {
   displayMark,
   MARK_LABEL,
   loadAutoSeen,
-  logsRuledOut,
   nextMark,
   rememberNotebookGame,
   saveAutoSeen,
   allNarrowed,
   rowSource,
-  passHints,
   stillInPlay,
   theoryOnTable,
   tipRuledOut,
@@ -94,20 +92,12 @@ export function Notebook({
   // At the reveal the notebook shows the answer against your notes: its rows marked "the answer"
   // (the last card you had left in a category is no longer singled out).
   const answer = new Set(over && game.answer ? Object.values(game.answer) : []);
-  // Rookie notes cross out what a pass proves by themselves (in `auto`); in Leaker mode, where a
-  // pass may be a lie, they pencil in who passed on which cards instead (public: the whole table
-  // saw it). Detective mode leaves that to you.
   const rookie = game.settings.notebookMode === 'rookie';
-  const passed = rookie ? passHints(game) : new Set<string>();
-  const passNote = game.leakerMode ? 'passed on a theory with this card (unless they’re the Leaker)' : 'passed on a theory with this card';
-  // What your own tips prove outright. Rookie notes cross those cards out by themselves (they're
-  // in `auto`), tagged "your tip"; in Detective mode each tip offers a "Note it" until its cards
-  // are crossed out (your own marks, so the saved notebook stays as it was).
+  // What your own tips prove outright: in both modes each tip offers a "Note it" until its cards
+  // are crossed out (your own marks); the notebook never crosses them out by itself.
   const tips = tipRuledOut(game);
   const tipOut = new Set(tips.flatMap((t) => t.cards));
-  // Rookie notes cross out what your own log runs rule out too, tagged "your logs".
-  const logsOut = new Set(rookie ? logsRuledOut(game) : []);
-  const toNote = rookie || over ? [] : tips.filter((t) => t.cards.some((id) => !isOut(id)));
+  const toNote = over ? [] : tips.filter((t) => t.cards.some((id) => !isOut(id)));
   const cardName = (id: string) => cats.flatMap((cat) => cat.cards).find((k) => k.id === id)?.short ?? id;
   // The tip's row goes once it's noted (its button with it), so say what happened.
   const [noted, setNoted] = useState('');
@@ -300,7 +290,7 @@ export function Notebook({
             Detective notebook
           </h2>
           <p className="col-span-2 mt-0.5 font-hand text-[15px] leading-snug text-pen short:hidden">
-            {rookie ? 'Shown cards and your tips mark themselves; dashed ✗ = they passed on it.' : 'Only your hand marks itself.'}{' '}
+            {rookie ? 'Your hand and cards shown to you mark themselves; the rest is your call.' : 'Only your hand marks itself.'}{' '}
             {/* The column new players miss: it's where a card gets ruled out of the answer. */}
             <span className="whitespace-nowrap">
               <span className="sr-only">A cross</span>
@@ -466,11 +456,7 @@ export function Notebook({
                                 ? `${nameOf(game, src.by)}’s (left)`
                                 : tipOut.has(card.id) && out
                                   ? 'your tip'
-                                  : logsOut.has(card.id) && out
-                                    ? 'your logs'
-                                    : rookie && auto[cellKey(card.id, ANSWER_COL)] && displayMark(data.marks, auto, cellKey(card.id, ANSWER_COL)) === auto[cellKey(card.id, ANSWER_COL)]
-                                      ? 'worked out'
-                                      : null;
+                                  : null;
                       return (
                         <tr key={card.id} data-testid={`nb-row-${card.id}`}>
                           <th
@@ -526,23 +512,21 @@ export function Notebook({
                             const answer = col.id === ANSWER_COL;
                             // Filled in by the game (a card you were shown), not by your hand.
                             const isAuto = m !== '' && auto[key] === m;
-                            const hint = m === '' && passed.has(key);
                             // A worked-out "doesn't hold it" in a player's column: a quiet pencil cross.
                             const quiet = isAuto && m === 'x' && !answer;
                             return (
                               <td key={col.id} className={`border-b border-l border-b-ink/25 border-l-ink/15 p-0 text-center ${answer ? STICKY_ANSWER_CELL : ''} ${rowBg}`}>
                                 <button
-                                  className={`press relative grid h-12 w-full select-none [-webkit-touch-callout:none] min-w-11 place-items-center sm:min-w-12 scroll-mt-16 scroll-ml-28 short:h-11 ${answer ? '' : 'scroll-mr-12'} ${hint || quiet ? 'text-muted' : MARK_TONE[m]} hover:bg-ink/10 ${answer ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-sticky/10') : ''}`}
+                                  className={`press relative grid h-12 w-full select-none [-webkit-touch-callout:none] min-w-11 place-items-center sm:min-w-12 scroll-mt-16 scroll-ml-28 short:h-11 ${answer ? '' : 'scroll-mr-12'} ${quiet ? 'text-muted' : MARK_TONE[m]} hover:bg-ink/10 ${answer ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-sticky/10') : ''}`}
                                   data-cell={key}
                                   tabIndex={key === tabStop ? 0 : -1}
                                   onClick={() => tapCell(card.id, col.id)}
                                   {...cellPress(key)}
-                                  aria-label={`${card.name}, ${answer ? 'answer' : col.me ? 'you' : col.label}: ${MARK_LABEL[m]}${hint ? `, ${passNote}` : ''}`}
-                                  title={hint ? `${col.label} ${passNote}` : undefined}
+                                  aria-label={`${card.name}, ${answer ? 'answer' : col.me ? 'you' : col.label}: ${MARK_LABEL[m]}`}
                                 >
                                   {/* Keyed by the mark, so a new mark stamps in. */}
                                   <MarkStamp key={m} mark={m} stamp={ready}>
-                                    <MarkGlyph mark={m} auto={isAuto} hint={hint} quiet={quiet} className="size-8 short:size-7" />
+                                    <MarkGlyph mark={m} auto={isAuto} quiet={quiet} className="size-8 short:size-7" />
                                   </MarkStamp>
                                   {m === 'check' && burst?.key === key && <StarBurst key={burst.n} onDone={() => setBurst(null)} />}
                                 </button>
