@@ -204,6 +204,11 @@ export interface PendingDisprove {
   /** The disprover's cards that match the theory. Secret to the disprover. */
   validCards: CardId[];
   startedAt: number;
+  /**
+   * The full disprove window in ms, as everyone else sees it (startedAt + window). Longer than
+   * DISPROVE_SECONDS while the opening briefing is up (see GameState.briefingUntil). Absent = the plain window.
+   */
+  window?: number;
   /** Real deadline. For a single valid card this is a short random delay (see DECISIONS.md). */
   deadline: number;
   /** True when the card will be chosen automatically (exactly one valid card). Secret. */
@@ -312,6 +317,12 @@ export interface GameState {
   vote: VoteState | null;
   /** Points earned this game, once final (at game over, or when voting closes in Leaker mode). */
   scores: Record<PlayerId, number> | null;
+  /**
+   * Everyone opens the game to a briefing (their tips, the Leaker's secret). A disprove asked for
+   * before this time gets its 30 s clock started from here instead, so a bot's opening theory
+   * doesn't eat a newcomer's whole clock while they read. Set by the room; absent = no grace.
+   */
+  briefingUntil?: number | null;
 }
 
 // ---------------------------------------------------------------------------

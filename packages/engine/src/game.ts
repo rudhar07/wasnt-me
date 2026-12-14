@@ -279,6 +279,15 @@ function makeTheory(s: GameState, out: LogEntry[], actor: PlayerId, theory: unkn
   return null;
 }
 
+/**
+ * How long a disprove asked for now may take to pick a card: the usual 30 s, counted from the end
+ * of the opening briefing if it's still up. Depends only on the time, never on anyone's cards,
+ * so the longer clock others see gives nothing away.
+ */
+function disproveWindow(s: GameState, now: number): number {
+  return DISPROVE_SECONDS * 1000 + Math.max(0, (s.briefingUntil ?? now) - now);
+}
+
 /** Ask each player in `order` until one has a matching card; otherwise nobody could disprove. */
 function askAround(s: GameState, out: LogEntry[], theorist: PlayerId, sel: Selection, order: GamePlayer[], ctx: ActionContext): void {
   for (const p of order) {
@@ -292,12 +301,14 @@ function askAround(s: GameState, out: LogEntry[], theorist: PlayerId, sel: Selec
       // lie, and ends at a time drawn exactly like a lie's, so neither its shape nor its
       // timing gives a lie away.
       const passAt = ctx.now + leakerPassDelay(ctx);
+      const windowMs = disproveWindow(s, ctx.now);
       s.pending = {
         theorist,
         theory: sel,
         disprover: p.id,
         validCards: [],
         startedAt: ctx.now,
+        ...(windowMs !== DISPROVE_SECONDS * 1000 ? { window: windowMs } : {}),
         deadline: passAt,
         auto: true,
         canLie: false,
@@ -316,8 +327,9 @@ function askAround(s: GameState, out: LogEntry[], theorist: PlayerId, sel: Selec
     // show that ran past the window would end, never on the dot.
     const auto = valid.length === 1;
     const lieUntil = ctx.now + Math.round(LEAKER_LIE_MS * (ctx.timeScale ?? 1));
+    const windowMs = disproveWindow(s, ctx.now);
     const deadline = !auto
-      ? ctx.now + DISPROVE_SECONDS * 1000
+      ? ctx.now + windowMs
       : canLie
         ? ctx.now + leakerPassDelay(ctx, LEAKER_LIE_MS)
         : s.leaker !== null
@@ -329,6 +341,7 @@ function askAround(s: GameState, out: LogEntry[], theorist: PlayerId, sel: Selec
       disprover: p.id,
       validCards: valid,
       startedAt: ctx.now,
+      ...(windowMs !== DISPROVE_SECONDS * 1000 ? { window: windowMs } : {}),
       deadline,
       auto,
       canLie,

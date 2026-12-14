@@ -149,6 +149,35 @@ describe('timeouts', () => {
     expect(picks.size).toBe(2);
   });
 
+  it('starts a disprove clock asked for during the opening briefing from the end of it, for everyone alike', () => {
+    let s = riggedFour();
+    s.briefingUntil = 15_000;
+    // p3 holds two of these: a real choice, asked 2 s into the game.
+    s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'unpaid_bill', where: 'server_room' } }, 2_000);
+    expect(s.pending!.deadline).toBe(15_000 + DISPROVE_SECONDS * 1000);
+    expect(nextDeadline(s)).toBe(45_000);
+    expectError(s, SYSTEM, { type: 'timeout' }, 'NOT_DUE', 2_000 + DISPROVE_SECONDS * 1000);
+    // Everyone else sees the same longer clock, whatever the disprover holds.
+    for (const v of ['p1', 'p2', 'p4', null]) expect(viewFor(s, v).pending!.deadline).toBe(45_000);
+    expect(viewFor(s, 'p3').pending!.deadline).toBe(45_000);
+    // A single match still shows itself after the usual short pause; others still see the longer clock.
+    let one = riggedFour();
+    one.briefingUntil = 15_000;
+    one = act(one, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'force_push', where: 'server_room' } }, 2_000);
+    expect(one.pending!.validCards).toEqual(['pm']);
+    expect(one.pending!.deadline).toBeLessThanOrEqual(2_000 + AUTO_SHOW_MIN_MS + AUTO_SHOW_JITTER_MS);
+    expect(viewFor(one, 'p1').pending!.deadline).toBe(45_000);
+  });
+
+  it('gives a disprove asked for after the briefing the plain clock', () => {
+    let s = riggedFour();
+    s.briefingUntil = 15_000;
+    s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'unpaid_bill', where: 'server_room' } }, 20_000);
+    expect(s.pending!.deadline).toBe(20_000 + DISPROVE_SECONDS * 1000);
+    expect(s.pending!.window).toBeUndefined();
+    expect(viewFor(s, 'p1').pending!.deadline).toBe(20_000 + DISPROVE_SECONDS * 1000);
+  });
+
   it('ends the turn when the player sits on a resolved theory too long', () => {
     let s = riggedFour();
     s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'founder', how: 'rm_rf', where: 'server_room' } }, 1000);

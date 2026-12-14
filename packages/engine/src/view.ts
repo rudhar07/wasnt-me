@@ -25,7 +25,7 @@ export function viewFor(state: GameState, viewerId: PlayerId | null): PlayerView
       theory: { ...p.theory },
       disprover: p.disprover,
       // Everyone else sees the nominal window so they can't tell an automatic (single-card) reveal apart.
-      deadline: isDisprover ? p.deadline : p.startedAt + DISPROVE_SECONDS * 1000,
+      deadline: isDisprover ? p.deadline : p.startedAt + (p.window ?? DISPROVE_SECONDS * 1000),
       validCards: isDisprover ? [...p.validCards] : null,
       auto: isDisprover ? p.auto : null,
       canLie: isDisprover ? p.canLie : null,

@@ -284,6 +284,37 @@ describe('game flow through the room', () => {
     expect(g2.turn.deadline).toBe(g.turn.deadline! + 45_000);
   });
 
+  it("starts the clock of a disprove a bot's opening theory asks for once the briefing is over", () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 30 && checked < 3; seed++) {
+      const t = new FakeTransport();
+      const room = RoomCore.create('KXRT', 0, t, seededRng(seed));
+      const send = (conn: string, msg: object, at: number) => room.receive(conn, JSON.stringify(msg), at);
+      room.connect('c1', 0);
+      send('c1', { type: 'join', token: tok('Arjun'), name: 'Arjun', avatar: AV }, 0);
+      room.connect('c2', 0);
+      send('c2', { type: 'join', token: tok('Priya'), name: 'Priya', avatar: AV }, 0);
+      send('c1', { type: 'addBot', level: 'sharp' }, 0);
+      send('c1', { type: 'start' }, 1_000);
+      const humans = [t.last('c1').room.you!.id, t.last('c2').room.you!.id];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const game = () => (room as any).s.game as GameState;
+      expect(game().briefingUntil).toBe(1_000 + FIRST_TURN_GRACE_MS);
+      for (let now = 1_000; now < 1_000 + FIRST_TURN_GRACE_MS; now += 100) {
+        room.tick(now);
+        const p = game().pending;
+        if (!p || !humans.includes(p.disprover) || p.validCards.length < 2) continue;
+        // A real choice: the whole 30 s from the end of the briefing, and that's the clock everyone sees.
+        expect(p.deadline).toBe(1_000 + FIRST_TURN_GRACE_MS + 30_000);
+        expect(t.last('c1').game!.pending!.deadline).toBe(p.deadline);
+        expect(t.last('c2').game!.pending!.deadline).toBe(p.deadline);
+        checked++;
+        break;
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
   it('leaves an untimed first turn untimed', () => {
     const { t, send, room } = setup(['Arjun', 'Priya', 'Rahul'], 1_000);
     send('c1', { type: 'updateSettings', settings: { turnSeconds: 0 } });

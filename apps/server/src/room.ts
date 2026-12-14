@@ -59,7 +59,8 @@ export const ROOM_TTL_MS = 30 * 60_000;
 /**
  * Extra time on the game's first turn clock (timed games only): everyone opens the case to a
  * briefing (their clues, the Leaker's secret), so whoever goes first isn't half out of time
- * before they've read it.
+ * before they've read it. A disprove asked for in this opening stretch (a bot's quick first
+ * theory) gets its clock started from the end of it too (GameState.briefingUntil).
  */
 export const FIRST_TURN_GRACE_MS = 15_000;
 export const MAX_MEMBERS = 16;
@@ -501,6 +502,7 @@ export class RoomCore {
         );
         const first = this.s.game.turn;
         if (first.deadline !== null) first.deadline += FIRST_TURN_GRACE_MS;
+        this.s.game.briefingUntil = now + FIRST_TURN_GRACE_MS;
         this.noteTurn(now);
         this.s.gameStartedAt = now;
         const g = this.s.game;
