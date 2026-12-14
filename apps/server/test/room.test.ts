@@ -890,6 +890,20 @@ describe('expiry, limits and validation', () => {
     expect(t.errors('c1').length - before).toBe(30);
   });
 
+  it('a page that trips the rate limit now and then over a long game is never cut off', () => {
+    const { t, room } = setup(['Arjun'], 0);
+    // Every minute for two hours, a burst a little past the bucket (a double-tap storm, a reconnect flurry).
+    for (let minute = 0; minute < 120; minute++) {
+      const at = minute * 60_000;
+      for (let i = 0; i < 25; i++) room.receive('c1', JSON.stringify({ type: 'endTurn' }), at);
+    }
+    expect(t.errors('c1').filter((e) => e === 'RATE_LIMITED').length).toBeGreaterThan(50);
+    expect(t.closed.has('c1')).toBe(false);
+    // A flood is still closed, and quickly.
+    for (let i = 0; i < 80; i++) room.receive('c1', JSON.stringify({ type: 'endTurn' }), 120 * 60_000 + i);
+    expect(t.closed.get('c1')).toBe(4008);
+  });
+
   it('binary frames count against the rate limit too', () => {
     const { t, room } = setup(['Arjun'], 0);
     for (let i = 0; i < 100; i++) room.receive('c1', null, 1);

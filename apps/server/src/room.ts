@@ -69,6 +69,11 @@ export const MAX_CONNECTIONS = 64;
 const RATE_CAPACITY = 20;
 const RATE_REFILL_PER_SEC = 10;
 const RATE_STRIKES_BEFORE_CLOSE = 50;
+/**
+ * Strikes wear off at this rate, so a page that trips the limit now and then over a long
+ * evening isn't cut off for good. A real flood still reaches the cap in well under a second.
+ */
+const RATE_STRIKE_DECAY_PER_SEC = 1;
 /** Quick reactions: a burst of this many, then one per REACT_REFILL_MS (per player, across their tabs). */
 export const REACT_BURST = 3;
 export const REACT_REFILL_MS = 1_500;
@@ -134,6 +139,8 @@ interface Conn {
   tokens: number;
   lastRefill: number;
   strikes: number;
+  /** When `strikes` was last brought up to date (they wear off over time). */
+  lastStrike: number;
   /** Times this socket has switched to a different identity (see join). */
   switches: number;
 }
@@ -251,7 +258,7 @@ export class RoomCore {
     // new socket that drops before its join would leave them "connected" for good: never
     // skipped as away, never removed, and still host.
     if (this.conns.get(connId)?.memberId) this.disconnect(connId, now);
-    this.conns.set(connId, { memberId: null, tokens: RATE_CAPACITY, lastRefill: now, strikes: 0, switches: 0 });
+    this.conns.set(connId, { memberId: null, tokens: RATE_CAPACITY, lastRefill: now, strikes: 0, lastStrike: now, switches: 0 });
     this.touch(now);
     // Anonymous connections get the public view so the page can show the room before joining.
     this.sendView(connId, now);
@@ -277,7 +284,8 @@ export class RoomCore {
     if (!conn || this.s.expired) return;
 
     if (!this.takeToken(conn, now)) {
-      conn.strikes += 1;
+      conn.strikes = Math.max(0, conn.strikes - (Math.max(0, now - conn.lastStrike) / 1000) * RATE_STRIKE_DECAY_PER_SEC) + 1;
+      conn.lastStrike = now;
       if (conn.strikes >= RATE_STRIKES_BEFORE_CLOSE) {
         this.transport.close(connId, 4008, 'Too many messages');
         return;
