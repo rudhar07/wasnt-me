@@ -195,12 +195,15 @@ describe('buildReplay', () => {
       left: false,
     });
     const r = buildReplay(view, [h('p1', 1), h('p2', 2), h('p3', null), h('p4', 999)]);
-    // Turn 1 ends with the theory; turn 2 with p2's logs; 999 is past everything but the verdict.
+    // Turn 1 ends with the theory; turn 2 with p2's logs; 999 is past everything but the right
+    // accusation and the verdict, which teach nobody anything: it lands on the wrong accusation.
     expect(r.steps[1]!.solvable).toEqual(['p1']);
     expect(r.steps[2]!.solvable).toEqual(['p2']);
-    expect(r.steps[4]!.solvable).toEqual(['p4']);
+    expect(r.steps[3]!.solvable).toEqual(['p4']);
+    expect(r.steps[4]!.solvable).toEqual([]);
     expect(r.steps[5]!.solvable).toEqual([]);
-    expect(stepText(view, r.steps[2]!).lines).toContain('You had enough to prove the answer from here (Hindsight).');
+    expect(stepText(view, r.steps[2]!).lines).toContain('From here, you had enough to prove the answer (Hindsight).');
+    expect(stepText(view, r.steps[1]!).lines).toContain('From here, Arjun had enough to prove the answer (Hindsight).');
   });
 });
 

@@ -243,13 +243,14 @@ export function buildReplay(game: PlayerView, hindsight: readonly HindsightResul
   }
   steps.unshift({ kind: 'open', turn: 0, solvable: [], faceUp: [...game.faceUp], first: firstPlayer });
 
-  // Hindsight: the last step of the turn in which it became provable (the verdict itself doesn't count).
+  // Hindsight: the last step of the turn in which it became provable. The right accusation and the
+  // verdict never count: they teach nobody anything (Hindsight stops before them too).
   for (const h of hindsight ?? []) {
     if (h.solvableTurn === null) continue;
     let at = 0;
     for (let i = 1; i < steps.length; i++) {
       const s = steps[i]!;
-      if (s.kind !== 'end' && s.turn <= h.solvableTurn) at = i;
+      if (s.kind !== 'end' && !(s.kind === 'accusation' && s.correct) && s.turn <= h.solvableTurn) at = i;
     }
     steps[at]!.solvable.push(h.player);
   }
@@ -303,7 +304,7 @@ export function stepText(
     });
     return parts.length ? [`Where they were: ${list(parts)}.`] : [];
   };
-  const solvableLines = step.solvable.map((p) => `${name(p)} had enough to prove the answer from here (Hindsight).`);
+  const solvableLines = step.solvable.map((p) => `From here, ${p === meId ? 'you' : name(p)} had enough to prove the answer (Hindsight).`);
 
   switch (step.kind) {
     case 'open': {
