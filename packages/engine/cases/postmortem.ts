@@ -79,7 +79,7 @@ export const postmortem: Case = {
           label: "on a keyboard",
           clue: {
             yes: 'it started with someone typing something they really should not have.',
-            no: 'nobody touched a keyboard. This one was physical.',
+            no: 'nobody touched a keyboard. Not one keystroke.',
           },
           fact: { yes: "it was done on a keyboard", no: "no keyboard was involved" },
         },
