@@ -9,6 +9,25 @@ import { SolvedBadge } from './SolvedBadge';
 import { useSolvedHop } from './useSolvedHop';
 import { leftIn } from './SuspectMeter';
 
+/**
+ * Columns for a row of n cards before the board picks a layout (phones, tablets): six-card rows go
+ * 3 across, 6 once each card would still be wide enough for its label; four-card rows go 4 across
+ * from a 360px phone up (2 on the narrowest), and once six fit they sit in the middle four of the
+ * six columns, so every card on the board is one size. With Even deal's spare cards a row can hold
+ * seven (4 across, 7 once they fit) or five (3 across, then all 5 once they fit, then in the
+ * six columns). Once the board has picked a layout (data-fit, a laptop or bigger), the 5- and
+ * 7-card rows take its --five / --seven (set with --across and --four by useCardCap).
+ */
+const COLS: Record<number, string> = {
+  4: 'grid-cols-[repeat(2,minmax(0,var(--card-cap,1fr)))] @[16.5rem]:grid-cols-[repeat(4,minmax(0,var(--card-cap,1fr)))] @[33rem]:grid-cols-[repeat(6,minmax(0,var(--card-cap,1fr)))] @[33rem]:[&>:first-child]:col-start-2',
+  5: 'grid-cols-[repeat(3,minmax(0,var(--card-cap,1fr)))] @[22rem]:grid-cols-[repeat(5,minmax(0,var(--card-cap,1fr)))] @[33rem]:grid-cols-[repeat(6,minmax(0,var(--card-cap,1fr)))] [[data-fit]_&]:grid-cols-[repeat(var(--five),minmax(0,var(--card-cap)))]!',
+  6: 'grid-cols-[repeat(3,minmax(0,var(--card-cap,1fr)))] @[33rem]:grid-cols-[repeat(6,minmax(0,var(--card-cap,1fr)))]',
+  7: 'grid-cols-[repeat(3,minmax(0,var(--card-cap,1fr)))] @[16.5rem]:grid-cols-[repeat(4,minmax(0,var(--card-cap,1fr)))] @[33rem]:grid-cols-[repeat(7,minmax(0,var(--card-cap,1fr)))] [[data-fit]_&]:grid-cols-[repeat(var(--seven),minmax(0,var(--card-cap)))]!',
+};
+
+/** A row's cards to a line once the board has picked a layout. */
+const LINE: Record<number, string> = { 4: 'var(--four)', 5: 'var(--five)', 7: 'var(--seven)' };
+
 /** One category on the board (Who, How, Where, When): its heading and its grid of cards. */
 export function CategoryRow({
   cat,
@@ -50,7 +69,7 @@ export function CategoryRow({
   return (
     // --line: its cards to a line once the board has picked a layout (a row alone across the
     // board on a very wide screen narrows to them, so its label sits over its first card).
-    <fieldset style={{ '--line': cat.cards.length === 4 ? 'var(--four)' : 'var(--across)' } as CSSProperties}>
+    <fieldset style={{ '--line': LINE[cat.cards.length] ?? 'var(--across)' } as CSSProperties}>
       {/* The row's label: a strip of paper pinned on the cork. */}
       <legend className="relative mb-2.5 ml-1 -rotate-1 bg-panel px-2 py-0.5 font-mono text-xs tracking-wider text-ink uppercase shadow-[0_1px_3px_rgb(0_0_0/0.3)] short:mb-1.5 lg:[@media(max-height:900px)]:mb-1.5">
         {cat.label}
@@ -58,14 +77,11 @@ export function CategoryRow({
         <SolvedBadge on={left === 1} />
         {pickedCard && <span className="font-hand ml-2 text-sm text-accent-text normal-case">· {pickedCard.short}</span>}
       </legend>
-      {/* Columns follow the room the row actually has (the board is a narrow column on a laptop):
-          six-card rows go 3 across, 6 once each card would still be wide enough for its label;
-          four-card rows go 4 across from a 360px phone up (2 on the narrowest), and once six fit
-          they sit in the middle four of the six columns, so every card on the board is one size. */}
+      {/* Columns follow the room the row actually has (the board is a narrow column on a laptop): see COLS. */}
       <div className="@container">
       {/* --card-cap (set on the board on a laptop or bigger) stops a card growing past what lets
           every row fit the screen's height; the row then centres. Unset, tracks are plain 1fr. */}
-      <div className={`board-grid ${cat.cards.length === 4 ? 'board-grid-4' : ''} grid justify-center gap-x-2 gap-y-3.5 @sm:gap-x-2.5 short:gap-y-2.5 lg:[@media(max-height:900px)]:gap-y-2.5 ${cat.cards.length === 4 ? 'grid-cols-[repeat(2,minmax(0,var(--card-cap,1fr)))] @[16.5rem]:grid-cols-[repeat(4,minmax(0,var(--card-cap,1fr)))] @[33rem]:grid-cols-[repeat(6,minmax(0,var(--card-cap,1fr)))] @[33rem]:[&>:first-child]:col-start-2' : 'grid-cols-[repeat(3,minmax(0,var(--card-cap,1fr)))] @[33rem]:grid-cols-[repeat(6,minmax(0,var(--card-cap,1fr)))]'}`}>
+      <div className={`board-grid ${cat.cards.length === 4 ? 'board-grid-4' : ''} grid justify-center gap-x-2 gap-y-3.5 @sm:gap-x-2.5 short:gap-y-2.5 lg:[@media(max-height:900px)]:gap-y-2.5 ${COLS[cat.cards.length] ?? COLS[6]}`}>
         {cat.cards.map((card, i) => {
           const out = ruledOut.has(card.id);
           const mark = hand.has(card.id) ? 'mine' : faceUp.has(card.id) ? 'table' : null;

@@ -20,6 +20,10 @@ type Fit = {
   across: 6 | 3;
   /** Cards per line in a four-card row. */
   four: 4 | 2;
+  /** Cards per line in a five-card row (Even deal's spare When). */
+  five: 5 | 3;
+  /** Cards per line in a seven-card row (Even deal's spares). */
+  seven: 7 | 4;
   card: number;
 };
 
@@ -39,7 +43,7 @@ type Row = { n: number; label: number };
  * card's caption. When nothing fits even at MIN_CARD, it takes the layout that leaves the least
  * to scroll, at MIN_CARD.
  *
- * Sets data-fit (1, 2 or 3 columns), --across, --four and --card-cap on the rows' wrapper.
+ * Sets data-fit (1, 2 or 3 columns), --across, --four, --five, --seven and --card-cap on the rows' wrapper.
  */
 export function useCardCap(frameRef: RefObject<HTMLElement | null>, wrapRef: RefObject<HTMLElement | null>) {
   const fitRef = useRef<() => void>(() => {});
@@ -92,22 +96,26 @@ export function useCardCap(frameRef: RefObject<HTMLElement | null>, wrapRef: Ref
 }
 
 function clear(wrap: HTMLElement) {
-  for (const p of ['--card-cap', '--across', '--four']) wrap.style.removeProperty(p);
+  for (const p of ['--card-cap', '--across', '--four', '--five', '--seven']) wrap.style.removeProperty(p);
   delete wrap.dataset.fit;
 }
 
 /** Puts a layout on the wrapper; false when it was already there. */
 function apply(wrap: HTMLElement, fit: Fit): boolean {
-  const next = { cap: `${fit.card}px`, across: String(fit.across), four: String(fit.four), cols: String(fit.cols) };
+  const next = { cap: `${fit.card}px`, across: String(fit.across), four: String(fit.four), five: String(fit.five), seven: String(fit.seven), cols: String(fit.cols) };
   const same =
     wrap.style.getPropertyValue('--card-cap') === next.cap &&
     wrap.style.getPropertyValue('--across') === next.across &&
     wrap.style.getPropertyValue('--four') === next.four &&
+    wrap.style.getPropertyValue('--five') === next.five &&
+    wrap.style.getPropertyValue('--seven') === next.seven &&
     wrap.dataset.fit === next.cols;
   if (same) return false;
   wrap.style.setProperty('--card-cap', next.cap);
   wrap.style.setProperty('--across', next.across);
   wrap.style.setProperty('--four', next.four);
+  wrap.style.setProperty('--five', next.five);
+  wrap.style.setProperty('--seven', next.seven);
   wrap.dataset.fit = next.cols;
   return true;
 }
@@ -168,8 +176,10 @@ function choose(section: HTMLElement, frame: HTMLElement, cork: HTMLElement, wra
 
   /** Cards per line for a row of n cards in a column colW wide, at card width w. */
   const perLine = (n: number, across: 6 | 3, colW: number, w: number) => {
-    if (n > 4) return across;
-    // A short row (four cards) goes on one line, or two even lines where three cards to a line is all that fits.
+    if (n === 6) return across;
+    // Seven (Even deal's spare in a six-card row): all on one line with six across, else four and three.
+    if (n > 6) return across === 6 ? n : Math.ceil(n / 2);
+    // A short row (four or five cards) goes on one line, or two lines where three cards to a line is all that fits.
     if (across === 6 || n * w + (n - 1) * gx <= colW) return n;
     return Math.ceil(n / 2);
   };
@@ -201,10 +211,19 @@ function choose(section: HTMLElement, frame: HTMLElement, cork: HTMLElement, wra
     [3, 3],
   ];
   const fitFor = (cols: Cols, across: 6 | 3, w: number): Fit => {
-    // Every four-card row lays out the same: where one spans the board (three across), at its width.
-    const i = rows.findIndex((r) => r.n === 4);
-    const colW = i >= 0 && spans(cols, i, rows.length) ? width : colWidth(cols);
-    return { cols, across, card: w, four: perLine(4, across, colW, w) === 4 ? 4 : 2 };
+    // Every short row lays out the same: where one spans the board (three across), at its width.
+    const colFor = (n: number) => {
+      const i = rows.findIndex((r) => r.n === n);
+      return i >= 0 && spans(cols, i, rows.length) ? width : colWidth(cols);
+    };
+    return {
+      cols,
+      across,
+      card: w,
+      four: perLine(4, across, colFor(4), w) === 4 ? 4 : 2,
+      five: perLine(5, across, colFor(5), w) === 5 ? 5 : 3,
+      seven: across === 6 ? 7 : 4,
+    };
   };
 
   /** The biggest card that fits, over every layout, never under min. */
