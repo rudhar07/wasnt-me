@@ -17,6 +17,7 @@ import { useFewerAnimations } from '@/lib/motionPref';
 import { AvatarBadge } from './ui';
 import { avatarTint } from './avatar/AvatarGlyph';
 import { Ink } from './icons/Ink';
+import { InterrogationLamp, LampOff, useInterrogationLamp } from './strip/InterrogationLamp';
 
 export function PlayersStrip({
   game,
@@ -59,6 +60,9 @@ export function PlayersStrip({
   const leftAtMount = useRef(new Set(game.players.filter((p) => p.left).map((p) => p.id)));
   // Usually the active chip; for a moment after skips, each skipped chip on the way there.
   const baton = useBatonHolder(over ? null : game.turn.playerId, game.log);
+  // The interrogation lamp hangs over whoever is being asked to show a card (swinging over anyone
+  // who passed on the way), and clicks off over whoever showed one.
+  const lamp = useInterrogationLamp(game.log, over ? null : (game.pending?.disprover ?? null), fewer);
   // On a phone only a few chips fit; follow the turn so whoever holds it is on screen.
   useKeepInView(list, '[data-turn-active]', over ? null : game.turn.playerId);
   const scrolls = useScrollsSideways(list);
@@ -143,6 +147,8 @@ export function PlayersStrip({
                 {active && p.id === meId && freshTurn && <MyTurnPulse key={game.turn.number} />}
                 {p.left && !leftAtMount.current.has(p.id) && <WaveOut />}
                 <AnimatePresence>{disproving && <WaitingGlow key="waiting" />}</AnimatePresence>
+                {lamp.holder === p.id && <InterrogationLamp who={p.id} fewer={fewer} />}
+                {!fewer && lamp.holder !== p.id && lamp.off?.player === p.id && <LampOff key={lamp.off.seq} flash={lamp.off.flash} />}
                 <AnimatePresence>{skip ? <SkipTag key={skip.key} /> : active && thinking && <ThinkingDots key="thinking" />}</AnimatePresence>
                 {/* The badge dims when someone drops off; ease it rather than snapping. */}
                 <span className="mugshot relative inline-flex shrink-0 rounded-[1px] p-1 *:transition-[opacity,filter] *:duration-500 short:p-0.5" style={HEIGHT_CHART}>
