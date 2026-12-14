@@ -204,9 +204,11 @@ Each entry gives the rule as built and, briefly, why.
     - **Timeout:** running out of time shows a real card; it's never an automatic lie.
     - **Same timing:** in Leaker mode a player with none of the cards also gets a public "picking a
       card" step instead of being skipped. Every "couldn't disprove", honest or a lie, goes public at
-      a time drawn the same way: 1.5–8 s after they were asked, mostly early. A lie sent sooner waits
-      for that time, and the Leaker can only pretend within the first 8 s. Bot Leakers decide by
-      then too. Otherwise how long a "can't" took would show who lied.
+      a time drawn the same way: 1.5–20 s after they were asked, mostly early (median under 3 s, a
+      long tail for cover). A lie sent sooner waits for that time. The Leaker gets 15 s to decide
+      whether to pretend; a Leaker with one matching card who doesn't choose has it shown at a time
+      drawn the same way between 15 and 20 s, never exactly at 15 s. Bot Leakers decide within the
+      window too. Otherwise how long a "can't" took would show who lied.
 
 42. **The vote.**
     - **When:** it opens at game over, for a solved or cold case (not an abandoned one). It closes

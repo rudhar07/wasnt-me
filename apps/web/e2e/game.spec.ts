@@ -243,7 +243,10 @@ test('one human plus three bots: a different case, Leaker mode, the vote and a r
   for (let i = 0; i < 400; i++) {
     if (await me.getByTestId('reveal').isVisible()) break;
     const disprove = me.getByTestId('disprove-modal');
-    if (await disprove.isVisible()) {
+    // The briefing can come back (it steps aside for a card owed, then returns): close it again.
+    if (await me.getByTestId('inbox').isVisible()) {
+      await me.getByRole('button', { name: 'Noted' }).click({ timeout: 3000 }).catch(() => undefined);
+    } else if (await disprove.isVisible()) {
       const card = disprove.locator('button[data-testid^="disprove-"]:enabled:not([data-testid="disprove-lie"])').first();
       if (await card.count()) await card.click({ timeout: 3000 }).catch(() => undefined); // it can be shown for you first
     } else if (await me.getByTestId('shown-modal').isVisible()) {

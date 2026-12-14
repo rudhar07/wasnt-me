@@ -52,7 +52,7 @@ export function DisproveModal({
 }) {
   const p = game.pending;
   const secs = useCountdown(open && p ? p.deadline : null, clockOffset);
-  // Pretending is only possible for the first few seconds (as long as an honest pass can take).
+  // Pretending is possible for the first 15s (honest passes in Leaker mode can take that long too).
   const lieSecs = useCountdown(open && p?.canLie ? (p.lieUntil ?? null) : null, clockOffset);
   const [sent, setSent] = useState<string | null>(null);
   // A pick closes the sheet straight away (the shown card is on screen before the server
