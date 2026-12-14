@@ -174,8 +174,9 @@ export function ShownModal({ open, game, onClose }: { open: boolean; game: Playe
       } labelledBy="shown-title" onClose={onClose}>
       <div className="flex flex-col gap-4" data-testid="shown-modal">
         {card ? (
-          // Arrives face-down, then turns over.
-          <FlipReveal className="flex items-center justify-center gap-3 rounded-xl border-2 border-accent bg-accent/10 p-6">
+          // Arrives face-down, then turns over. Its tint is mixed into a solid fill so the ring bursting
+          // out behind it stays behind it, instead of showing through across the card name.
+          <FlipReveal className="flex items-center justify-center gap-3 rounded-xl border-2 border-accent bg-[color-mix(in_srgb,var(--color-accent)_10%,var(--color-panel))] p-6">
             <motion.span
               className="flex"
               aria-hidden
