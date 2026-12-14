@@ -19,6 +19,7 @@ import { avatarTint } from './avatar/AvatarGlyph';
 import { Ink } from './icons/Ink';
 import { InterrogationLamp, LampOff, useInterrogationLamp } from './strip/InterrogationLamp';
 import { useStripMotion } from './strip/slide';
+import { ReactionNote } from './reactions/ReactionNote';
 
 export function PlayersStrip({
   game,
@@ -170,6 +171,8 @@ export function PlayersStrip({
                 {active && turnClock !== null && <CountdownRing deadline={turnClock} totalSeconds={game.settings.turnSeconds} clockOffset={clockOffset} />}
               </span>
               {suspended && <SuspendedTape />}
+              {/* A quick reaction they just sent, slapped over the mugshot for a moment. */}
+              <ReactionNote player={p.id} fewer={fewer} />
               {/* On a wide screen the name sits left and the tally runs down the right, like an index card. */}
               <div className="flex min-w-0 flex-col leading-tight short:flex-row short:items-center short:gap-1.5 lg:flex-1 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
                 {/* Only the name gets cut short, so a long one never hides "(you)" or the bot mark. */}
