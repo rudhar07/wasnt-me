@@ -627,11 +627,12 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
 
       {/* On phones the content scrolls clear of the action bar and Alibi floating above it.
           Short desktop windows (a 1280x800 laptop) give the log less height, or the board above
-          it shows barely one row of cards and the hand column runs out after three. */}
+          it shows barely one row of cards and the hand column runs out after three. The gaps close
+          up a little there too. */}
       <div
         ref={gridRef}
         style={gridStyle}
-        className={`grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 short:px-2 short:pt-2 ${phoneBar ? 'pb-[calc(var(--bar-h)+88px)] short:pb-[calc(var(--bar-h)+4px)]' : 'pb-44'} lg:grid-cols-[var(--hand-w)_minmax(0,1fr)_var(--nb-w)] lg:grid-rows-[minmax(0,1fr)_var(--log-h)] lg:pb-3 lg:[--log-h:200px] lg:[@media(max-height:900px)]:[--log-h:132px] ${logDrag ? 'cursor-row-resize select-none' : fewer ? '' : 'lg:transition-[grid-template-rows] lg:duration-300 lg:ease-out'}`}>
+        className={`grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 short:px-2 short:pt-2 ${phoneBar ? 'pb-[calc(var(--bar-h)+88px)] short:pb-[calc(var(--bar-h)+4px)]' : 'pb-44'} lg:grid-cols-[var(--hand-w)_minmax(0,1fr)_var(--nb-w)] lg:grid-rows-[minmax(0,1fr)_var(--log-h)] lg:pb-3 lg:[--log-h:200px] lg:[@media(max-height:900px)]:[--log-h:132px] lg:[@media(max-height:900px)]:gap-2 lg:[@media(max-height:900px)]:py-2 ${logDrag ? 'cursor-row-resize select-none' : fewer ? '' : 'lg:transition-[grid-template-rows] lg:duration-300 lg:ease-out'}`}>
         <aside aria-label="Hand and tips" className={panel('hand', 'lg:row-span-1 lg:overflow-y-auto min-[87.5rem]:row-span-2')}>
           <HandPanel game={game} />
           {/* The landing and lobby have this too, but a game can't be left to reach them. On wide
@@ -650,7 +651,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
 
         {/* The game's one main landmark, with the case's name as the page heading, so a screen
             reader can jump straight to the cards past the top bar, players and tabs. */}
-        <main ref={boardRef} className={panel('board', `gap-3 lg:overflow-y-auto ${myMove ? 'turn-glow' : ''}`)}>
+        <main ref={boardRef} className={panel('board', `gap-3 lg:overflow-y-auto lg:[@media(max-height:900px)]:gap-2 ${myMove ? 'turn-glow' : ''}`)}>
           <h1 className="sr-only">{c.title}</h1>
           {phoneBar === null && !over && turnNote('sticky top-0 z-10 shrink-0 shadow-[0_4px_10px_rgb(0_0_0/0.35)]')}
           <Board game={game} selection={selection} onSelect={setSelection} ruledOut={ruledOut} onCrossOut={crossOut} />
