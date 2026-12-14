@@ -1,5 +1,5 @@
 // Bot strength and pacing numbers. Run with `pnpm --filter @wasnt-me/engine sim` (SIM_GAMES=n to
-// change the sample). Not part of `test`: it plays thousands of games and only prints a report.
+// change the sample, SIM_EVEN=0 for the uneven deal). Not part of `test`: it plays thousands of games and only prints a report.
 import { it } from 'vitest';
 import {
   allAnswers,
@@ -85,7 +85,7 @@ let tableLogsInARow = 0;
 function play(levels: Level[], seed: number, stats: Record<Level, Stats>, caseId: string, leakerMode = false) {
   const rng = seededRng(seed);
   let s: GameState = createGame(
-    { ...DEFAULT_SETTINGS, caseId, leakerMode, includeOptional: seed % 2 === 0 },
+    { ...DEFAULT_SETTINGS, caseId, leakerMode, includeOptional: seed % 2 === 0, evenDeal: process.env.SIM_EVEN !== '0' },
     levels.map((l, i) => ({ id: `b${i}`, name: `B${i}`, avatar: { emoji: '', color: '#000' }, bot: l === 'baseline' ? 'easy' : l })),
     rng,
     0,
