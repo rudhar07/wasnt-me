@@ -134,7 +134,7 @@ export function Lobby({
   // Came in through "Play vs bots": two easy bots join, with no timer, so you can start right away.
   useSoloBots(room, send);
   // The room code takes focus once per visit here (arriving, back from a game or the profile
-  // form), not each time the invite slip remounts in its new spot.
+  // form), and only the slip's first mount gets it.
   const focusClaimed = useRef(false);
   const claimFocus = useCallback(() => !focusClaimed.current && (focusClaimed.current = true), []);
   const invite = <InvitePanel code={room.code} nudge={nudge} alone={alone} claimFocus={claimFocus} />;
@@ -191,11 +191,17 @@ export function Lobby({
         )}
 
         {/* Still short on people: the invite slip sits on top. Once the crew is here it moves
-            down below the folder, out of the way but still there for latecomers. */}
-        {inviteUp && invite}
-
-        {/* Room above for the folder's tab, and for Alibi where he peeks over its top edge. */}
-        <div className="relative pt-20 xl:pt-5">
+            down below the folder, out of the way but still there for latecomers. Both are keyed
+            items of one list, so React moves the slip rather than building a new one (no room
+            code typed out again), and each glides to its new place instead of jumping. */}
+        {(inviteUp ? ['invite', 'folder'] : ['folder', 'invite']).map((k) =>
+          k === 'invite' ? (
+            <motion.div key="invite" layout={fewer ? false : 'position'} transition={{ layout: { type: 'spring', stiffness: 420, damping: 40 } }}>
+              {invite}
+            </motion.div>
+          ) : (
+        /* Room above for the folder's tab, and for Alibi where he peeks over its top edge. */
+        <motion.div key="folder" layout={fewer ? false : 'position'} transition={{ layout: { type: 'spring', stiffness: 420, damping: 40 } }} className="relative pt-20 xl:pt-5">
           {/* Alibi peeks over the folder's top edge, sticking notes on it. On a laptop-wide screen he
               leans out from behind its side instead, in the desk margin, so the space he'd need
               above it goes to the case settings (on a 1366x768 laptop they'd start under the fold). */}
@@ -421,9 +427,9 @@ export function Lobby({
               )}
             </section>
           </div>
-        </div>
-
-        {!inviteUp && invite}
+        </motion.div>
+          ),
+        )}
 
         {room.gamesPlayed > 0 && <Scoreboard room={room} />}
 
