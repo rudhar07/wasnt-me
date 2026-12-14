@@ -17,6 +17,7 @@ import { Alibi } from './Mascot';
 import { setSoloFlag } from './lobby/useSoloBots';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { ShortRules } from './rules/ShortRules';
+import { useReturning } from './landing/useReturning';
 
 const CODE_ERROR = 'Room codes are 4 letters, like KXRT.';
 
@@ -66,6 +67,8 @@ export function Landing() {
   const [codeBox, animate] = useAnimate<HTMLDivElement>();
   const [intro] = useState(() => !heroPlayed);
   const fewer = useFewerAnimations();
+  // Been here before (a saved profile): greet them by name and deal them straight in.
+  const returning = useReturning();
   useEffect(() => {
     heroPlayed = true;
   }, []);
@@ -203,6 +206,12 @@ export function Landing() {
               <span className="font-display text-2xl tracking-wide uppercase">Incident report</span>
               <span className="shrink-0 font-mono text-[11px] tracking-widest text-muted uppercase">Form WM-1</span>
             </header>
+
+            {returning && (
+              <p className="-mt-2 -mb-1 font-hand text-xl leading-tight text-pen">
+                Welcome back, <span className="break-words text-ink">{returning.name}</span>.
+              </p>
+            )}
 
             <div className="flex flex-col gap-2">
               <p className="font-mono text-sm tracking-wide text-ink/80 uppercase">1. Open a new case</p>
@@ -347,6 +356,10 @@ export function Landing() {
                     <>
                       Dealing the bots in<span className="sr-only">…</span>
                       <LoadingDots className="ml-0.5" />
+                    </>
+                  ) : returning ? (
+                    <>
+                      as <span className="break-words">{returning.name}</span>, start now
                     </>
                   ) : (
                     '2 bots, start now'
