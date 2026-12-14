@@ -26,7 +26,8 @@ export function TheoryCard({ game, status }: { game: PlayerView; status: string 
   const label = `${nameOf(game, current.theorist, meId)}${current.theorist === meId ? 'r' : "'s"} theory`;
   const theory = selectionText(c, game.categories, current.theory);
   // Folded: a slim strip. Only where the card stacks under the case report; a wide board has it beside.
-  const pad = fold ? 'py-0.5 pl-3 pr-11 @[60rem]/cork:px-3 @[60rem]/cork:pt-3.5 @[60rem]/cork:pb-2.5' : `px-3 pt-3.5 pb-2.5 ${settled ? 'pr-11 @[60rem]/cork:pr-3' : ''}`;
+  // Open, the caret sits by the short label line, so the theory below still runs the card's width.
+  const pad = fold ? 'py-0.5 pl-3 pr-11 @[60rem]/cork:px-3 @[60rem]/cork:pt-3.5 @[60rem]/cork:pb-2.5' : 'px-3 pt-3.5 pb-2.5';
   return (
     <div
       className={`index-card ruled relative mx-1 rotate-[0.6deg] bg-panel text-sm shadow-[0_3px_8px_rgb(0_0_0/0.3)] @[60rem]/cork:min-w-0 @[60rem]/cork:flex-[2] ${pad}`}
