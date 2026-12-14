@@ -658,7 +658,7 @@ export function RunLogsModal({
           {!pick && <p className="-mt-1 text-center font-mono text-[11px] text-muted">Pick a question first.</p>}
           {pick && known(pick) !== null && (
             <p className="-mt-1 text-center font-mono text-[11px] text-muted" data-testid="logs-known-warning">
-              Your notes already answer this one: it would waste your turn.
+              Your hand and the cards you’ve seen already answer this one: it would waste your turn.
             </p>
           )}
         </div>
