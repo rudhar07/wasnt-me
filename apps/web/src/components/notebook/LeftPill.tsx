@@ -1,6 +1,6 @@
 'use client';
 
-import { Target } from '@phosphor-icons/react';
+import { Target } from '@/components/icons/Phosphor';
 import { useAnimate } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';

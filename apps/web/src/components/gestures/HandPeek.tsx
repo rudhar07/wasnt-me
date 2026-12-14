@@ -1,7 +1,7 @@
 'use client';
 
 import { findCard, getCase, type CardId, type PlayerView } from '@wasnt-me/engine';
-import { CaretUp } from '@phosphor-icons/react';
+import { CaretUp } from '@/components/icons/Phosphor';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';

@@ -2,7 +2,7 @@
 
 import { activeCategories, availableActions, getCase, type Selection } from '@wasnt-me/engine';
 import type { ClientMessage } from '@wasnt-me/server/protocol';
-import { HandPalm, Notebook as NotebookIcon, PushPin, Scroll, type Icon } from '@phosphor-icons/react';
+import { HandPalm, Notebook as NotebookIcon, PushPin, Scroll, type Icon } from '@/components/icons/Phosphor';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import { myLogResults } from '@/lib/clues';

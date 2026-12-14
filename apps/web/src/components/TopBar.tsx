@@ -1,7 +1,7 @@
 'use client';
 
 import { getCase, type PlayerView } from '@wasnt-me/engine';
-import { Alarm, ChatCircleDots, Infinity as InfinityIcon, Question, SpeakerHigh, SpeakerSlash, Stop } from '@phosphor-icons/react';
+import { Alarm, ChatCircleDots, Infinity as InfinityIcon, Question, SpeakerHigh, SpeakerSlash, Stop } from '@/components/icons/Phosphor';
 import { motion, useAnimate } from 'motion/react';
 import { useEffect } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';

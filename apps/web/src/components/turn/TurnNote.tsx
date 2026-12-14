@@ -1,7 +1,7 @@
 'use client';
 
 import type { PlayerView } from '@wasnt-me/engine';
-import { Timer } from '@phosphor-icons/react';
+import { Timer } from '@/components/icons/Phosphor';
 import { motion } from 'motion/react';
 import { useCallback, useEffect, useRef } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';

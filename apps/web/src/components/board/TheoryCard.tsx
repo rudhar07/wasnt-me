@@ -1,7 +1,7 @@
 'use client';
 
 import { getCase, selectionText, type PlayerView } from '@wasnt-me/engine';
-import { CaretDown, Cards } from '@phosphor-icons/react';
+import { CaretDown, Cards } from '@/components/icons/Phosphor';
 import { useState } from 'react';
 import { nameOf } from '@/lib/events';
 import { askingOrder, theoriesIn } from '@/lib/theories';

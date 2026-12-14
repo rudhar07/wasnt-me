@@ -14,7 +14,7 @@ import {
   Paperclip,
   SkipForward,
   TerminalWindow,
-} from '@phosphor-icons/react';
+} from '@/components/icons/Phosphor';
 import { motion } from 'motion/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { nameOf } from '@/lib/events';

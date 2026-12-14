@@ -104,7 +104,7 @@ import {
   Microphone,
   Timer,
   type Icon,
-} from '@phosphor-icons/react';
+} from '@/components/icons/Phosphor';
 
 /**
  * One ink-line Phosphor icon per card, across every case, drawn in currentColor so it takes the

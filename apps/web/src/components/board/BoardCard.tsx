@@ -1,7 +1,7 @@
 'use client';
 
 import type { Card } from '@wasnt-me/engine';
-import { Check } from '@phosphor-icons/react';
+import { Check } from '@/components/icons/Phosphor';
 import { AnimatePresence, motion, useAnimate } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';

@@ -1,7 +1,7 @@
 'use client';
 
 import { activeCategories, getCase, type PlayerView, type Selection } from '@wasnt-me/engine';
-import { Target } from '@phosphor-icons/react';
+import { Target } from '@/components/icons/Phosphor';
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { clueMessage } from '@/lib/clues';
 import { nameOf } from '@/lib/events';

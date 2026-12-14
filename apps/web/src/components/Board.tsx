@@ -1,7 +1,7 @@
 'use client';
 
 import { activeCategories, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
-import { ClipboardText } from '@phosphor-icons/react';
+import { ClipboardText } from '@/components/icons/Phosphor';
 import { useRef } from 'react';
 import { nameOf } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
