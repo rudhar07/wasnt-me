@@ -287,4 +287,80 @@ const dog: Suspect = {
   ),
 };
 
-export const POSTMORTEM_CAST: Record<string, Suspect> = { founder, intern, tenx, pm, designer, dog };
+// ---- The Freelancer: a night owl in big over-ear headphones and an open flannel shirt, hugging a
+// sticker-covered laptop. Only logs on after dark, runs on caffeine. Laid-back, unbothered.
+const OWL = tone('#a3a9b0', '#747d88', '#4a525d');
+const DISC = tone('#f1e7cf', '#ddd0b0', '#b2a17c');
+const FLANNEL = tone('#7d9a94', '#58766f', '#3a514c');
+const PHONES = tone('#5f5c59', '#423f3d', '#2a2827');
+
+const freelancer: Suspect = {
+  neutral: { eyes: 'tired', brows: 'flat', mouth: 'half', gaze: { x: 1.8, y: 0.6 } },
+  moods: {
+    smug: { eyes: 'shut', brows: 'cocky', mouth: 'smirk' },
+    sweating: { eyes: 'side', brows: 'worried', mouth: 'forced', fx: ['sweat'] },
+    caught: { mouth: 'o' },
+  },
+  head: { l: 20, r: 100, top: 14, y: 60 },
+  draw: ({ ids, mood, face }) => {
+    // sweating or caught: one ear cup knocked off, listening for footsteps
+    const cupOff = mood === 'sweating' || mood === 'caught';
+    return (
+      <>
+        <defs>
+          <BodyGradient id={ids('owl')} t={OWL} />
+          <BodyGradient id={ids('disc')} t={DISC} cx={0.4} cy={0.3} />
+          <BodyGradient id={ids('cup')} t={PHONES} cx={0.3} cy={0.25} />
+        </defs>
+        {/* feathered chest under an open flannel shirt */}
+        <Clothes d="M20 124 C21 110 30 100 42 98 L78 98 C90 100 99 110 100 124 Z" t={DISC} id={ids('chest')} />
+        <g fill="none" stroke={DISC.lo} strokeWidth="1.6" strokeLinecap="round">
+          <path d="M46 108 l3 3 3 -3 M56 106 l3 3 3 -3 M66 108 l3 3 3 -3 M50 117 l3 3 3 -3 M62 117 l3 3 3 -3" />
+        </g>
+        <Clothes d="M6 124 C7 108 17 99 33 96 L44 124Z" t={FLANNEL} id={ids('flanl')} />
+        <Clothes d="M114 124 C113 108 103 99 87 96 L76 124Z" t={FLANNEL} id={ids('flanr')} />
+        <g stroke={FLANNEL.lo} strokeWidth="2.2" opacity=".75">
+          <path d="M18 104 L20 124 M30 99 L32 124 M90 99 L88 124 M102 104 L100 124" />
+          <path d="M9 113 H40 M80 113 H111" />
+        </g>
+        <g stroke={RED} strokeWidth="1" opacity=".6">
+          <path d="M24 101 L26 124 M96 101 L94 124 M8 118.5 H42 M78 118.5 H112" />
+        </g>
+        {/* head with ear tufts */}
+        <Blob d="M30 36 L24 13 L46 27 Q60 23 74 27 L96 13 L90 36 C97 46 98 60 97 72 C95 92 80 104 60 104 C40 104 25 92 23 72 C22 60 23 46 30 36Z" fill={url(ids, 'owl')} />
+        <g fill="none" stroke={OWL.lo} strokeWidth="1.6" strokeLinecap="round" opacity=".8">
+          <path d="M28 82 q3 3 6 0 M33 92 q3 3 6 0 M86 82 q3 3 6 0 M81 92 q3 3 6 0" />
+        </g>
+        <Glint x={40} y={36} rx={6} ry={3} o={0.3} />
+        {/* the heart-shaped face disc */}
+        <path d="M61 47 C55 40 40 40 33 48 C27 56 28 70 36 76 C44 82 54 82 61 89 C68 82 78 82 86 76 C94 70 95 56 89 48 C82 40 67 40 61 47Z" fill={url(ids, 'disc')} stroke={OWL.lo} strokeWidth="1.6" />
+        {face({ x: 61, y: 60, spread: 12, r: 8.8, lid: DISC.mid, mouthY: 87.5, mouthW: 12, cheek: '#c98a7a', cheekY: 72 })}
+        {/* beak */}
+        <path d="M56.5 72 Q61 70 65.5 72 L61 81Z" fill="#c99a45" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
+        {/* over-ear headphones: band over the crown, a cup on each side */}
+        <path d="M22 60 C20 32 36 18 60 18 C84 18 100 32 98 60" stroke={INK} strokeWidth="8" fill="none" strokeLinecap="round" />
+        <path d="M22 60 C20 32 36 18 60 18 C84 18 100 32 98 60" stroke={PHONES.mid} strokeWidth="4.4" fill="none" strokeLinecap="round" />
+        <path d="M33 31 Q43 22 55 21" stroke={PHONES.hi} strokeWidth="1.6" fill="none" strokeLinecap="round" opacity=".9" />
+        <g transform={cupOff ? 'rotate(-32 22 54)' : undefined}>
+          <rect x="11" y="52" width="15" height="24" rx="7" fill={url(ids, 'cup')} stroke={INK} strokeWidth={OUT} />
+          <path d="M15 57 V71" stroke={RED} strokeWidth="2.4" strokeLinecap="round" />
+        </g>
+        <rect x="94" y="52" width="15" height="24" rx="7" fill={url(ids, 'cup')} stroke={INK} strokeWidth={OUT} />
+        <path d="M105 57 V71" stroke={RED} strokeWidth="2.4" strokeLinecap="round" />
+        {/* the laptop, lid facing out, covered in stickers */}
+        <g transform="translate(2 3) rotate(-7 84 110)">
+          <rect x="62" y="96" width="46" height="32" rx="3.5" fill="#8f9396" stroke={INK} strokeWidth={OUT} />
+          <path d="M66 100 H92" stroke="#c9ccc8" strokeWidth="1.6" strokeLinecap="round" opacity=".7" />
+          <path d="M76 104.5 A6 6 0 1 0 79 115 A4.6 4.6 0 1 1 76 104.5Z" fill="#e0c75e" stroke={INK} strokeWidth="1.4" strokeLinejoin="round" />
+          <rect x="84" y="103" width="13" height="8" rx="2" fill={RED} stroke={INK} strokeWidth="1.4" transform="rotate(12 90 107)" />
+          <path d="M88 116 L93 122 L98 116 L93 112Z" fill="#6b7f9e" stroke={INK} strokeWidth="1.4" strokeLinejoin="round" />
+          <circle cx="102" cy="120" r="3" fill={WHITE} stroke={INK} strokeWidth="1.2" />
+          <rect x="66" y="118" width="11" height="6" rx="3" fill="#7f9a6a" stroke={INK} strokeWidth="1.2" />
+        </g>
+        <Mitten x={65} y={115} t={OWL} rot={-8} />
+      </>
+    );
+  },
+};
+
+export const POSTMORTEM_CAST: Record<string, Suspect> = { founder, intern, tenx, pm, designer, dog, freelancer };
