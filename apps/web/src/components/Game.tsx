@@ -608,15 +608,13 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
                   {unread > 9 ? '9+' : unread}
                 </motion.span>
               )}
-              {tab === t && (
-                <motion.span
-                  layoutId="tab-underline"
-                  // Only a tab switch moves it; without this every game update re-measured it.
-                  layoutDependency={tab}
-                  transition={{ type: 'spring', stiffness: 520, damping: 22 }}
-                  className="absolute inset-x-3 bottom-0 h-1 rounded-t-full bg-accent"
-                />
-              )}
+              {/* Each tab has its own underline, grown out from the middle when it opens: a plain
+                  CSS transform, where a shared motion layoutId had motion measure it on every game
+                  update. */}
+              <span
+                aria-hidden
+                className={`absolute inset-x-3 bottom-0 h-1 origin-center rounded-t-full bg-accent ${tab === t ? 'scale-x-100' : 'scale-x-0'} ${fewer ? '' : 'transition-transform duration-200 ease-out'}`}
+              />
             </button>
           ))}
         </nav>
