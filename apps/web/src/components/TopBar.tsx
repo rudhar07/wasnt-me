@@ -15,6 +15,8 @@ import { TimerBar } from './urgency/TimerBar';
 import { TimeUpFlash } from './urgency/TimeUpFlash';
 import { turnStatus } from './turn/turnStatus';
 import { AvatarGlyph, avatarTint } from './avatar/AvatarGlyph';
+import { ReactButton } from './reactions/ReactButton';
+import type { ReactionId } from '@wasnt-me/server/protocol';
 
 export function TopBar({
   code,
@@ -22,12 +24,15 @@ export function TopBar({
   clockOffset,
   soundOn,
   onToggleSound,
+  onReact,
 }: {
   code: string;
   game: PlayerView;
   clockOffset: number;
   soundOn: boolean;
   onToggleSound: () => void;
+  /** Send a quick reaction; missing for anyone without a seat at the table (spectators, leavers). */
+  onReact?: (r: ReactionId) => void;
 }) {
   const fewer = useFewerAnimations();
   const theCase = getCase(game.caseId);
@@ -134,6 +139,12 @@ export function TopBar({
                 </>
               )}
             </span>
+          )}
+          {onReact && (
+            <ReactButton
+              onReact={onReact}
+              className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-sm text-lg hover:bg-panel-2 aria-expanded:bg-panel-2"
+            />
           )}
           {/* The rules cover this bar too, and get read mid-turn: same clock inside them. */}
           <HowToPlayButton

@@ -607,7 +607,14 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
 
   return (
     <div className="desk flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
-      <TopBar code={code} game={game} clockOffset={clockOffset} soundOn={soundOn} onToggleSound={() => setSoundOn(!soundOn)} />
+      <TopBar
+        code={code}
+        game={game}
+        clockOffset={clockOffset}
+        soundOn={soundOn}
+        onToggleSound={() => setSoundOn(!soundOn)}
+        onReact={meP && !meP.left ? (reaction) => send({ type: 'react', reaction }) : undefined}
+      />
       <AnimatePresence>
         {banner !== null && !inboxOpen && <YourTurnBanner key={banner} />}
       </AnimatePresence>
