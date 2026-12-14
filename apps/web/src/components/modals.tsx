@@ -662,7 +662,7 @@ export function LogResultModal({ result, onClose }: { result: LogResult | null; 
         </p>
         <p className="font-ui text-xs text-muted">Saved under “Your log queries” in the Hand tab. Nobody else saw the question or the answer.</p>
         {/* Focus lands here, so the answer is read out with it. */}
-        <button className="btn-primary font-sans" onClick={onClose} autoFocus aria-describedby="logres-answer logres-detail">
+        <button className="btn-primary" onClick={onClose} autoFocus aria-describedby="logres-answer logres-detail">
           Got it
         </button>
       </div>
