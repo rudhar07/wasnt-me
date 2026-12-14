@@ -286,4 +286,73 @@ const cat: Suspect = {
   ),
 };
 
-export const MAGGI_CAST: Record<string, Suspect> = { roommate, warden, gym_bro, topper, senior, cat };
+// ---- The Fresher: a small radish, straight off the bus, under a far-too-big backpack and clutching
+// the bucket-and-mug from home. Eager, jumpy, innocent-looking. Has "borrowed" food before.
+const RADISH = tone('#d98d9b', '#b25a6c', '#7a3343');
+const ROOT = tone('#fbf4e6', '#ece0c8', '#c4b393');
+const RAD_LEAF = tone('#a9c472', '#76973f', '#4a6622');
+const TEE_NEW = tone('#e9d18f', '#cdb064', '#957a3a');
+const PACK = tone('#7f8fa8', '#5a6a84', '#3c4a60');
+const BUCKET = tone('#8fb6ae', '#5f8f86', '#3f655e');
+
+const fresher: Suspect = {
+  neutral: { eyes: 'wide', brows: 'raised', mouth: 'smile', gaze: { x: 0.6, y: -0.6 } },
+  moods: {
+    smug: { eyes: 'sly', brows: 'cocky', mouth: 'w', gaze: { x: -2.4, y: 0.8 } },
+    sweating: { eyes: 'wide', brows: 'worried', mouth: 'wobble', fx: ['sweat', 'blush'], gaze: { x: -2.6, y: 0.2 } },
+    caught: { brows: 'high', mouth: 'gasp', fx: ['shock', 'blush'] },
+  },
+  head: { l: 26, r: 94, top: 22, y: 66 },
+  draw: ({ ids, mood, face }) => (
+    <>
+      <defs>
+        <BodyGradient id={ids('rad')} t={RADISH} />
+        <BodyGradient id={ids('root')} t={ROOT} cx={0.4} cy={0.2} />
+        <BodyGradient id={ids('pack')} t={PACK} />
+      </defs>
+      {/* the too-big backpack, towering behind the shoulders */}
+      <Blob d="M17 124 L15 52 C15 32 34 22 60 22 C86 22 105 32 105 52 L103 124Z" fill={url(ids, 'pack')} />
+      <path d="M22 50 Q24 36 38 30" stroke={PACK.hi} strokeWidth="2" fill="none" strokeLinecap="round" opacity=".8" />
+      {/* the zip running round the top, with its pull tabs */}
+      <path d="M21 62 C21 42 38 31 60 31 C82 31 99 42 99 62" stroke={INK} strokeWidth="4.2" fill="none" />
+      <path d="M21 62 C21 42 38 31 60 31 C82 31 99 42 99 62" stroke="#b9b3a6" strokeWidth="1.8" fill="none" strokeDasharray="1.4 1.4" />
+      <path d="M99 60 L101 70" stroke={INK} strokeWidth="2" strokeLinecap="round" />
+      <rect x="98" y="69" width="6" height="7" rx="2" fill="#b9b3a6" stroke={INK} strokeWidth="1.6" transform="rotate(-10 101 73)" />
+      <path d="M21 60 L19 70" stroke={INK} strokeWidth="2" strokeLinecap="round" />
+      <rect x="15.5" y="69" width="6" height="7" rx="2" fill="#b9b3a6" stroke={INK} strokeWidth="1.6" transform="rotate(10 18.5 73)" />
+      {/* side pocket */}
+      <path d="M15.4 80 Q11 80 11 86 L11.6 104 Q12 110 17 110" fill={PACK.lo} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M104.6 80 Q109 80 109 86 L108.4 104 Q108 110 103 110" fill={PACK.lo} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      {/* leafy top */}
+      <path d="M60 30 C52 18 40 16 36 22 C42 30 52 32 60 30Z" fill={RAD_LEAF.hi} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M60 30 C62 16 72 8 80 12 C78 22 70 30 60 30Z" fill={RAD_LEAF.mid} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M60 31 C58 22 58 16 61 8" stroke={INK} strokeWidth="5" strokeLinecap="round" fill="none" />
+      <path d="M60 31 C58 22 58 16 61 8" stroke={RAD_LEAF.mid} strokeWidth="2.4" strokeLinecap="round" fill="none" />
+      {/* the radish: pink on top, white at the bottom */}
+      <Blob d="M60 30 C82 30 94 46 94 66 C94 88 80 104 60 104 C40 104 26 88 26 66 C26 46 38 30 60 30Z" fill={url(ids, 'rad')} />
+      <path d="M27.5 78 C36 84 46 82 60 84 C74 82 84 84 92.5 78 C90 94 78 102.5 60 102.5 C42 102.5 30 94 27.5 78Z" fill={url(ids, 'root')} />
+      <path d="M26 66 C26 88 40 104 60 104 C80 104 94 88 94 66" fill="none" stroke={INK} strokeWidth={OUT} />
+      <Glint x={42} y={42} rx={7} ry={3.4} o={0.4} />
+      {face({ x: 61, y: 64, spread: 11.5, r: 9, lid: RADISH.mid, mouthY: 84, mouthW: 12, cheek: '#a8364a' })}
+      {/* brand-new tee, still creased from the packet */}
+      <Clothes d="M20 124 C21 112 28 104 38 101 C46 106 74 106 82 101 C92 104 99 112 100 124 Z" t={TEE_NEW} id={ids('tee')} />
+      <path d="M46 112 H74 M50 119 H70" stroke={TEE_NEW.lo} strokeWidth="1.2" opacity=".6" />
+      {/* backpack straps, cinched tight */}
+      <path d="M26 98 Q34 108 32 124 L41 124 Q42 108 36 98Z M94 98 Q86 108 88 124 L79 124 Q78 108 84 98Z" fill={PACK.mid} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <rect x="31" y="110" width="11" height="4" rx="1" fill="#b9b3a6" stroke={INK} strokeWidth="1.2" />
+      <rect x="78" y="110" width="11" height="4" rx="1" fill="#b9b3a6" stroke={INK} strokeWidth="1.2" />
+      {/* bucket and mug from home */}
+      <g transform={mood === 'caught' ? 'rotate(-6 96 110)' : undefined}>
+        <path d="M84 96 Q96 86 108 96" stroke={INK} strokeWidth="1.8" fill="none" />
+        <path d="M83 98 L109 98 L106 124 L86 124Z" fill={BUCKET.mid} stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+        <path d="M82 96 H110 V100.5 H82Z" fill={BUCKET.hi} stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
+        <path d="M88 103 L89.5 122" stroke="#fff" strokeWidth="1.6" opacity=".35" strokeLinecap="round" />
+        <rect x="93" y="88" width="10" height="10" rx="1.6" fill={RED} stroke={INK} strokeWidth="1.8" />
+        <path d="M103 90.5 Q107.5 90.5 107.5 93 Q107.5 95.5 103 95.5" stroke={INK} strokeWidth="1.8" fill="none" />
+      </g>
+      <Mitten x={86} y={106} t={RADISH} thumbLeft />
+    </>
+  ),
+};
+
+export const MAGGI_CAST: Record<string, Suspect> = { roommate, warden, gym_bro, topper, senior, cat, fresher };
