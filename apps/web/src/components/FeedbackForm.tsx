@@ -79,8 +79,9 @@ export default function FeedbackForm({
             <Ink name="check" size={34} />
           </motion.span>
           <p className="text-lg font-semibold">Thanks! Alibi has filed it.</p>
+          {/* Sent from the start page there's no game to go back to. */}
           <button className="btn-primary self-stretch" onClick={onClose} autoFocus>
-            Back to the game
+            {room ? 'Back to the game' : 'Done'}
           </button>
         </motion.div>
       ) : (
