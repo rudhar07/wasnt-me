@@ -43,7 +43,7 @@ function Confetti() {
 const LINGER = 4500;
 
 /**
- * "You've cracked it" — bounces in over the notebook's header the moment every category is
+ * "Looks cracked, accuse?" — bounces in over the notebook's header the moment every category is
  * down to one card. Once per game (per notebook mount): it never fires for a notebook that
  * opens already solved, and won't nag again after it's been shown. It floats over the
  * header, never the table, so no cell moves; tap it (or wait) to dismiss. It waits while it
@@ -100,8 +100,9 @@ export function CrackedBanner({ solved, gameId }: { solved: boolean; gameId: str
             ref={button}
             type="button"
             title="Dismiss"
-            // Pressing it only closes the banner, so the name leads with that.
-            aria-label="Dismiss: you’ve cracked it, accuse!"
+            // Pressing it only closes the banner, so the name leads with that. "Looks": the notes
+            // say one card each, but a wrong mark of the player's own can get them there too.
+            aria-label="Dismiss: looks cracked, accuse?"
             onClick={close}
             onFocus={(e) => {
               if (e.relatedTarget instanceof HTMLElement) before.current = e.relatedTarget;
@@ -134,7 +135,7 @@ export function CrackedBanner({ solved, gameId }: { solved: boolean; gameId: str
             >
               <Ink name="search" size={20} weight="bold" />
             </motion.span>
-            You’ve cracked it, accuse!
+            Looks cracked, accuse?
             <span aria-hidden className="ml-1 text-xs font-normal text-muted">
               ✕
             </span>
