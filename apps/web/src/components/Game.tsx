@@ -372,6 +372,14 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     }
     return set;
   }, [c, notebook.marks, auto]);
+  // What the game itself has shown can't be the answer: the notebook's own crosses (in Detective
+  // mode just my hand) and every card shown to me. Never a mark of mine, which can be wrong.
+  const provenOut = useMemo(() => {
+    const set = new Set<string>();
+    for (const cat of c.categories) for (const card of cat.cards) if (auto[cellKey(card.id, ANSWER_COL)] === 'x') set.add(card.id);
+    for (const { event: e } of game.log) if (e.type === 'disproved' && e.to === me?.id && e.card) set.add(e.card);
+    return set;
+  }, [c, auto, game.log, me?.id]);
   // Every category down to one card. Announced from here, not from the board, so phone users on
   // another tab (where the board is hidden) still hear it.
   // My turn comes round with my last theory still picked on the board, and Make theory lit to
@@ -839,6 +847,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         game={game}
         logsLeft={actions.logsLeft}
         ruledOut={ruledOut}
+        provenOut={provenOut}
         onClose={() => setLogsOpen(false)}
         onRun={(category, attr) => {
           // Socket down: keep the question open so it can go once the connection is back.

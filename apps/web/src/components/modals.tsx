@@ -526,6 +526,7 @@ export function RunLogsModal({
   onClose,
   onRun,
   ruledOut,
+  provenOut,
 }: {
   open: boolean;
   game: PlayerView;
@@ -534,6 +535,8 @@ export function RunLogsModal({
   onRun: (category: string, attr: string) => void;
   /** Cards the player's notebook has crossed out of the answer, struck in each question's YES list. */
   ruledOut?: ReadonlySet<string>;
+  /** Cards the game itself shows aren't the answer (the notebook's own marks, never the player's). */
+  provenOut?: ReadonlySet<string>;
 }) {
   const [pick, setPick] = useState<LogQuestion | null>(null);
   useEffect(() => {
@@ -547,13 +550,16 @@ export function RunLogsModal({
   const catCards = (q: LogQuestion) => c.categories.find((k) => k.id === q.category)?.cards ?? [];
   const yesCards = (q: LogQuestion) => catCards(q).filter((card) => card.attrs[q.attr]);
   const isOut = (id: string) => !!(ruledOut?.has(id) || game.me?.hand.includes(id) || game.faceUp.includes(id));
-  // A question whose answer the player's own notes already give: every YES card struck means NO,
-  // every other card struck means YES. Still selectable, but listed last and labelled as pointless.
+  const isProven = (id: string) => !!(provenOut?.has(id) || game.me?.hand.includes(id) || game.faceUp.includes(id));
+  // A question whose answer the game has already given the player: every YES card out means NO,
+  // every other card out means YES. Still selectable, but listed last and labelled as pointless.
+  // Only from what's proven, never a mark of the player's own: a wrong cross-out would have it
+  // say "You already know: NO" to a question whose real answer is YES.
   const known = (q: LogQuestion): boolean | null => {
     const cards = catCards(q);
-    if (cards.every((card) => isOut(card.id))) return null;
-    if (cards.filter((card) => card.attrs[q.attr]).every((card) => isOut(card.id))) return false;
-    if (cards.filter((card) => !card.attrs[q.attr]).every((card) => isOut(card.id))) return true;
+    if (cards.every((card) => isProven(card.id))) return null;
+    if (cards.filter((card) => card.attrs[q.attr]).every((card) => isProven(card.id))) return false;
+    if (cards.filter((card) => !card.attrs[q.attr]).every((card) => isProven(card.id))) return true;
     return null;
   };
   const groups = [...new Set(questions.map((q) => q.category))].map((category) => {
