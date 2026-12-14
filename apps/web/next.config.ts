@@ -6,6 +6,11 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // Workspace packages are shipped as TypeScript source.
   transpilePackages: ['@wasnt-me/engine', '@wasnt-me/server'],
+  experimental: {
+    // The stylesheet comes inside the page instead of as a second request: on a slow phone
+    // network it was fighting the fonts for the same bandwidth, and nothing paints until it lands.
+    inlineCss: true,
+  },
   // Let phones on the same Wi-Fi load the dev server (http://<your-LAN-IP>:3000).
   allowedDevOrigins: ['192.168.*.*', '10.*.*.*', '172.*.*.*', '*.local'],
   async headers() {
