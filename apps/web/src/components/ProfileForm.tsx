@@ -137,7 +137,7 @@ export function ProfileForm({
         }}
       >
         <span aria-hidden className="absolute inset-x-0 top-0 flex h-7 items-center justify-between bg-accent px-4 font-mono text-[11px] tracking-widest text-accent-ink uppercase">
-          <span>Detective ID</span>
+          <span>Name &amp; mugshot</span>
           <span>Room {code}</span>
         </span>
         <motion.div variants={FIELD} className="flex items-center gap-4">
