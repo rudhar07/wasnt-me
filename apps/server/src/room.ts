@@ -36,6 +36,7 @@ import {
   trimGraphemes,
   type ClientMessage,
   type ErrorCode,
+  type ReactionId,
   type RoomMember,
   type RoomView,
   type ScoreEntry,
@@ -67,6 +68,9 @@ export const MAX_CONNECTIONS = 64;
 const RATE_CAPACITY = 20;
 const RATE_REFILL_PER_SEC = 10;
 const RATE_STRIKES_BEFORE_CLOSE = 50;
+/** Quick reactions: a burst of this many, then one per REACT_REFILL_MS (per player, across their tabs). */
+export const REACT_BURST = 3;
+export const REACT_REFILL_MS = 1_500;
 const BOT_NAMES = ['Beep', 'Boop', 'Sprocket', 'Nibble', 'Pixel', 'Bolt'];
 
 export interface Transport {
@@ -148,6 +152,8 @@ export class RoomCore {
   private botSkipKey: string | null = null;
   /** Member id -> the `disconnectedAt` everyone has been shown as away (see AWAY_SHOW_MS). */
   private readonly awayShown = new Map<PlayerId, number>();
+  /** Each player's reaction allowance (in memory only: reactions are never saved). */
+  private readonly reactTokens = new Map<PlayerId, { tokens: number; at: number }>();
 
   private constructor(
     snapshot: RoomSnapshot,
@@ -309,6 +315,11 @@ export class RoomCore {
     }
     if (msg.type !== 'join' && !conn.memberId) {
       this.sendError(connId, 'NOT_JOINED', 'Join the room first.');
+      return;
+    }
+    // Passed straight on to the table: not room state, so nothing to save and no view to send.
+    if (msg.type === 'react') {
+      this.react(conn.memberId!, msg.reaction, now);
       return;
     }
 
@@ -564,6 +575,7 @@ export class RoomCore {
         return true;
       }
       case 'ping':
+      case 'react':
         // Answered in receive() before it gets here.
         return false;
       case 'makeTheory':
@@ -577,6 +589,25 @@ export class RoomCore {
       case 'runLogs':
         return this.gameAction(connId, me.id, { type: 'runLogs', category: msg.category, attr: msg.attr }, now);
     }
+  }
+
+  /**
+   * Show a quick reaction over a seated player's mugshot, on every screen in the room. Only
+   * players with a chip on the table can react (spectators and anyone who left the game can't),
+   * and too many too fast are dropped without a word: it's a flourish, never worth an error toast.
+   */
+  private react(memberId: PlayerId, reaction: ReactionId, now: number): void {
+    const me = this.member(memberId);
+    if (!me || me.bot || me.role !== 'player') return;
+    const g = this.s.game;
+    if (g && !g.players.some((p) => p.id === me.id && !p.left)) return;
+    const bucket = this.reactTokens.get(me.id) ?? { tokens: REACT_BURST, at: now };
+    bucket.tokens = Math.min(REACT_BURST, bucket.tokens + Math.max(0, now - bucket.at) / REACT_REFILL_MS);
+    bucket.at = now;
+    this.reactTokens.set(me.id, bucket);
+    if (bucket.tokens < 1) return;
+    bucket.tokens -= 1;
+    for (const id of this.conns.keys()) this.transport.send(id, { type: 'react', from: me.id, reaction });
   }
 
   private join(connId: string, conn: Conn, token: string, rawName: string, avatar: Avatar, now: number): boolean {
@@ -1050,6 +1081,7 @@ export class RoomCore {
     const next = this.s.hostId === id ? this.nextHostCandidate() : undefined;
     this.s.members = this.s.members.filter((m) => m.id !== id);
     this.awayShown.delete(id);
+    this.reactTokens.delete(id);
     if (this.s.hostId === id) {
       this.s.hostId = null;
       // Only someone who's here can take over. With nobody here, whoever arrives next becomes host on join.

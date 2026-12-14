@@ -36,6 +36,14 @@ export const AVATAR_COLORS = [
 export const BOT_GLYPHS = ['robot', 'cpu', 'gear', 'circuitry', 'lightning', 'monitor'] as const;
 export type BotGlyph = (typeof BOT_GLYPHS)[number];
 
+/**
+ * Quick reactions a seated player can flash over their mugshot (a paper note for a couple of
+ * seconds). A fixed set, so nothing anyone types ever reaches the table this way.
+ */
+export const REACTIONS = ['suspicious', 'wasntMe', 'slowClap', 'gasp', 'hmm', 'calledIt'] as const;
+export type ReactionId = (typeof REACTIONS)[number];
+export const isReaction = (v: unknown): v is ReactionId => (REACTIONS as readonly unknown[]).includes(v);
+
 // ---------------------------------------------------------------------------
 // Messages
 // ---------------------------------------------------------------------------
@@ -57,6 +65,8 @@ export type ClientMessage =
   /** Leaker only, when asked to disprove: pretend you can't. */
   | { type: 'lie' }
   | { type: 'leave' }
+  /** A quick reaction (seated players only): shown to the table for a moment, never stored. */
+  | { type: 'react'; reaction: ReactionId }
   /** "Are you still there?": answered with a pong, so a page can tell a silently dead socket. */
   | { type: 'ping' };
 
@@ -126,6 +136,8 @@ export type ServerMessage =
    */
   | { type: 'error'; code: ErrorCode; message: string; for?: ClientMessageType }
   | { type: 'toast'; message: string; tone: 'info' | 'warn' | 'good' }
+  /** Someone at the table reacted (passed straight on, not part of the room or game). */
+  | { type: 'react'; from: PlayerId; reaction: ReactionId }
   | { type: 'pong' };
 
 // ---------------------------------------------------------------------------
@@ -207,6 +219,8 @@ export function parseClientMessage(raw: unknown): Parsed {
     case 'leave':
     case 'ping':
       return { ok: true, msg: { type: raw.type } };
+    case 'react':
+      return isReaction(raw.reaction) ? { ok: true, msg: { type: 'react', reaction: raw.reaction } } : bad('Unknown reaction.');
     case 'addBot':
       return raw.level === 'easy' || raw.level === 'sharp' ? { ok: true, msg: { type: 'addBot', level: raw.level } } : bad('Bad bot level.');
     case 'makeTheory':
