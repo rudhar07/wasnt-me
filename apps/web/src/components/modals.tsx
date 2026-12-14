@@ -18,6 +18,15 @@ import { Ink } from './icons/Ink';
 import { CardIcon } from '@/lib/cardIcons';
 import { artFor, CardThumb } from './evidence/EvidenceArt';
 
+/**
+ * On a phone a long sheet scrolls, so its primary action (or its countdown) stays pinned to the
+ * bottom edge instead of waiting below the fold; on wider screens it sits where it is. It reaches
+ * over the sheet's side and bottom padding (-mx-4, and the bottom inset as a negative offset and
+ * margin) so nothing scrolls past underneath it, in the sheet's own grainy paper.
+ */
+const PINNED_FOOT =
+  'max-sm:sticky max-sm:z-10 max-sm:-mx-4 max-sm:bg-panel max-sm:[background-image:var(--grain)] max-sm:px-4 max-sm:pt-2 max-sm:bottom-[calc(-1*max(1rem,env(safe-area-inset-bottom)))] max-sm:-mb-[max(1rem,env(safe-area-inset-bottom))] max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:shadow-[0_-12px_12px_-10px_rgb(0_0_0/0.6)]';
+
 export function DisproveModal({
   open,
   game,
@@ -136,7 +145,7 @@ export function DisproveModal({
         {/* The last few seconds glow and pulse so a slow picker notices time running out.
             Not a live region: it ticks every second, which would flood a screen reader. */}
         <p
-          className={`text-center font-mono text-xs transition-colors ${
+          className={`${PINNED_FOOT} text-center font-mono text-xs transition-colors ${
             !sent && secs !== null && secs <= 5 ? 'font-bold text-warn motion-safe:animate-pulse' : 'text-muted'
           }`}
         >
@@ -320,7 +329,7 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, rule
         </>
       } labelledBy="accuse-title" onClose={onClose} wide>
       {/* Clip sideways so the slide doesn't flash a horizontal scrollbar; padding keeps focus rings visible. */}
-      <div data-testid="accuse-modal" className="-mx-2 overflow-x-clip px-2">
+      <div data-testid="accuse-modal" className="-mx-4 overflow-x-clip px-4">
         {/* mode="wait": the old step leaves before the new one mounts, so its autoFocus button takes focus
             and there are never two copies of a button on screen. */}
         <AnimatePresence mode="wait" initial={false} custom={dir}>
@@ -384,7 +393,7 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, rule
                 ))}
               </div>
               <div role="status">{warning}</div>
-              <div className="flex flex-col gap-1.5">
+              <div className={`flex flex-col gap-1.5 ${PINNED_FOOT}`}>
                 {/* autoFocus here and on Back: switching steps swaps the buttons, so focus would drop to the page. */}
                 <button className="btn-danger" disabled={!complete} onClick={() => setStep('confirm')} autoFocus aria-describedby="accuse-left">
                   Next
@@ -591,20 +600,22 @@ export function RunLogsModal({
           })}
         </ul>
         {/* The primary action gets the room: on a phone its label no longer wraps onto two lines. */}
-        <div className="flex gap-2">
-          <button className="btn-ghost flex-1" onClick={onClose}>
-            Cancel
-          </button>
-          <button
-            className="btn-primary flex-[2] whitespace-nowrap"
-            disabled={!pick}
-            data-testid="logs-run"
-            onClick={() => pick && onRun(pick.category, pick.attr)}
-          >
-            Run query (ends turn)
-          </button>
+        <div className={`flex flex-col gap-2 ${PINNED_FOOT}`}>
+          <div className="flex gap-2">
+            <button className="btn-ghost flex-1" onClick={onClose}>
+              Cancel
+            </button>
+            <button
+              className="btn-primary flex-[2] whitespace-nowrap"
+              disabled={!pick}
+              data-testid="logs-run"
+              onClick={() => pick && onRun(pick.category, pick.attr)}
+            >
+              Run query (ends turn)
+            </button>
+          </div>
+          {!pick && <p className="-mt-1 text-center font-mono text-[11px] text-muted">Pick a question first.</p>}
         </div>
-        {!pick && <p className="-mt-1 text-center font-mono text-[11px] text-muted">Pick a question first.</p>}
       </div>
     </Modal>
   );
