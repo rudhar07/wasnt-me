@@ -273,7 +273,16 @@ function list(items: string[]): string {
   return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
 
-export function stepText(game: PlayerView, step: ReplayStep, meId: PlayerId | null = game.me?.id ?? null): StepText {
+/**
+ * `holders` (from buildReplay) adds a line saying where each card a theory or accusation named
+ * was all game: the case file, someone's hand, or face-up on the table.
+ */
+export function stepText(
+  game: PlayerView,
+  step: ReplayStep,
+  meId: PlayerId | null = game.me?.id ?? null,
+  holders: Record<CardId, Holder> | null = null,
+): StepText {
   const c = getCase(game.caseId);
   const name = (id: PlayerId | null) => {
     if (id && id === meId) return 'You';
@@ -283,6 +292,17 @@ export function stepText(game: PlayerView, step: ReplayStep, meId: PlayerId | nu
   const card = (id: CardId) => findCard(c, id)?.name ?? id;
   const sel = (s: Selection) => list(game.categories.map((cat) => (s[cat] ? card(s[cat]!) : '?')));
   const total = game.categories.length;
+  const where = (s: Selection): string[] => {
+    if (!holders) return [];
+    const parts = game.categories.flatMap((cat) => {
+      const id = s[cat];
+      const h = id ? holders[id] : undefined;
+      if (!id || !h) return [];
+      const at = h.kind === 'answer' ? 'in the case file (the answer)' : h.kind === 'table' ? 'face-up on the table' : h.player === meId ? 'in your hand' : `in ${name(h.player)}’s hand`;
+      return [`${card(id)} ${at}`];
+    });
+    return parts.length ? [`Where they were: ${list(parts)}.`] : [];
+  };
   const solvableLines = step.solvable.map((p) => `${name(p)} had enough to prove the answer from here (Hindsight).`);
 
   switch (step.kind) {
@@ -309,7 +329,7 @@ export function stepText(game: PlayerView, step: ReplayStep, meId: PlayerId | nu
         }
       }
       if (step.unanswered) lines.push(step.answers.some((a) => a.did === 'lie') ? 'Nobody showed a card.' : 'Nobody could disprove it.');
-      lines.push(`${step.right} of ${total} right.`);
+      lines.push(`${step.right} of ${total} right.`, ...where(step.theory));
       if (step.firstNamed.length) lines.push(`First time anyone named ${list(step.firstNamed.map(card))}, the answer.`);
       return { heading: `Turn ${step.turn} · ${whose(step.player)} theory`, lines: [...lines, ...solvableLines] };
     }
@@ -323,7 +343,7 @@ export function stepText(game: PlayerView, step: ReplayStep, meId: PlayerId | nu
       if (step.correct) lines.push('Right. Case closed.');
       else {
         const penalty = step.penalty === 'lockedOut' ? ' Out of accusations.' : step.penalty === 'pip' ? ' Sat out the next turns.' : '';
-        lines.push(`Wrong: ${step.right} of ${total} right.${penalty}`);
+        lines.push(`Wrong: ${step.right} of ${total} right.${penalty}`, ...where(step.accusation));
       }
       if (step.firstNamed.length) lines.push(`First time anyone named ${list(step.firstNamed.map(card))}, the answer.`);
       return { heading: `Turn ${step.turn} · Accusation`, lines: [...lines, ...solvableLines] };

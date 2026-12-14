@@ -216,6 +216,12 @@ describe('stepText', () => {
     expect(stepText(view, r.steps[2]!).lines[0]).toBe('You ran the logs: “Was the culprit senior?” NO.');
     expect(stepText(view, r.steps[3]!).lines[1]).toBe('Wrong: 1 of 3 right. Sat out the next turns.');
     expect(stepText(view, r.steps[0]!).heading).toBe('The deal');
+    // With the holders, it says where each named card was all along.
+    const where = stepText(view, r.steps[1]!, 'p2', r.holders).lines.find((l) => l.startsWith('Where they were'));
+    expect(where).toBe(
+      `Where they were: ${cardName('pm')} in Rahul’s hand, ${cardName('force_push')} in the case file (the answer) and ${cardName('server_room')} in the case file (the answer).`,
+    );
+    expect(stepText(view, r.steps[1]!).lines.some((l) => l.startsWith('Where'))).toBe(false);
     expect(stepText(view, r.steps[5]!).lines[0]).toMatch(/^Meera cracked it on turn \d+\.$/);
   });
 });
