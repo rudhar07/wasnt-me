@@ -390,25 +390,29 @@ function GamesPerDay({ days }: { days: Summary['perDay'] }) {
           })}
         </svg>
       </div>
-      <table className="sr-only">
-        <caption>Games per day</caption>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Started</th>
-            <th>Finished</th>
-          </tr>
-        </thead>
-        <tbody>
-          {days.map((d) => (
-            <tr key={d.date}>
-              <td>{d.date}</td>
-              <td>{d.started}</td>
-              <td>{d.finished}</td>
+      {/* The numbers for a screen reader. Hidden by a wrapper: a table ignores the 1px height of
+          sr-only, so on its own it hung below the page and left empty space to scroll into. */}
+      <div className="sr-only">
+        <table>
+          <caption>Games per day</caption>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Started</th>
+              <th>Finished</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {days.map((d) => (
+              <tr key={d.date}>
+                <td>{d.date}</td>
+                <td>{d.started}</td>
+                <td>{d.finished}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
