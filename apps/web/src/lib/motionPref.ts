@@ -14,9 +14,15 @@ function parse(raw: string | null): MotionPref {
   return raw === 'fewer' ? 'fewer' : 'system';
 }
 
+// The stored setting, read once and then kept here: every animated thing on the game screen asks
+// for it on every render (hundreds of cards), and each read went out to localStorage. Forgotten
+// whenever it changes, here or in another tab.
+let cached: MotionPref | null = null;
+
 export function readMotionPref(): MotionPref {
   if (typeof window === 'undefined') return 'system';
-  return parse(readStorage(MOTION_PREF_KEY));
+  if (cached === null) cached = parse(readStorage(MOTION_PREF_KEY));
+  return cached;
 }
 
 // Everyone using the hook in this tab hears about a change straight away.
@@ -24,21 +30,24 @@ const listeners = new Set<() => void>();
 
 export function writeMotionPref(pref: MotionPref): void {
   writeStorage(MOTION_PREF_KEY, pref);
+  cached = pref;
   listeners.forEach((l) => l());
 }
 
 // One window listener for every subscriber (there are hundreds on the game screen, one per card).
+// Always on, so the cached setting never goes stale while nothing on screen is listening.
 function onStorage(e: StorageEvent) {
   // Another tab flipped it: follow along here too.
-  if (e.key === MOTION_PREF_KEY || e.key === null) listeners.forEach((l) => l());
+  if (e.key !== MOTION_PREF_KEY && e.key !== null) return;
+  cached = null;
+  listeners.forEach((l) => l());
 }
+if (typeof window !== 'undefined') window.addEventListener('storage', onStorage);
 
 function subscribe(onChange: () => void): () => void {
-  if (!listeners.size) window.addEventListener('storage', onStorage);
   listeners.add(onChange);
   return () => {
     listeners.delete(onChange);
-    if (!listeners.size) window.removeEventListener('storage', onStorage);
   };
 }
 
@@ -50,12 +59,23 @@ export function applyMotionPref(pref: MotionPref): void {
   else delete root.dataset.motion;
 }
 
-function osPrefersLess(): boolean {
-  try {
-    return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
+// The same query object for every read and for the one change listener: matchMedia() builds a
+// new one each call, and this is read on every render of every animated thing on screen.
+let osQuery: MediaQueryList | null | undefined;
+
+function getOsQuery(): MediaQueryList | null {
+  if (osQuery === undefined) {
+    try {
+      osQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;
+    } catch {
+      osQuery = null;
+    }
   }
+  return osQuery;
+}
+
+function osPrefersLess(): boolean {
+  return !!getOsQuery()?.matches;
 }
 
 /**
@@ -73,12 +93,9 @@ syncMotionLibrary(readMotionPref());
 
 const osListeners = new Set<() => void>();
 const onOsChange = () => osListeners.forEach((l) => l());
-// The same query object for adding and removing the one listener.
-let osQuery: MediaQueryList | null | undefined;
 
 function subscribeOs(onChange: () => void): () => void {
-  if (osQuery === undefined) osQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;
-  const query = osQuery;
+  const query = getOsQuery();
   if (!osListeners.size) query?.addEventListener('change', onOsChange);
   osListeners.add(onChange);
   return () => {
