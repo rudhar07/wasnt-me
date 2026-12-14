@@ -138,7 +138,7 @@ export function PlayersStrip({
               // isolate: the turn pill sits under the chip's content but over its background.
               // A small mugshot polaroid: the avatar against a height chart, a number plate with the name.
               // On a wide screen the polaroids share out the row (up to a size) instead of huddling left.
-              className={`relative isolate flex min-h-11 shrink-0 items-center gap-2 rounded-[2px] bg-panel p-1 pr-2 shadow-[0_2px_4px_rgb(28_26_23/0.25)] short:min-h-9 short:py-0.5 lg:max-w-72 lg:min-w-36 lg:flex-1 lg:shrink lg:basis-0 lg:@container/chip ${p.wrongAccusations ? 'animate-shake' : ''} ${
+              className={`relative isolate flex min-h-11 shrink-0 items-center gap-2 rounded-sm bg-panel p-1 pr-2 shadow-[0_2px_4px_rgb(28_26_23/0.25)] short:min-h-9 short:py-0.5 lg:max-w-72 lg:min-w-36 lg:flex-1 lg:shrink lg:basis-0 lg:@container/chip ${p.wrongAccusations ? 'animate-shake' : ''} ${
                 disproving && !active ? 'ring-2 ring-warn' : ''
               }`}
             >
@@ -151,7 +151,7 @@ export function PlayersStrip({
               {!fewer && lamp.holder !== p.id && lamp.off?.player === p.id && <LampOff key={lamp.off.seq} flash={lamp.off.flash} />}
               <AnimatePresence>{skip ? <SkipTag key={skip.key} /> : active && thinking && <ThinkingDots key="thinking" />}</AnimatePresence>
               {/* The badge dims when someone drops off; ease it rather than snapping. */}
-              <span className="mugshot relative inline-flex shrink-0 rounded-[1px] p-1 *:transition-[opacity,filter] *:duration-500 short:p-0.5" style={HEIGHT_CHART}>
+              <span className="mugshot relative inline-flex shrink-0 rounded-sm p-1 *:transition-[opacity,filter] *:duration-500 short:p-0.5" style={HEIGHT_CHART}>
                 {active && <TurnRing fewer={fewer} />}
                 {/* When the turn lands on someone, their avatar leaps up, squashes on landing and bounces.
                     Someone who just made a theory, showed a card, ran the logs or accused does a quick hop. */}
@@ -162,7 +162,7 @@ export function PlayersStrip({
                   <span
                     aria-hidden
                     // A paper evidence tag, edged in their colour, so look-alikes still read apart at a glance.
-                    className="pointer-events-none absolute -right-1.5 -bottom-1 z-10 rounded-[1px] border-l-[3px] bg-paper px-0.5 font-mono text-[9px] leading-[11px] font-bold text-paper-ink shadow-[0_1px_1px_rgb(28_26_23/0.35)]"
+                    className="pointer-events-none absolute -right-1.5 -bottom-1 z-10 rounded-sm border-l-[3px] bg-paper px-0.5 font-mono text-[9px] leading-[11px] font-bold text-paper-ink shadow-[0_1px_1px_rgb(28_26_23/0.35)]"
                     style={{ borderColor: avatarTint(p.avatar.color) }}
                   >
                     {tags[p.id]}
@@ -176,7 +176,7 @@ export function PlayersStrip({
               {/* On a wide screen the name sits left and the tally runs down the right, like an index card. */}
               <div className="flex min-w-0 flex-col leading-tight short:flex-row short:items-center short:gap-1.5 lg:flex-1 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
                 {/* Only the name gets cut short, so a long one never hides "(you)" or the bot mark. */}
-                <span className="flex max-w-28 min-w-0 self-start rounded-[1px] bg-paper px-1 py-px font-mono text-[11px] text-paper-ink lg:max-w-full lg:text-xs">
+                <span className="flex max-w-28 min-w-0 self-start rounded-sm bg-paper px-1 py-px font-mono text-[11px] text-paper-ink lg:max-w-full lg:text-xs">
                   {active && (
                     <span className="shrink-0 whitespace-pre" aria-label="Current turn">
                       ▶{' '}

@@ -41,13 +41,13 @@ export function ProgressBar({ done, total, solved }: { done: number; total: numb
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={Math.min(done, total)}
-        className="relative h-2.5 w-full overflow-hidden rounded-[2px] border border-pen/30 bg-panel-2"
+        className="relative h-2.5 w-full overflow-hidden rounded-sm border border-pen/30 bg-panel-2"
       >
         {/* A fill slid in from the left, so its rounded end never gets squashed. It runs a
             fifth wider than the track, off the left edge, so the spring's overshoot past full
             never opens a gap there. */}
         <motion.div
-          className={`absolute inset-y-0 right-0 left-[-20%] rounded-[2px] transition-colors duration-300 ${full ? 'bg-ok' : 'bg-pen'}`}
+          className={`absolute inset-y-0 right-0 left-[-20%] rounded-sm transition-colors duration-300 ${full ? 'bg-ok' : 'bg-pen'}`}
           initial={false}
           animate={{ x: `${((frac - 1) / 1.2) * 100}%` }}
           transition={{ type: 'spring', stiffness: 320, damping: 14 }}

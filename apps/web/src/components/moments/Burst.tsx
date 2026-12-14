@@ -37,7 +37,7 @@ export function Sparkles({ delay = 0, color = 'var(--color-warn)', reach = 90 }:
         return (
           <motion.span
             key={i}
-            className="absolute size-2 rotate-45 rounded-[2px]"
+            className="absolute size-2 rotate-45 rounded-sm"
             style={{ background: color }}
             initial={{ x: 0, y: 0, scale: 0, opacity: 0 }}
             animate={{ x: Math.cos(a) * r, y: Math.sin(a) * r * 0.6, scale: [0, 1.2, 0], opacity: [1, 1, 0] }}

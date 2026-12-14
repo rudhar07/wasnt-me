@@ -143,7 +143,7 @@ export function EventLog({
                 initial={fewer || l.seq <= seenAtMount ? false : { opacity: 0, x: -12 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                className={`flex gap-2 rounded px-2 py-1 ${TONE[l.tone]}`}
+                className={`flex gap-2 rounded-sm px-2 py-1 ${TONE[l.tone]}`}
               >
                 <span aria-hidden className="flex w-5 shrink-0 justify-center pt-px">
                   {l.card ? <CardIcon cardId={l.card} size={15} /> : <Ink name={l.icon} size={15} />}

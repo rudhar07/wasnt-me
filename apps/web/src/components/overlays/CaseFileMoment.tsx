@@ -52,7 +52,7 @@ export function CaseFileMoment({ game, cards, next }: { game: PlayerView; cards:
         className="folder relative flex h-40 w-[19rem] items-end justify-center gap-2 rounded-md rounded-tl-none px-3 pb-4 shadow-[0_14px_30px_rgb(0_0_0/0.45)] sm:h-44 sm:w-[22rem]"
         style={{ background: MANILA }}
       >
-        <span className="absolute top-2 left-4 -rotate-2 rounded-[3px] border-2 border-accent bg-panel px-1.5 font-mono text-[11px] font-black tracking-[0.2em] text-accent-text">CASE FILE</span>
+        <span className="absolute top-2 left-4 -rotate-2 rounded-sm border-2 border-accent bg-panel px-1.5 font-mono text-[11px] font-black tracking-[0.2em] text-accent-text">CASE FILE</span>
         {cards.map((id, i) => (
           <motion.div
             key={id}

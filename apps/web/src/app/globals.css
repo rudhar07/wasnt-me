@@ -78,6 +78,16 @@
   /* Body text (anything that doesn't pick a face) is Atkinson; the one typewriter is font-mono. */
   --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-special-elite), 'Courier New', ui-monospace, monospace;
+  /* Two radii and no others: small things (chips, tags, buttons, fields, the little paper slips
+     and cards) and big ones (sheets, folders, dialogs, the cork frame). The other Tailwind
+     sizes fold into these two, so a stray rounded-md or rounded-xl lands on one of them. */
+  --radius-sm: 3px;
+  --radius-lg: 6px;
+  --radius-xs: var(--radius-sm);
+  --radius-md: var(--radius-sm);
+  --radius-xl: var(--radius-lg);
+  --radius-2xl: var(--radius-lg);
+
   --font-display: var(--font-anton), Impact, 'Arial Narrow', sans-serif;
   --font-hand: var(--font-caveat), 'Bradley Hand', cursive;
 
@@ -361,7 +371,7 @@ html[data-motion='reduced'] *::after {
 /* A sheet of paper lying on the desk: no box, just paper and its shadow. Keeps a 1px border
    that is invisible by default, so a caller's border-warn etc. can still mark it. */
 @utility panel {
-  @apply rounded-[3px] border border-transparent bg-panel;
+  @apply rounded-lg border border-transparent bg-panel;
   background-image: var(--grain);
   box-shadow: var(--shadow-paper);
 }
@@ -373,7 +383,7 @@ html[data-motion='reduced'] *::after {
    like a stamp, in Anton capitals; everything else (.btn-ghost, .btn-danger, plain .btn) is
    typed, in the typewriter face and sentence case. Callers set size and spacing, never the face. */
 @utility btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[3px] px-4 font-mono tracking-[0.04em] normal-case text-sm select-none disabled:cursor-not-allowed disabled:opacity-45;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-sm px-4 font-mono tracking-[0.04em] normal-case text-sm select-none disabled:cursor-not-allowed disabled:opacity-45;
   /* Springy: a long, overshooting release so the button bounces back up past where it
      rests, and a near-instant press (below) so it feels like it gives way under a thumb. */
   transition-property: transform, box-shadow, filter, background-color, border-color, color, opacity;
@@ -466,7 +476,7 @@ html[data-motion='reduced'] *::after {
   }
 }
 @utility chip {
-  @apply inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px];
+  @apply inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-[11px];
 }
 /* A handwritten kicker above a heading, slightly tilted, like a note on a case file. */
 @utility marker {
@@ -544,7 +554,7 @@ html[data-motion='reduced'] *::after {
 /* The back of a card in table overlays: says nothing about which card it is. A sealed manila
    evidence envelope: the flap's V across the top and a red seal where it closes. */
 @utility card-back {
-  @apply rounded-[4px];
+  @apply rounded-sm;
   background-color: var(--color-manila);
   background-image:
     radial-gradient(circle at 50% 46%, var(--color-red) 0 5px, var(--color-red-dark) 5px 7px, transparent 7.5px),
@@ -561,20 +571,20 @@ html[data-motion='reduced'] *::after {
 }
 /* A manila case file for theories in table overlays. */
 @utility case-folder {
-  @apply rounded-[4px] text-ink;
+  @apply rounded-lg text-ink;
   background: linear-gradient(180deg, var(--color-manila-dark-2), var(--color-manila-dark) 40%, #33291c);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--color-cream) 8%, transparent),
     var(--shadow-lift);
 }
 @utility case-folder-tab {
-  @apply rounded-t-[4px];
+  @apply rounded-t-lg;
   background: var(--color-manila-dark-2);
 }
 /* A rubber stamp in ink: thick rough border in the text colour, a touch see-through, tilted
    by the caller. The dark ink pad behind keeps it readable on any backdrop. */
 @utility stamp {
-  @apply rounded-[6px] border-[4px] px-4 py-2 font-mono text-2xl tracking-wider uppercase sm:border-[5px] sm:px-5 sm:text-5xl sm:tracking-widest;
+  @apply rounded-sm border-[4px] px-4 py-2 font-mono text-2xl tracking-wider uppercase sm:border-[5px] sm:px-5 sm:text-5xl sm:tracking-widest;
   border-color: currentColor;
   background: rgb(27 22 18 / 0.86);
   box-shadow:
@@ -608,7 +618,7 @@ html[data-motion='reduced'] *::after {
 }
 /* The wooden frame round the cork board. */
 @utility cork-frame {
-  @apply rounded-[6px];
+  @apply rounded-lg;
   border: 10px solid var(--color-frame);
   border-image: linear-gradient(135deg, #4d3520, var(--color-frame) 40%, #24180e) 1;
   box-shadow:
@@ -672,19 +682,19 @@ html[data-motion='reduced'] *::after {
 }
 /* Any piece of paper on the desk: no border, just paper and a soft shadow. */
 @utility paper {
-  @apply rounded-[2px] bg-panel text-ink;
+  @apply rounded-sm bg-panel text-ink;
   background-image: var(--grain);
   box-shadow: var(--shadow-paper);
 }
 /* A small slip of aged paper (hand cards, mini cards, tags): paper colour, dark ink. */
 @utility paper-slip {
-  @apply rounded-[2px] bg-paper text-paper-ink;
+  @apply rounded-sm bg-paper text-paper-ink;
   background-image: var(--grain);
   box-shadow: var(--shadow-paper);
 }
 /* A polaroid: thick aged-paper frame, a wider strip at the bottom for a name in pen. */
 @utility polaroid {
-  @apply rounded-[2px] bg-paper text-paper-ink;
+  @apply rounded-sm bg-paper text-paper-ink;
   padding: 8px 8px 30px;
   background-image: var(--grain);
   box-shadow: var(--shadow-paper);
@@ -692,7 +702,7 @@ html[data-motion='reduced'] *::after {
 /* A manila folder; give it a .folder-tab child for the tab. */
 /* A dark manila folder: a big surface, so light ink. */
 @utility folder {
-  @apply rounded-[4px] text-ink;
+  @apply rounded-lg text-ink;
   position: relative;
   background: linear-gradient(180deg, var(--color-manila-dark-2), var(--color-manila-dark) 30%, #33291c);
   box-shadow:
@@ -700,7 +710,7 @@ html[data-motion='reduced'] *::after {
     var(--shadow-paper);
 }
 @utility folder-tab {
-  @apply rounded-t-[5px] font-mono text-[11px] tracking-[0.08em] text-ink uppercase;
+  @apply rounded-t-lg font-mono text-[11px] tracking-[0.08em] text-ink uppercase;
   position: absolute;
   bottom: 100%;
   left: 12px;
@@ -710,13 +720,13 @@ html[data-motion='reduced'] *::after {
 }
 /* An index card: ruled paper with a soft shadow. */
 @utility index-card {
-  @apply ruled rounded-[2px] text-paper-ink;
+  @apply ruled rounded-sm text-paper-ink;
   box-shadow: var(--shadow-paper);
 }
 /* A yellow sticky note, a little tilted, its bottom edge lifting off the desk.
    (Named sticky-note: plain `sticky` is Tailwind's position: sticky.) */
 @utility sticky-note {
-  @apply rounded-[1px] text-paper-ink;
+  @apply rounded-sm text-paper-ink;
   background: linear-gradient(170deg, #d6caae, var(--color-sticky) 60%, #c4b697);
   rotate: 1.5deg;
   box-shadow:
@@ -725,7 +735,7 @@ html[data-motion='reduced'] *::after {
 }
 /* A clear plastic evidence bag with a red label strip along the top. */
 @utility evidence-bag {
-  @apply rounded-[6px];
+  @apply rounded-lg;
   position: relative;
   background:
     linear-gradient(var(--color-accent), var(--color-accent)) top / 100% 10px no-repeat,
@@ -868,7 +878,7 @@ html[data-motion='reduced'] :is(.dust-reveal, .dust-brush, .dust-mote) {
    While it's my move the board area sits in a warm pool of lamp light with a soft pulsing rim.
    Reduced motion / Fewer animations stop the animation, leaving the static glow below. */
 .turn-glow {
-  border-radius: 6px;
+  border-radius: var(--radius-lg);
   box-shadow:
     0 0 0 2px color-mix(in srgb, var(--color-paper) 45%, transparent),
     0 0 26px 4px color-mix(in srgb, var(--color-paper) 18%, transparent);

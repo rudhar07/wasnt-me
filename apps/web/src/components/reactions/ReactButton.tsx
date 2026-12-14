@@ -113,7 +113,7 @@ export function ReactButton({ onReact, className }: { onReact: (r: ReactionId) =
                 type="button"
                 onClick={() => send(r)}
                 data-testid={`react-${r}`}
-                className="press flex min-h-12 min-w-[5.25rem] flex-col items-center justify-center gap-1 rounded-[2px] px-1.5 py-1 font-mono text-[11px] leading-none font-bold hover:bg-paper-2 focus-visible:bg-paper-2"
+                className="press flex min-h-12 min-w-[5.25rem] flex-col items-center justify-center gap-1 rounded-sm px-1.5 py-1 font-mono text-[11px] leading-none font-bold hover:bg-paper-2 focus-visible:bg-paper-2"
               >
                 <ReactionGlyph id={r} className="size-5" />
                 {REACTION_WORDS[r]}

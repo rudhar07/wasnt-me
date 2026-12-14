@@ -14,7 +14,7 @@ export function SolvedBadge({ on }: { on: boolean }) {
         <motion.span
           key="solved"
           aria-hidden
-          className="ml-2 inline-block rounded-[3px] border-2 border-accent px-1.5 py-0.5 align-middle font-mono text-[10px] leading-none font-black tracking-[0.15em] text-accent-text opacity-90 mix-blend-multiply"
+          className="ml-2 inline-block rounded-sm border-2 border-accent px-1.5 py-0.5 align-middle font-mono text-[10px] leading-none font-black tracking-[0.15em] text-accent-text opacity-90 mix-blend-multiply"
           initial={{ scale: 2.4, rotate: -25, opacity: 0 }}
           animate={{ scale: 1, rotate: -7, opacity: 1 }}
           exit={{ scale: 0, opacity: 0, transition: { duration: 0.15 } }}

@@ -247,7 +247,7 @@ export function BoardCard({
               // landscape print (short screens) a fixed spot down the card landed right on the label.
               <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-[4] flex aspect-square items-end justify-center pb-[10%] short:aspect-[2/1] short:pb-[4%] lg:[@media(max-height:900px)]:aspect-[4/3] lg:[@media(max-height:900px)]:pb-[4%]">
                 <motion.span
-                  className="paper-scope rounded-[2px] border-2 border-accent bg-paper/90 px-1 py-0.5 font-mono text-[10px] leading-none font-black tracking-[0.15em] text-accent uppercase shadow-[1px_2px_3px_rgb(0_0_0/0.35)] @[10rem]/card:border-[3px] @[10rem]/card:px-2 @[10rem]/card:py-1 @[10rem]/card:text-sm @[16rem]/card:text-lg"
+                  className="paper-scope rounded-sm border-2 border-accent bg-paper/90 px-1 py-0.5 font-mono text-[10px] leading-none font-black tracking-[0.15em] text-accent uppercase shadow-[1px_2px_3px_rgb(0_0_0/0.35)] @[10rem]/card:border-[3px] @[10rem]/card:px-2 @[10rem]/card:py-1 @[10rem]/card:text-sm @[16rem]/card:text-lg"
                   initial={fewer ? false : { opacity: 0, scale: 2.4, rotate: -24 }}
                   animate={{ opacity: 1, scale: 1, rotate: -8 }}
                   transition={{ type: 'spring', stiffness: 520, damping: 18, delay: 0.2 }}

@@ -240,7 +240,7 @@ export function Reveal({
               return (
                 <motion.div
                   key={catId}
-                  className="polaroid flex flex-col items-center gap-2 rounded-[2px] bg-panel p-4 text-center shadow-[0_4px_10px_rgb(28_26_23/0.3)]"
+                  className="polaroid flex flex-col items-center gap-2 rounded-sm bg-panel p-4 text-center shadow-[0_4px_10px_rgb(28_26_23/0.3)]"
                   style={{ transformPerspective: 600 }}
                   // Flung out of the file: from low down, small and spinning, landing with a big bounce.
                   initial={replay ? false : { rotateY: 180, rotate: i % 2 ? 18 : -18, scale: 0.3, y: 110, opacity: 0 }}
@@ -252,7 +252,7 @@ export function Reveal({
                   {card && artFor(catId) === 'polaroid' && hasPortrait(card.id) ? (
                     // The culprit's mugshot reacts to the verdict: caught when the case is cracked,
                     // grinning when they got away with it.
-                    <span aria-hidden className="block size-16 overflow-hidden rounded-[2px] shadow-[inset_0_0_0_1px_rgb(28_26_23/0.16)]">
+                    <span aria-hidden className="block size-16 overflow-hidden rounded-sm shadow-[inset_0_0_0_1px_rgb(28_26_23/0.16)]">
                       <SuspectPortrait
                         cardId={card.id}
                         mood={!reached('verdict') ? 'neutral' : result?.reason === 'solved' ? 'caught' : 'celebrating'}
@@ -482,7 +482,7 @@ function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room:
                         data-testid={`vote-${p.name}`}
                         aria-pressed={picked}
                         onClick={() => send({ type: 'vote', playerId: p.id })}
-                        className={`polaroid press relative flex h-full min-h-12 w-full flex-col items-center gap-1.5 rounded-[2px] bg-panel px-2 pt-3 pb-3 text-center shadow-[0_4px_10px_rgb(28_26_23/0.3)] ${
+                        className={`polaroid press relative flex h-full min-h-12 w-full flex-col items-center gap-1.5 rounded-sm bg-panel px-2 pt-3 pb-3 text-center shadow-[0_4px_10px_rgb(28_26_23/0.3)] ${
                           picked ? 'ring-[3px] ring-accent-text' : ''
                         }`}
                       >
@@ -492,7 +492,7 @@ function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room:
                           {lines.length > 0 ? lines.map((l) => <span key={l}>{l}</span>) : <span>Never had to answer</span>}
                         </span>
                         {picked && (
-                          <span className="absolute -top-2 -right-2 rotate-[8deg] rounded-[3px] border-2 border-accent-text bg-panel px-1.5 py-0.5 font-mono text-xs font-bold tracking-wider text-accent-text uppercase">
+                          <span className="absolute -top-2 -right-2 rotate-[8deg] rounded-sm border-2 border-accent-text bg-panel px-1.5 py-0.5 font-mono text-xs font-bold tracking-wider text-accent-text uppercase">
                             Your pick
                           </span>
                         )}

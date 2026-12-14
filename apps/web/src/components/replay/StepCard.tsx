@@ -34,12 +34,12 @@ export function StepCard({ game, replay, step, text }: { game: PlayerView; repla
         const t = tag(replay.holders[id]);
         return (
           <li key={id} className="flex w-[4.5rem] flex-col items-center gap-1 sm:w-24">
-            <span className={`block rounded-[3px] ${t.answer ? 'ring-[3px] ring-accent' : ''}`}>
+            <span className={`block rounded-sm ${t.answer ? 'ring-[3px] ring-accent' : ''}`}>
               <CardThumb card={card} kind={artFor(cat ?? categoryOfCard(c, id))} className="size-14 sm:size-20" />
             </span>
             <span className="line-clamp-2 max-w-full text-center font-ui text-xs leading-tight font-semibold break-words">{card.short}</span>
             <span
-              className={`max-w-full truncate rounded-[2px] px-1 font-mono text-[10px] tracking-wider uppercase ${
+              className={`max-w-full truncate rounded-sm px-1 font-mono text-[10px] tracking-wider uppercase ${
                 t.answer ? 'border border-accent text-accent-text' : 'text-muted'
               }`}
             >
@@ -89,7 +89,7 @@ export function StepCard({ game, replay, step, text }: { game: PlayerView; repla
       {verdict && (
         <span
           aria-hidden
-          className={`absolute top-1 right-3 rotate-[6deg] rounded-[3px] border-2 px-1.5 font-mono text-xs font-bold tracking-widest uppercase ${
+          className={`absolute top-1 right-3 rotate-[6deg] rounded-sm border-2 px-1.5 font-mono text-xs font-bold tracking-widest uppercase ${
             verdict.tone === 'ok' ? 'border-ok text-ok' : verdict.tone === 'warn' ? 'border-warn text-warn' : 'border-bad text-bad'
           }`}
         >

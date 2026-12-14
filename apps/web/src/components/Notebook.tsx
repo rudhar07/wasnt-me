@@ -352,7 +352,7 @@ export function Notebook({
                         {answer ? <Target weight="bold" className="size-5" /> : <AvatarGlyph emoji={col.emoji} glyph={col.glyph} className="size-4" />}
                         {col.tag && (
                           <span
-                            className="absolute -right-2 -bottom-1 rounded-[1px] border-l-[3px] bg-paper px-0.5 font-mono text-[9px] leading-[11px] font-bold text-paper-ink shadow-[0_1px_1px_rgb(28_26_23/0.35)]"
+                            className="absolute -right-2 -bottom-1 rounded-sm border-l-[3px] bg-paper px-0.5 font-mono text-[9px] leading-[11px] font-bold text-paper-ink shadow-[0_1px_1px_rgb(28_26_23/0.35)]"
                             style={{ borderColor: avatarTint(col.color) }}
                           >
                             {col.tag}

@@ -103,7 +103,7 @@ export function LampOff({ flash }: { flash: boolean }) {
       {flash && (
         <motion.span
           aria-hidden
-          className="pointer-events-none absolute inset-0 z-20 rounded-[2px] bg-ink mix-blend-screen"
+          className="pointer-events-none absolute inset-0 z-20 rounded-sm bg-ink mix-blend-screen"
           initial={{ opacity: 0 }}
           animate={{ opacity: [0, 0.55, 0] }}
           transition={{ duration: 0.5, times: [0, 0.15, 1], ease: 'easeOut' }}

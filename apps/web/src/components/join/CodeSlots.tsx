@@ -29,7 +29,7 @@ export function CodeSlots({
         return (
           <div
             key={i}
-            className={`relative flex min-h-14 items-center justify-center rounded-[3px] border-2 bg-bg/70 font-mono text-3xl leading-none text-ink uppercase shadow-[inset_0_2px_5px_rgb(0_0_0/0.55)] transition-colors duration-150 ${
+            className={`relative flex min-h-14 items-center justify-center rounded-sm border-2 bg-bg/70 font-mono text-3xl leading-none text-ink uppercase shadow-[inset_0_2px_5px_rgb(0_0_0/0.55)] transition-colors duration-150 ${
               invalid ? 'border-bad text-bad' : next ? 'border-accent-text' : ch ? 'border-muted' : 'border-line'
             }`}
           >

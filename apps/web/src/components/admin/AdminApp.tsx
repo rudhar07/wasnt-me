@@ -430,8 +430,8 @@ function Breakdown({ title, rows }: { title: string; rows: Array<[string, number
               <span>{label}</span>
               <span className="font-mono tabular-nums">{n}</span>
             </div>
-            <div className="mt-1 h-2 rounded bg-panel-2">
-              <div className="h-2 rounded bg-accent" style={{ width: `${(n / max) * 100}%` }} />
+            <div className="mt-1 h-2 rounded-sm bg-panel-2">
+              <div className="h-2 rounded-sm bg-accent" style={{ width: `${(n / max) * 100}%` }} />
             </div>
           </li>
         ))}
@@ -804,7 +804,7 @@ function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onCha
               <CopyButton text={() => errorReport(e)} />
             </div>
             {open === e.id && (
-              <pre className="mt-2 max-h-64 overflow-auto rounded bg-black/40 p-2 font-mono text-[11px] whitespace-pre-wrap text-muted">
+              <pre className="mt-2 max-h-64 overflow-auto rounded-sm bg-black/40 p-2 font-mono text-[11px] whitespace-pre-wrap text-muted">
                 {e.stack}
                 {e.ua ? `\n\n${e.ua}` : ''}
               </pre>

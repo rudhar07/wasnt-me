@@ -230,12 +230,12 @@ export function EvidenceArt({
   return (
     <span
       data-art={kind}
-      className={`@container/face peer/art paper-scope relative flex w-full flex-col rounded-[2px] bg-paper text-paper-ink ${PAD[size]} ${kind === 'polaroid' ? 'pb-0' : ''} ${className}`}
+      className={`@container/face peer/art paper-scope relative flex w-full flex-col rounded-sm bg-paper text-paper-ink ${PAD[size]} ${kind === 'polaroid' ? 'pb-0' : ''} ${className}`}
       style={{ backgroundImage: FACE_BG, boxShadow: 'var(--shadow-paper)', ...style }}
     >
       {fixing === 'tape' && <Tape seed={card.id} />}
       <span
-        className={`relative flex w-full items-center justify-center overflow-hidden rounded-[1px] ${
+        className={`relative flex w-full items-center justify-center overflow-hidden rounded-sm ${
           // A laptop 900px tall or less: a landscape print, so all four rows fit the height.
           size === 'board' ? 'aspect-square short:aspect-[2/1] lg:[@media(max-height:900px)]:aspect-[4/3]' : 'aspect-square'
         } ${dim ? 'opacity-70 saturate-[0.45]' : ''}`}
@@ -273,7 +273,7 @@ export function CardThumb({ card, kind, className = 'size-9' }: { card: Card; ki
   return (
     <span
       aria-hidden
-      className={`paper-scope relative flex shrink-0 items-center justify-center overflow-hidden rounded-[2px] text-paper-ink ${className}`}
+      className={`paper-scope relative flex shrink-0 items-center justify-center overflow-hidden rounded-sm text-paper-ink ${className}`}
       style={{
         background: portrait ? 'var(--color-photo)' : 'var(--color-paper-2)',
         boxShadow: 'inset 0 0 0 1px rgb(28 26 23 / 0.16), inset 0 0 8px rgb(60 40 20 / 0.28)',
@@ -301,7 +301,7 @@ export function MineSticky({ className = '' }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={`pointer-events-none absolute ${TAG_SPOT} z-[3] block rotate-[6deg] rounded-[1px] bg-accent px-1.5 py-[3px] font-mono text-[10px] leading-none tracking-wider text-accent-ink shadow-[1px_2px_3px_rgb(0_0_0/0.35)] ${TAG_BIG} ${className}`}
+      className={`pointer-events-none absolute ${TAG_SPOT} z-[3] block rotate-[6deg] rounded-sm bg-accent px-1.5 py-[3px] font-mono text-[10px] leading-none tracking-wider text-accent-ink shadow-[1px_2px_3px_rgb(0_0_0/0.35)] ${TAG_BIG} ${className}`}
     >
       MINE
     </span>
@@ -313,7 +313,7 @@ export function TableTag({ className = '' }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={`paper-scope pointer-events-none absolute ${TAG_SPOT} z-[3] block -rotate-[5deg] rounded-[1px] border border-pen bg-paper-2 px-1 py-[3px] font-mono text-[9px] leading-none tracking-wider text-pen shadow-[1px_2px_3px_rgb(0_0_0/0.35)] ${TAG_BIG} ${className}`}
+      className={`paper-scope pointer-events-none absolute ${TAG_SPOT} z-[3] block -rotate-[5deg] rounded-sm border border-pen bg-paper-2 px-1 py-[3px] font-mono text-[9px] leading-none tracking-wider text-pen shadow-[1px_2px_3px_rgb(0_0_0/0.35)] ${TAG_BIG} ${className}`}
     >
       FACE UP
     </span>
