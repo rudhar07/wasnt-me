@@ -1,6 +1,6 @@
 import {
   findCard,
-  getCase,
+  gameCase,
   type CardId,
   type CategoryId,
   type GameOverReason,
@@ -284,7 +284,7 @@ export function stepText(
   meId: PlayerId | null = game.me?.id ?? null,
   holders: Record<CardId, Holder> | null = null,
 ): StepText {
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const name = (id: PlayerId | null) => {
     if (id && id === meId) return 'You';
     return game.players.find((p) => p.id === id)?.name ?? 'Someone';
@@ -312,6 +312,8 @@ export function stepText(
         step.faceUp.length ? `Face-up on the table for everyone: ${list(step.faceUp.map(card))}.` : 'No cards were face-up on the table.',
         'The answer went into the sealed case file. It was never in anyone’s hand, so nobody could ever show it.',
       ];
+      // Even deal: say which spare cards were in play, so a seventh suspect isn't a surprise.
+      if (game.extras?.length) lines.splice(1, 0, `Even deal added ${list(game.extras.map(card))}, so everyone held the same number of cards.`);
       if (step.first) lines.push(`${name(step.first)} went first.`);
       return { heading: 'The deal', lines: [...lines, ...solvableLines] };
     }

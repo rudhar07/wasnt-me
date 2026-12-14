@@ -1,6 +1,6 @@
 'use client';
 
-import { findCard, getCase, type CardId, type PlayerView, type Selection } from '@wasnt-me/engine';
+import { categoryOfCard, findCard, gameCase, type CardId, type PlayerView, type Selection } from '@wasnt-me/engine';
 import type { Holder, Replay, ReplayStep, StepText } from '@/lib/replay';
 import { artFor, CardThumb } from '../evidence/EvidenceArt';
 import { Ink, type InkName } from '../icons/Ink';
@@ -20,7 +20,7 @@ const ICON: Record<ReplayStep['kind'], InkName> = {
  * are decoration: every fact on them is in the sentences, which are what a screen reader reads.
  */
 export function StepCard({ game, replay, step, text }: { game: PlayerView; replay: Replay; step: ReplayStep; text: StepText }) {
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const meId = game.me?.id ?? null;
   const nameOf = (id: string) => (id === meId ? 'You' : (game.players.find((p) => p.id === id)?.name ?? 'Someone'));
   const tag = (h: Holder | undefined): { text: string; answer: boolean } =>
@@ -35,7 +35,7 @@ export function StepCard({ game, replay, step, text }: { game: PlayerView; repla
         return (
           <li key={id} className="flex w-[4.5rem] flex-col items-center gap-1 sm:w-24">
             <span className={`block rounded-[3px] ${t.answer ? 'ring-[3px] ring-accent' : ''}`}>
-              <CardThumb card={card} kind={artFor(cat ?? c.categories.find((k) => k.cards.some((x) => x.id === id))?.id)} className="size-14 sm:size-20" />
+              <CardThumb card={card} kind={artFor(cat ?? categoryOfCard(c, id))} className="size-14 sm:size-20" />
             </span>
             <span className="line-clamp-2 max-w-full text-center font-ui text-xs leading-tight font-semibold break-words">{card.short}</span>
             <span

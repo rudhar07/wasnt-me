@@ -1,6 +1,6 @@
 'use client';
 
-import { findCard, getCase, type CardId, type PlayerView } from '@wasnt-me/engine';
+import { findCard, gameCase, type CardId, type PlayerView } from '@wasnt-me/engine';
 import { CardIcon } from '@/lib/cardIcons';
 import type { Replay } from '@/lib/replay';
 import { AvatarBadge } from '../ui';
@@ -11,7 +11,7 @@ import { AvatarBadge } from '../ui';
  * where each one was hiding.
  */
 export function HandsSummary({ game, replay, named }: { game: PlayerView; replay: Replay; named: ReadonlySet<CardId> }) {
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const meId = game.me?.id ?? null;
   const chip = (id: CardId, answer = false) => {
     const card = findCard(c, id);
