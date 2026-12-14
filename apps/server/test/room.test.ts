@@ -1048,6 +1048,20 @@ describe('quick reactions', () => {
     expect(reactsTo(t, 'c2')).toEqual([]);
   });
 
+  it("a socket that only ever reacts doesn't keep a quiet room alive", () => {
+    const { t, room, send } = setup(['Arjun', 'Priya'], 0);
+    for (let at = 0; at < ROOM_TTL_MS; at += REACT_REFILL_MS * 4) send('c1', { type: 'react', reaction: 'hmm' }, at);
+    expect(room.expired).toBe(false);
+    expect(room.nextWakeAt()).toBe(ROOM_TTL_MS);
+    room.tick(ROOM_TTL_MS);
+    expect(room.expired).toBe(true);
+    expect(t.closed.get('c1')).toBe(4004);
+    // Nothing more goes out once it has expired, reactions included.
+    const sent = t.sent.get('c2')!.length;
+    send('c1', { type: 'react', reaction: 'hmm' }, ROOM_TTL_MS + 1);
+    expect(t.sent.get('c2')!.length).toBe(sent);
+  });
+
   it("doesn't touch the game: turn, clock and phase are as they were", () => {
     const { t, send } = setup(['Arjun', 'Priya', 'Rahul'], 0);
     send('c1', { type: 'start' }, 0);
