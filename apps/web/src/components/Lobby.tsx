@@ -492,7 +492,13 @@ export function Lobby({
                   ? `All ${MAX_PLAYERS} seats are taken: you're observing, and get a seat if one frees up. `
                   : 'Observing. '
                 : ''}
-              {need > 0 ? `Waiting for ${need} more player${need > 1 ? 's' : ''}, then ${hostName} starts` : `Waiting for ${hostName} to start`}
+              {/* The host's tab is closed or their phone asleep: nobody can start until they're back,
+                  and if they aren't, the server hands the room to someone here after a short wait. */}
+              {host && !host.connected
+                ? `${hostName} (host) is away. If they’re not back soon, someone here takes over as host`
+                : need > 0
+                  ? `Waiting for ${need} more player${need > 1 ? 's' : ''}, then ${hostName} starts`
+                  : `Waiting for ${hostName} to start`}
               <span aria-hidden className="typing-dots">
                 …
               </span>
