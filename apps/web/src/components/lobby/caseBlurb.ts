@@ -6,6 +6,7 @@ const TAGLINES: Record<string, string> = {
   postmortem: 'Someone took down prod at 2 AM, the night before demo day.',
   'stolen-proof': 'A famous handwritten proof vanished the night before the big conference.',
   shaadi: 'Somebody ruined the five-tier wedding cake, and four hundred guests saw nothing.',
+  'group-project': 'The final presentation got deleted the night before submission. Someone in the group did it.',
 };
 
 export function caseTagline(c: Case): string {

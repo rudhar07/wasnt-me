@@ -43,6 +43,16 @@ const SENDER_ICON: Record<string, InkName> = {
   '@videographer': 'film',
   '@valet-bhaiya': 'key',
   '@halwai': 'fire',
+  // The Group Project
+  '@canteen-bhaiya': 'coffee',
+  '@xerox-uncle': 'files',
+  '@drive-activity': 'robot',
+  '@pg-aunty': 'key',
+  '@helpful-senior': 'idea',
+  '@class-group': 'users',
+  '@papa': 'bell',
+  '@lab-assistant': 'logs',
+  '@last-year-batch': 'hourglass',
 };
 
 /** The ink icon for a chat sender's avatar square (render it with <Ink name={…} />). */
