@@ -15,6 +15,10 @@ export default defineConfig({
   use: {
     baseURL: remote ?? 'http://localhost:3000',
     trace: 'retain-on-failure',
+    // A tap or page load that can't happen (a button that stays disabled, a page that never
+    // comes) fails within seconds, naming what it waited for, instead of eating the test's budget.
+    actionTimeout: 15_000,
+    navigationTimeout: 30_000,
   },
   projects: [
     { name: 'android', use: { ...devices['Pixel 7'] } },
