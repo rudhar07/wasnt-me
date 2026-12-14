@@ -750,6 +750,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           alibiAway={feedbackUp}
         />
         </div>
+        {/* Back to the report from the board. It used to float over the board above this bar,
+            on top of a column of cards (and most of a row on a sideways phone). */}
+        {over && !revealOpen && incidentReport('mt-2 w-full justify-center short:min-[760px]:mt-0 short:min-[760px]:w-auto short:min-[760px]:shrink-0')}
       </div>
 
       {/* Phones: drag the handle above the action bar to peek at your cards. */}
@@ -802,9 +805,6 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       {over && revealOpen && (
         <Reveal code={code} game={game} room={room} send={send} sending={snapshot.sending} clockOffset={clockOffset} onClose={() => setRevealOpen(false)} />
       )}
-      {/* Phones: floating over the board, clear of the action bar. Wide screens have it in the
-          log's title bar: floating at the log's corner it sat on the log's newest lines. */}
-      {over && !revealOpen && incidentReport('fixed right-3 bottom-24 z-40 shadow-xl lg:hidden')}
     </div>
   );
 }
