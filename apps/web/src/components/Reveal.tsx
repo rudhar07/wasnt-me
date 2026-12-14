@@ -23,6 +23,7 @@ import { SlideIn } from './reveal/SlideIn';
 import { Stamp } from './reveal/Stamp';
 import { StatCards } from './reveal/StatCards';
 import { DEAL_GAP, useRevealSequence } from './reveal/useRevealSequence';
+import { passText, showText, tableRecords } from './reveal/evidence';
 import { AvatarBadge, isTopDialog, trapTab, useCountdown } from './ui';
 import { artFor, CardThumb } from './evidence/EvidenceArt';
 import { hasPortrait, SuspectPortrait } from './suspects/SuspectPortrait';
@@ -398,6 +399,7 @@ function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room:
   const c = getCase(game.caseId);
   // Whoever left the room while the vote was open isn't waited for (nor marked as left, so their
   // hand stays hidden): count them only if they voted before going, or "3/4 voted" closes at 3.
+  const records = useMemo(() => tableRecords(game), [game]);
   const eligible = game.players.filter((p) => !p.left && (room.members.some((m) => m.id === p.id) || vote.voted.includes(p.id)));
 
   if (vote.open) {
@@ -431,25 +433,42 @@ function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room:
           </span>
         </p>
         {canVote ? (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {game.players
-              .filter((p) => p.id !== meId)
-              .map((p) => (
-                <button
-                  key={p.id}
-                  data-testid={`vote-${p.name}`}
-                  aria-pressed={vote.mine === p.id}
-                  onClick={() => send({ type: 'vote', playerId: p.id })}
-                  className={`press flex min-h-12 items-center gap-2 rounded-sm border px-2 text-left text-sm ${
-                    vote.mine === p.id ? 'border-warn bg-warn/15' : 'border-line bg-panel-2'
-                  }`}
-                >
-                  <AvatarBadge avatar={p.avatar} size="sm" />
-                  <span className="min-w-0 truncate">{p.name}</span>
-                  {vote.mine === p.id && <span className="ml-auto text-warn">✓</span>}
-                </button>
-              ))}
-          </div>
+          <>
+            {/* The line-up: each suspect's public record as an answerer, so the vote is a deduction. */}
+            <p className="mb-3 text-xs text-muted">What the table saw when theories came round. A Leaker’s lie looks just like a “couldn’t disprove”.</p>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="The line-up">
+              {game.players
+                .filter((p) => p.id !== meId)
+                .map((p, i) => {
+                  const r = records.get(p.id);
+                  const lines = [...passText(r?.passes ?? []), showText(r?.showed ?? 0)].filter((l): l is string => !!l);
+                  const picked = vote.mine === p.id;
+                  return (
+                    <li key={p.id} className={i % 2 ? 'rotate-[1.2deg]' : '-rotate-[1.2deg]'}>
+                      <button
+                        data-testid={`vote-${p.name}`}
+                        aria-pressed={picked}
+                        onClick={() => send({ type: 'vote', playerId: p.id })}
+                        className={`polaroid press relative flex h-full min-h-12 w-full flex-col items-center gap-1.5 rounded-[2px] bg-panel px-2 pt-3 pb-3 text-center shadow-[0_4px_10px_rgb(28_26_23/0.3)] ${
+                          picked ? 'ring-[3px] ring-accent-text' : ''
+                        }`}
+                      >
+                        <AvatarBadge avatar={p.avatar} />
+                        <span className="max-w-full truncate font-hand text-xl leading-tight">{p.name}</span>
+                        <span className="flex flex-col font-mono text-xs leading-snug text-muted [&>*:nth-child(2)]:mb-0.5" data-testid="suspect-record">
+                          {lines.length > 0 ? lines.map((l) => <span key={l}>{l}</span>) : <span>Never had to answer</span>}
+                        </span>
+                        {picked && (
+                          <span className="absolute -top-2 -right-2 rotate-[8deg] rounded-[3px] border-2 border-accent-text bg-panel px-1.5 py-0.5 font-mono text-xs font-bold tracking-wider text-accent-text uppercase">
+                            Your pick
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+            </ul>
+          </>
         ) : (
           <p className="text-sm text-muted">{game.me ? 'You left the game, so you don’t vote.' : 'Spectators don’t vote.'} Results in a moment…</p>
         )}
