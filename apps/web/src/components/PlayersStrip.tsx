@@ -98,11 +98,13 @@ export function PlayersStrip({
     <div className="relative">
       {/* When the chips run off the edge (a phone, a full table), the strip takes keyboard focus
           so the arrow keys can scroll it: Safari never focuses a scroller by itself. When they all
-          fit it's no stop at all. Its ring is drawn inside, as the strip runs edge to edge. */}
+          fit it's no stop at all. Its ring is drawn inside, as the strip runs edge to edge.
+          It only scrolls sideways: the turn light and the baton poke a few px past its bottom
+          (more on a short screen), which would otherwise let it jiggle up and down under a thumb. */}
       <ul
         ref={list}
         tabIndex={scrolls ? 0 : undefined}
-        className="relative flex gap-3 overflow-x-auto px-3 pt-3 pb-2 -outline-offset-4! short:pt-1.5 short:pb-1 lg:gap-5 lg:px-5 lg:pt-2"
+        className="relative flex gap-3 overflow-x-auto overflow-y-hidden px-3 pt-3 pb-2 -outline-offset-4! short:pt-1.5 short:pb-1 lg:gap-5 lg:px-5 lg:pt-2"
         aria-label="Players"
       >
         {game.players.map((p, i) => {
