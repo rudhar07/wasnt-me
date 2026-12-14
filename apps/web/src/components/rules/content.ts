@@ -60,7 +60,7 @@ export const RULES: Rules = {
   goal:
     'Kuch toh gadbad hui hai, and everyone says “wasn’t me”. One card from each group (**Who**, **How**, **Where**…) is hidden. Find all the hidden cards first and you win.',
   flow: [
-    'Every other card is dealt out. **A card someone holds is not the answer.** Spare cards lie face-up: not the answer either. Yours are in [hand] **Hand & tips**.',
+    'Every other card is dealt out. **A card someone holds is not the answer.** Yours are in [hand] **Hand & tips**. **Even deal** (on unless the host turns it off) adds a spare card to a group or two when needed, so everyone holds the same number; it can be the answer too. Off, cards left over lie face-up: not the answer either.',
     'You also get a **secret tip** (two in a 3-player game), a true hint only you see. Bhool mat jaana (don’t forget it)!',
     'On your turn, **guess**: pick one card from each group on the board, then tap **Make theory**. A theory is only a question to the table: nobody is accused and nothing is lost if it’s wrong.',
     `The next player round the table who holds one of them **secretly shows you one** (${DISPROVE_SECONDS} seconds). Others only see that a card was shown.`,
