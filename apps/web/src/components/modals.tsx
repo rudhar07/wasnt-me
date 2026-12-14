@@ -1,6 +1,6 @@
 'use client';
 
-import { activeCategories, categoryOfCard, findCard, getCase, PIP_TURNS, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
+import { activeCategories, availableActions, categoryOfCard, findCard, getCase, PIP_TURNS, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { AnimatePresence, motion, type Variants } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { chatTime, clueMessage, logQuestions, senderIcon, type LogQuestion, type LogResult } from '@/lib/clues';
@@ -719,6 +719,9 @@ export function LogResultModal({ result, onClose }: { result: LogResult | null; 
 export function InboxModal({ open, game, onClose }: { open: boolean; game: PlayerView; onClose: () => void }) {
   if (!open || !game.me || (game.me.clues.length === 0 && !game.leakerMode)) return null;
   const n = game.me.clues.length;
+  // The briefing can be up while a card is owed (it holds the disprove sheet off while there's
+  // time): say who's waiting, so the clock running on them isn't a surprise.
+  const asker = availableActions(game).disprove && game.pending ? nameOf(game, game.pending.theorist, game.me.id) : null;
   return (
     <Modal open title={
         <>
@@ -727,6 +730,12 @@ export function InboxModal({ open, game, onClose }: { open: boolean; game: Playe
         </>
       } labelledBy="inbox-title" onClose={onClose}>
       <div className="flex flex-col gap-3" data-testid="inbox">
+        {asker && (
+          <p className="font-ui flex items-center gap-2 rounded-lg border-2 border-accent bg-accent/10 px-3 py-2 text-sm font-semibold text-ink" data-testid="inbox-asker">
+            <Ink name="card" className="shrink-0" />
+            {asker} is waiting for you to show a card.
+          </p>
+        )}
         {game.me.isLeaker ? (
           // The secret role is slipped to you like a note: it pops up and gives a sly little tilt.
           <motion.div
