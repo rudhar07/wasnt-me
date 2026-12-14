@@ -444,7 +444,7 @@ export function Lobby({
             <>
               <p role="status" className={`min-w-0 grow-[999] basis-36 font-mono text-xs leading-snug ${ready ? 'text-ok' : 'text-muted'}`}>
                 {solo && ready && !away
-                  ? `You vs ${bots} bot${bots > 1 ? 's' : ''} · no timer · start when you’re ready`
+                  ? `You vs ${bots} bot${bots > 1 ? 's' : ''} · ${room.settings.turnSeconds ? `${room.settings.turnSeconds}s a turn` : 'no timer'} · start when you’re ready`
                   : startStatus(here, away)}
               </p>
               {botsInStrip && (
