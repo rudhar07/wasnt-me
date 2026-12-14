@@ -188,6 +188,10 @@ function parseSettings(v: unknown): Partial<Settings> | null {
         if (typeof val !== 'boolean') return null;
         out.leakerMode = val;
         break;
+      case 'evenDeal':
+        if (typeof val !== 'boolean') return null;
+        out.evenDeal = val;
+        break;
       default:
         return null;
     }

@@ -197,6 +197,8 @@ export class RoomCore {
     const s = clone(snapshot);
     for (const m of s.members) m.disconnectedAt = m.bot ? null : (m.disconnectedAt ?? now);
     s.hindsight ??= null;
+    // Rooms saved before Even deal existed get it on, like a new room.
+    s.settings.evenDeal ??= DEFAULT_SETTINGS.evenDeal;
     const room = new RoomCore(s, transport, rng);
     // Whoever was already away before the restart was shown so; everyone else gets the usual moment to reconnect.
     for (const m of s.members) if (m.disconnectedAt !== null && m.disconnectedAt < now) room.awayShown.set(m.id, m.disconnectedAt);
