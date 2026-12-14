@@ -204,16 +204,17 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
             {actions.makeTheory && (
               // One hop and glow the moment the last row is picked: "you can go now".
               <ReadyNudge ready={lit} className="flex-1">
-                {/* A narrow bar (a small phone, or the board column of a 1024px tablet) drops "Make" so the
-                    label stays on one line and Accuse stays on screen; the name stays whole. */}
+                {/* "Make theory" on every screen. A narrow bar (a small phone, or the board column of a
+                    1024px tablet) drops the magnifier instead, so the label stays on one line and
+                    Accuse stays on screen. */}
                 <button
                   className={`${complete && !lit ? 'btn-ghost' : 'btn-primary'} flex-1 whitespace-nowrap px-3 ${SQUASH}`}
                   disabled={!complete}
                   aria-disabled={held}
                   aria-busy={busy === 'makeTheory' || undefined}
-                  // Starts with what's on it ("Theory 2/4" until every row is picked), so a voice
-                  // command naming what's on screen finds it; "Make theory" stays in the name.
-                  aria-label={complete ? 'Make theory' : `Theory ${pickedRows}/${game.categories.length}, Make theory`}
+                  // What's on it ("Make theory 2/4" until every row is picked), so a voice command
+                  // naming what's on screen finds it.
+                  aria-label={complete ? 'Make theory' : `Make theory ${pickedRows}/${game.categories.length}`}
                   aria-describedby={complete ? undefined : theoryWhyId}
                   onClick={() => once({ type: 'makeTheory', theory: pick(selection, game.categories) })}
                 >
@@ -224,10 +225,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                     {busy === 'makeTheory' ? (
                       'Filing…'
                     ) : (
-                      <>
-                        {/* Until it can be pressed, the pick count takes the place of "Make". */}
-                        <span className={complete ? 'hidden @min-[22rem]:inline' : 'hidden'}>Make </span>theory
-                      </>
+                      'Make theory'
                     )}
                   </span>
                   {/* Greyed out until every row has a pick: the count says how far along that is. */}
