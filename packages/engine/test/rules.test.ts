@@ -376,6 +376,22 @@ describe('players leaving', () => {
     s.players[1]!.left = true;
     expectError(s, 'p2', { type: 'endTurn' }, 'NOT_A_PLAYER');
   });
+
+  it('removing a player from a finished game is refused cleanly, however it ended', () => {
+    const solved = act(riggedFour(), 'p1', { type: 'accuse', accusation: ANSWER });
+    let abandoned = riggedFour();
+    for (const id of ['p2', 'p3', 'p4']) abandoned = act(abandoned, SYSTEM, { type: 'playerLeft', playerId: id });
+    let leakerAbandoned = newGame(4, { leakerMode: true });
+    for (const id of ['p1', 'p2', 'p3']) leakerAbandoned = act(leakerAbandoned, SYSTEM, { type: 'playerLeft', playerId: id });
+    for (const s of [solved, abandoned, leakerAbandoned]) {
+      expect(s.phase).toBe('GAME_OVER');
+      expect(s.vote?.open ?? false).toBe(false);
+      for (const p of s.players) {
+        const r = applyAction(s, SYSTEM, { type: 'playerLeft', playerId: p.id }, { now: 0, rng: seededRng(1) });
+        expect('error' in r && r.error.code).toBe('GAME_OVER');
+      }
+    }
+  });
 });
 
 describe('run the logs', () => {

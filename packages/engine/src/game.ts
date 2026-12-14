@@ -601,8 +601,10 @@ function playerLeft(s: GameState, out: LogEntry[], actor: PlayerId, playerId: un
   if (p.left) return err('NOT_ALLOWED', 'That player has already left.');
 
   if (s.phase === 'GAME_OVER') {
-    // Leaker vote: stop waiting for them, but keep their hand hidden until the reveal.
-    const v = s.vote!;
+    // Leaker vote: stop waiting for them, but keep their hand hidden until the reveal. With no
+    // vote open (any other finished game) there is nothing left for them to leave.
+    const v = s.vote;
+    if (!v?.open) return err('GAME_OVER', 'The game is over.');
     if (v.gone?.includes(p.id)) return err('NOT_ALLOWED', 'That player has already left.');
     v.gone = [...(v.gone ?? []), p.id];
     closeVoteIfAllIn(s, out);
