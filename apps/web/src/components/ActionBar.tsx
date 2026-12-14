@@ -43,6 +43,8 @@ type Props = {
   clockOffset: number;
   /** Moves sent that the server hasn't settled yet (from useRoom). */
   sending: TrackedType[];
+  /** The feedback sheet (with its own Alibi) is up: the PIP note's little Alibi keeps out of sight meanwhile. */
+  alibiAway?: boolean;
 };
 
 /** My turn's moves: each one ends the step, so while one is in flight the whole bar waits. */
@@ -71,7 +73,7 @@ export function ActionBar(props: Props) {
   );
 }
 
-function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, onShowDisprove, clockOffset, sending }: Props) {
+function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, onShowDisprove, clockOffset, sending, alibiAway = false }: Props) {
   const me = game.me;
   const meP = me ? game.players.find((p) => p.id === me.id) : undefined;
   // One move per step: the tapped button stays pressed and the rest of the bar locks until the
@@ -302,7 +304,9 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
           (theoryOut ? 'Your theory is out. Note the card that comes back.' : 'Not your move. Keep your notebook up to date.')}
         {meP && meP.pipTurns > 0 && (
           <span className="flex items-center justify-center gap-2 text-bad">
-            <Alibi size={32} mood="caught" title={null} />
+            {/* "Oops! On a PIP" slides up with an Alibi of its own: one of him on screen at a time
+                (his room is kept, so the line doesn't jump when he's back). */}
+            <Alibi size={32} mood="caught" title={null} className={alibiAway ? 'invisible' : ''} />
             <Paperclip aria-hidden weight="bold" className="size-4 shrink-0" />
             You’re on a PIP: {meP.pipTurns} turn{meP.pipTurns > 1 ? 's' : ''} to sit out.
           </span>

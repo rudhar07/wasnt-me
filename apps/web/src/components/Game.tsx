@@ -697,6 +697,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
               onShowDisprove={() => setDisproveHidden(false)}
               clockOffset={clockOffset}
               sending={snapshot.sending}
+              alibiAway={feedbackUp}
             />
             </div>
           </div>
@@ -745,6 +746,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           onShowDisprove={() => setDisproveHidden(false)}
           clockOffset={clockOffset}
           sending={snapshot.sending}
+          alibiAway={feedbackUp}
         />
         </div>
       </div>
