@@ -44,8 +44,8 @@ const founder: Suspect = {
 };
 
 // ---- The Intern: a small egg with a bean sprout, giant ID lanyard and sticky notes. Eager, terrified.
-const EGG = tone('#fffaf0', '#eee2c8', '#c2b08b');
-const POLO = tone('#8aa1ad', '#62798a', '#435668');
+const EGG = tone('#ffe7a3', '#f0c862', '#bf8f2e');
+const POLO = tone('#79a6d2', '#4f7fae', '#33598a');
 const SPROUT = tone('#b5cf7a', '#7f9f45', '#4d6a24');
 
 const intern: Suspect = {
