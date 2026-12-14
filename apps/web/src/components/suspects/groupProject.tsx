@@ -299,8 +299,5 @@ const presenter: Suspect = {
   ),
 };
 
-/** The six suspects of a normal deal. */
-export const GROUP_PROJECT_CAST: Record<string, Suspect> = { overachiever, backbencher, ghoster, class_rep, ta, chat_admin };
-
-/** The spare suspect for the "Even deal" option (engine: groupProjectExtras.who). */
-export const GROUP_PROJECT_EXTRA_CAST: Record<string, Suspect> = { presenter };
+/** The suspects, the Presenter (Even deal's spare) included. */
+export const GROUP_PROJECT_CAST: Record<string, Suspect> = { overachiever, backbencher, ghoster, class_rep, ta, chat_admin, presenter };

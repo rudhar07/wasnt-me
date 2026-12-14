@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { fullCase, listCases } from '@wasnt-me/engine';
 import { cardIcon, FALLBACK_ICON } from '@/lib/cardIcons';
+import { GROUP_PROJECT_CAST } from './groupProject';
 import { MAGGI_CAST } from './maggi';
 import { POSTMORTEM_CAST } from './postmortem';
+import { SHAADI_CAST } from './shaadi';
 import { STOLEN_PROOF_CAST } from './stolenProof';
 import { hasPortrait } from './SuspectPortrait';
 
@@ -10,6 +12,8 @@ const CASTS: Record<string, Record<string, unknown>> = {
   postmortem: POSTMORTEM_CAST,
   maggi: MAGGI_CAST,
   'stolen-proof': STOLEN_PROOF_CAST,
+  shaadi: SHAADI_CAST,
+  'group-project': GROUP_PROJECT_CAST,
 };
 
 describe('each case draws its own suspects', () => {

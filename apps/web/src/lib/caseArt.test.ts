@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listCases } from '@wasnt-me/engine';
-import { SHAADI_EXTRAS } from '../../../../packages/engine/cases/shaadi';
+import { categoryOfCard, listCases, spareCards } from '@wasnt-me/engine';
 import { hasPortrait } from '@/components/suspects/SuspectPortrait';
 import { cardIcon, FALLBACK_ICON } from './cardIcons';
 import { senderIcon } from './clues';
@@ -15,11 +14,12 @@ describe('case art', () => {
         }
   });
 
-  it("Shaadi Scandal's spare Even-deal cards have their art too", () => {
-    for (const [cat, card] of Object.entries(SHAADI_EXTRAS)) {
-      expect(cardIcon(card.id)).not.toBe(FALLBACK_ICON);
-      if (cat === 'who') expect(hasPortrait(card.id)).toBe(true);
-    }
+  it("every case's spare Even-deal cards have their art too", () => {
+    for (const c of listCases())
+      for (const card of spareCards(c)) {
+        expect(cardIcon(card.id), `${c.id}/${card.id}`).not.toBe(FALLBACK_ICON);
+        if (categoryOfCard(c, card.id) === 'who') expect(hasPortrait(card.id), `${c.id}/${card.id}`).toBe(true);
+      }
   });
 
   it('every tip sender in every case has a chat icon', () => {

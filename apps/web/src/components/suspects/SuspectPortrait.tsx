@@ -10,7 +10,7 @@ import { POSTMORTEM_CAST } from './postmortem';
 import { MAGGI_CAST } from './maggi';
 import { STOLEN_PROOF_CAST } from './stolenProof';
 import { SHAADI_CAST } from './shaadi';
-import { GROUP_PROJECT_CAST, GROUP_PROJECT_EXTRA_CAST } from './groupProject';
+import { GROUP_PROJECT_CAST } from './groupProject';
 
 export type { SuspectMood } from './kit';
 export { SUSPECT_MOODS } from './kit';
@@ -21,7 +21,6 @@ const CAST: Record<string, Suspect> = {
   ...STOLEN_PROOF_CAST,
   ...SHAADI_CAST,
   ...GROUP_PROJECT_CAST,
-  ...GROUP_PROJECT_EXTRA_CAST,
 };
 
 /** Every card id that has a portrait. */
