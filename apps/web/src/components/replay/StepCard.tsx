@@ -27,13 +27,14 @@ export function StepCard({ game, replay, step, text }: { game: PlayerView; repla
     !h ? { text: '?', answer: false } : h.kind === 'answer' ? { text: 'Answer', answer: true } : h.kind === 'table' ? { text: 'Table', answer: false } : { text: nameOf(h.player), answer: false };
 
   const row = (ids: Array<{ id: CardId; cat?: string }>) => (
-    <ul aria-hidden className="flex flex-wrap justify-center gap-2.5 sm:gap-3.5">
+    // Four across on a 360px phone (a When row makes four), not three and one left over.
+    <ul aria-hidden className="flex flex-wrap justify-center gap-2 sm:gap-3.5">
       {ids.map(({ id, cat }) => {
         const card = findCard(c, id);
         if (!card) return null;
         const t = tag(replay.holders[id]);
         return (
-          <li key={id} className="flex w-[4.5rem] flex-col items-center gap-1 sm:w-24">
+          <li key={id} className="flex w-16 flex-col items-center gap-1 sm:w-24">
             <span className={`block rounded-sm ${t.answer ? 'ring-[3px] ring-accent' : ''}`}>
               <CardThumb card={card} kind={artFor(cat ?? categoryOfCard(c, id))} className="size-14 sm:size-20" />
             </span>
