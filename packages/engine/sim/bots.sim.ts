@@ -167,14 +167,17 @@ const q = (xs: number[], p: number) => {
 };
 
 function table(name: string, lineup: Level[], leakerMode = false) {
-  // SIM_ONLY="Sharp vs easy" runs just the tables whose name contains it.
-  if (process.env.SIM_ONLY && !name.toLowerCase().includes(process.env.SIM_ONLY.toLowerCase())) return;
+  // SIM_ONLY="Sharp vs easy" runs just the tables whose name contains it; SIM_ONLY=<case id>
+  // ("shaadi") runs every table on that one case.
+  const only = process.env.SIM_ONLY;
+  const onlyCase = only ? listCases().find((c) => c.id === only)?.id : undefined;
+  if (only && !onlyCase && !name.toLowerCase().includes(only.toLowerCase())) return;
   const stats = { easy: fresh(), sharp: fresh(), baseline: fresh() } as Record<Level, Stats>;
   const turns: number[] = [];
   let unsolved = 0;
   let firstRound = 0;
   tableLogsInARow = 0;
-  const cases = listCases().map((c) => c.id);
+  const cases = onlyCase ? [onlyCase] : listCases().map((c) => c.id);
   for (let g = 0; g < GAMES; g++) {
     // Rotate seats so nobody always goes first.
     const k = g % lineup.length;
