@@ -5,6 +5,37 @@ const ARROW = 'M224.49,136.49l-72,72a12,12,0,0,1-17-17L187,140H40a12,12,0,0,1,0-
 import { guessLine, RULES } from './content';
 
 /**
+ * The rules card family: a ruled index card with a typed title sitting on its red rule and a
+ * handwritten note at the right. Quick rules is the full card; the Full manual button on the
+ * landing page is the same card, compact, with a red edge (the `tab` variant).
+ */
+export const RULES_CARD = 'index-card relative';
+export const RULES_CARD_TAB = 'border-l-8 border-accent';
+
+export function RulesCardTitle({
+  as: Tag = 'span',
+  id,
+  title,
+  note,
+}: {
+  as?: 'h2' | 'span';
+  id?: string;
+  title: React.ReactNode;
+  note?: React.ReactNode;
+}) {
+  return (
+    <Tag id={id} className="flex h-[1.9rem] w-full items-center justify-between gap-2 font-mono text-xs tracking-wider whitespace-nowrap uppercase min-[400px]:text-sm min-[400px]:tracking-widest">
+      <span className="flex min-w-0 items-center gap-1.5">{title}</span>
+      {note && (
+        <span aria-hidden className="hidden font-hand text-lg tracking-normal normal-case text-pen min-[360px]:inline">
+          {note}
+        </span>
+      )}
+    </Tag>
+  );
+}
+
+/**
  * The rules in three typed lines on an index card: guess, someone shows a card, rule out and
  * accuse. `footer` goes under them (the landing page puts the full-manual button there).
  */
@@ -21,15 +52,10 @@ export function ShortRules({
   groups?: readonly string[];
 }) {
   return (
-    <section aria-labelledby="in-short" className={`index-card relative px-4 pt-2 pb-4 sm:px-5 ${className}`} style={style}>
+    <section aria-labelledby="in-short" className={`${RULES_CARD} px-4 pt-2 pb-4 sm:px-5 ${className}`} style={style}>
       <span aria-hidden className="tape -top-3 left-1/2 h-6 w-20" />
       {/* Sits on the red rule at the top of the card. */}
-      <h2 id="in-short" className="flex h-[1.9rem] items-center justify-between gap-2 font-mono text-xs tracking-wider whitespace-nowrap uppercase min-[400px]:text-sm min-[400px]:tracking-widest">
-        <span>How to play · in short</span>
-        <span aria-hidden className="hidden font-hand text-lg tracking-normal normal-case text-pen min-[360px]:inline">
-          30 sec read
-        </span>
-      </h2>
+      <RulesCardTitle as="h2" id="in-short" title="Quick rules" note="30 sec read" />
       <ol className="mt-2 flex flex-col">
         {RULES.quick.map(({ icon, text: plain }, i) => {
           const text = i === 0 ? guessLine(groups) : plain;

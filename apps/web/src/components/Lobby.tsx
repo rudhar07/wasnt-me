@@ -214,7 +214,7 @@ export function Lobby({
             <button className="btn-ghost px-3 text-xs" onClick={onEditProfile}>
               Edit me
             </button>
-            <HowToPlayButton className="btn-ghost px-3 text-xs" label="Case manual" groups={c ? activeCategories(c, room.settings).map((k) => k.label) : undefined} />
+            <HowToPlayButton className="btn-ghost px-3 text-xs" label="Full manual" groups={c ? activeCategories(c, room.settings).map((k) => k.label) : undefined} />
           </span>
         </nav>
         {renamed && (

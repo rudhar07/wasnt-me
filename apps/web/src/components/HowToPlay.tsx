@@ -81,7 +81,7 @@ export function HowToPlayButton({
           // A few typewriter keys as the manual comes out (silent with sound off).
           [0, 70, 150].forEach((ms) => window.setTimeout(playClack, ms));
         }}
-        // Icon-only labels need a name; a worded one ("Case manual") keeps its visible words.
+        // Icon-only labels need a name; a worded one ("Full manual") keeps its visible words.
         aria-label={children ? undefined : typeof label === 'string' && /[a-z]/i.test(label) ? undefined : 'How to play'}
         data-testid="how-to-play"
       >

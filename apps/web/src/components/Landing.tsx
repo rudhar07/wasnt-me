@@ -15,7 +15,7 @@ import { CoffeeRing, PaperClip, TagString } from './join/DeskProps';
 import { Alibi } from './Mascot';
 import { setSoloFlag } from './lobby/useSoloBots';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
-import { ShortRules } from './rules/ShortRules';
+import { RULES_CARD, RULES_CARD_TAB, RulesCardTitle, ShortRules } from './rules/ShortRules';
 import { agoText, useReturning } from './landing/useReturning';
 import { PathIcon } from './screens/PathIcon';
 
@@ -350,7 +350,7 @@ export function Landing() {
             </div>
           </motion.section>
 
-          {/* Two tags on the desk: a game against bots, tied on with string, and the case manual.
+          {/* Two tags on the desk: a game against bots, tied on with string, and the full manual.
               Side by side, except where that leaves each too narrow for its title on one line: the
               smallest phones, and the half-width column of a phone turned sideways. */}
           <motion.div
@@ -393,17 +393,14 @@ export function Landing() {
                 </span>
               </button>
             </div>
+            {/* The Quick rules card's sibling: the same ruled index card, compact, with a red edge. */}
             <HowToPlayButton
-              className="press relative mt-3 flex min-h-20 w-full flex-col items-start justify-center gap-0.5 rounded-r-md border-l-8 border-accent bg-panel-2 py-2 pr-3 pl-3 text-left shadow-[2px_4px_10px_rgb(0_0_0/0.5)]"
+              className={`${RULES_CARD} ${RULES_CARD_TAB} press mt-3 flex min-h-20 w-full flex-col items-start justify-start pt-0 pr-3 pb-2 pl-3 text-left`}
               style={{ rotate: '2deg' }}
-              label="How to play"
+              label="Full manual"
             >
-              <span className="font-mono text-[11px] tracking-widest text-muted uppercase">Case manual</span>
-              <span className="flex items-center gap-1.5 font-display text-lg leading-none tracking-wide uppercase">
-                <PathIcon d={MANUAL_ICON} className="size-[1.1em] shrink-0" />
-                How to play
-              </span>
-              <span className="font-hand text-base leading-tight text-pen">the full rules, 2 min</span>
+              <RulesCardTitle title={<><PathIcon d={MANUAL_ICON} className="size-[1.1em] shrink-0" />Full manual</>} />
+              <span className="mt-1.5 font-hand text-lg leading-tight text-pen">every rule, 2 min read</span>
             </HowToPlayButton>
           </motion.div>
         </div>
