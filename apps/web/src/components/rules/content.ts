@@ -85,7 +85,7 @@ export const RULES: Rules = {
   },
   tips: [
     'Use the [notebook] **Notebook**, your own checklist. Tap a box to cycle **✗** (not it), **✓** (has it) and **?** (shak hai: you suspect it).',
-    'In **Rookie** mode the game fills in what you already know. In **Detective** mode you do it yourself.',
+    'In **Rookie** mode your notebook marks your own cards and every card shown to you. In **Detective** mode only your own cards. Everything else (tips, logs, passes) you mark yourself.',
     'A card nobody holds and that isn’t face-up is the answer.',
   ],
   controls: {
