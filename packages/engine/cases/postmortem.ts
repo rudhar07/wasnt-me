@@ -32,7 +32,7 @@ export const postmortem: Case = {
           label: "senior",
           clue: {
             yes: "the culprit has been here long enough to have opinions about the codebase.",
-            no: "the culprit is still on probation.",
+            no: "the culprit is junior. Nobody asks for their opinion on the codebase.",
           },
           fact: { yes: "the culprit is senior", no: "the culprit is nobody senior" },
         },
