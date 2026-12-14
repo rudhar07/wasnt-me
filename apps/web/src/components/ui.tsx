@@ -3,7 +3,8 @@
 import { useTurnClock } from './turn/useTurnClock';
 import type { Avatar as AvatarData, Card } from '@wasnt-me/engine';
 import { AnimatePresence, animate, motion, useMotionValue, type TargetAndTransition, type Transition } from 'motion/react';
-import { useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { useFewerAnimations } from '@/lib/motionPref';
 import type { Toast } from '@/lib/useRoom';
 import { Alibi } from './Mascot';
 import { CardIcon } from '@/lib/cardIcons';
@@ -53,17 +54,49 @@ const TOAST_TONE = {
 const TOAST_ICON = { info: 'info', good: 'check', warn: 'warning', error: 'noDisprove' } as const satisfies Record<string, InkName>;
 
 export function Toasts({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: number) => void }) {
-  // The notes only need re-measuring when one comes or goes, not on every game update.
+  const box = useRef<HTMLDivElement>(null);
   const stack = toasts.map((t) => t.id).join(',');
+  // Bumped when a leaving note is finally gone, which is when the ones below it move up.
+  const [gone, setGone] = useState(0);
+  useSlideUp(box, `${stack}/${gone}`);
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-[60] flex flex-col items-center gap-2 px-4">
-      <AnimatePresence initial={false}>
+    <div
+      ref={box}
+      aria-live="polite"
+      className="pointer-events-none fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-[60] flex flex-col items-center gap-2 px-4"
+    >
+      <AnimatePresence initial={false} onExitComplete={() => setGone((n) => n + 1)}>
         {toasts.map((t) => (
-          <ToastItem key={t.id} toast={t} onDismiss={onDismiss} stack={stack} />
+          <ToastItem key={t.id} toast={t} onDismiss={onDismiss} />
         ))}
       </AnimatePresence>
     </div>
   );
+}
+
+/**
+ * When a note leaves, the ones below it slide up into its place: each note's spot is read once
+ * when the stack changes and the move is played as a compositor animation, instead of motion's
+ * layout tracking measuring the notes. Fewer animations: they just move.
+ */
+function useSlideUp(box: React.RefObject<HTMLDivElement | null>, key: string) {
+  const fewer = useFewerAnimations();
+  const tops = useRef(new Map<string, number>());
+  useLayoutEffect(() => {
+    const next = new Map<string, number>();
+    for (const el of Array.from(box.current?.children ?? []) as HTMLElement[]) {
+      const id = el.dataset.toast;
+      if (!id) continue;
+      // offsetTop ignores the note's own arrival transform, so only a real move counts.
+      const top = el.offsetTop;
+      next.set(id, top);
+      const was = tops.current.get(id);
+      if (!fewer && was !== undefined && was !== top && el.animate) {
+        el.animate([{ translate: `0 ${was - top}px` }, { translate: '0 0' }], { duration: 350, easing: 'cubic-bezier(0.3, 1.35, 0.5, 1)' });
+      }
+    }
+    tops.current = next;
+  }, [box, key, fewer]);
 }
 
 /**
@@ -87,14 +120,13 @@ const TOAST_FLOURISH: Record<Toast['tone'], { animate: TargetAndTransition; tran
 const SWIPE_DISTANCE = 80;
 const SWIPE_SPEED = 500;
 
-function ToastItem({ toast: t, onDismiss, stack }: { toast: Toast; onDismiss: (id: number) => void; stack: string }) {
+function ToastItem({ toast: t, onDismiss }: { toast: Toast; onDismiss: (id: number) => void }) {
   const x = useMotionValue(0);
   // A swipe ends with a pointerup on the button, which would also count as a tap.
   const dragged = useRef(false);
   return (
     <motion.div
-      layout
-      layoutDependency={stack}
+      data-toast={t.id}
       // Drops in from above small and springs past full size; leaves with a quick shrink.
       initial={{ opacity: 0, y: -60, scale: 0.6 }}
       animate={{ opacity: 1, y: 0, ...TOAST_FLOURISH[t.tone].animate }}
