@@ -103,7 +103,7 @@ export function TopBar({
               animate={{ scale: 1, rotate: 0 }}
               transition={{ type: 'spring', stiffness: 520, damping: 10 }}
               // Whose clock this is (the turn note spells it out). Phones have the players strip for it.
-              className={`hidden size-7 shrink-0 items-center justify-center rounded-full text-sm sm:inline-flex ${mine ? 'animate-pulse-ring' : ''}`}
+              className={`hidden size-7 shrink-0 items-center justify-center rounded-full text-sm sm:inline-flex ${mine ? 'animate-pulse-ring [animation-iteration-count:3]' : ''}`}
               style={{ background: `${avatarTint(holder.avatar.color)}33`, boxShadow: `inset 0 0 0 2px ${avatarTint(holder.avatar.color)}`, color: avatarTint(holder.avatar.color) }}
               aria-hidden
             >
