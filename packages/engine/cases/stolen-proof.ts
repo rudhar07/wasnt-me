@@ -64,6 +64,7 @@ export const stolenProof: Case = {
         { id: 'head', name: 'The Head of Department', short: 'Head', emoji: '🏛️', phrase: 'The Head of Department', ref: 'the Head of Department', attrs: { staff: true, understands: false, has_keys: false, presenting: false } },
         { id: 'librarian', name: 'The Librarian', short: 'Librarian', emoji: '🗃️', phrase: 'The Librarian', ref: 'the Librarian', attrs: { staff: true, understands: false, has_keys: true, presenting: false } },
         { id: 'undergrad', name: 'The Undergrad', short: 'Undergrad', emoji: '🎒', phrase: 'The Undergrad', ref: 'the Undergrad', attrs: { staff: false, understands: false, has_keys: false, presenting: true } },
+        { id: 'olympiad_kid', name: 'The Olympiad Kid', short: 'Olympiad Kid', emoji: '🏅', phrase: 'The Olympiad Kid', ref: 'the Olympiad Kid', attrs: { staff: false, understands: true, has_keys: false, presenting: false }, extra: true },
       ],
     },
     {
@@ -120,6 +121,7 @@ export const stolenProof: Case = {
         { id: 'swap', name: 'Swapped the notebook', short: 'Notebook swap', emoji: '📓', phrase: 'swapped the notebook', ref: 'the notebook swap', attrs: { digital: false, trace: false, quick: true, planned: true } },
         { id: 'erase', name: 'Wiped the blackboard', short: 'Wiped board', emoji: '🧽', phrase: 'wiped the blackboard', ref: 'the wiped blackboard', attrs: { digital: false, trace: true, quick: true, planned: false } },
         { id: 'book', name: 'Hid it inside a library book', short: 'Library book', emoji: '📕', phrase: 'hid it inside a library book', ref: 'the library book', attrs: { digital: false, trace: false, quick: false, planned: true } },
+        { id: 'by_heart', name: 'Learnt it by heart', short: 'By heart', emoji: '🧠', phrase: 'learnt it by heart', ref: 'the proof learnt by heart', attrs: { digital: false, trace: false, quick: false, planned: false }, extra: true },
       ],
     },
     {
@@ -176,6 +178,7 @@ export const stolenProof: Case = {
         { id: 'stacks', name: 'Library Stacks', short: 'Stacks', emoji: '🗄️', phrase: 'in the Library Stacks', ref: 'the Library Stacks', attrs: { ground_floor: false, locked: true, has_board: false, quiet: true } },
         { id: 'office', name: "Professor's Office", short: 'Office', emoji: '🚪', phrase: "in the Professor's Office", ref: "the Professor's Office", attrs: { ground_floor: false, locked: true, has_board: true, quiet: false } },
         { id: 'observatory', name: 'Rooftop Observatory', short: 'Observatory', emoji: '🔭', phrase: 'in the Rooftop Observatory', ref: 'the Rooftop Observatory', attrs: { ground_floor: false, locked: false, has_board: true, quiet: true } },
+        { id: 'faculty_lounge', name: 'Faculty Lounge', short: 'Lounge', emoji: '🛋️', phrase: 'in the Faculty Lounge', ref: 'the Faculty Lounge', attrs: { ground_floor: true, locked: true, has_board: true, quiet: false }, extra: true },
       ],
     },
     {
@@ -227,6 +230,7 @@ export const stolenProof: Case = {
         },
       ],
       cards: [
+        { id: 'morning_lecture', name: 'Morning Lecture (10 AM)', short: 'Lecture', emoji: '📝', phrase: 'during the Morning Lecture', ref: 'the Morning Lecture', attrs: { daylight: true, crowded: true, at_the_board: true, free_food: false }, extra: true },
         { id: 'colloquium', name: 'During the Colloquium (4 PM)', short: 'Talk', emoji: '🎤', phrase: 'during the Colloquium', ref: 'the Colloquium', attrs: { daylight: true, crowded: true, at_the_board: true, free_food: true } },
         { id: 'tea_time', name: 'Tea Time (5 PM)', short: 'Tea Time', emoji: '🫖', phrase: 'at Tea Time', ref: 'Tea Time', attrs: { daylight: true, crowded: false, at_the_board: false, free_food: true } },
         { id: 'dinner', name: 'The Conference Dinner (8 PM)', short: 'Dinner', emoji: '🍷', phrase: 'during the Conference Dinner', ref: 'the Conference Dinner', attrs: { daylight: false, crowded: true, at_the_board: false, free_food: true } },

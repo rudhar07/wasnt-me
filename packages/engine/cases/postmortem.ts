@@ -64,6 +64,7 @@ export const postmortem: Case = {
         { id: 'pm', name: 'The PM', short: 'PM', emoji: '📋', phrase: 'The PM', ref: 'the PM', attrs: { technical: false, senior: true, prod_access: true, caffeinated: false } },
         { id: 'designer', name: 'The Designer', short: 'Designer', emoji: '🎨', phrase: 'The Designer', ref: 'the Designer', attrs: { technical: false, senior: false, prod_access: false, caffeinated: true } },
         { id: 'dog', name: 'The Office Dog', short: 'Office Dog', emoji: '🐕', phrase: 'The Office Dog', ref: 'the Office Dog', attrs: { technical: false, senior: false, prod_access: false, caffeinated: false } },
+        { id: 'freelancer', name: 'The Freelancer', short: 'Freelancer', emoji: '🎧', phrase: 'The Freelancer', ref: 'the Freelancer', attrs: { technical: true, senior: false, prod_access: false, caffeinated: true }, extra: true },
       ],
     },
     {
@@ -120,6 +121,7 @@ export const postmortem: Case = {
         { id: 'unpaid_bill', name: 'Unpaid cloud bill', short: 'Unpaid bill', emoji: '💸', phrase: 'let the cloud bill go unpaid', ref: 'the unpaid cloud bill', attrs: { keyboard: false, admin: true, quick_fix: true, alerted: true } },
         { id: 'chai', name: 'Spilled chai on the server', short: 'Spilled chai', emoji: '☕', phrase: 'spilled chai on the server', ref: 'the spilled chai', attrs: { keyboard: false, admin: false, quick_fix: false, alerted: false } },
         { id: 'cable', name: 'Tripped over the power cable', short: 'Power cable', emoji: '🔌', phrase: 'tripped over the power cable', ref: 'the power cable', attrs: { keyboard: false, admin: false, quick_fix: true, alerted: true } },
+        { id: 'expired_cert', name: 'Let the SSL certificate expire', short: 'Expired cert', emoji: '📜', phrase: 'let the SSL certificate expire', ref: 'the expired certificate', attrs: { keyboard: false, admin: true, quick_fix: true, alerted: false }, extra: true },
       ],
     },
     {
@@ -176,6 +178,7 @@ export const postmortem: Case = {
         { id: 'rooftop', name: 'Rooftop', short: 'Rooftop', emoji: '🌆', phrase: 'on the Rooftop', ref: 'the Rooftop', attrs: { upstairs: true, restricted: true, wifi: false, snacks: false } },
         { id: 'boardroom', name: 'Boardroom', short: 'Boardroom', emoji: '🪑', phrase: 'in the Boardroom', ref: 'the Boardroom', attrs: { upstairs: true, restricted: true, wifi: true, snacks: true } },
         { id: 'nap_pod', name: 'Nap Pod', short: 'Nap pod', emoji: '😴', phrase: 'in the Nap Pod', ref: 'the Nap Pod', attrs: { upstairs: true, restricted: false, wifi: false, snacks: true } },
+        { id: 'phone_booth', name: 'Phone Booth', short: 'Phone booth', emoji: '📞', phrase: 'in the Phone Booth', ref: 'the Phone Booth', attrs: { upstairs: true, restricted: false, wifi: true, snacks: false }, extra: true },
       ],
     },
     {
@@ -229,6 +232,7 @@ export const postmortem: Case = {
       cards: [
         { id: 'standup', name: 'During Standup (9:30 AM)', short: 'Standup', emoji: '☀️', phrase: 'during Standup', ref: 'Standup', attrs: { after_hours: false, team_present: true, food_around: false, meeting: true } },
         { id: 'lunch', name: 'Lunch (1 PM)', short: 'Lunch', emoji: '🍛', phrase: 'at Lunch', ref: 'Lunch', attrs: { after_hours: false, team_present: true, food_around: true, meeting: false } },
+        { id: 'chai_break', name: 'Chai Break (4 PM)', short: 'Chai break', emoji: '🫖', phrase: 'during the Chai Break', ref: 'the Chai Break', attrs: { after_hours: false, team_present: false, food_around: true, meeting: false }, extra: true },
         { id: 'rehearsal', name: 'Demo Rehearsal (7 PM)', short: 'Rehearsal', emoji: '🎤', phrase: 'during Demo Rehearsal', ref: 'Demo Rehearsal', attrs: { after_hours: true, team_present: true, food_around: true, meeting: true } },
         { id: 'deploy_2am', name: 'The 2 AM Deploy', short: '2 AM', emoji: '🌙', phrase: 'during the 2 AM Deploy', ref: 'the 2 AM Deploy', attrs: { after_hours: true, team_present: false, food_around: false, meeting: false } },
       ],

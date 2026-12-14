@@ -25,6 +25,11 @@ export interface Card {
   ref: string;
   /** Yes/no attributes (keys must match the category's attribute ids). */
   attrs: Record<string, boolean>;
+  /**
+   * A spare card, only in play when Even deal needs it to share the cards out evenly
+   * (see `gameCase`). Each category has at most one.
+   */
+  extra?: boolean;
 }
 
 export interface AttributeDef {

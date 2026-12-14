@@ -64,6 +64,7 @@ export const maggi: Case = {
         { id: 'topper', name: 'The Class Topper', short: 'Topper', emoji: '🤓', phrase: 'The Class Topper', ref: 'the Class Topper', attrs: { night_owl: true, has_key: false, food_borrower: false, same_floor: true } },
         { id: 'senior', name: 'The Final-Year Senior', short: 'Senior', emoji: '🎓', phrase: 'The Final-Year Senior', ref: 'the Final-Year Senior', attrs: { night_owl: false, has_key: true, food_borrower: false, same_floor: false } },
         { id: 'cat', name: 'The Hostel Cat', short: 'Hostel Cat', emoji: '🐈', phrase: 'The Hostel Cat', ref: 'the Hostel Cat', attrs: { night_owl: true, has_key: false, food_borrower: true, same_floor: false } },
+        { id: 'fresher', name: 'The Fresher', short: 'Fresher', emoji: '🎒', phrase: 'The Fresher', ref: 'the Fresher', attrs: { night_owl: true, has_key: false, food_borrower: true, same_floor: true }, extra: true },
       ],
     },
     {
@@ -120,6 +121,7 @@ export const maggi: Case = {
         { id: 'swap', name: 'Swapped it for an empty packet', short: 'Packet swap', emoji: '🎭', phrase: 'swapped it for an empty packet', ref: 'the packet swap', attrs: { cooked: false, evidence: false, noisy: false, accomplice: true } },
         { id: 'mug', name: 'Microwaved it in a mug', short: 'Mug', emoji: '☕', phrase: 'microwaved it in a mug', ref: 'the mug', attrs: { cooked: true, evidence: false, noisy: false, accomplice: false } },
         { id: 'traded', name: 'Traded it for a cutting chai', short: 'Chai trade', emoji: '🤝', phrase: 'traded it for a cutting chai', ref: 'the chai trade', attrs: { cooked: false, evidence: true, noisy: false, accomplice: true } },
+        { id: 'iron', name: 'Cooked it on the clothes iron', short: 'Clothes iron', emoji: '👕', phrase: 'cooked it on the clothes iron', ref: 'the clothes iron', attrs: { cooked: true, evidence: true, noisy: false, accomplice: true }, extra: true },
       ],
     },
     {
@@ -176,6 +178,7 @@ export const maggi: Case = {
         { id: 'terrace', name: 'Terrace', short: 'Terrace', emoji: '🌃', phrase: 'on the Terrace', ref: 'the Terrace', attrs: { indoors: false, cctv: false, warden_round: true, mosquitoes: true } },
         { id: 'library_steps', name: 'Library Steps', short: 'Library Steps', emoji: '📚', phrase: 'on the Library Steps', ref: 'the Library Steps', attrs: { indoors: false, cctv: true, warden_round: false, mosquitoes: false } },
         { id: 'cycle_stand', name: 'Cycle Stand', short: 'Cycle Stand', emoji: '🚲', phrase: 'at the Cycle Stand', ref: 'the Cycle Stand', attrs: { indoors: false, cctv: false, warden_round: true, mosquitoes: true } },
+        { id: 'laundry', name: 'Laundry Room', short: 'Laundry Room', emoji: '🧺', phrase: 'in the Laundry Room', ref: 'the Laundry Room', attrs: { indoors: true, cctv: false, warden_round: true, mosquitoes: true }, extra: true },
       ],
     },
     {
@@ -227,6 +230,7 @@ export const maggi: Case = {
         },
       ],
       cards: [
+        { id: 'sports_hour', name: 'Sports Hour (6 PM)', short: 'Sports Hour', emoji: '⚽', phrase: 'during Sports Hour', ref: 'Sports Hour', attrs: { late_night: false, exam_week: false, wifi_down: false, dark_outside: false }, extra: true },
         { id: 'lights_out', name: 'Lights-Out (10 PM)', short: 'Lights-Out', emoji: '💡', phrase: 'at Lights-Out', ref: 'Lights-Out', attrs: { late_night: false, exam_week: false, wifi_down: true, dark_outside: true } },
         { id: 'midnight', name: 'Midnight Snack Hour (12:30 AM)', short: 'Midnight', emoji: '🌙', phrase: 'during Midnight Snack Hour', ref: 'Midnight Snack Hour', attrs: { late_night: true, exam_week: false, wifi_down: false, dark_outside: true } },
         { id: 'exam_cram', name: 'The 3 AM Exam Cram', short: '3 AM cram', emoji: '📖', phrase: 'during the 3 AM Exam Cram', ref: 'the 3 AM Exam Cram', attrs: { late_night: true, exam_week: true, wifi_down: true, dark_outside: true } },
