@@ -37,8 +37,8 @@ describe('Shaadi Scandal', () => {
     for (const s of c.clueSenders) {
       const voice = c.senderVoices![s]!;
       expect(voice.open.length).toBeGreaterThanOrEqual(3);
-      // A tip's body starts lower-case, so an opener runs into it (", ", ": " or mid-sentence), never ends a sentence.
-      for (const o of voice.open) expect(o === '' || /([,:]|[a-z]) $/.test(o), `${s} "${o}"`).toBe(true);
+      // A tip's body starts lower-case, so an opener runs into it (", ", ": ", a "[clip] " tag or mid-sentence), never ends a sentence.
+      for (const o of voice.open) expect(o === '' || /([,:\]]|[a-z]) $/.test(o), `${s} "${o}"`).toBe(true);
       for (const x of voice.close) expect(x === '' || x.startsWith(' '), `${s} "${x}"`).toBe(true);
     }
   });
