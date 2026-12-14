@@ -252,7 +252,16 @@ test('one human plus three bots: a different case, Leaker mode, the vote and a r
   await expect
     .poll(async () => (await Promise.all(['fresher', 'iron', 'laundry'].map((id) => me.getByTestId(`board-${id}`).count()))).reduce((a, b) => a + b, 0))
     .toBe(spareCount);
-  expect(await myHand(me)).toHaveLength((15 + spareCount) / seats);
+  // A bot's opening theory can ask me for a card first, and that dialog covers the tabs: show one, then look.
+  await expect(async () => {
+    const disprove = me.getByTestId('disprove-modal');
+    if (await disprove.isVisible()) {
+      await disprove.locator('button[data-testid^="disprove-"]:enabled:not([data-testid="disprove-lie"])').first().click({ timeout: 3000 }).catch(() => undefined);
+      await expect(disprove).toBeHidden({ timeout: 3000 });
+    }
+    if (await me.getByTestId('inbox').isVisible()) await me.getByRole('button', { name: 'Noted' }).click({ timeout: 3000 });
+    expect(await myHand(me)).toHaveLength((15 + spareCount) / seats);
+  }).toPass({ timeout: 45_000 });
 
   // Play until the case closes: theory on my turn, show a card when asked.
   for (let i = 0; i < 400; i++) {
