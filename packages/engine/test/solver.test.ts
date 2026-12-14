@@ -5,7 +5,7 @@ import {
   allAnswers,
   applyAction,
   consistentAnswers,
-  getCase,
+  gameCase,
   hindsightFor,
   initialKnowledge,
   isConsistent,
@@ -137,8 +137,8 @@ describe('consistency solver', () => {
   it('never rules out the true answer for anyone, at any point of a real game', () => {
     for (let seed = 1; seed <= 25; seed++) {
       const rng = seededRng(seed);
-      let s: GameState = newGame(3 + (seed % 4), { includeOptional: seed % 2 === 0 }, seed);
-      const c = getCase(s.caseId);
+      let s: GameState = newGame(3 + (seed % 4), { includeOptional: seed % 2 === 0, evenDeal: seed % 3 === 0 }, seed);
+      const c = gameCase(s);
       const cats = activeCategories(c, s.settings);
       for (let step = 0; step < 120 && s.phase !== 'GAME_OVER'; step++) {
         let r;

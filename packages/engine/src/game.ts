@@ -1,4 +1,4 @@
-import { activeCategories, findCard, getCase, sortCards } from './case';
+import { activeCategories, categoryOfCard, evenDealExtras, findCard, gameCase, getCase, sortCards, spareCards } from './case';
 import { dealClues } from './clues';
 import { clone, randomId, shuffle } from './rng';
 import type {
@@ -76,6 +76,7 @@ export const DEFAULT_SETTINGS: Settings = {
   notebookMode: 'rookie',
   turnSeconds: 45,
   leakerMode: false,
+  evenDeal: true,
 };
 
 // ---------------------------------------------------------------------------
@@ -93,7 +94,17 @@ export function createGame(settings: Settings, players: PlayerInit[], rng: Rng, 
   }
   if (new Set(players.map((p) => p.id)).size !== players.length) throw new Error('Duplicate player ids');
 
-  const cats = activeCategories(c, settings);
+  // Even deal: put in the fewest spare cards (one per category, categories picked at random) that
+  // share the cards out with none left over. Before the answer is drawn, so a spare can be it.
+  const extras: CardId[] = [];
+  const need = settings.evenDeal ? evenDealExtras(c, settings, players.length) : 0;
+  if (need > 0) {
+    const active = new Set(activeCategories(c, settings).map((cat) => cat.id));
+    const spares = spareCards(c).filter((k) => active.has(categoryOfCard(c, k.id) ?? ''));
+    extras.push(...sortCards(c, shuffle(spares, rng).slice(0, need).map((k) => k.id)));
+  }
+  const played = gameCase({ caseId: c.id, extras });
+  const cats = activeCategories(played, settings);
   const answer: Selection = {};
   const deck: CardId[] = [];
   for (const cat of cats) {
@@ -130,6 +141,7 @@ export function createGame(settings: Settings, players: PlayerInit[], rng: Rng, 
       left: false,
     })),
     faceUp,
+    extras,
     answer,
     turn: { playerId: players[firstIndex]!.id, number: 0, deadline: null },
     pending: null,
@@ -142,7 +154,7 @@ export function createGame(settings: Settings, players: PlayerInit[], rng: Rng, 
     vote: null,
     scores: null,
   };
-  dealClues(state, c, rng);
+  dealClues(state, played, rng);
   if (leakerMode) {
     state.leaker = players[rng.int(players.length)]!.id;
     state.leaksLeft = LEAKER_LIES;
@@ -501,7 +513,7 @@ function runLogs(s: GameState, out: LogEntry[], actor: PlayerId, category: unkno
   if (e) return e;
   const p = findPlayer(s, actor)!;
   if (p.logsUsed >= LOGS_PER_GAME) return err('NOT_ALLOWED', "You've already run the logs twice this game.");
-  const c = getCase(s.caseId);
+  const c = gameCase(s);
   const cat = typeof category === 'string' && s.categories.includes(category) ? c.categories.find((k) => k.id === category) : undefined;
   const question = cat && typeof attr === 'string' ? cat.attributes.find((a) => a.id === attr) : undefined;
   if (!cat || !question) return err('INVALID_SELECTION', 'Pick one of the log questions.');
@@ -735,12 +747,12 @@ function requireActiveTurn(s: GameState, actor: PlayerId, phases: GameState['pha
 }
 
 /** Exactly one card per active category, each from the right category. */
-export function validateSelection(s: Pick<GameState, 'caseId' | 'categories'>, raw: unknown): Selection | null {
+export function validateSelection(s: Pick<GameState, 'caseId' | 'categories' | 'extras'>, raw: unknown): Selection | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const input = raw as Record<string, unknown>;
   const keys = Object.keys(input);
   if (keys.length !== s.categories.length) return null;
-  const c = getCase(s.caseId);
+  const c = gameCase(s);
   const sel: Selection = {};
   for (const catId of s.categories) {
     const cardId = input[catId];

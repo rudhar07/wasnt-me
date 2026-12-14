@@ -8,7 +8,7 @@ import {
   applyAction,
   createGame,
   DISPROVE_SECONDS,
-  getCase,
+  gameCase,
   nextDeadline,
   secretsRevealed,
   seededRng,
@@ -93,12 +93,14 @@ function allowedIds(state: GameState, viewer: PlayerId | null): Set<CardId> {
 }
 
 function checkViews(state: GameState): void {
-  const c = getCase(state.caseId);
+  const c = gameCase(state);
   const allIds = c.categories.flatMap((cat) => cat.cards.map((k) => k.id));
   const viewers: Array<PlayerId | null> = [...state.players.map((p) => p.id), null, 'spectator-x'];
   for (const viewer of viewers) {
     const view = viewFor(state, viewer);
-    const json = JSON.stringify(view);
+    // Which spare cards are in play is public (it says nothing about who holds them).
+    expect(view.extras).toEqual(state.extras ?? []);
+    const json = JSON.stringify({ ...view, extras: undefined });
 
     // 1. Taint check.
     const tainted = JSON.stringify(viewFor(taint(state, viewer), viewer));
@@ -136,9 +138,9 @@ function checkViews(state: GameState): void {
 /** Drive a random but legal-ish game from a list of choice numbers. */
 function randomGame(n: number, includeOptional: boolean, seed: number, choices: number[]): GameState[] {
   const rng = seededRng(seed);
-  let s = createGame(settings({ includeOptional, turnSeconds: 45, leakerMode: seed % 2 === 0 }), makePlayers(n), rng, 0);
+  let s = createGame(settings({ includeOptional, turnSeconds: 45, leakerMode: seed % 2 === 0, evenDeal: seed % 3 !== 1 }), makePlayers(n), rng, 0);
   const states = [s];
-  const c = getCase(s.caseId);
+  const c = gameCase(s);
   const cats = activeCategories(c, s.settings);
   let now = 0;
   let i = 0;

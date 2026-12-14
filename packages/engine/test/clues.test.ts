@@ -6,6 +6,8 @@ import {
   clueText,
   clueCategories,
   cluesPerPlayer,
+  fullCase,
+  gameCase,
   getCase,
   holds,
   listCases,
@@ -154,7 +156,7 @@ describe('case traits ("Run the logs" questions)', () => {
           expect(seen.has(split) || seen.has(mirror)).toBe(false);
           seen.add(split);
           // Trait ids never collide with card ids (views are leak-checked by card id).
-          expect(kase.categories.some((k) => k.cards.some((x) => x.id === a.id))).toBe(false);
+          expect(fullCase(kase.id).categories.some((k) => k.cards.some((x) => x.id === a.id))).toBe(false);
         }
       }
     });
@@ -176,8 +178,10 @@ describe('clue generation, every case', () => {
       for (let n = 3; n <= 6; n++) {
         for (const includeOptional of [true, false]) {
           for (let seed = 1; seed <= 25; seed++) {
-            const g = newGame(n, { caseId: kase.id, includeOptional }, seed);
-            const everything = allAnswers(kase, g.categories);
+            // Every other deal with Even deal on, so spare cards get tips too.
+            const g = newGame(n, { caseId: kase.id, includeOptional, evenDeal: seed % 2 === 0 }, seed);
+            const played = gameCase(g);
+            const everything = allAnswers(played, g.categories);
             for (const p of g.players) {
               expect(p.clues).toHaveLength(cluesPerPlayer(n));
               const excluded = new Set([...p.hand, ...g.faceUp]);
@@ -186,18 +190,18 @@ describe('clue generation, every case', () => {
               let left = pool;
               for (const clue of p.clues) {
                 typesSeen.set(clue.type, (typesSeen.get(clue.type) ?? 0) + 1);
-                expect(holds(clue, g.answer, kase)).toBe(true);
+                expect(holds(clue, g.answer, played)).toBe(true);
                 for (const cat of clueCategories(clue)) expect(g.categories).toContain(cat);
                 for (const id of clueCards(clue)) expect(p.hand).not.toContain(id);
                 expect(kase.clueSenders).toContain(clue.sender);
-                const text = clueText(kase, clue);
+                const text = clueText(played, clue);
                 expect(text).not.toContain('…');
                 expect(text).not.toMatch(/[{}]/);
                 texts.add(text);
                 // On its own, the tip leaves at least two cards open in every category that had two.
-                const alone = pool.filter((s) => holds(clue, s, kase));
+                const alone = pool.filter((s) => holds(clue, s, played));
                 for (const cat of g.categories) if (open(pool, cat) >= 2) expect(open(alone, cat)).toBeGreaterThanOrEqual(2);
-                left = left.filter((s) => holds(clue, s, kase));
+                left = left.filter((s) => holds(clue, s, played));
               }
               // And all of a player's tips together don't either.
               for (const cat of g.categories) if (open(pool, cat) >= 2) expect(open(left, cat)).toBeGreaterThanOrEqual(2);

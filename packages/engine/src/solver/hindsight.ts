@@ -1,6 +1,6 @@
 // Hindsight: for each player, the earliest turn at which exactly one answer was consistent
 // with what they knew. Replays each player's OWN view of the log.
-import { getCase } from '../case';
+import { gameCase } from '../case';
 import { allAnswers } from '../clues';
 import type { GameState, PlayerId, Selection } from '../types';
 import { viewFor } from '../view';
@@ -21,7 +21,7 @@ export interface HindsightResult {
 }
 
 export function hindsightFor(state: GameState, playerId: PlayerId): HindsightResult {
-  const c = getCase(state.caseId);
+  const c = gameCase(state);
   const view = viewFor(state, playerId);
   const k = initialKnowledge(view);
   let candidates: Selection[] = allAnswers(c, k.categories).filter((s) => isConsistent(k, s, c));

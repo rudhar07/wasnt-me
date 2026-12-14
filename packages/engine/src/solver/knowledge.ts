@@ -3,6 +3,8 @@ import type { CardId, CategoryId, ClueLogic, LogEntry, PlayerId, PlayerView, Sel
 
 export interface Knowledge {
   caseId: string;
+  /** Spare cards in play (Even deal). */
+  extras?: CardId[];
   categories: CategoryId[];
   me: PlayerId;
   myHand: CardId[];
@@ -37,6 +39,7 @@ export function initialKnowledge(view: PlayerView): Knowledge {
   const me = view.me.id;
   const k: Knowledge = {
     caseId: view.caseId,
+    extras: [...(view.extras ?? [])],
     categories: [...view.categories],
     me,
     myHand: [...view.me.hand],

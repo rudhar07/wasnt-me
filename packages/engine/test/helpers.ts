@@ -3,7 +3,7 @@ import {
   applyAction,
   createGame,
   DEFAULT_SETTINGS,
-  getCase,
+  gameCase,
   clone,
   activeCategories,
   seededRng,
@@ -29,8 +29,9 @@ export function makePlayers(n: number): PlayerInit[] {
   }));
 }
 
+/** The classic deal (Even deal off) unless a test asks for it: most tests rig or count hands. */
 export function settings(over: Partial<Settings> = {}): Settings {
-  return { ...DEFAULT_SETTINGS, ...over };
+  return { ...DEFAULT_SETTINGS, evenDeal: false, ...over };
 }
 
 export function ctx(now = 0, rng: Rng = seededRng(1)): ActionContext {
@@ -91,7 +92,7 @@ export function rig(
 }
 
 export function allActiveCards(state: GameState): CardId[] {
-  const c = getCase(state.caseId);
+  const c = gameCase(state);
   return activeCategories(c, state.settings).flatMap((cat) => cat.cards.map((k) => k.id));
 }
 

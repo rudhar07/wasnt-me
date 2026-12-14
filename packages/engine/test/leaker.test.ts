@@ -4,7 +4,7 @@ import {
   applyAction,
   createGame,
   DISPROVE_SECONDS,
-  getCase,
+  gameCase,
   initialKnowledge,
   isConsistent,
   AUTO_SHOW_JITTER_MS,
@@ -333,7 +333,7 @@ describe('solver with possible lies', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const rng = seededRng(seed);
       let s = createGame(settings({ leakerMode: true }), makePlayers(4 + (seed % 3)), rng, 0);
-      const c = getCase(s.caseId);
+      const c = gameCase(s);
       const cats = activeCategories(c, s.settings);
       for (let step = 0; step < 150 && s.phase !== 'GAME_OVER'; step++) {
         const actor = s.phase === 'AWAITING_DISPROVE' ? s.pending!.disprover : s.turn.playerId;

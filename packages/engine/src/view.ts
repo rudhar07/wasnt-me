@@ -89,6 +89,7 @@ export function viewFor(state: GameState, viewerId: PlayerId | null): PlayerView
       finalHand: p.left || revealed ? [...p.hand] : null,
     })),
     faceUp: [...state.faceUp],
+    extras: [...(state.extras ?? [])],
     turn: { ...state.turn },
     pending,
     lastTheory,

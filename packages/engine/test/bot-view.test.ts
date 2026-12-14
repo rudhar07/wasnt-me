@@ -7,7 +7,7 @@ import {
   clone,
   createGame,
   DEFAULT_SETTINGS,
-  getCase,
+  gameCase,
   seededRng,
   shuffle,
   SYSTEM,
@@ -56,7 +56,7 @@ function scrambleSecrets(state: GameState, id: PlayerId, seed: number): GameStat
   const s = clone(state);
   const me = s.players.find((p) => p.id === id)!;
   const rng = seededRng(seed);
-  const c = getCase(s.caseId);
+  const c = gameCase(s);
   const others = s.players.filter((p) => p.id !== id && !p.left);
   const hidden: CardId[] = shuffle([...others.flatMap((p) => p.hand), ...s.categories.map((c) => s.answer[c]!)], rng);
   // Keep the answer one card per category: deal it back from the same categories' hidden cards.

@@ -9,7 +9,7 @@ import {
   createGame,
   DEFAULT_SETTINGS,
   easyCandidates,
-  getCase,
+  gameCase,
   listCases,
   seededRng,
   sharpCandidates,
@@ -47,7 +47,7 @@ function baselineAction(view: PlayerView, rng: Rng): Action | null {
   if (can.accuse && cands.length === 1) return { type: 'accuse', accusation: cands[0]! };
   if (can.endTurn) return { type: 'endTurn' };
   if (!can.makeTheory) return null;
-  const c = getCase(view.caseId);
+  const c = gameCase(view);
   const any = allAnswers(c, view.categories);
   return { type: 'makeTheory', theory: any[rng.int(any.length)]! };
 }

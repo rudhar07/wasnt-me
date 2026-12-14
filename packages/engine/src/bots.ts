@@ -9,7 +9,7 @@
 //    should rule out about the most answers (or a log question, when one clearly beats them),
 //    accuses once one answer is left, and with two left takes a calculated guess when someone
 //    else looks close to solving it.
-import { activeCategories, categoryOfCard, getCase } from './case';
+import { activeCategories, categoryOfCard, gameCase } from './case';
 import { allAnswers, holds } from './clues';
 import { absorb, consistentAnswers, initialKnowledge } from './solver';
 import type { Action, BotLevel, Case, CardId, ClueLogic, PlayerId, PlayerView, Rng, Selection } from './types';
@@ -49,7 +49,7 @@ export function botAction(view: PlayerView, level: BotLevel, rng: Rng): Action |
   if (can.vote) return view.vote?.mine ? null : { type: 'vote', playerId: botVote(view, level, rng) };
   if (!can.makeTheory && !can.endTurn && !can.accuse) return null;
 
-  const c = getCase(view.caseId);
+  const c = gameCase(view);
   const logsOk = can.runLogs && logsFitNow(view);
   let candidates = level === 'sharp' ? sharpCandidates(view, true) : easyCandidates(view, c);
   if (candidates.length === 0) candidates = allAnswers(c, view.categories); // never stall
@@ -133,7 +133,7 @@ function chance(view: PlayerView, salt: string): number {
 // ---------------------------------------------------------------------------
 
 /** What a casual player has worked out: the answers its notes still allow. */
-export function easyCandidates(view: PlayerView, c: Case = getCase(view.caseId)): Selection[] {
+export function easyCandidates(view: PlayerView, c: Case = gameCase(view)): Selection[] {
   const me = view.me?.id;
   const seen = new Set<CardId>([...(view.me?.hand ?? []), ...view.faceUp]);
   for (const p of view.players) for (const id of p.revealedHand ?? []) seen.add(id);

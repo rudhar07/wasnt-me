@@ -2,12 +2,12 @@
 // It is if SOME deal of the unknown cards to the other players (with the right hand sizes)
 // satisfies every constraint. Backtracking over "holds at least one of" clauses (most
 // constrained first), then a capacity matching for the remaining cards.
-import { findCard, getCase, activeCategories } from '../case';
+import { findCard, gameCase, activeCategories } from '../case';
 import { allAnswers, holds } from '../clues';
 import type { Case, CardId, PlayerId, Selection } from '../types';
 import type { Knowledge } from './knowledge';
 
-export function isConsistent(k: Knowledge, answer: Selection, c: Case = getCase(k.caseId)): boolean {
+export function isConsistent(k: Knowledge, answer: Selection, c: Case = gameCase(k)): boolean {
   const ans = k.categories.map((cat) => answer[cat]);
   if (ans.some((id) => id === undefined)) return false;
   const ansSet = new Set(ans as CardId[]);
@@ -33,7 +33,7 @@ export function isConsistent(k: Knowledge, answer: Selection, c: Case = getCase(
   return dealExists(k, others, unknown);
 }
 
-export function consistentAnswers(k: Knowledge, pool?: readonly Selection[], c: Case = getCase(k.caseId)): Selection[] {
+export function consistentAnswers(k: Knowledge, pool?: readonly Selection[], c: Case = gameCase(k)): Selection[] {
   return (pool ?? allAnswers(c, k.categories)).filter((s) => isConsistent(k, s, c));
 }
 

@@ -114,6 +114,11 @@ export interface Settings {
   turnSeconds: TurnSeconds;
   /** Phase 3. Always false for now. */
   leakerMode: boolean;
+  /**
+   * Add spare cards (at most one per category) so every hand is the same size and no card is
+   * left face-up. Older rooms without the field are treated as on.
+   */
+  evenDeal: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -311,6 +316,8 @@ export interface GameState {
   /** Seat order (clockwise). */
   players: GamePlayer[];
   faceUp: CardId[];
+  /** Spare cards Even deal put in play this game (public). Missing in games dealt before Even deal. */
+  extras?: CardId[];
   answer: Selection;
   turn: TurnState;
   pending: PendingDisprove | null;
@@ -461,6 +468,8 @@ export interface PlayerView {
   me: { id: PlayerId; hand: CardId[]; left: boolean; clues: Clue[]; isLeaker: boolean; leaksLeft: number } | null;
   players: ViewPlayer[];
   faceUp: CardId[];
+  /** Spare cards in play this game (Even deal). Missing from older servers. */
+  extras?: CardId[];
   turn: TurnState;
   pending: ViewPending | null;
   lastTheory: LastTheory | null;
