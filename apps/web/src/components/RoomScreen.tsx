@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { loadProfile, saveProfile, type Profile } from '@/lib/identity';
 import { useRoom } from '@/lib/useRoom';
 import type { Game as GameComponent } from './Game';
-import { Lobby } from './Lobby';
+import type { Lobby as LobbyComponent } from './Lobby';
 import { isSoloRoom } from './lobby/useSoloBots';
 import { ProfileForm } from './ProfileForm';
 import { CaseWipe } from './screens/CaseWipe';
@@ -21,23 +21,71 @@ import { Toasts } from './ui';
 const SLOW_MS = 8000;
 
 /**
+ * A screen's code, fetched on its own and kept once it's here. A failed fetch (offline, or a
+ * deploy swapped the files) is forgotten so the next try fetches it again.
+ */
+function lazyScreen<T>(load: () => Promise<T>) {
+  const view: { current: T | null } = { current: null };
+  let pending: Promise<T> | null = null;
+  const fetch = () =>
+    (pending ??= load().then(
+      (v) => (view.current = v),
+      (err) => {
+        pending = null;
+        throw err;
+      },
+    ));
+  return { view, fetch };
+}
+
+/**
  * The game table is most of the room page's code: it's fetched on its own, not with the lobby or
  * the profile form, once the lobby has enough players to start (or straight away when you land in
  * a game already). By the time the host taps Start it's usually here, so the lobby goes straight
  * to the table with nothing in between.
  */
-let gameView: typeof GameComponent | null = null;
-let gameLoad: Promise<typeof GameComponent> | null = null;
-function loadGame(): Promise<typeof GameComponent> {
-  gameLoad ??= import('./Game').then(
-    (m) => (gameView = m.Game),
-    (err) => {
-      // Offline or a deploy swapped the files: let the next try fetch it again.
-      gameLoad = null;
-      throw err;
-    },
-  );
-  return gameLoad;
+const gameScreen = lazyScreen<typeof GameComponent>(() => import('./Game').then((m) => m.Game));
+
+/**
+ * The lobby (scoreboard, invite QR, rules) isn't needed to fill in the profile form that a new
+ * visitor sees first, so it's fetched on its own too: straight away when you already have a
+ * profile (alongside joining the room), otherwise a little after the form is up, once the page
+ * is quiet. If the room answers before it's here, the "Joining room…" loader stays a moment longer.
+ */
+const lobbyScreen = lazyScreen<typeof LobbyComponent>(() => import('./Lobby').then((m) => m.Lobby));
+
+/** How long the profile form is up before the lobby's code is fetched behind it. */
+const IDLE_AFTER_MS = 2500;
+
+/** Fetches a screen's code while `want`, retrying every few seconds if the network drops it. */
+function useScreen<T>(screen: ReturnType<typeof lazyScreen<T>>, want: boolean, idle = false): T | null {
+  const [view, setView] = useState(() => screen.view.current);
+  useEffect(() => {
+    if (!want || view) return;
+    let alive = true;
+    let retry = 0;
+    let idleId = 0;
+    const go = () =>
+      screen.fetch().then(
+        (v) => alive && setView(() => v),
+        () => {
+          if (alive) retry = window.setTimeout(go, 3000);
+        },
+      );
+    // Not ahead of what's on screen: a couple of seconds after it's up, once the page is quiet.
+    if (!idle) go();
+    else
+      retry = window.setTimeout(() => {
+        if ('requestIdleCallback' in window) idleId = window.requestIdleCallback(go, { timeout: 3000 });
+        else go();
+      }, IDLE_AFTER_MS);
+    return () => {
+      alive = false;
+      window.clearTimeout(retry);
+      if (idleId) window.cancelIdleCallback(idleId);
+    };
+  }, [screen, want, idle, view]);
+  return view;
 }
 
 /** Each screen opens at the top: the page keeps whatever scroll the screen before left it at. */
@@ -69,27 +117,10 @@ export function RoomScreen({ code }: { code: string }) {
 
   const { snapshot, status, send, toasts, dismissToast } = useRoom(code, mounted ? profile : null);
 
-  // Fetch the table ahead of the Start tap (see loadGame), trying again every few seconds if the
-  // network drops it.
-  const [Game, setGame] = useState(() => gameView);
+  // Fetch the table ahead of the Start tap (see gameScreen), and the lobby ahead of joining.
   const wantGame = !!snapshot && (snapshot.room.stage !== 'lobby' || snapshot.room.members.length >= MIN_PLAYERS);
-  useEffect(() => {
-    if (!wantGame || Game) return;
-    let alive = true;
-    let retry = 0;
-    const go = () =>
-      loadGame().then(
-        (g) => alive && setGame(() => g),
-        () => {
-          if (alive) retry = window.setTimeout(go, 3000);
-        },
-      );
-    go();
-    return () => {
-      alive = false;
-      window.clearTimeout(retry);
-    };
-  }, [wantGame, Game]);
+  const Game = useScreen(gameScreen, wantGame);
+  const Lobby = useScreen(lobbyScreen, mounted, !profile);
 
   // Left the room (from this tab or another one of yours): back to the start page.
   const router = useRouter();
@@ -209,6 +240,8 @@ export function RoomScreen({ code }: { code: string }) {
       ];
     }
     if (snapshot.room.stage === 'lobby' || !snapshot.game) {
+      // Its code is still on the way: the joining loader holds the spot (same screen, no flash).
+      if (!Lobby) return ['splash', <CaseLoader text="Joining room…" />];
       return ['lobby', <Lobby room={snapshot.room} send={send} sending={snapshot.sending} addingBots={snapshot.addingBots} askedName={profile.name} onEditProfile={() => setEditing(true)} />];
     }
     // Only when the table's code hasn't arrived yet (landing straight in a game, or a very slow
