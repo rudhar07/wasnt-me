@@ -411,6 +411,19 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     });
   }, [myTurnNow, turnKey, me, game.log, ruledOut, setSelection]);
   const notesSolved = game.phase !== 'GAME_OVER' && activeCategories(c, game.settings).every((cat) => leftIn(cat, ruledOut) === 1);
+  // Accuse opens with the board's picks; a row with no pick (or a pick the notes have since
+  // crossed out) takes the one card the notebook still has in play there, if it's down to one.
+  // Only a starting point from the player's own marks: they still check it and confirm.
+  const accuseInitial = useMemo(() => {
+    const out: Selection = { ...selection };
+    for (const cat of activeCategories(c, game.settings)) {
+      const pick = out[cat.id];
+      if (pick && !ruledOut.has(pick)) continue;
+      const left = cat.cards.filter((k) => !ruledOut.has(k.id));
+      if (left.length === 1) out[cat.id] = left[0]!.id;
+    }
+    return out;
+  }, [selection, c, game.settings, ruledOut]);
 
   // Re-open the disprove sheet for every new request.
   const pendingKey = game.pending ? `${game.turn.number}:${game.pending.theorist}` : null;
@@ -832,7 +845,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       <AccuseModal
         open={accuseOpen && actions.accuse}
         game={game}
-        initial={selection}
+        initial={accuseInitial}
         accusationsLeft={actions.accusationsLeft}
         ruledOut={ruledOut}
         onClose={() => setAccuseOpen(false)}
