@@ -192,7 +192,9 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                   disabled={!complete}
                   aria-disabled={held}
                   aria-busy={busy === 'makeTheory' || undefined}
-                  aria-label="Make theory"
+                  // Starts with what's on it ("Theory 2/4" until every row is picked), so a voice
+                  // command naming what's on screen finds it; "Make theory" stays in the name.
+                  aria-label={complete ? 'Make theory' : `Theory ${pickedRows}/${game.categories.length}, Make theory`}
                   aria-describedby={complete ? undefined : theoryWhyId}
                   onClick={() => once({ type: 'makeTheory', theory: pick(selection, game.categories) })}
                 >
