@@ -223,7 +223,7 @@ export const stolenProof: Case = {
           question: "Was there free food going?",
           label: "free food going",
           clue: {
-            yes: "there was free food going, so the corridors were busy.",
+            yes: "there was free food going. Samosas, at least.",
             no: "there was no free food going. Grim.",
           },
           fact: { yes: "there was free food going", no: "there was no free food" },
