@@ -16,7 +16,8 @@ export function useQuietFor(key: unknown, ms: number): boolean {
 
 /**
  * A little "…" speech bubble on the corner of a chip, for a player who's been quiet a while on
- * their turn. Absolutely positioned so it never nudges the chip's size. With fewer animations
+ * their turn. Absolutely positioned so it never nudges the chip's size. The dots blink in CSS
+ * (keyframes below), so a long think costs the page nothing per frame. With fewer animations
  * the dots sit still rather than blinking for as long as the player thinks.
  */
 export function ThinkingDots() {
@@ -30,14 +31,18 @@ export function ThinkingDots() {
       exit={{ opacity: 0, scale: 0.5 }}
       transition={{ type: 'spring', stiffness: 500, damping: 24 }}
     >
+      {!fewer && <style href="wm-thinking-dots" precedence="default">{CSS}</style>}
       {[0, 1, 2].map((i) => (
-        <motion.span
-          key={i}
-          className="block size-1 rounded-full bg-ink"
-          animate={fewer ? undefined : { y: [0, -2, 0], opacity: [0.4, 1, 0.4] }}
-          transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut', delay: i * 0.15 }}
-        />
+        <span key={i} className={`block size-1 rounded-full bg-ink ${fewer ? '' : 'wm-thinking-dot'}`} style={fewer ? undefined : { animationDelay: `${i * 0.15}s` }} />
       ))}
     </motion.span>
   );
 }
+
+const CSS = `
+.wm-thinking-dot { animation: wm-thinking-dot 0.9s ease-in-out infinite backwards; }
+@keyframes wm-thinking-dot {
+  0%, 100% { translate: 0 0; opacity: 0.4; }
+  50% { translate: 0 -2px; opacity: 1; }
+}
+`;
