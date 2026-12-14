@@ -143,31 +143,31 @@ export function TopBar({
           {onReact && (
             <ReactButton
               onReact={onReact}
-              className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-sm text-lg hover:bg-panel-2 aria-expanded:bg-panel-2"
+              className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-md bg-ink/[0.06] text-lg text-ink ring-1 ring-ink/25 ring-inset hover:bg-panel-2 aria-expanded:bg-panel-2"
             />
           )}
           {/* The rules cover this bar too, and get read mid-turn: same clock inside them. */}
           <HowToPlayButton
-            className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-sm text-lg hover:bg-panel-2"
-            label={<Question aria-hidden weight="bold" className="size-5" />}
+            className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-md bg-ink/[0.06] text-lg text-ink ring-1 ring-ink/25 ring-inset hover:bg-panel-2"
+            label={<Question aria-hidden weight="bold" className="size-6" />}
             notice={clockNotice('rules-clock')}
             groups={groups}
           />
           <FeedbackButton
             room={code}
-            className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-sm text-lg hover:bg-panel-2"
-            label={<ChatCircleDots aria-hidden weight="bold" className="size-5" />}
+            className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-md bg-ink/[0.06] text-lg text-ink ring-1 ring-ink/25 ring-inset hover:bg-panel-2"
+            label={<ChatCircleDots aria-hidden weight="bold" className="size-6" />}
             // The form covers this bar: keep my own clock in view inside it, or the turn runs out unseen.
             notice={clockNotice('feedback-clock')}
           />
           <button
-            className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-sm text-lg hover:bg-panel-2"
+            className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-md bg-ink/[0.06] text-lg text-ink ring-1 ring-ink/25 ring-inset hover:bg-panel-2"
             onClick={onToggleSound}
             aria-pressed={soundOn}
             aria-label={soundOn ? 'Sound on. Tap to mute.' : 'Sound off. Tap to turn on.'}
             title={soundOn ? 'Mute' : 'Sound on'}
           >
-            {soundOn ? <SpeakerHigh aria-hidden className="size-6" /> : <SpeakerSlash aria-hidden className="size-6" />}
+            {soundOn ? <SpeakerHigh aria-hidden weight="bold" className="size-6" /> : <SpeakerSlash aria-hidden weight="bold" className="size-6" />}
           </button>
         </div>
       </div>
