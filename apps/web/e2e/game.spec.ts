@@ -135,6 +135,11 @@ test('three players create, join, play to the reveal, reconnect and rematch', as
     await p.getByRole('button', { name: 'Noted' }).click();
   }
 
+  // A quick reaction shows on the sender's mugshot for everyone else.
+  await p2.getByTestId('react-button').click();
+  await p2.getByTestId('react-suspicious').click();
+  await expect(p3.getByTestId('player-Priya').locator('[data-reaction="suspicious"]')).toBeVisible();
+
   // Hands are private and disjoint; tips sit next to the hand.
   const hands = await Promise.all(pages.map(myHand));
   await host.getByRole('button', { name: /^Hand/ }).click();
