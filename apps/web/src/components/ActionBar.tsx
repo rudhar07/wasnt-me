@@ -142,7 +142,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
             data-focus-fallback
             // A fixed name: the ticking seconds would otherwise be read out every second.
             aria-label={`Show ${nameOf(game, game.pending!.theorist)} a card`}
-            className={`btn-primary relative w-full ${urgent ? 'outline-2 outline-offset-1 outline-bad' : 'animate-pulse-ring'} ${SQUASH}`}
+            className={`btn-primary relative w-full ${urgent ? 'outline-2 outline-offset-1 outline-bad' : 'wm-bar-ring'} ${SQUASH}`}
             onClick={onShowDisprove}
           >
             <Icon as={Cards} />
@@ -356,8 +356,24 @@ const CSS = `
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.08); }
 }
+/* A card to show: a red ring keeps rippling out of the button. The ring is painted once on
+   ::after and only fades, rather than a box-shadow repainted every frame. */
+.wm-bar-ring::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 0 3px rgb(163 50 42 / 0.5), 0 0 0 9px rgb(163 50 42 / 0.15);
+  opacity: 0;
+}
+@keyframes wm-bar-ring {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-motion='reduced']) .wm-bar-breathe { animation: wm-bar-breathe 1.4s ease-in-out 0.55s infinite; }
+  html:not([data-motion='reduced']) .wm-bar-ring::after { animation: wm-bar-ring 1.6s ease-out infinite; }
 }
 `;
 
