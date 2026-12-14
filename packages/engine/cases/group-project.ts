@@ -58,7 +58,7 @@ export const groupProject: Case = {
         },
       ],
       cards: [
-        { id: 'overachiever', name: 'The Overachiever', short: 'Overachiever', emoji: '📑', phrase: 'The Overachiever', ref: 'the Overachiever', attrs: { did_work: true, edit_access: true, online_2am: true, muted: false } },
+        { id: 'overachiever', name: 'The Overachiever', short: 'Over-achiever', emoji: '📑', phrase: 'The Overachiever', ref: 'the Overachiever', attrs: { did_work: true, edit_access: true, online_2am: true, muted: false } },
         { id: 'backbencher', name: 'The Backbencher', short: 'Backbencher', emoji: '🎧', phrase: 'The Backbencher', ref: 'the Backbencher', attrs: { did_work: false, edit_access: true, online_2am: false, muted: true } },
         { id: 'ghoster', name: 'The One Who Never Replies', short: 'Never Replies', emoji: '👻', phrase: 'The One Who Never Replies', ref: 'the One Who Never Replies', attrs: { did_work: false, edit_access: true, online_2am: true, muted: true } },
         { id: 'class_rep', name: 'The Class Rep', short: 'Class Rep', emoji: '📣', phrase: 'The Class Rep', ref: 'the Class Rep', attrs: { did_work: true, edit_access: false, online_2am: false, muted: true } },
