@@ -243,5 +243,16 @@ export const groupProject: Case = {
   },
   chatChannel: '#group-7-final',
   clueSenders: ['@canteen-bhaiya', '@xerox-uncle', '@drive-activity', '@pg-aunty', '@helpful-senior', '@class-group', '@papa', '@lab-assistant', '@last-year-batch'],
+  senderVoices: {
+    '@canteen-bhaiya': { open: ['', 'Arre sun, ', 'Between two samosas: ', 'Bhaiya ne dekha: '], close: ['', ' Chai pending, by the way.', ' Udhaar band hai.'] },
+    '@xerox-uncle': { open: ['', 'Beta, ', 'From the counter: ', 'Spiral binding done, and '], close: ['', ' Two rupees per page.', ' Bring your own pen drive next time.'] },
+    '@drive-activity': { open: ['', '[version history] ', '[activity] ', '[restored 0 items] '], close: ['', ' (Changes saved to Drive.)', ' (1 file moved to bin.)'] },
+    '@pg-aunty': { open: ['', 'Beta, ', 'Listen to me, ', 'At 10 PM I told you all: '], close: ['', ' Gate closes at 10.', ' And no boys after 9.'] },
+    '@helpful-senior': { open: ['', 'Been there, ', 'Bro, take it from me: ', 'Same thing happened in our batch: '], close: ['', ' You owe me a treat.', ' Notes are in my bag, don’t ask.'] },
+    '@class-group': { open: ['', 'guys guys guys, ', 'not to spread rumours but ', 'forwarded as received: '], close: ['', ' Pls don’t tell CR.', ' Send to all groups.'] },
+    '@papa': { open: ['', 'Beta, ', 'Your Papa here. ', 'How is studies? Also, '], close: ['', ' In our time there was no Drive.', ' Call your Mummy.'] },
+    '@lab-assistant': { open: ['', 'Per the lab register, ', 'System 14 logs say ', 'Lab closes in five minutes, but '], close: ['', ' Log out properly.', ' No food in the lab.'] },
+    '@last-year-batch': { open: ['', 'Lol, ', 'We submitted the same project, and ', 'Speaking from experience: '], close: ['', ' Just change the font, nobody checks.', ' RIP.'] },
+  },
 };
 
