@@ -534,7 +534,7 @@ export function RunLogsModal({
         <>
           <Ink name="logs" className="mr-1.5" /> Run the logs
         </>
-      } labelledBy="logs-title" onClose={onClose}>
+      } labelledBy="logs-title" onClose={onClose} wide>
       <div className="flex flex-col gap-3" data-testid="logs-modal">
         <p className="font-ui text-sm text-muted">
           Ask the server one yes/no question about what really happened. Only you see the answer.{' '}
@@ -543,7 +543,8 @@ export function RunLogsModal({
             <span className="font-semibold text-ink">{logsLeft}</span> left this game.
           </span>
         </p>
-        <ul className="flex flex-col gap-1.5">
+        {/* On a laptop each category's two questions sit side by side, so all eight fit a 720px-tall screen without scrolling. */}
+        <ul className="flex flex-col gap-1.5 lg:grid lg:grid-cols-2 lg:gap-x-3">
           {questions.map((q) => {
             const on = pick?.category === q.category && pick.attr === q.attr;
             return (
@@ -552,7 +553,7 @@ export function RunLogsModal({
                   data-testid={`logs-q-${q.category}-${q.attr}`}
                   aria-pressed={on}
                   onClick={() => setPick(q)}
-                  className={`press flex min-h-11 w-full items-center gap-3 rounded-lg border px-3 py-2 text-left font-mono text-xs ${
+                  className={`press flex min-h-11 w-full items-center gap-3 rounded-lg border px-3 py-2 text-left font-mono text-xs lg:h-full ${
                     on ? 'border-accent bg-accent/15' : 'border-line bg-panel-2 hover:border-muted'
                   }`}
                 >
