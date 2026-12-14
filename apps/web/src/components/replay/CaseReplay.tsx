@@ -111,7 +111,7 @@ export function CaseReplay({
 
         <div
           // A steady height, so Prev and Next stay under your thumb from one step to the next.
-          className="relative grid min-h-[min(27rem,52dvh)] [touch-action:pan-y] *:min-h-0"
+          className="relative grid min-h-[min(27rem,52dvh)] grid-cols-[minmax(0,1fr)] [touch-action:pan-y] *:min-h-0 *:min-w-0"
           onPointerDown={onPointerDown}
           onPointerUp={onPointerUp}
           onPointerCancel={() => (start.current = null)}
