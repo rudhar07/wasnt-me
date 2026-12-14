@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  listCases,
   activeCategories,
   clone,
   clueCards,
@@ -120,7 +121,8 @@ function checkViews(state: GameState): void {
       expect(view.pending?.validCards).toBeNull();
       expect(view.pending?.auto).toBeNull();
       expect(view.pending?.canLie).toBeNull();
-      expect(view.pending?.deadline).toBe(state.pending.startedAt + DISPROVE_SECONDS * 1000);
+      // The nominal clock (longer only for a disprove asked for during the opening briefing).
+      expect(view.pending?.deadline).toBe(state.pending.startedAt + (state.pending.window ?? DISPROVE_SECONDS * 1000));
     }
     for (const p of view.players) {
       if (p.id !== viewer && !p.left) expect(p.revealedHand).toBeNull();
@@ -138,7 +140,10 @@ function checkViews(state: GameState): void {
 /** Drive a random but legal-ish game from a list of choice numbers. */
 function randomGame(n: number, includeOptional: boolean, seed: number, choices: number[]): GameState[] {
   const rng = seededRng(seed);
-  let s = createGame(settings({ includeOptional, turnSeconds: 45, leakerMode: seed % 2 === 0, evenDeal: seed % 3 !== 1 }), makePlayers(n), rng, 0);
+  const caseId = listCases()[seed % listCases().length]!.id;
+  let s = createGame(settings({ caseId, includeOptional, turnSeconds: 45, leakerMode: seed % 2 === 0, evenDeal: seed % 3 !== 1 }), makePlayers(n), rng, 0);
+  // As the room deals it: an opening briefing, so early disproves get a longer clock.
+  if (seed % 4 !== 0) s.briefingUntil = 15_000;
   const states = [s];
   const c = gameCase(s);
   const cats = activeCategories(c, s.settings);
@@ -153,9 +158,12 @@ function randomGame(n: number, includeOptional: boolean, seed: number, choices: 
     let actor: PlayerId = s.turn.playerId;
     let action: Action;
     if (s.phase === 'GAME_OVER') {
-      // Leaker vote: random votes, sometimes let the timer close it.
-      const voters = s.players.filter((p) => !p.left && !s.vote!.votes[p.id]);
-      if (roll < 85 && voters.length) {
+      // Leaker vote: random votes, someone leaving mid-vote, sometimes let the timer close it.
+      const voters = s.players.filter((p) => !p.left && !s.vote!.votes[p.id] && !s.vote!.gone?.includes(p.id));
+      if (roll < 8 && voters.length) {
+        actor = SYSTEM;
+        action = { type: 'playerLeft', playerId: voters[next() % voters.length]!.id };
+      } else if (roll < 85 && voters.length) {
         const voter = voters[next() % voters.length]!;
         const others = s.players.filter((p) => p.id !== voter.id);
         actor = voter.id;
