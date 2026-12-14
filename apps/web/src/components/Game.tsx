@@ -387,6 +387,34 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   }, [c, notebook.marks, auto]);
   // Every category down to one card. Announced from here, not from the board, so phone users on
   // another tab (where the board is hidden) still hear it.
+  // My turn comes round with my last theory still picked on the board, and Make theory lit to
+  // ask the very same thing again. At the start of the turn, picks left exactly as that theory
+  // lose the cards now ruled out (the one I was shown, my own): the rest stay, so a new theory is
+  // a pick or two away, and the turn starts unlit. Left whole (nobody could disprove, none mine),
+  // they stay as they are: that's the theory worth accusing, and Accuse opens with it filled in.
+  // Picks changed since (made while waiting for my turn) are the player's plan, left alone.
+  const tidiedTurn = useRef<string | null>(null);
+  useEffect(() => {
+    if (!myTurnNow || !me || tidiedTurn.current === turnKey) return;
+    tidiedTurn.current = turnKey;
+    let last: Selection | null = null;
+    // The card shown to me for it counts even in Detective mode, where the notebook leaves the
+    // crossing out to me: I've seen it, and asking about it again tells me nothing.
+    const shown = new Set<string>();
+    for (let i = game.log.length - 1; i >= 0 && !last; i--) {
+      const e = game.log[i]!.event;
+      if (e.type === 'theory' && e.player === me.id) last = e.theory;
+      else if (e.type === 'disproved' && e.to === me.id && e.card) shown.add(e.card);
+    }
+    if (!last) return;
+    const filed = last;
+    setSelection((prev) => {
+      const cats = Object.keys(prev);
+      if (cats.length !== Object.keys(filed).length || cats.some((cat) => prev[cat] !== filed[cat])) return prev;
+      const kept = Object.fromEntries(Object.entries(prev).filter(([, card]) => !ruledOut.has(card) && !shown.has(card)));
+      return Object.keys(kept).length === cats.length ? prev : kept;
+    });
+  }, [myTurnNow, turnKey, me, game.log, ruledOut, setSelection]);
   const notesSolved = game.phase !== 'GAME_OVER' && activeCategories(c, game.settings).every((cat) => leftIn(cat, ruledOut) === 1);
 
   // Re-open the disprove sheet for every new request.
