@@ -25,6 +25,7 @@ export function Scoreboard({
   start = true,
   gains,
   played,
+  pending = false,
 }: {
   room: RoomView;
   /** Hold the totals where this tab last saw them until this turns true (e.g. after the reveal's opening). */
@@ -33,6 +34,12 @@ export function Scoreboard({
   gains?: Gains;
   /** The game just finished (already in the room's totals), so a first look can start from before it. */
   played?: JustPlayed;
+  /**
+   * This game's points aren't in yet (the Leaker vote is still open): each row says "pending" where
+   * its points go, while the rest (wins, streaks, places) tallies as usual. The points roll in on
+   * their own once it turns false.
+   */
+  pending?: boolean;
 }) {
   const meId = room.you?.id ?? null;
   // Totals roll on from what this tab showed last time instead of from zero.
@@ -56,6 +63,11 @@ export function Scoreboard({
       <h2 className="mb-3 border-b-2 border-accent/50 pb-1 font-display text-lg tracking-wide uppercase">
         Room scoreboard · {room.gamesPlayed} case{room.gamesPlayed === 1 ? '' : 's'}
       </h2>
+      {pending && (
+        <p className="-mt-1 mb-3 font-mono text-xs text-muted" data-testid="points-pending">
+          This case’s points land when the Leaker vote closes.
+        </p>
+      )}
       {cases.length >= 2 && <CaseHistory cases={cases} meId={meId} />}
       <LayoutGroup id="scoreboard">
         <ol className="flex flex-col">
@@ -103,15 +115,21 @@ export function Scoreboard({
                 {streak === 'ended' && <StreakEnded key={`ended-${burst?.key}`} />}
                 {/* Points lead, big; wins sit quietly under them. */}
                 <span className="relative flex shrink-0 flex-col items-end py-1.5 font-mono leading-tight">
-                  <span className="relative text-base font-bold">
-                    <PointChips key={burst?.key} chips={chips} />
-                    {/* The chip rises first, then the total catches up. */}
-                    {/* …and gives a big bounce, in the scoring green, when it lands. */}
-                    <Pop beat={burst?.key} on={!!chips} delay={0.75}>
-                      <CountUp value={row.points} from={fresh ? 0 : row.points} delay={chips ? 0.25 : 0} duration={0.6} />
-                    </Pop>{' '}
-                    <span className="text-xs font-normal text-muted">pts</span>
-                  </span>
+                  {pending ? (
+                    <span className="my-0.5 rounded-sm border border-dashed border-line px-1.5 py-px text-[11px] tracking-widest text-muted uppercase">
+                      <span className="sr-only">points </span>pending
+                    </span>
+                  ) : (
+                    <span className="relative text-base font-bold">
+                      <PointChips key={burst?.key} chips={chips} />
+                      {/* The chip rises first, then the total catches up. */}
+                      {/* …and gives a big bounce, in the scoring green, when it lands. */}
+                      <Pop beat={burst?.key} on={!!chips} delay={0.75}>
+                        <CountUp value={row.points} from={fresh ? 0 : row.points} delay={chips ? 0.25 : 0} duration={0.6} />
+                      </Pop>{' '}
+                      <span className="text-xs font-normal text-muted">pts</span>
+                    </span>
+                  )}
                   <span className="text-[10px] text-muted">
                     {row.wins} win{row.wins === 1 ? '' : 's'}
                   </span>
