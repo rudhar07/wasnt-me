@@ -165,10 +165,10 @@ export function Board({
           hops={hops}
           wave={wave}
           onCrossOut={onCrossOut}
+          // Watching, not seated: there's no theory to build, so the cards aren't toggles.
+          readOnly={!meId}
           // A second tap on the picked card takes the pick back off the row.
           onPick={(card, tapped) => {
-            // Watching, not seated: there's no theory to build, so a tap picks nothing.
-            if (!meId) return;
             onSelect((prev) => {
               if (prev[cat.id] !== card) return { ...prev, [cat.id]: card };
               const { [cat.id]: _, ...rest } = prev;

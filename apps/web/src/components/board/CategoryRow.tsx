@@ -22,6 +22,7 @@ export function CategoryRow({
   index,
   onPick,
   onCrossOut,
+  readOnly,
 }: {
   cat: Category;
   /** The card picked in this category for the theory, if any. */
@@ -38,6 +39,8 @@ export function CategoryRow({
   index: number;
   onPick: (card: CardId, tapped: boolean) => void;
   onCrossOut?: (card: CardId) => void;
+  /** Watching, not seated: the cards can't be picked. */
+  readOnly?: boolean;
 }) {
   const left = leftIn(cat, ruledOut);
   // Counts each time this row gets narrowed to a single card, to set off its celebration.
@@ -90,6 +93,7 @@ export function CategoryRow({
               waveIndex={index}
               onPick={(tapped) => onPick(card.id, tapped)}
               onCrossOut={onCrossOut && (() => onCrossOut(card.id))}
+              readOnly={readOnly}
             />
           );
         })}
