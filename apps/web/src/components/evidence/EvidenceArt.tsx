@@ -32,6 +32,11 @@ export function longName(card: Card): string {
   return timeOf(card) ? card.name.replace(/\s*\([^)]*\)\s*$/, '') : card.name;
 }
 
+/** Letters in a name's longest word, counting a hyphen as a place it may wrap ("Lights-" "Out"). */
+function longestWord(name: string): number {
+  return Math.max(0, ...name.split(/\s+|(?<=-)/).map((w) => w.length));
+}
+
 /** A small, stable hash of a string (FNV-1a), so a card's tilt is the same on every render and every device. */
 function hash(s: string): number {
   let h = 2166136261;
@@ -126,12 +131,14 @@ type ArtProps = {
   style?: CSSProperties;
 };
 
-const PAD: Record<ArtSize, string> = { board: 'p-1 sm:p-1.5', mini: 'p-1', zoom: 'p-3' };
+// A board card under 6rem keeps the thin border, so its label has the room for its longest word.
+const PAD: Record<ArtSize, string> = { board: 'p-1 @[6rem]/card:p-1.5', mini: 'p-1', zoom: 'p-3' };
 const LABEL: Record<ArtSize, string> = {
-  // Shrinks (down to 10px) with the card, so a long word like "Rehearsal" or "Observatory" fits
-  // on one line of a narrow card instead of being split mid-word; 12px once there's room.
+  // Shrinks (down to 10px) with the card, 12px once there's room. A long word ("Boardroom",
+  // "Observatory": --word is its longest word's letters) takes it a step smaller still (8px at
+  // least) when that's what fits it on one line of a narrow card: names wrap only between words.
   // A big card on a wide screen (10rem and up) types its label bigger, up to 18px.
-  board: 'min-h-[2lh] px-0.5 pt-1 pb-1 text-[length:clamp(10px,calc((100cqi_-_4px)/6.4),12px)] @[10rem]/face:px-1.5 @[10rem]/face:pt-1.5 @[10rem]/face:text-[length:clamp(12px,calc(100cqi/14),18px)] short:min-h-0',
+  board: 'min-h-[2lh] px-0.5 pt-1 pb-1 text-[length:clamp(8px,min(max(10px,(100cqi_-_4px)/6.4),(100cqi_-_4px)/max(0.1,var(--word,0)*0.6)),12px)] @[10rem]/face:px-1.5 @[10rem]/face:pt-1.5 @[10rem]/face:text-[length:clamp(12px,calc(100cqi/14),18px)] short:min-h-0',
   mini: 'px-0.5 pt-1 pb-0.5 text-[12px]',
   zoom: 'px-1 pt-2.5 pb-1 text-lg @[26rem]/face:text-2xl @[36rem]/face:text-3xl',
 };
@@ -247,9 +254,11 @@ export function EvidenceArt({
         </span>
       </span>
       <span
-        className={`block text-center font-mono leading-[1.15] tracking-[-0.02em] text-ink hyphens-auto @[4.75rem]/face:uppercase [overflow-wrap:anywhere] ${LABEL[size]} ${
+        // Breaks a word only if even the smallest type can't fit it on a line (never seen in play).
+        className={`block text-center font-mono leading-[1.15] tracking-[-0.02em] text-ink @[4.75rem]/face:uppercase [overflow-wrap:break-word] ${LABEL[size]} ${
           kind === 'polaroid' ? (size === 'zoom' ? 'pb-4' : 'pb-1.5') : ''
         }`}
+        style={{ '--word': longestWord(card.short) } as CSSProperties}
       >
         {caption ?? card.short}
       </span>
