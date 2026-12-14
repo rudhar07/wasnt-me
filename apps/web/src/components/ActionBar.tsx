@@ -228,9 +228,11 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                       'Make theory'
                     )}
                   </span>
-                  {/* Greyed out until every row has a pick: the count says how far along that is. */}
+                  {/* Greyed out until every row has a pick: the count says how far along that is. A
+                      narrow bar leaves it to the turn note above ("Pick one card per row (2/4)"), so
+                      Accuse stays on screen. */}
                   {!complete && (
-                    <span aria-hidden className="ml-0.5 font-hand text-base leading-none tracking-normal normal-case">
+                    <span aria-hidden className="ml-0.5 hidden font-hand text-base leading-none tracking-normal normal-case @min-[22rem]:inline">
                       {pickedRows}/{game.categories.length}
                     </span>
                   )}
