@@ -19,14 +19,10 @@ export function nextMark(m: Mark): Mark {
 export const MARK_LABEL: Record<Mark, string> = { '': 'blank', x: "doesn't have it", check: 'has it', maybe: 'suspect' };
 
 /**
- * Marks filled in automatically. Only things the player has been shown or told, or that follow
- * from them for certain:
+ * Marks filled in automatically, and only two kinds, because working the rest out is the game:
  * - both modes: your own hand
- * - Rookie also: face-up cards (incl. hands of players who left), every card shown to you, the
- *   cards your own tips and log runs plainly rule out, and what follows from those and the public
- *   log for certain (deduceMarks): a pass means none of the theory's cards, a hand whose cards are
- *   all found holds nothing else, the last card left in a category is the answer, and so on.
- * Detective mode leaves every conclusion to you — working those out is the game.
+ * - Rookie also: every card another player shows you.
+ * Tips, log runs, passes and what follows from them are left to the player to mark.
  */
 export function autoMarks(game: PlayerView, mode: NotebookMode): Marks {
   const marks: Marks = {};
@@ -37,22 +33,13 @@ export function autoMarks(game: PlayerView, mode: NotebookMode): Marks {
     marks[cellKey(c, ANSWER_COL)] = 'x';
   }
   if (mode === 'detective') return marks;
-  for (const c of game.faceUp) marks[cellKey(c, ANSWER_COL)] = 'x';
-  for (const p of game.players) {
-    for (const c of p.revealedHand ?? []) {
-      marks[cellKey(c, p.id)] = 'check';
-      marks[cellKey(c, ANSWER_COL)] = 'x';
-    }
-  }
   for (const { event: e } of game.log) {
     if (e.type === 'disproved' && e.to === me.id && e.card) {
       marks[cellKey(e.card, e.by)] = 'check';
       marks[cellKey(e.card, ANSWER_COL)] = 'x';
     }
   }
-  for (const tip of tipRuledOut(game)) for (const c of tip.cards) marks[cellKey(c, ANSWER_COL)] = 'x';
-  for (const c of logsRuledOut(game)) marks[cellKey(c, ANSWER_COL)] = 'x';
-  return { ...deduceMarks(game), ...marks };
+  return marks;
 }
 
 /**

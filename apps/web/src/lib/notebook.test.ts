@@ -83,10 +83,10 @@ describe('tipRuledOut', () => {
 describe('autoMarks and tips', () => {
   const tip: Clue = { type: 'DOUBLE_NO', category: 'who', cards: [who.cards[0]!.id, who.cards[1]!.id], sender: '@ops-bot' };
 
-  it('Rookie crosses out what a tip proves under Answer?', () => {
-    const marks = autoMarks(withTips([tip]), 'rookie');
-    expect(marks[cellKey(who.cards[0]!.id, ANSWER_COL)]).toBe('x');
-    expect(marks[cellKey(who.cards[1]!.id, ANSWER_COL)]).toBe('x');
+  it('Rookie leaves tips for the player to mark too: only your hand and shown cards mark themselves', () => {
+    const view = withTips([tip]);
+    const marks = autoMarks(view, 'rookie');
+    for (const id of tip.cards) if (!view.me!.hand.includes(id)) expect(marks[cellKey(id, ANSWER_COL)]).toBeUndefined();
   });
 
   it('Detective leaves tips for the player to note', () => {
@@ -256,17 +256,29 @@ describe('deduceMarks (Rookie: what follows for certain)', () => {
     expect(deduceMarks(v)).toEqual({});
   });
 
+  it('Rookie marks a card shown to you (who has it, and out of the answer); Detective leaves it to you', () => {
+    const card = hand('p2')[0]!;
+    const t = theory(state.categories.map((cat) => (c.categories.find((k) => k.id === cat)!.cards.some((k) => k.id === card) ? card : answer[cat]!)));
+    const v = view([
+      { type: 'theory', player: 'p1', theory: t },
+      { type: 'disproved', by: 'p2', to: 'p1', card },
+    ]);
+    expect(autoMarks(v, 'rookie')[cellKey(card, 'p2')]).toBe('check');
+    expect(autoMarks(v, 'rookie')[cellKey(card, ANSWER_COL)]).toBe('x');
+    expect(autoMarks(v, 'detective')[cellKey(card, 'p2')]).toBeUndefined();
+  });
+
   it('has nothing for a spectator', () => {
     expect(deduceMarks(viewFor(state, null))).toEqual({});
   });
 
-  it('Rookie autoMarks include deductions; Detective autoMarks don’t', () => {
+  it('autoMarks never fill in deductions from a pass, in either mode', () => {
     const t = theory(state.categories.map((cat) => answer[cat]!));
     const v = view([
       { type: 'theory', player: 'p1', theory: t },
       { type: 'couldNotDisprove', player: 'p2' },
     ]);
-    expect(autoMarks(v, 'rookie')[cellKey(t.who!, 'p2')]).toBe('x');
+    expect(autoMarks(v, 'rookie')[cellKey(t.who!, 'p2')]).toBeUndefined();
     expect(autoMarks(v, 'detective')[cellKey(t.who!, 'p2')]).toBeUndefined();
   });
 });
