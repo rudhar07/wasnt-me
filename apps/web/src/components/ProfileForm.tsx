@@ -2,9 +2,10 @@
 
 import type { Avatar } from '@wasnt-me/engine';
 import { AVATAR_COLORS, AVATAR_EMOJIS, NAME_MAX, NAME_MIN, sanitizeName, trimGraphemes } from '@wasnt-me/server/protocol';
-import { motion, useAnimate, useReducedMotion, type Variants } from 'motion/react';
+import { motion, useAnimate, type Variants } from 'motion/react';
 import { useRef, useState } from 'react';
 import { randomAvatar, type Profile } from '@/lib/identity';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { Alibi } from './Mascot';
 import { Ink } from './icons/Ink';
 import { AvatarGlyph, avatarColorName, avatarLabel, avatarTint } from './avatar/AvatarGlyph';
@@ -52,13 +53,16 @@ export function ProfileForm({
   if (!initial && first && taken.some((a) => a.emoji === avatar.emoji) && taken.length < AVATAR_EMOJIS.length) {
     setAvatar(randomAvatar(taken));
   }
+  // Fewer animations (the in-app setting or the phone's): everything on this screen just sits
+  // still. MotionConfig only stills transforms, and motion's useReducedMotion misses a change
+  // made after the page loaded, so each animation here asks this instead.
+  const fewer = useFewerAnimations();
   // The preview gives a small hop as you type, at most a few times a second.
   const [hopper, hop] = useAnimate<HTMLDivElement>();
-  const reduce = useReducedMotion();
   const lastHop = useRef(0);
   const hopPreview = () => {
     const now = performance.now();
-    if (reduce || !hopper.current || now - lastHop.current < 140) return;
+    if (fewer || !hopper.current || now - lastHop.current < 140) return;
     lastHop.current = now;
     const tilt = Math.random() < 0.5 ? -6 : 6;
     hop(hopper.current, { y: [0, -9, 0], rotate: [0, tilt * 1.6, 0], scaleY: [1, 1.08, 1] }, { duration: 0.26, ease: 'easeOut' });
@@ -76,8 +80,8 @@ export function ProfileForm({
         <motion.div
           className="relative mb-2 flex justify-center short:hidden"
           style={{ transformOrigin: '50% 100%' }}
-          initial={{ y: -70, opacity: 0, scaleY: 1.2, scaleX: 0.85 }}
-          animate={{ y: [-70, 0, -16, 0, 0], opacity: [0, 1, 1, 1, 1], scaleY: [1.2, 0.72, 1.1, 0.95, 1], scaleX: [0.85, 1.2, 0.94, 1.04, 1] }}
+          initial={fewer ? false : { y: -70, opacity: 0, scaleY: 1.2, scaleX: 0.85 }}
+          animate={fewer ? { y: 0, opacity: 1, scaleY: 1, scaleX: 1 } : { y: [-70, 0, -16, 0, 0], opacity: [0, 1, 1, 1, 1], scaleY: [1.2, 0.72, 1.1, 0.95, 1], scaleX: [0.85, 1.2, 0.94, 1.04, 1] }}
           transition={{ duration: 0.75, times: [0, 0.35, 0.58, 0.8, 1], ease: 'easeOut' }}
         >
           <Alibi size={88} mood={clean ? 'smug' : 'shrug'} tipHat={!!clean} animated title={null} />
@@ -85,8 +89,8 @@ export function ProfileForm({
           <motion.span
             aria-hidden
             className="absolute top-1 left-1/2 ml-7 inline-block origin-[70%_80%] text-2xl"
-            initial={{ scale: 0, rotate: 0 }}
-            animate={{ scale: [0, 1.2, 1, 1, 1, 1, 1], rotate: [0, 0, 26, -14, 26, -14, 0] }}
+            initial={fewer ? false : { scale: 0, rotate: 0 }}
+            animate={fewer ? { scale: 1, rotate: 0 } : { scale: [0, 1.2, 1, 1, 1, 1, 1], rotate: [0, 0, 26, -14, 26, -14, 0] }}
             transition={{ duration: 1.3, delay: 0.6, times: [0, 0.12, 0.3, 0.48, 0.66, 0.84, 1], ease: 'easeInOut' }}
           >
             <Ink name="wave" size={26} weight="bold" />
@@ -96,7 +100,7 @@ export function ProfileForm({
         {initial && (
           <motion.p
             className="mt-3 font-hand text-2xl leading-tight text-ink"
-            initial={{ opacity: 0, y: 8, scale: 0.9 }}
+            initial={fewer ? false : { opacity: 0, y: 8, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: 'spring', stiffness: 500, damping: 22, delay: 0.1 }}
           >
@@ -104,8 +108,8 @@ export function ProfileForm({
             <motion.span
               aria-hidden
               className="inline-block origin-[70%_70%]"
-              initial={{ rotate: 0 }}
-              animate={{ rotate: [0, 18, -8, 14, 0] }}
+              initial={false}
+              animate={fewer ? { rotate: 0 } : { rotate: [0, 18, -8, 14, 0] }}
               transition={{ duration: 0.6, delay: 0.3 }}
             >
               <Ink name="wave" size={22} weight="bold" />
@@ -114,7 +118,7 @@ export function ProfileForm({
         )}
         <motion.h1
           className="mt-2 font-display text-3xl tracking-wide text-ink uppercase"
-          initial={{ opacity: 0, y: 8 }}
+          initial={fewer ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: 0.12, ease: 'easeOut' }}
         >
@@ -123,7 +127,7 @@ export function ProfileForm({
       </div>
       <motion.form
         variants={FORM}
-        initial="hidden"
+        initial={fewer ? false : 'hidden'}
         animate="show"
         className="paper relative flex flex-col gap-5 px-4 pt-10 pb-5 max-[359px]:px-3"
         style={{ rotate: '-0.5deg' }}
@@ -141,7 +145,7 @@ export function ProfileForm({
             {/* The preview springs back in, twisting, each time you change the avatar or colour. */}
             <motion.div
               key={`${avatar.emoji}${avatar.color}`}
-              initial={first ? false : { scale: 0.4, rotate: -25 }}
+              initial={first || fewer ? false : { scale: 0.4, rotate: -25 }}
               animate={{ scale: 1, rotate: 0 }}
               transition={{ type: 'spring', stiffness: 520, damping: 9 }}
             >
@@ -177,7 +181,7 @@ export function ProfileForm({
               className={`text-xs transition-colors duration-200 ${clash || tooLong || unseen ? 'text-warn' : clean ? 'text-ok' : 'text-muted'}`}
               // A small shake when the name runs past the limit.
               initial={false}
-              animate={tooLong ? { x: [0, -4, 4, -2, 0] } : { x: 0 }}
+              animate={tooLong && !fewer ? { x: [0, -4, 4, -2, 0] } : { x: 0 }}
               transition={{ duration: 0.3 }}
             >
               {unseen
@@ -189,7 +193,7 @@ export function ProfileForm({
                 <motion.span
                   aria-hidden
                   className="ml-1 inline-block font-bold"
-                  initial={{ scale: 0, rotate: -30 }}
+                  initial={fewer ? false : { scale: 0, rotate: -30 }}
                   animate={{ scale: 1, rotate: 0 }}
                   transition={{ type: 'spring', stiffness: 600, damping: 14 }}
                 >
@@ -220,7 +224,7 @@ export function ProfileForm({
                   className="inline-block"
                   initial={false}
                   // The one you pick jumps out of its tile, wiggles and lands with a bounce.
-                  animate={avatar.emoji === emoji ? { scale: [1, 1.75, 0.85, 1.15, 1], rotate: [0, -18, 12, -5, 0], y: [0, -6, 0, 0, 0] } : { scale: 1, rotate: 0, y: 0 }}
+                  animate={avatar.emoji === emoji && !fewer ? { scale: [1, 1.75, 0.85, 1.15, 1], rotate: [0, -18, 12, -5, 0], y: [0, -6, 0, 0, 0] } : { scale: 1, rotate: 0, y: 0 }}
                   transition={{ duration: 0.55, times: [0, 0.3, 0.55, 0.78, 1], ease: 'easeOut' }}
                 >
                   <AvatarGlyph emoji={emoji} className="size-6" />
@@ -246,7 +250,7 @@ export function ProfileForm({
                   className={`size-6 text-center text-xs leading-6 font-bold text-black ${avatar.color === color ? 'ring-2 ring-pen ring-offset-2 ring-offset-panel' : ''}`}
                   style={{ background: avatarTint(color) }}
                   initial={false}
-                  animate={avatar.color === color ? { scale: [1, 1.8, 0.8, 1.15, 1] } : { scale: 1 }}
+                  animate={avatar.color === color && !fewer ? { scale: [1, 1.8, 0.8, 1.15, 1] } : { scale: 1 }}
                   transition={{ duration: 0.5, times: [0, 0.3, 0.55, 0.78, 1], ease: 'easeOut' }}
                 >
                   {avatar.color === color ? '✓' : ''}
@@ -266,7 +270,7 @@ export function ProfileForm({
           <motion.div
             className="flex flex-1"
             initial={false}
-            animate={clean ? { scale: [1, 1.14, 0.94, 1.05, 1], y: [0, -8, 0, -2, 0] } : { scale: 1, y: 0 }}
+            animate={clean && !fewer ? { scale: [1, 1.14, 0.94, 1.05, 1], y: [0, -8, 0, -2, 0] } : { scale: 1, y: 0 }}
             transition={{ duration: 0.55, times: [0, 0.3, 0.55, 0.8, 1], ease: 'easeOut' }}
           >
             <button type="submit" className="btn-primary flex-1" disabled={!clean}>
