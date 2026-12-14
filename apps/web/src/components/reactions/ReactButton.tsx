@@ -95,6 +95,13 @@ export function ReactButton({ onReact, className }: { onReact: (r: ReactionId) =
     close(true);
   };
 
+  // Focus gone somewhere else (a dialog that just opened takes it, say): the slip goes too, or it
+  // floats on over that dialog with its buttons still live.
+  const onBlur = (e: React.FocusEvent) => {
+    const to = e.relatedTarget as Node | null;
+    if (to && !slip.current?.contains(to) && !button.current?.contains(to)) close(false);
+  };
+
   return (
     <>
       <button
@@ -119,6 +126,7 @@ export function ReactButton({ onReact, className }: { onReact: (r: ReactionId) =
             role="group"
             aria-label="Quick reactions"
             onKeyDown={onKey}
+            onBlur={onBlur}
             style={{ top: at.top, right: at.right }}
             // A slip of paper torn off for the table to see: two rows on a phone, one on a wider screen.
             className="paper-slip fixed z-50 grid grid-cols-3 gap-1 p-1.5 sm:grid-cols-6"
