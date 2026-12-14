@@ -112,18 +112,24 @@ function orList(items: readonly string[]): string {
 }
 
 /** One of several wordings; `v` = 0 always gives the first (the plain one). */
-function pick<T>(xs: readonly T[], v: number, shift = 0): T {
+function pickOf<T>(xs: readonly T[], v: number, shift = 0): T {
   return xs[Math.floor(v / 2 ** shift) % xs.length]!;
 }
 
-/** The tip itself, without the sender's voice. Wording `v` (0 = plain). */
-function clueBody(c: Case, clue: ClueLogic, v: number): string {
+/**
+ * The tip itself, without the sender's voice. Wording `v` (0 = plain). `joined` = it carries on
+ * the sender's opener mid-sentence ("Off the record, ", "Badge log says "), so only the wordings
+ * listed in `plain` fit: no lead-in of their own ("for the record, ", "not sure which, but ")
+ * and no question ("it was the PM? Then…").
+ */
+function clueBody(c: Case, clue: ClueLogic, v: number, joined = false): string {
+  const pick = (xs: readonly string[], v: number, plain: readonly number[]) => pickOf(joined ? plain.map((i) => xs[i]!) : xs, v);
   switch (clue.type) {
     case 'ATTRIBUTE': {
       const a = attrDef(c, clue);
       if (!a) return '…';
       const t = clue.value ? a.clue.yes : a.clue.no;
-      return pick([t, `one thing's certain: ${t}`, `for the record, ${t}`, `word on the floor: ${t}`], v);
+      return pick([t, `one thing's certain: ${t}`, `for the record, ${t}`, `word on the floor: ${t}`], v, [0]);
     }
     case 'DOUBLE_NO': {
       const x = form(c, { category: clue.category, card: clue.cards[0] }, 'isNot');
@@ -131,29 +137,30 @@ function clueBody(c: Case, clue: ClueLogic, v: number): string {
       return pick(
         [`${x}, and ${y}.`, `cross two off your list: ${x}, and ${y}.`, `${x}. And before you ask, ${y} either.`, `two things I can rule out: ${x}, and ${y}.`],
         v,
+        [0, 2],
       );
     }
     case 'PAIR_NOT': {
       const a = form(c, clue.a, 'is');
       const b = form(c, clue.b, 'isNot');
-      return pick([`if ${a}, ${b}.`, `${a}? Then ${b}. Simple.`, `one combo you can bin: if ${a}, ${b}.`, `if ${a}, then ${b}, trust me.`], v);
+      return pick([`if ${a}, ${b}.`, `${a}? Then ${b}. Simple.`, `one combo you can bin: if ${a}, ${b}.`, `if ${a}, then ${b}, trust me.`], v, [0, 3]);
     }
     case 'IF_THEN': {
       const a = form(c, clue.a, 'is');
       const b = form(c, clue.b, 'is');
-      return pick([`if ${a}, ${b}.`, `${a}? Then ${b}, no doubt.`, `those two go together: if ${a}, ${b}.`, `if ${a}, then ${b}. Pakka.`], v);
+      return pick([`if ${a}, ${b}.`, `${a}? Then ${b}, no doubt.`, `those two go together: if ${a}, ${b}.`, `if ${a}, then ${b}. Pakka.`], v, [0, 3]);
     }
     case 'ONE_OF': {
       const cat = c.categories.find((k) => k.id === clue.category);
       const refs = clue.cards.map((id) => findCard(c, id)?.ref ?? '…');
       const f = (cat?.clueForms.oneOf ?? 'it was {list}').replace('{list}', orList(refs));
-      return pick([`${f}.`, `narrowed it down for you: ${f}.`, `${f}. One of those, pakka.`, `not sure which, but ${f}.`], v);
+      return pick([`${f}.`, `narrowed it down for you: ${f}.`, `${f}. One of those, pakka.`, `not sure which, but ${f}.`], v, [0, 2]);
     }
     case 'TIME_ORDER': {
       const r = findCard(c, clue.card)?.ref ?? '…';
       return clue.before
-        ? pick([`it happened before ${r}.`, `it was all over before ${r}.`, `by ${r}, it had already happened.`, `whatever went down, it went down before ${r}.`], v)
-        : pick([`it happened after ${r}.`, `${r} had come and gone by the time it happened.`, `it went down some time after ${r}.`, `it was after ${r}. Don't ask me how I know.`], v);
+        ? pick([`it happened before ${r}.`, `it was all over before ${r}.`, `by ${r}, it had already happened.`, `whatever went down, it went down before ${r}.`], v, [0, 1, 2])
+        : pick([`it happened after ${r}.`, `${r} had come and gone by the time it happened.`, `it went down some time after ${r}.`, `it was after ${r}. Don't ask me how I know.`], v, [0, 1, 2, 3]);
     }
     case 'EITHER': {
       const a = traitFact(c, clue.a);
@@ -161,6 +168,7 @@ function clueBody(c: Case, clue: ClueLogic, v: number): string {
       return pick(
         [`either ${a}, or ${b}. Maybe both.`, `one of these is true, maybe both: ${a}, or ${b}.`, `can't say which, but ${a}, or ${b}. Could be both.`, `a witness swears ${a}, or ${b}, or both.`],
         v,
+        [0],
       );
     }
   }
@@ -172,13 +180,14 @@ function clueBody(c: Case, clue: ClueLogic, v: number): string {
  */
 export function clueText(c: Case, clue: ClueLogic | Clue): string {
   const v = 'v' in clue && typeof clue.v === 'number' ? clue.v : null;
-  const body = clueBody(c, clue, v ?? 0);
   const voice = v !== null && 'sender' in clue ? c.senderVoices?.[clue.sender] : undefined;
-  if (!voice) return body;
-  const open = voice.open.length ? pick(voice.open, v!, 8) : '';
-  // An opener that's a sentence of its own ("Psst. ") starts the tip as a new sentence.
+  if (!voice) return clueBody(c, clue, v ?? 0);
+  const open = voice.open.length ? pickOf(voice.open, v!, 8) : '';
+  // An opener that's a sentence of its own ("Psst. ") starts the tip as a new sentence; a tag
+  // ("[auto] ") stands apart; anything else ("Off the record, ") runs on into the tip.
+  const body = clueBody(c, clue, v!, open !== '' && !/[.!?\]]\s*$/.test(open));
   const start = /[.!?]\s*$/.test(open) ? body.charAt(0).toUpperCase() + body.slice(1) : body;
-  return `${open}${start}${voice.close.length ? pick(voice.close, v!, 16) : ''}`;
+  return `${open}${start}${voice.close.length ? pickOf(voice.close, v!, 16) : ''}`;
 }
 
 /** Card ids a clue mentions (for leak checks). */

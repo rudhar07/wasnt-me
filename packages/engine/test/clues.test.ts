@@ -131,6 +131,32 @@ describe('clue copy for the newer kinds', () => {
         }
       }
     }
+    // An opener that runs on into the tip ("Off the record, ", "Badge log says ") never meets a
+    // wording with its own lead-in ("Off the record, for the record, …") or a question.
+    const leadIns = /^(one thing's certain|for the record|word on the floor|cross two|two things I|one combo|those two go|narrowed it down|not sure which|one of these is true|can't say which|a witness swears)/;
+    for (const kase of listCases()) {
+      const [x, y] = kase.categories as [(typeof kase.categories)[0], (typeof kase.categories)[0]];
+      const tips: ClueLogic[] = [
+        { type: 'ATTRIBUTE', category: x.id, attr: x.attributes[0]!.id, value: true },
+        { type: 'DOUBLE_NO', category: x.id, cards: [x.cards[0]!.id, x.cards[1]!.id] },
+        { type: 'PAIR_NOT', a: { category: x.id, card: x.cards[0]!.id }, b: { category: y.id, card: y.cards[0]!.id } },
+        { type: 'IF_THEN', a: { category: x.id, card: x.cards[0]!.id }, b: { category: y.id, card: y.cards[0]!.id } },
+        { type: 'ONE_OF', category: x.id, cards: [x.cards[0]!.id, x.cards[1]!.id] },
+        { type: 'EITHER', a: { category: x.id, attr: x.attributes[0]!.id, value: true }, b: { category: y.id, attr: y.attributes[0]!.id, value: false } },
+      ];
+      for (const sender of kase.clueSenders)
+        for (const open of kase.senderVoices?.[sender]?.open ?? []) {
+          if (!open || /[.!?\]]\s*$/.test(open)) continue;
+          for (const logic of tips)
+            for (let v = 0; v < 4000; v += 7) {
+              const text = clueText(kase, { ...logic, sender, v } as Clue);
+              if (!text.startsWith(open)) continue;
+              const body = text.slice(open.length);
+              expect(body, `${kase.id} ${sender}: ${text}`).not.toMatch(leadIns);
+              expect(body, `${kase.id} ${sender}: ${text}`).not.toMatch(/\? Then/);
+            }
+        }
+    }
     // Without a wording pick (older games), a tip reads the plain way.
     expect(clueText(c, tip)).toBe("it wasn't the PM, and it wasn't the Designer.");
   });
