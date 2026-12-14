@@ -44,6 +44,14 @@ export function ReactButton({ onReact, className, label }: { onReact: (r: Reacti
     if (open) place();
   }, [open, place]);
 
+  // Lined up with the button's right edge, the slip can run off the left of a narrow phone (the
+  // button sits well in from the right of the top bar or the report): slide it back on screen.
+  useLayoutEffect(() => {
+    const left = slip.current?.getBoundingClientRect().left;
+    if (!open || !at || left === undefined || left >= 8) return;
+    setAt({ ...at, right: Math.max(8, at.right - (8 - left)) });
+  }, [open, at]);
+
   useEffect(() => {
     if (!open) return;
     slip.current?.querySelector<HTMLButtonElement>('button')?.focus();
@@ -136,7 +144,7 @@ export function ReactButton({ onReact, className, label }: { onReact: (r: Reacti
             onBlur={onBlur}
             style={{ top: at.top, right: at.right }}
             // A slip of paper torn off for the table to see: two rows on a phone, one on a wider screen.
-            className="paper-slip fixed z-50 grid grid-cols-3 gap-1 p-1.5 sm:grid-cols-6"
+            className="paper-slip fixed z-50 grid w-max max-w-[calc(100vw-1rem)] grid-cols-3 gap-1 p-1.5 sm:grid-cols-6"
           >
             {REACTION_ORDER.map((r) => (
               <button
