@@ -7,6 +7,7 @@ import {
   cluesPerPlayer,
   getCase,
   holds,
+  listCases,
   ruledOutShare,
   type ClueLogic,
   type ClueType,
@@ -63,6 +64,40 @@ describe('clue copy', () => {
     expect(clueText(c, { type: 'DOUBLE_NO', category: 'how', cards: ['rm_rf', 'chai'] })).toBe(
       'nobody ran rm -rf /, and nobody spilled chai on the server.',
     );
+  });
+});
+
+describe('case traits ("Run the logs" questions)', () => {
+  for (const kase of listCases()) {
+    it(`${kase.id}: every trait splits its category roughly in half, and no two traits ask the same thing`, () => {
+      for (const cat of kase.categories) {
+        expect(cat.attributes.length).toBeGreaterThanOrEqual(4);
+        const seen = new Set<string>();
+        for (const a of cat.attributes) {
+          const yes = cat.cards.filter((k) => k.attrs[a.id] === true).length;
+          // Never none or all; within one card of an even split (4-card When: 1–3 of 4).
+          expect(yes).toBeGreaterThan(0);
+          expect(yes).toBeLessThan(cat.cards.length);
+          expect(Math.abs(yes - cat.cards.length / 2)).toBeLessThanOrEqual(1);
+          expect(a.question).toMatch(/\?$/);
+          expect(a.label).toBeTruthy();
+          // Same split (or its mirror) as another trait = the same question twice.
+          const split = cat.cards.map((k) => (k.attrs[a.id] ? '1' : '0')).join('');
+          const mirror = split.replace(/./g, (b) => (b === '1' ? '0' : '1'));
+          expect(seen.has(split) || seen.has(mirror)).toBe(false);
+          seen.add(split);
+          // Trait ids never collide with card ids (views are leak-checked by card id).
+          expect(kase.categories.some((k) => k.cards.some((x) => x.id === a.id))).toBe(false);
+        }
+      }
+    });
+  }
+
+  it('keeps the original trait ids', () => {
+    const ids = (id: string) => getCase(id).categories.flatMap((k) => k.attributes.map((a) => a.id));
+    expect(ids('postmortem')).toEqual(expect.arrayContaining(['technical', 'senior', 'keyboard', 'admin', 'upstairs', 'restricted', 'after_hours', 'team_present']));
+    expect(ids('maggi')).toEqual(expect.arrayContaining(['night_owl', 'has_key', 'cooked', 'evidence', 'indoors', 'cctv', 'late_night', 'exam_week']));
+    expect(ids('stolen-proof')).toEqual(expect.arrayContaining(['staff', 'understands', 'digital', 'trace', 'ground_floor', 'locked', 'daylight', 'crowded']));
   });
 });
 

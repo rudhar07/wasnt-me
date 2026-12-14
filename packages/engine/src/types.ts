@@ -31,8 +31,15 @@ export interface AttributeDef {
   id: string;
   /** "Run the logs" question, e.g. "Was the culprit technical?" */
   question: string;
+  /** Short name of the trait, shown with the cards a YES covers in the logs dialog, e.g. "had prod access". */
+  label?: string;
   /** In-world clue copy for when the answer has this attribute (yes) or not (no). */
   clue: { yes: string; no: string };
+  /**
+   * Short clauses for tips that tie two traits together ("either … or …"), e.g.
+   * { yes: 'the culprit had prod access', no: 'the culprit had no prod access' }.
+   */
+  fact?: { yes: string; no: string };
 }
 
 export interface Category {

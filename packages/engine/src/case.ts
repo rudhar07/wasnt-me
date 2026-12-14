@@ -91,6 +91,10 @@ export function validateCase(c: Case): string[] {
     if (!cat.clueForms?.is || !cat.clueForms?.isNot) problems.push(`category ${cat.id} needs clueForms.is and clueForms.isNot`);
     for (const a of cat.attributes) {
       if (!a.question || !a.clue?.yes || !a.clue?.no) problems.push(`attribute ${cat.id}.${a.id} needs a question and clue copy`);
+      if (!a.label || !a.fact?.yes || !a.fact?.no) problems.push(`attribute ${cat.id}.${a.id} needs a label and fact copy`);
+      // A log question (or tip) about a trait every card has, or none has, tells nobody anything.
+      const yes = cat.cards.filter((k) => k.attrs[a.id] === true).length;
+      if (yes === 0 || yes === cat.cards.length) problems.push(`attribute ${cat.id}.${a.id} must split the category`);
     }
   }
   if (c.clueSenders.length === 0) problems.push('case needs at least one clue sender');

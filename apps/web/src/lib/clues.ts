@@ -30,13 +30,15 @@ export interface LogQuestion {
   categoryLabel: string;
   attr: string;
   question: string;
+  /** Short name of the trait ("had prod access"), for the dialog's YES list. */
+  label: string;
 }
 
 /** The yes/no questions available this game (only active categories). */
 export function logQuestions(game: PlayerView): LogQuestion[] {
   const c = getCase(game.caseId);
   return activeCategories(c, game.settings).flatMap((cat) =>
-    cat.attributes.map((a) => ({ category: cat.id, categoryLabel: cat.label, attr: a.id, question: a.question })),
+    cat.attributes.map((a) => ({ category: cat.id, categoryLabel: cat.label, attr: a.id, question: a.question, label: a.label ?? a.question })),
   );
 }
 

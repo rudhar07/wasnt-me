@@ -538,6 +538,10 @@ export function RunLogsModal({
   // The case file is public: which cards a YES would cover, so the answer means something without
   // knowing each card's hidden traits.
   const yesCards = (q: LogQuestion) => c.categories.find((k) => k.id === q.category)?.cards.filter((card) => card.attrs[q.attr]) ?? [];
+  const groups = [...new Set(questions.map((q) => q.category))].map((category) => {
+    const qs = questions.filter((q) => q.category === category);
+    return { category, label: qs[0]!.categoryLabel, questions: qs };
+  });
   return (
     <Modal open title={
         <>
@@ -552,53 +556,61 @@ export function RunLogsModal({
             <span className="font-semibold text-ink">{logsLeft}</span> left this game.
           </span>
         </p>
-        {/* On a laptop each category's two questions sit side by side, so all eight fit a 720px-tall screen without scrolling. */}
-        <ul className="flex flex-col gap-1.5 lg:grid lg:grid-cols-2 lg:gap-x-3">
-          {questions.map((q) => {
-            const on = pick?.category === q.category && pick.attr === q.attr;
-            return (
-              <li key={`${q.category}.${q.attr}`}>
-                <button
-                  data-testid={`logs-q-${q.category}-${q.attr}`}
-                  aria-pressed={on}
-                  onClick={() => setPick(q)}
-                  className={`press flex min-h-11 w-full items-center gap-3 rounded-lg border px-3 py-2 text-left font-mono text-xs lg:h-full ${
-                    on ? 'border-accent bg-accent/15' : 'border-line bg-panel-2 hover:border-muted'
-                  }`}
-                >
-                  <span className="w-12 shrink-0 text-[10px] tracking-widest text-muted uppercase">{q.categoryLabel}</span>
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span>{q.question}</span>
-                    <span className="font-ui text-[11px] leading-snug text-muted" data-testid={`logs-yes-${q.category}-${q.attr}`}>
-                      <span className="font-semibold text-ink">YES</span> means one of:{' '}
-                      {yesCards(q).map((card, i, all) => {
-                        const out = ruledOut?.has(card.id) || game.me?.hand.includes(card.id) || game.faceUp.includes(card.id);
-                        return (
-                          <span key={card.id}>
-                            <span className={out ? 'line-through decoration-accent-text decoration-2' : undefined}>{card.short}</span>
-                            {out && <span className="sr-only"> (ruled out)</span>}
-                            {i < all.length - 1 ? ', ' : ''}
+        {/* One group per category (two side by side on a laptop), so the longer list stays easy to scan. */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {groups.map((g) => (
+            <section key={g.category} aria-labelledby={`logs-cat-${g.category}`} className="flex flex-col gap-1.5">
+              <h3 id={`logs-cat-${g.category}`} className="font-mono text-[10px] tracking-widest text-muted uppercase">
+                {g.label}
+              </h3>
+              <ul className="flex flex-col gap-1.5">
+                {g.questions.map((q) => {
+                  const on = pick?.category === q.category && pick.attr === q.attr;
+                  return (
+                    <li key={`${q.category}.${q.attr}`}>
+                      <button
+                        data-testid={`logs-q-${q.category}-${q.attr}`}
+                        aria-pressed={on}
+                        onClick={() => setPick(q)}
+                        className={`press flex min-h-11 w-full items-center gap-3 rounded-lg border px-3 py-2 text-left font-mono text-xs ${
+                          on ? 'border-accent bg-accent/15' : 'border-line bg-panel-2 hover:border-muted'
+                        }`}
+                      >
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <span>{q.question}</span>
+                          <span className="font-ui text-[11px] leading-snug text-muted" data-testid={`logs-yes-${q.category}-${q.attr}`}>
+                            <span className="font-semibold text-ink">YES</span> ({q.label}) means one of:{' '}
+                            {yesCards(q).map((card, i, all) => {
+                              const out = ruledOut?.has(card.id) || game.me?.hand.includes(card.id) || game.faceUp.includes(card.id);
+                              return (
+                                <span key={card.id}>
+                                  <span className={out ? 'line-through decoration-accent-text decoration-2' : undefined}>{card.short}</span>
+                                  {out && <span className="sr-only"> (ruled out)</span>}
+                                  {i < all.length - 1 ? ', ' : ''}
+                                </span>
+                              );
+                            })}
                           </span>
-                        );
-                      })}
-                    </span>
-                  </span>
-                  {on && (
-                    <motion.span
-                      aria-hidden
-                      className="text-accent-text"
-                      initial={{ scale: 0, rotate: -30 }}
-                      animate={{ scale: 1, rotate: 0 }}
-                      transition={{ type: 'spring', stiffness: 700, damping: 15 }}
-                    >
-                      ✓
-                    </motion.span>
-                  )}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+                        </span>
+                        {on && (
+                          <motion.span
+                            aria-hidden
+                            className="text-accent-text"
+                            initial={{ scale: 0, rotate: -30 }}
+                            animate={{ scale: 1, rotate: 0 }}
+                            transition={{ type: 'spring', stiffness: 700, damping: 15 }}
+                          >
+                            ✓
+                          </motion.span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
         {/* The primary action gets the room: on a phone its label no longer wraps onto two lines. */}
         <div className={`flex flex-col gap-2 ${PINNED_FOOT}`}>
           <div className="flex gap-2">
