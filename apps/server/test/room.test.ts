@@ -5,6 +5,8 @@ import {
   AWAY_SKIP_MS,
   FIRST_TURN_GRACE_MS,
   HOST_HANDOVER_MS,
+  REACT_BURST,
+  REACT_REFILL_MS,
   RECONNECT_GRACE_MS,
   ROOM_TTL_MS,
   RoomCore,
@@ -924,6 +926,90 @@ describe('expiry, limits and validation', () => {
     }
     expect(isBlockedCode('FUCK')).toBe(true);
     expect(isBlockedCode('XASS')).toBe(true);
+  });
+});
+
+describe('quick reactions', () => {
+  const reactsTo = (t: FakeTransport, conn: string) => (t.sent.get(conn) ?? []).filter((m) => m.type === 'react');
+
+  it('only takes reactions from the fixed set', () => {
+    expect(parseClientMessage({ type: 'react', reaction: 'gasp' })).toEqual({ ok: true, msg: { type: 'react', reaction: 'gasp' } });
+    for (const reaction of ['nope', '', 'GASP', 7, null, { id: 'gasp' }, '<b>gasp</b>', 'constructor', 'toString']) {
+      expect(parseClientMessage({ type: 'react', reaction }).ok).toBe(false);
+    }
+    expect(parseClientMessage({ type: 'react' }).ok).toBe(false);
+  });
+
+  it('passes a reaction to everyone in the room, with who sent it, without a new view or a save', () => {
+    const { t, room, send, id } = setup(['Arjun', 'Priya', 'Rahul'], 0);
+    send('c1', { type: 'start' }, 0);
+    room.connect('look', 0);
+    room.takeDirty();
+    const before = JSON.stringify(room.snapshot());
+    const sentBefore = new Map([...t.sent].map(([c, m]) => [c, m.length]));
+    send('c2', { type: 'react', reaction: 'suspicious' }, 10);
+    for (const c of ['c1', 'c2', 'c3', 'look']) {
+      expect(t.sent.get(c)!.slice(sentBefore.get(c) ?? 0)).toEqual([{ type: 'react', from: id('c2'), reaction: 'suspicious' }]);
+    }
+    expect(room.takeDirty()).toBe(false);
+    expect(JSON.stringify(room.snapshot())).toBe(before);
+    expect(JSON.stringify(t.last('c1').game)).not.toContain('suspicious');
+  });
+
+  it('works in the lobby too', () => {
+    const { t, send, id } = setup(['Arjun', 'Priya'], 0);
+    send('c1', { type: 'react', reaction: 'hmm' }, 0);
+    expect(reactsTo(t, 'c2')).toEqual([{ type: 'react', from: id('c1'), reaction: 'hmm' }]);
+  });
+
+  it('drops reactions past the burst without an error, then lets one through per refill', () => {
+    const { t, send } = setup(['Arjun', 'Priya'], 0);
+    for (let i = 0; i < REACT_BURST + 4; i++) send('c1', { type: 'react', reaction: 'gasp' }, 100);
+    expect(reactsTo(t, 'c2').length).toBe(REACT_BURST);
+    expect(t.errors('c1')).toEqual([]);
+    send('c1', { type: 'react', reaction: 'gasp' }, 100 + REACT_REFILL_MS - 50);
+    expect(reactsTo(t, 'c2').length).toBe(REACT_BURST);
+    send('c1', { type: 'react', reaction: 'gasp' }, 100 + REACT_REFILL_MS);
+    expect(reactsTo(t, 'c2').length).toBe(REACT_BURST + 1);
+    // The other player has their own allowance.
+    send('c2', { type: 'react', reaction: 'gasp' }, 100 + REACT_REFILL_MS);
+    expect(reactsTo(t, 'c1').length).toBe(REACT_BURST + 2);
+  });
+
+  it('shares one allowance between the tabs of one player', () => {
+    const { t, send, join } = setup(['Arjun', 'Priya'], 0);
+    join('c1b', 'Arjun', 0);
+    for (let i = 0; i < REACT_BURST; i++) send('c1', { type: 'react', reaction: 'gasp' }, 0);
+    send('c1b', { type: 'react', reaction: 'gasp' }, 0);
+    expect(reactsTo(t, 'c2').length).toBe(REACT_BURST);
+  });
+
+  it('ignores spectators, unknown ids and anyone not joined', () => {
+    const { t, room, send, join } = setup(['Arjun', 'Priya', 'Rahul'], 0);
+    send('c1', { type: 'start' }, 0);
+    join('c5', 'Late', 0);
+    expect(t.last('c5').room.you?.role).toBe('spectator');
+    send('c5', { type: 'react', reaction: 'gasp' }, 0);
+    expect(reactsTo(t, 'c1')).toEqual([]);
+    expect(t.errors('c5')).toEqual([]);
+
+    send('c1', { type: 'react', reaction: 'shrug' }, 0);
+    expect(t.errors('c1')).toEqual(['BAD_MESSAGE']);
+    expect(reactsTo(t, 'c2')).toEqual([]);
+
+    room.connect('x', 0);
+    send('x', { type: 'react', reaction: 'gasp' }, 0);
+    expect(t.errors('x')).toEqual(['NOT_JOINED']);
+    expect(reactsTo(t, 'c2')).toEqual([]);
+  });
+
+  it("doesn't touch the game: turn, clock and phase are as they were", () => {
+    const { t, send } = setup(['Arjun', 'Priya', 'Rahul'], 0);
+    send('c1', { type: 'start' }, 0);
+    const g = t.last('c1').game!;
+    send('c2', { type: 'react', reaction: 'calledIt' }, 50);
+    const after = t.last('c1').game!;
+    expect(after).toBe(g);
   });
 });
 
