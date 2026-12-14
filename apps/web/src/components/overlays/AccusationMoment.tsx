@@ -108,7 +108,7 @@ export function AccusationMoment({ game, cards, outcome, quick }: { game: Player
               animate={shakeHead ? { x: HEAD_SHAKE.x, rotateY: HEAD_SHAKE.rotateY } : undefined}
               transition={{ delay: hit, duration: headShake, times: HEAD_SHAKE.times, ease: 'easeInOut' }}
             >
-              <MiniCard caseId={game.caseId} id={id} />
+              <MiniCard caseId={game.caseId} extras={game.extras} id={id} />
             </motion.div>
           </motion.div>
         ))}

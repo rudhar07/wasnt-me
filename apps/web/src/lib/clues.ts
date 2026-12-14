@@ -1,5 +1,5 @@
 // Presentation helpers for chat clues and "Run the logs" results.
-import { activeCategories, clueText, getCase, type Clue, type PlayerView } from '@wasnt-me/engine';
+import { activeCategories, clueText, gameCase, getCase, type Clue, type PlayerView } from '@wasnt-me/engine';
 import type { InkName } from '@/components/icons/Ink';
 
 const SENDER_ICON: Record<string, InkName> = {
@@ -80,7 +80,7 @@ export interface LogQuestion {
 
 /** The yes/no questions available this game (only active categories). */
 export function logQuestions(game: PlayerView): LogQuestion[] {
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   return activeCategories(c, game.settings).flatMap((cat) =>
     cat.attributes.map((a) => ({ category: cat.id, categoryLabel: cat.label, attr: a.id, question: a.question, label: a.label ?? a.question })),
   );
@@ -99,7 +99,7 @@ export interface LogResult {
 export function myLogResults(game: PlayerView): LogResult[] {
   const me = game.me?.id;
   if (!me) return [];
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const out: LogResult[] = [];
   for (const entry of game.log) {
     const e = entry.event;

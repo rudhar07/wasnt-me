@@ -1,6 +1,6 @@
 'use client';
 
-import { getCase, type PlayerView } from '@wasnt-me/engine';
+import { gameCase, type PlayerView } from '@wasnt-me/engine';
 import { Alarm, ChatCircleDots, Infinity as InfinityIcon, Question, SpeakerHigh, SpeakerSlash, Stop } from '@/components/icons/Phosphor';
 import { motion, useAnimate } from 'motion/react';
 import { useEffect } from 'react';
@@ -35,7 +35,7 @@ export function TopBar({
   onReact?: (r: ReactionId) => void;
 }) {
   const fewer = useFewerAnimations();
-  const theCase = getCase(game.caseId);
+  const theCase = gameCase(game);
   const caseTitle = theCase.title;
   // This game's groups (no When if the host left it out), so the rules' "In short" matches the board.
   const groups = game.categories.map((id) => theCase.categories.find((k) => k.id === id)?.label ?? id);

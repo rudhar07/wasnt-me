@@ -1,9 +1,9 @@
-import { categoryOfCard, findCard, getCase, type CardId } from '@wasnt-me/engine';
+import { categoryOfCard, findCard, gameCase, type CardId } from '@wasnt-me/engine';
 import { artFor, EvidenceArt, tiltFor } from '../evidence/EvidenceArt';
 
 /** A small face-up card (public cards only: theories and accusations), drawn as its evidence. */
-export function MiniCard({ caseId, id }: { caseId: string; id: CardId }) {
-  const c = getCase(caseId);
+export function MiniCard({ caseId, extras, id }: { caseId: string; /** Spare cards in play (Even deal), for its exhibit letter. */ extras?: CardId[]; id: CardId }) {
+  const c = gameCase({ caseId, extras });
   const card = findCard(c, id);
   if (!card)
     return (

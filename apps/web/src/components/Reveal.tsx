@@ -2,7 +2,7 @@
 
 import { motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { findCard, getCase, revealSentence, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
+import { findCard, gameCase, revealSentence, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { hindsightLine, nameOf } from '@/lib/events';
 import type { TrackedType } from '@/lib/optimistic';
@@ -48,7 +48,7 @@ export function Reveal({
   onClose: () => void;
   clockOffset: number;
 }) {
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const answer = game.answer ?? {};
   const result = game.result;
   const meId = game.me?.id ?? null;
@@ -429,7 +429,7 @@ function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room:
   const vote = game.vote!;
   const meId = game.me?.id ?? null;
   const secs = useCountdown(vote.open ? vote.deadline : null, clockOffset);
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   // Whoever left the room while the vote was open isn't waited for (nor marked as left, so their
   // hand stays hidden): count them only if they voted before going, or "3/4 voted" closes at 3.
   const records = useMemo(() => tableRecords(game), [game]);

@@ -1,6 +1,6 @@
 // Reads theories and their answers back out of the game log. Public log entries only, plus the
 // card a player was shown themselves (the server already strips it for everyone else).
-import { findCard, getCase, type CardId, type PlayerId, type PlayerView, type Selection } from '@wasnt-me/engine';
+import { findCard, gameCase, type CardId, type PlayerId, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { nameOf } from './events';
 
 export type TheoryOutcome =
@@ -75,7 +75,7 @@ export function outcomeText(game: PlayerView, t: TheoryRecord): string {
   if (o.kind === 'asking') return 'Still asking…';
   if (o.kind === 'nobody') return 'Nobody showed a card';
   if (o.kind === 'dropped') return 'No answer';
-  const card = o.card ? findCard(getCase(game.caseId), o.card) : null;
+  const card = o.card ? findCard(gameCase(game), o.card) : null;
   const to = t.player === me ? 'you' : nameOf(game, t.player, me);
   return card ? `${nameOf(game, o.by, me)} showed ${to} ${card.name}` : `${nameOf(game, o.by, me)} showed ${to} a card`;
 }

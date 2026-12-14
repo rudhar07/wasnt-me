@@ -1,6 +1,6 @@
 'use client';
 
-import { activeCategories, availableActions, getCase, type Selection } from '@wasnt-me/engine';
+import { activeCategories, availableActions, gameCase, type Selection } from '@wasnt-me/engine';
 import type { ClientMessage } from '@wasnt-me/server/protocol';
 import { HandPalm, Notebook as NotebookIcon, PushPin, Scroll, type Icon } from '@/components/icons/Phosphor';
 import { AnimatePresence, motion } from 'motion/react';
@@ -118,7 +118,7 @@ function savePicks(key: string, sel: Selection) {
 export function Game({ code, snapshot, send }: { code: string; snapshot: Snapshot; send: (m: ClientMessage) => boolean }) {
   const game = snapshot.game!;
   const { room, clockOffset } = snapshot;
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const actions = availableActions(game);
   const phoneBar = useBottomBarHeight();
   const lowDesk = useLowDesk();

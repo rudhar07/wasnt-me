@@ -1,6 +1,6 @@
 'use client';
 
-import { findCard, getCase, type CardId, type PlayerId, type PlayerView } from '@wasnt-me/engine';
+import { findCard, gameCase, type CardId, type PlayerId, type PlayerView } from '@wasnt-me/engine';
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import { TextEffect } from '../fx/TextEffect';
@@ -19,7 +19,7 @@ export function CaseFileMoment({ game, cards, next }: { game: PlayerView; cards:
   const [to] = useState(() => seatOffset(game, next));
   const total = CASE_FILE_MS / 1000;
   const side = to.x > 0 ? 1 : -1;
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const line = `${cards.map((id) => findCard(c, id)?.short ?? id).join(', ')}?`;
   return (
     <motion.div
@@ -61,7 +61,7 @@ export function CaseFileMoment({ game, cards, next }: { game: PlayerView; cards:
             animate={{ y: 0, x: 0, rotate: (i - (cards.length - 1) / 2) * 3, scale: 1, opacity: 1 }}
             transition={{ delay: i * 0.08, type: 'spring', stiffness: 260, damping: 16, opacity: { duration: 0.1, delay: i * 0.08 } }}
           >
-            <MiniCard caseId={game.caseId} id={id} />
+            <MiniCard caseId={game.caseId} extras={game.extras} id={id} />
           </motion.div>
         ))}
         {/* The front flap swings shut over the cards. */}

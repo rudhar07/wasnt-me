@@ -1,4 +1,4 @@
-import { findCard, getCase, type CardId, type PlayerView } from '@wasnt-me/engine';
+import { categoryOfCard, findCard, gameCase, getCase, type CardId, type PlayerView } from '@wasnt-me/engine';
 import { motion, stagger, type Variants } from 'motion/react';
 import { useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
@@ -7,7 +7,7 @@ import { CluesFeed } from './CluesFeed';
 import { artFor, CardThumb } from './evidence/EvidenceArt';
 
 export function HandPanel({ game }: { game: PlayerView }) {
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const leavers = game.players.filter((p) => p.left && p.revealedHand?.length);
   return (
     <div className="flex flex-col gap-3">
@@ -123,7 +123,7 @@ function CardList({
     <motion.ul {...list} className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-1" data-testid={testId}>
       {ids.map((id, i) => {
         const card = findCard(c, id);
-        const cat = c.categories.find((k) => k.cards.some((x) => x.id === id));
+        const cat = c.categories.find((k) => k.id === categoryOfCard(c, id));
         return (
           <motion.li
             key={id}

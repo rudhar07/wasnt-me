@@ -1,4 +1,4 @@
-import { getCase, type PlayerView } from '@wasnt-me/engine';
+import { gameCase, type PlayerView } from '@wasnt-me/engine';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { motion } from 'motion/react';
 import { useEffect } from 'react';
@@ -23,7 +23,7 @@ export function CluesFeed({ game }: { game: PlayerView }) {
   const results = useSlideIn<HTMLUListElement>(fewer);
   if (!me) return null;
   const logs = myLogResults(game);
-  const channel = getCase(game.caseId).chatChannel;
+  const channel = gameCase(game).chatChannel;
   return (
     <section ref={panel} className="panel overflow-hidden" data-testid="clues">
       {me.isLeaker && !game.leaker && (

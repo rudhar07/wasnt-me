@@ -1,6 +1,6 @@
 'use client';
 
-import { findCard, getCase, type CardId, type PlayerView } from '@wasnt-me/engine';
+import { categoryOfCard, findCard, gameCase, type CardId, type PlayerView } from '@wasnt-me/engine';
 import { CaretUp } from '@/components/icons/Phosphor';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -97,7 +97,7 @@ export function HandPeek({ game, bottom, hidden }: { game: PlayerView; bottom: n
   };
 
   if (!game.me || !ids.length || hidden || bottom === null) return null;
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const mid = (ids.length - 1) / 2;
   const step = Math.min(46, 260 / Math.max(1, ids.length - 1));
 
@@ -131,7 +131,7 @@ export function HandPeek({ game, bottom, hidden }: { game: PlayerView; bottom: n
             >
               {ids.map((id: CardId, i) => {
                 const card = findCard(c, id);
-                const cat = c.categories.find((k) => k.cards.some((x) => x.id === id));
+                const cat = c.categories.find((k) => k.id === categoryOfCard(c, id));
                 const off = i - mid;
                 const up = lift === i;
                 return (

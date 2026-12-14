@@ -1,6 +1,6 @@
 // Turns log entries into short, jokey lines. Presentation only.
 import type { InkName } from '@/components/icons/Ink';
-import { findCard, getCase, selectionText, type CardId, type HindsightResult, type LogEntry, type PlayerId, type PlayerView } from '@wasnt-me/engine';
+import { findCard, gameCase, getCase, selectionText, type CardId, type HindsightResult, type LogEntry, type PlayerId, type PlayerView } from '@wasnt-me/engine';
 
 /** An ink icon key, or 'turn' for the "Turn 3 · Arjun" chapter break (drawn as a rule, no icon). */
 export type EventIcon = InkName | 'turn';
@@ -28,7 +28,7 @@ export function cardLabel(caseId: string, id: CardId): string {
 export function describe(game: PlayerView, entry: LogEntry): EventLine | null {
   const meId = game.me?.id ?? null;
   const n = (id: PlayerId | null | undefined) => nameOf(game, id, meId);
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const sel = (s: Record<string, string>) => selectionText(c, game.categories, s);
   const e = entry.event;
   const line = (icon: EventIcon, text: string, tone: EventLine['tone'] = 'normal'): EventLine => ({ seq: entry.seq, icon, text, tone });

@@ -1,6 +1,6 @@
 'use client';
 
-import { getCase, selectionText, type PlayerView } from '@wasnt-me/engine';
+import { gameCase, selectionText, type PlayerView } from '@wasnt-me/engine';
 import { CaretDown, Cards } from '@/components/icons/Phosphor';
 import { useState } from 'react';
 import { nameOf } from '@/lib/events';
@@ -23,7 +23,7 @@ import { useShortTable } from './useLowDesk';
 export function TheoryCard({ game, status }: { game: PlayerView; status: string }) {
   const meId = game.me?.id ?? null;
   const current = (game.pending ?? game.lastTheory)!;
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const settled = !game.pending;
   const short = useShortTable();
   const [open, setOpen] = useState(false);

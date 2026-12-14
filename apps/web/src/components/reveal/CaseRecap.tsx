@@ -1,6 +1,6 @@
 'use client';
 
-import { findCard, getCase, type PlayerId, type PlayerView, type Selection } from '@wasnt-me/engine';
+import { findCard, gameCase, type PlayerId, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { useMemo } from 'react';
 import { CardIcon } from '@/lib/cardIcons';
 import { nameOf } from '@/lib/events';
@@ -18,7 +18,7 @@ const MAX_ROWS = 5;
 export function CaseRecap({ game }: { game: PlayerView }) {
   const recap = useMemo(() => recapOf(game), [game]);
   const meId = game.me?.id ?? null;
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const name = (id: PlayerId) => nameOf(game, id, meId);
   const whose = (id: PlayerId) => (id === meId ? 'Your' : `${name(id)}’s`);
   const total = game.categories.length;

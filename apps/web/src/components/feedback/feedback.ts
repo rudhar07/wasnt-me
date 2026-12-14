@@ -1,6 +1,6 @@
 // Turns new log entries into personal feedback: the "Nice!" / "Oops" sheet that pops up
 // from the bottom after something happens to YOU. Pure logic, no React.
-import { getCase, type LogEntry, type PlayerView } from '@wasnt-me/engine';
+import { gameCase, type LogEntry, type PlayerView } from '@wasnt-me/engine';
 import type { AlibiMood } from '../Mascot';
 import type { Sfx } from '@/lib/sound';
 import { cardLabel, nameOf } from '@/lib/events';
@@ -117,7 +117,7 @@ export function feedbackFrom(game: PlayerView, fresh: LogEntry[]): FeedbackItem[
             },
       );
     } else if (e.type === 'ranLogs' && e.player === me && e.category && e.attr && e.answer !== undefined) {
-      const question = getCase(game.caseId)
+      const question = gameCase(game)
         .categories.find((k) => k.id === e.category)
         ?.attributes.find((a) => a.id === e.attr)?.question;
       out.push({

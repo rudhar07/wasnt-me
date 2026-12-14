@@ -1,6 +1,6 @@
 'use client';
 
-import { activeCategories, getCase, type PlayerView, type Selection } from '@wasnt-me/engine';
+import { activeCategories, gameCase, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { Target } from '@/components/icons/Phosphor';
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { clueMessage } from '@/lib/clues';
@@ -54,7 +54,7 @@ export function Notebook({
   /** Cards picked on the board for a theory not yet made: their rows light up as you choose. */
   picks?: Partial<Selection>;
 }) {
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const cats = activeCategories(c, game.settings);
   const meId = game.me?.id ?? null;
   // Look-alike players (the same drawing) get the players strip's short tag on their column too.

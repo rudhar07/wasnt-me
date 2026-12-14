@@ -1,5 +1,5 @@
 // Detective notebook: pure helpers (no React). The notebook only ever lives in this browser.
-import { clueCategories, getCase, holds, type CardId, type Clue, type NotebookMode, type PlayerId, type PlayerView, type Selection } from '@wasnt-me/engine';
+import { clueCategories, gameCase, holds, type CardId, type Clue, type NotebookMode, type PlayerId, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { readJson, removeStorage, writeJson } from './storage';
 import { theoriesIn } from './theories';
 
@@ -49,7 +49,7 @@ export function autoMarks(game: PlayerView, mode: NotebookMode): Marks {
 export function logsRuledOut(game: PlayerView): CardId[] {
   const me = game.me?.id;
   if (!me) return [];
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const out = new Set<CardId>();
   for (const { event: e } of game.log) {
     if (e.type !== 'ranLogs' || e.player !== me || e.category === undefined || e.attr === undefined || e.answer === undefined) continue;
@@ -81,7 +81,7 @@ export function logsRuledOut(game: PlayerView): CardId[] {
 export function deduceMarks(game: PlayerView): Marks {
   const me = game.me;
   if (!me) return {};
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const cats = c.categories.filter((k) => game.categories.includes(k.id));
   const cards = cats.flatMap((k) => k.cards.map((x) => x.id));
   const players = game.players.map((p) => p.id);
@@ -196,7 +196,7 @@ export interface TipFact {
 export function tipRuledOut(game: PlayerView): TipFact[] {
   const clues = game.me?.clues ?? [];
   if (!clues.length) return [];
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const out: TipFact[] = [];
   for (const clue of clues) {
     const only = clueCategories(clue);

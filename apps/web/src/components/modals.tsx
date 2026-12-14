@@ -1,6 +1,6 @@
 'use client';
 
-import { activeCategories, availableActions, categoryOfCard, findCard, getCase, PIP_TURNS, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
+import { activeCategories, availableActions, categoryOfCard, findCard, gameCase, PIP_TURNS, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { AnimatePresence, motion, type Variants } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { chatTime, clueMessage, logQuestions, senderIcon, type LogQuestion, type LogResult } from '@/lib/clues';
@@ -62,7 +62,7 @@ export function DisproveModal({
     if (open) setSent(null);
   }, [open, p?.theorist, game.turn.number]);
   if (!open || !p || !game.me) return null;
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const valid = new Set(p.validCards ?? []);
   const theorist = nameOf(game, p.theorist);
 
@@ -179,7 +179,7 @@ export function DisproveModal({
 export function ShownModal({ open, game, onClose }: { open: boolean; game: PlayerView; onClose: () => void }) {
   const lt = game.lastTheory;
   if (!open || !lt) return null;
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const card = lt.card ? findCard(c, lt.card) : undefined;
   return (
     <Modal open title={
@@ -284,7 +284,7 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, rule
   // The rubber stamp has landed on the folder (a held stamp waits a beat so you see it land).
   const [stamped, setStamped] = useState(false);
   const fewer = useFewerAnimations();
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const cats = activeCategories(c, game.settings);
   const complete = cats.every((cat) => sel[cat.id]);
   const unpicked = cats.filter((cat) => !sel[cat.id]);
@@ -544,7 +544,7 @@ export function RunLogsModal({
   }, [open]);
   if (!open) return null;
   const questions = logQuestions(game);
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   // The case file is public: which cards a YES would cover, so the answer means something without
   // knowing each card's hidden traits.
   const catCards = (q: LogQuestion) => c.categories.find((k) => k.id === q.category)?.cards ?? [];

@@ -18,7 +18,7 @@ export function StaticMoment({ game, moment }: { game: PlayerView; moment: Momen
   const cards = (
     <div className="flex gap-2">
       {moment.cards.map((id) => (
-        <MiniCard key={id} caseId={game.caseId} id={id} />
+        <MiniCard key={id} caseId={game.caseId} extras={game.extras} id={id} />
       ))}
     </div>
   );

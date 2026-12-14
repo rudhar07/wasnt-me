@@ -1,6 +1,6 @@
 'use client';
 
-import { activeCategories, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
+import { activeCategories, findCard, gameCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { ClipboardText } from '@/components/icons/Phosphor';
 import { useRef } from 'react';
 import { nameOf } from '@/lib/events';
@@ -33,7 +33,7 @@ export function Board({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const rowsRef = useRef<HTMLDivElement>(null);
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   const cats = activeCategories(c, game.settings);
   const meId = game.me?.id ?? null;
   const hand = new Set(game.me?.hand ?? []);
@@ -192,7 +192,7 @@ function MyTheories({ game }: { game: PlayerView }) {
     .filter((t) => t.player === meId)
     .reverse();
   if (!mine.length) return null;
-  const c = getCase(game.caseId);
+  const c = gameCase(game);
   return (
     // A manila folder pinned to the board, holding a little stack of index cards.
     <details

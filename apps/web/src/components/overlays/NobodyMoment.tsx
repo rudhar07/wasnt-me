@@ -36,7 +36,7 @@ export function NobodyMoment({ game, player, cards }: { game: PlayerView; player
             animate={{ opacity: [0, 1, 1, 1, 1, 0], y: [40, 0, 0, 0, 0, 0], rotate: [(i - 1) * 8, (i - 1) * 3, -6, 6, 0, 0] }}
             transition={{ duration: s, times: [0, 0.14, 0.26, 0.32, 0.38, 1], delay: i * 0.05, ease: 'easeOut' }}
           >
-            <MiniCard caseId={game.caseId} id={id} />
+            <MiniCard caseId={game.caseId} extras={game.extras} id={id} />
           </motion.div>
         ))}
         <div className="absolute inset-0 flex items-center justify-center">
