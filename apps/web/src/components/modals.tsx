@@ -784,12 +784,12 @@ export function InboxModal({ open, game, onClose }: { open: boolean; game: Playe
             </motion.li>
           ))}
         </ul>
-        {/* Where the tips end up: in both modes they wait on "Note it"; the notebook never crosses them out by itself. */}
+        {/* Tips are for the player to read and mark: the notebook never crosses anything out for them. */}
         {n > 0 && (
           <p className="font-ui flex gap-1.5 text-xs text-muted" data-testid="inbox-notebook">
             <Ink name="search" className="mt-0.5 shrink-0" />
             <span>
-              Anything they rule out waits in your <b className="text-ink">Notebook</b>: tap <b className="text-ink">Note it</b> there to cross it out.
+              Anything they rule out is yours to cross out in your <b className="text-ink">Notebook</b>. They stay under <b className="text-ink">Hand &amp; tips</b>.
             </span>
           </p>
         )}
