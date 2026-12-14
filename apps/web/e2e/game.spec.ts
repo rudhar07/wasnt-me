@@ -16,11 +16,12 @@ async function newPlayer(browser: Browser): Promise<Page> {
 // The browser outlives each test: close its players' pages, or they stay connected in the
 // background (heartbeats, animations), slowing the next test, and a failure's page snapshot
 // can come from one of them instead of the page that got stuck.
-// Closing gets its own few seconds on top of the test's budget, and a close that hangs is left behind.
+// Closing gets its own time on top of the test's budget.
 test.afterEach(async ({}, testInfo) => {
-  testInfo.setTimeout(testInfo.timeout + 15_000);
-  const closing = Promise.all(contexts.splice(0).map((c) => c.close().catch(() => undefined)));
-  await Promise.race([closing, new Promise((r) => setTimeout(r, 10_000))]);
+  testInfo.setTimeout(testInfo.timeout + 30_000);
+  // Wait for every close: one left running into the next test could take that test's browser
+  // context down with it before it even starts.
+  await Promise.all(contexts.splice(0).map((c) => c.close().catch(() => undefined)));
 });
 
 /**
@@ -280,7 +281,9 @@ test('one human plus three bots: a different case, Leaker mode, the vote and a r
   await expect(me.getByRole('button', { name: /Start rematch/ })).toBeVisible();
 });
 
-test('a dropped connection (phone asleep, bad Wi-Fi) recovers on its own', async ({ page }) => {
+test('a dropped connection (phone asleep, bad Wi-Fi) recovers on its own', async ({ browser }) => {
+  // Its own player, like every other test, so the cleanup between tests owns this page too.
+  const page = await newPlayer(browser);
   // Proxy the room socket so the test can cut it from the server side.
   const sockets: WebSocketRoute[] = [];
   await page.routeWebSocket(/\/parties\/room\//, (ws) => {
