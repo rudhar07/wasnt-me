@@ -6,7 +6,7 @@ import PartySocket from 'partysocket';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { serverConfig } from './config';
 import { getToken, loadProfile, type Profile } from './identity';
-import { applyIntents, count, expire, INTENT_TTL_MS, inFlight, isTracked, lateRefusal, makeIntent, nextExpiry, refuse, settle, settleReport, type Intent, type TrackedType } from './optimistic';
+import { applyIntents, confirmLate, count, expire, lapse, INTENT_TTL_MS, inFlight, isTracked, lateRefusal, makeIntent, nextExpiry, refuse, settle, settleReport, type Intent, type TrackedType } from './optimistic';
 import { readJson, readStorage, removeStorage, writeJson } from './storage';
 
 /**
@@ -85,6 +85,14 @@ export function useRoom(code: string, profile: Profile | null) {
   }, []);
   /** Turn moves a view settled only by the game moving on: a refusal may still follow (see lateRefusal). */
   const overtakenRef = useRef<Intent[]>([]);
+  /** Lobby changes given up on (no answer in time, or the socket dropped): a later view may show they went through. */
+  const lapsedRef = useRef<Intent[]>([]);
+  /**
+   * Kinds of change a view has just shown went through after all, counted as still sending for
+   * that one render: the screen flips forward again, and that isn't the server undoing anything
+   * (so the lobby doesn't scribble "didn't save" on it).
+   */
+  const [late, setLate] = useState<TrackedType[]>([]);
   const [status, setStatus] = useState<ConnectionStatus>('connecting');
   const [toasts, setToasts] = useState<Toast[]>([]);
   const socketRef = useRef<PartySocket | null>(null);
@@ -177,6 +185,7 @@ export function useRoom(code: string, profile: Profile | null) {
     });
     ws.addEventListener('close', () => {
       // Whatever was in flight may never have arrived: show only what the server last said.
+      lapsedRef.current = [...lapsedRef.current, ...lapse(intentsRef.current)];
       updateIntents(() => []);
       if (terminal) return;
       setStatus('reconnecting');
@@ -220,6 +229,11 @@ export function useRoom(code: string, profile: Profile | null) {
         const { kept, overtaken } = settleReport(intentsRef.current, next);
         updateIntents(() => kept);
         const now = Date.now();
+        if (lapsedRef.current.length) {
+          const report = confirmLate(lapsedRef.current, next, now);
+          lapsedRef.current = report.lapsed;
+          if (report.late.length) setLate(inFlight(report.late));
+        }
         overtakenRef.current = [...overtakenRef.current.filter((i) => now - i.sentAt < INTENT_TTL_MS), ...overtaken];
       } else if (msg.type === 'toast') {
         pushToast(msg.message, msg.tone);
@@ -301,15 +315,30 @@ export function useRoom(code: string, profile: Profile | null) {
   useEffect(() => {
     const at = nextExpiry(intents);
     if (at === null) return;
-    const t = window.setTimeout(() => updateIntents((prev) => expire(prev, Date.now())), Math.max(0, at - Date.now()));
+    const t = window.setTimeout(
+      () =>
+        updateIntents((prev) => {
+          const kept = expire(prev, Date.now());
+          lapsedRef.current = [...lapsedRef.current, ...lapse(prev.filter((i) => !kept.includes(i)))];
+          return kept;
+        }),
+      Math.max(0, at - Date.now()),
+    );
     return () => window.clearTimeout(t);
   }, [intents, updateIntents]);
+
+  // A late confirmation only needs to ride along with the view that brought it.
+  useEffect(() => {
+    if (late.length) setLate([]);
+  }, [late]);
 
   const snapshot = useMemo<Snapshot | null>(() => {
     if (!server) return null;
     const shown = intents.length ? applyIntents(server, intents, Date.now() + server.clockOffset) : server;
-    return { ...server, room: shown.room, game: shown.game, sending: inFlight(intents), addingBots: count(intents, 'addBot') };
-  }, [server, intents]);
+    const sending = inFlight(intents);
+    for (const t of late) if (!sending.includes(t)) sending.push(t);
+    return { ...server, room: shown.room, game: shown.game, sending, addingBots: count(intents, 'addBot') };
+  }, [server, intents, late]);
 
   return { snapshot, status, send, toasts, pushToast, dismissToast };
 }

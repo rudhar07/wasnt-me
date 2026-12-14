@@ -211,6 +211,35 @@ export function expire(intents: readonly Intent[], now: number): Intent[] {
   return kept.length === intents.length ? (intents as Intent[]) : kept;
 }
 
+/** How long a lobby change given up on (or cut off by a dropped socket) can still be confirmed late. */
+export const LATE_CONFIRM_MS = 30_000;
+
+/** Lobby changes: undone on screen when they lapse, so a late "it did go through" is worth telling apart. */
+const LATE_KINDS: ReadonlySet<TrackedType> = new Set<TrackedType>(['updateSettings', 'kick', 'addBot']);
+
+/**
+ * The lobby changes among `dropped` (intents just given up on, or lost with the socket) worth
+ * keeping an eye on: a view may still show they went through.
+ */
+export function lapse(dropped: readonly Intent[]): Intent[] {
+  return dropped.filter((i) => LATE_KINDS.has(i.msg.type));
+}
+
+/**
+ * A new view against the changes given up on: which it shows went through after all (`late`:
+ * the screen flips forward again, and that isn't a change that "didn't save"), and which are still
+ * worth watching (`lapsed`). Moot ones and ones older than LATE_CONFIRM_MS at `now` are let go.
+ */
+export function confirmLate(lapsed: readonly Intent[], view: ServerState, now: number): { late: Intent[]; lapsed: Intent[] } {
+  const late: Intent[] = [];
+  const keep: Intent[] = [];
+  for (const i of lapsed) {
+    if (now - i.sentAt >= LATE_CONFIRM_MS || moot(i, view)) continue;
+    (confirmed(i, view) ? late : keep).push(i);
+  }
+  return { late, lapsed: keep };
+}
+
 /** When the next intent runs out, or null if none are waiting. */
 export function nextExpiry(intents: readonly Intent[]): number | null {
   return intents.length ? Math.min(...intents.map((i) => i.sentAt + INTENT_TTL_MS)) : null;

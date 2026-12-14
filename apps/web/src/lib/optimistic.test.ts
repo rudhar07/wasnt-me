@@ -15,7 +15,7 @@ import {
 } from '@wasnt-me/engine';
 import type { RoomMember, RoomView } from '@wasnt-me/server/protocol';
 import { describe, expect, it } from 'vitest';
-import { applyIntents, count, expire, inFlight, INTENT_TTL_MS, isTracked, lateRefusal, makeIntent, nextExpiry, refuse, settle, settleReport, type Intent, type ServerState, type TrackedMessage } from './optimistic';
+import { applyIntents, confirmLate, count, expire, lapse, LATE_CONFIRM_MS, inFlight, INTENT_TTL_MS, isTracked, lateRefusal, makeIntent, nextExpiry, refuse, settle, settleReport, type Intent, type ServerState, type TrackedMessage } from './optimistic';
 
 const ids = ['p1', 'p2', 'p3', 'p4'];
 
@@ -381,5 +381,38 @@ describe('bookkeeping', () => {
     expect(isTracked({ type: 'leave' })).toBe(false);
     expect(isTracked({ type: 'addBot', level: 'easy' })).toBe(true);
     expect(isTracked({ type: 'endTurn' })).toBe(true);
+  });
+});
+
+describe('a lobby change confirmed after it was given up on', () => {
+  it('is told apart from one that really did not save', () => {
+    const base = lobby();
+    const i = intent({ type: 'updateSettings', settings: { turnSeconds: 30 } }, base, 0);
+    // The 4s pass with no word: the screen flips back and the change is watched for a late answer.
+    expect(expire([i], INTENT_TTL_MS)).toEqual([]);
+    const lapsed = lapse([i]);
+    expect(lapsed).toEqual([i]);
+    // A view that still has the old value: still waiting.
+    expect(confirmLate(lapsed, base, INTENT_TTL_MS + 100)).toEqual({ late: [], lapsed: [i] });
+    // Then the server's view arrives with it: it went through after all.
+    const done = lobby({ settings: { ...DEFAULT_SETTINGS, turnSeconds: 30 } });
+    expect(confirmLate(lapsed, done, INTENT_TTL_MS + 500)).toEqual({ late: [i], lapsed: [] });
+  });
+
+  it('stops watching after a while, or once the change is moot', () => {
+    const base = lobby();
+    const i = intent({ type: 'updateSettings', settings: { turnSeconds: 30 } }, base, 0);
+    const done = lobby({ settings: { ...DEFAULT_SETTINGS, turnSeconds: 30 } });
+    expect(confirmLate([i], done, LATE_CONFIRM_MS)).toEqual({ late: [], lapsed: [] });
+    expect(confirmLate([i], { ...done, room: { ...done.room, stage: 'game' } }, 1000)).toEqual({ late: [], lapsed: [] });
+  });
+
+  it('only watches lobby changes', () => {
+    const base = lobby();
+    const kick = intent({ type: 'kick', playerId: 'p2' }, base);
+    const bot = intent({ type: 'addBot', level: 'easy' }, base);
+    const start = intent({ type: 'start' }, base);
+    const end = intent({ type: 'endTurn' }, base);
+    expect(lapse([kick, bot, start, end])).toEqual([kick, bot]);
   });
 });
