@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext, type Page, type WebSocketRoute } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page, type WebSocketRoute } from '@playwright/test';
 
 const WHO = ['founder', 'intern', 'tenx', 'pm', 'designer', 'dog'];
 const HOW = ['rm_rf', 'force_push', 'friday_deploy', 'unpaid_bill', 'chai', 'cable'];
@@ -22,6 +22,20 @@ test.afterEach(async ({}, testInfo) => {
   const closing = Promise.all(contexts.splice(0).map((c) => c.close().catch(() => undefined)));
   await Promise.race([closing, new Promise((r) => setTimeout(r, 10_000))]);
 });
+
+/**
+ * Tap a lobby control until `shows` says the change took. On a loaded machine WebKit now and then
+ * loses a tap outright (no click reaches the page), and a game started with the wrong settings
+ * plays on for minutes before anything fails. A player would just tap again: do the same.
+ * The change shows the moment the tap lands (the screen doesn't wait for the server), so a
+ * second tap only goes in when the first never arrived.
+ */
+async function tapUntil(tap: Locator, shows: () => Promise<void>) {
+  await expect(async () => {
+    if (!(await shows().then(() => true, () => false))) await tap.click();
+    await shows();
+  }).toPass({ timeout: 20_000, intervals: [500, 1000, 2000] });
+}
 
 /**
  * Tap Create room and wait for the new room's page. On a loaded machine WebKit very rarely loses
@@ -195,20 +209,35 @@ test('one human plus three bots: a different case, Leaker mode, the vote and a r
   await createRoom(me);
   await fillProfile(me, 'Arjun');
 
-  // Lobby: three sharp bots, the hostel case, no When, no timer, Leaker mode on.
+  // Lobby: three sharp bots, the hostel case, no When, no timer, Leaker mode on. Each change is
+  // checked before the next, so a lost tap fails here, not as a game that never ends.
+  const seated = me.getByRole('button', { name: /^Remove / });
+  const coming = me.getByText('Bot on its way');
   for (let i = 0; i < 3; i++) await me.getByRole('button', { name: /Sharp bot/ }).click();
-  await expect(me.getByTestId('player-list').locator('li')).toHaveCount(4);
+  await expect(async () => {
+    // A bot still on its way already holds its seat: only ask again for one that was never asked for.
+    if ((await seated.count()) + (await coming.count()) < 3) await me.getByRole('button', { name: /Sharp bot/ }).click();
+    await expect(seated).toHaveCount(3, { timeout: 3000 });
+  }).toPass({ timeout: 30_000 });
   await expect(me.getByTestId('player-list')).toContainText('sharp bot');
-  await me.getByRole('combobox').selectOption('maggi');
-  await me.getByRole('switch').first().click(); // Include When → off
-  await me.getByRole('radio', { name: 'Off' }).click();
-  await me.getByRole('switch').nth(1).click(); // Leaker mode → on
-  await expect(me.getByRole('switch').nth(1)).toHaveAttribute('aria-checked', 'true');
+  const caseSelect = me.getByRole('combobox', { name: 'Case' });
+  await caseSelect.selectOption('maggi');
+  await expect(caseSelect).toHaveValue('maggi');
+  const includeWhen = me.getByRole('switch', { name: 'Include When' });
+  await tapUntil(includeWhen, () => expect(includeWhen).toHaveAttribute('aria-checked', 'false', { timeout: 2000 }));
+  const timerOff = me.getByRole('radiogroup', { name: 'Turn timer' }).getByRole('radio', { name: 'Off' });
+  await tapUntil(timerOff, () => expect(timerOff).toHaveAttribute('aria-checked', 'true', { timeout: 2000 }));
+  const leaker = me.getByRole('switch', { name: 'Leaker mode' });
+  await tapUntil(leaker, () => expect(leaker).toHaveAttribute('aria-checked', 'true', { timeout: 2000 }));
   await me.getByRole('button', { name: /Start the investigation/ }).click();
 
   // Briefing: either "you're the Leaker" or the Leaker-mode warning, plus a tip.
   await expect(me.getByTestId('inbox')).toContainText(/Leaker/);
   await me.getByRole('button', { name: 'Noted' }).click();
+  // The game has the lobby's settings: the hostel case without its When row (the play loop below
+  // only ever picks three cards, so with a fourth row it would never get to make a theory).
+  await expect(me.getByTestId('board-roommate')).toBeVisible();
+  await expect(me.getByTestId('board-midnight')).toHaveCount(0);
 
   // Play until the case closes: theory on my turn, show a card when asked.
   for (let i = 0; i < 400; i++) {
