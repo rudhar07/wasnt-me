@@ -194,9 +194,12 @@ export function Lobby({
             down below the folder, out of the way but still there for latecomers. */}
         {inviteUp && invite}
 
-        <div className="relative pt-20">
-          {/* Alibi peeks over the folder's top edge, sticking notes on it. */}
-          <div className="absolute top-0 right-3 z-0 sm:right-8">
+        {/* Room above for the folder's tab, and for Alibi where he peeks over its top edge. */}
+        <div className="relative pt-20 xl:pt-5">
+          {/* Alibi peeks over the folder's top edge, sticking notes on it. On a laptop-wide screen he
+              leans out from behind its side instead, in the desk margin, so the space he'd need
+              above it goes to the case settings (on a 1366x768 laptop they'd start under the fold). */}
+          <div className="absolute top-0 right-3 z-0 sm:right-8 xl:top-24 xl:right-auto xl:left-[calc(100%-1.75rem)] xl:w-40">
             <LobbyAlibi need={need} isHost={isHost} />
           </div>
           <div className="folder relative z-10 grid gap-5 p-3 pt-5 sm:p-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">

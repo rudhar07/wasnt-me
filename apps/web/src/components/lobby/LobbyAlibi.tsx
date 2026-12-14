@@ -52,14 +52,14 @@ export function LobbyAlibi({ need, isHost }: { need: number; isHost: boolean }) 
   const show = fewer || talking;
 
   return (
-    <div aria-hidden className="pointer-events-none flex items-end gap-1">
+    <div aria-hidden className="pointer-events-none flex items-end gap-1 xl:flex-col-reverse xl:items-start xl:gap-2">
       {/* A sticky note stuck to the folder, rewritten every few seconds. */}
-      <span className="relative mb-14 min-w-0">
+      <span className="relative mb-14 min-w-0 xl:mb-0 xl:ml-9">
         <AnimatePresence mode="wait" initial={false}>
           {show && (
             <motion.span
               key={line}
-              className="sticky-note inline-block max-w-40 bg-sticky px-2.5 py-1.5 font-hand text-lg leading-tight text-ink shadow-[1px_3px_6px_rgb(60_40_20/0.3)]"
+              className="sticky-note inline-block max-w-40 bg-sticky xl:max-w-28 px-2.5 py-1.5 font-hand text-lg leading-tight text-ink shadow-[1px_3px_6px_rgb(60_40_20/0.3)]"
               style={{ rotate: '-4deg' }}
               initial={{ opacity: 0, y: 6, rotate: -10 }}
               animate={{ opacity: 1, y: 0, rotate: -4, transition: { duration: 0.2, ease: 'easeOut' } }}
