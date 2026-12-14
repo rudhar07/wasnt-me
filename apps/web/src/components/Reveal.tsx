@@ -23,7 +23,7 @@ import { SlideIn } from './reveal/SlideIn';
 import { Stamp } from './reveal/Stamp';
 import { StatCards } from './reveal/StatCards';
 import { DEAL_GAP, useRevealSequence } from './reveal/useRevealSequence';
-import { passText, showText, tableRecords } from './reveal/evidence';
+import { passText, showText, tableRecords, unansweredWin } from './reveal/evidence';
 import { AvatarBadge, isTopDialog, trapTab, useCountdown } from './ui';
 import { artFor, CardThumb } from './evidence/EvidenceArt';
 import { hasPortrait, SuspectPortrait } from './suspects/SuspectPortrait';
@@ -102,7 +102,10 @@ export function Reveal({
   const wrong = game.log.flatMap((l) => (l.event.type === 'accused' && !l.event.correct ? [l.event] : []));
   // How the winner got there, in one typed line under their name: the turn it fell, the theories it took.
   const solvedOn = winner ? game.log.find((l) => l.event.type === 'accused' && l.event.correct)?.turn : undefined;
-  const route = winner && solvedOn ? routeLine(game, winner.id, solvedOn, winner.id === meId) : null;
+  // A game that ends early because a theory went unanswered says why, in a line, instead of
+  // just "Solved it on turn 2".
+  const knew = winner ? unansweredWin(game) : null;
+  const route = winner && knew ? knewLine(nameOf(game, winner.id), knew, winner.id === meId) : winner && solvedOn ? routeLine(game, winner.id, solvedOn, winner.id === meId) : null;
 
   // The sealed file opens over the answer cards, below Alibi and the headlines. On a short screen
   // (a phone turned sideways, a small phone) that is below the fold: the whole opening would play
@@ -377,6 +380,14 @@ export function Reveal({
       </div>
     </div>
   );
+}
+
+/** "Nobody could disprove Beep’s theory on turn 2, so Beep knew." */
+function knewLine(name: string, { theoryTurn, accusedTurn }: { theoryTurn: number; accusedTurn: number }, mine: boolean): string {
+  const line = mine
+    ? `Nobody could disprove your theory on turn ${theoryTurn}, so you knew.`
+    : `Nobody could disprove ${name}’s theory on turn ${theoryTurn}, so ${name} knew.`;
+  return accusedTurn === theoryTurn ? line : `${line} Solved on turn ${accusedTurn}.`;
 }
 
 /** "Solved on turn 9, after 3 theories and 1 wrong accusation." */
