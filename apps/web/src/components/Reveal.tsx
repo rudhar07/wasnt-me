@@ -29,6 +29,8 @@ import { artFor, CardThumb } from './evidence/EvidenceArt';
 import { hasPortrait, SuspectPortrait } from './suspects/SuspectPortrait';
 import { CaseReplay } from './replay/CaseReplay';
 import { replayReady } from '@/lib/replay';
+import { ReactButton } from './reactions/ReactButton';
+import { ReactionFeed } from './reactions/ReactionFeed';
 
 export function Reveal({
   code,
@@ -166,8 +168,14 @@ export function Reveal({
           Once per game, like the rest of the reveal: coming back to it (reload, View board) doesn't rain it again. */}
       {(outcome === 'win' || (result?.reason === 'solved' && !meId)) && reached('verdict') && !replay && <Confetti />}
       <SkipHint show={!settled} />
+      {/* The mugshot strip is under this report: reactions show in a corner of it instead. */}
+      <ReactionFeed players={game.players} meId={meId} />
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 lg:max-w-5xl lg:px-8 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
         <div className="flex justify-end gap-2">
+          {/* The table can still react over the verdict (the server takes them until the rematch). */}
+          {game.me && !game.me.left && (
+            <ReactButton onReact={(reaction) => send({ type: 'react', reaction })} className="btn-ghost min-w-11 shrink-0 px-3 text-xs" />
+          )}
           <FeedbackButton room={code} className="btn-ghost min-w-11 shrink-0 px-3 text-xs" label={<Ink name="chat" size={18} weight="bold" />} />
           <button className="btn-ghost shrink-0 px-3 text-xs" onClick={onClose}>
             View board
