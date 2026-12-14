@@ -66,6 +66,9 @@ function forgetOldInboxes(gameId: string): void {
   }
 }
 
+/** The disprove clock left when the sheet takes over from the tips briefing (see briefingFirst). */
+const BRIEFING_HOLD_MS = 12_000;
+
 type Tab = 'board' | 'notebook' | 'log' | 'hand';
 const TABS: Array<[Tab, Icon, string]> = [
   ['board', PushPin, 'Board'],
@@ -389,6 +392,21 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   // Re-open the disprove sheet for every new request.
   const pendingKey = game.pending ? `${game.turn.number}:${game.pending.theorist}` : null;
   useEffect(() => setDisproveHidden(false), [pendingKey]);
+  // A bot can open the game with a theory a second in, while the tips briefing is still being
+  // read: the briefing stays up and the disprove sheet comes straight after it, rather than
+  // landing on top of it. Its clock is the server's and keeps running meanwhile, so the briefing
+  // only holds it off while there's time to spare: with BRIEFING_HOLD_MS left (or a Leaker's
+  // chance to pretend about to close) the sheet takes over, and the briefing comes back after.
+  const pending = actions.disprove ? game.pending : null;
+  const disproveBy = pending ? Math.min(pending.deadline, pending.canLie && pending.lieUntil ? pending.lieUntil : Infinity) : null;
+  const [, setHoldEnded] = useState(0);
+  const briefingFirst = inboxOpen && disproveBy !== null && disproveBy - (Date.now() + clockOffset) > BRIEFING_HOLD_MS;
+  useEffect(() => {
+    if (!briefingFirst || disproveBy === null) return;
+    const t = window.setTimeout(() => setHoldEnded((n) => n + 1), disproveBy - (Date.now() + clockOffset) - BRIEFING_HOLD_MS + 50);
+    return () => window.clearTimeout(t);
+  }, [briefingFirst, disproveBy, clockOffset]);
+  const disproveUp = actions.disprove && !disproveHidden && !briefingFirst;
 
   const shownKey = game.lastTheory && game.phase === 'POST_THEORY' ? `${game.gameId}:${game.turn.number}` : null;
   // Remember the dismissal (one key, overwritten each time) so a reload or a second tab doesn't reopen it.
@@ -456,7 +474,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
 
   // Held while a dialog covers the bottom of the screen; it shows once that closes.
   const feedbackHeld =
-    showShown || !!freshLogResult || (actions.disprove && !disproveHidden) || (accuseOpen && actions.accuse) || (logsOpen && actions.runLogs) || inboxOpen;
+    showShown || !!freshLogResult || disproveUp || (accuseOpen && actions.accuse) || (logsOpen && actions.runLogs) || inboxOpen;
   // Whether the sheet is up, as the sheet itself reports it, so Alibi steps aside while the sheet's
   // own Alibi has the bottom of the screen (it covers his spot) and comes back as soon as it's gone.
   const [feedbackUp, setFeedbackUp] = useState(false);
@@ -759,7 +777,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       <HandPeek game={game} bottom={phoneBar} hidden={tab === 'hand' || over} />
 
       <DisproveModal
-        open={actions.disprove && !disproveHidden}
+        open={disproveUp}
         game={game}
         clockOffset={clockOffset}
         onPick={(card) => send({ type: 'disprove', card })}
@@ -799,8 +817,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         }}
       />
       <LogResultModal result={freshLogResult} onClose={() => setSeenLogSeq(latestLog?.seq ?? 0)} />
-      {/* The tips wait while a timed disprove or a shown card needs attention. */}
-      <InboxModal open={inboxOpen && !(actions.disprove && !disproveHidden) && !showShown} game={game} onClose={closeInbox} />
+      {/* The tips wait while a shown card or a disprove request with little time left needs attention. */}
+      <InboxModal open={inboxOpen && !disproveUp && !showShown} game={game} onClose={closeInbox} />
 
       {over && revealOpen && (
         <Reveal code={code} game={game} room={room} send={send} sending={snapshot.sending} clockOffset={clockOffset} onClose={() => setRevealOpen(false)} />
