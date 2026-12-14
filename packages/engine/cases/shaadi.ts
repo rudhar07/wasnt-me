@@ -146,9 +146,9 @@ export const shaadi: Case = {
           label: 'packed with guests',
           clue: {
             yes: 'the spot was packed. Four hundred guests and their cousins.',
-            no: 'nobody was around. Rare, at an Indian wedding.',
+            no: 'hardly a guest around. Rare, at an Indian wedding.',
           },
-          fact: { yes: 'the spot was packed with guests', no: 'nobody was around' },
+          fact: { yes: 'the spot was packed with guests', no: 'hardly a guest was around' },
         },
         {
           id: 'food_nearby',
