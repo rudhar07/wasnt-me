@@ -1036,3 +1036,31 @@ html[data-motion='reduced'] .turn-ring::after {
   50% { opacity: 1; transform: scale(1); }
   100% { opacity: 0; transform: scale(1.04); }
 }
+
+/* === Big screens (root sizing) =============================================================
+   Above 1920px wide (a 1440p or 4K monitor at 100%), the desk was laid out for 1080p and simply
+   spread out: 11–13px labels and a narrow landing column, read from arm's length. Grow the root
+   size with the smaller of width and height (so a short ultrawide doesn't overflow), from 16px
+   at 1920x1080 to 20px at 2560x1440, capped at 1.5x. Everything sized in rem (spacing, type,
+   max widths, the landing column) follows; media queries don't, so no layout switches. A
+   percentage floor keeps a reader's own larger default font. */
+@media (min-width: 1921px) and (min-height: 1081px) {
+  html {
+    font-size: clamp(100%, min(100vw / 128, 100vh / 72), 150%);
+  }
+  :root {
+    /* The side columns at their 1080p widths, in rem so they grow with their text. */
+    --hand-w: 17.5rem;
+    --nb-w: 28.75rem;
+  }
+  /* The small fixed-pixel labels, in rem here so they grow with everything else. Smallest
+     first, so an element with a larger size at a breakpoint (text-[11px] sm:text-[12px]) keeps
+     the larger one; one with a named size at a breakpoint keeps that. */
+  .text-\[9px\] { font-size: 0.5625rem; }
+  .text-\[10px\] { font-size: 0.625rem; }
+  .text-\[11px\]:not(.lg\:text-xs) { font-size: 0.6875rem; }
+  .text-\[12px\] { font-size: 0.75rem; }
+  .text-\[13px\] { font-size: 0.8125rem; }
+  .text-\[15px\] { font-size: 0.9375rem; }
+}
+/* === end big screens ===================================================================== */
