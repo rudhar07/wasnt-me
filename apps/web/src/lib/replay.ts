@@ -62,6 +62,8 @@ export interface ReplayAccusation extends StepBase {
   right: number;
   firstNamed: CardId[];
   penalty: 'pip' | 'lockedOut' | null;
+  /** On a PIP: how many turns it had to sit out. */
+  pipTurns: number | null;
 }
 export interface ReplayLeft extends StepBase {
   kind: 'left';
@@ -205,6 +207,7 @@ export function buildReplay(game: PlayerView, hindsight: readonly HindsightResul
           right: rightOf(e.accusation),
           firstNamed: markNamed(e.accusation, turn, e.player),
           penalty: null,
+          pipTurns: null,
         });
         break;
       case 'pip':
@@ -213,6 +216,7 @@ export function buildReplay(game: PlayerView, hindsight: readonly HindsightResul
           const s = steps[i]!;
           if (s.kind === 'accusation' && s.player === e.player) {
             s.penalty = e.type;
+            if (e.type === 'pip') s.pipTurns = e.turns;
             break;
           }
         }
@@ -345,7 +349,8 @@ export function stepText(
       const lines = [`${name(step.player)} accused: ${sel(step.accusation)}.`];
       if (step.correct) lines.push('Right. Case closed.');
       else {
-        const penalty = step.penalty === 'lockedOut' ? ' Out of accusations.' : step.penalty === 'pip' ? ' Sat out the next turns.' : '';
+        const skip = step.pipTurns ? `the next ${step.pipTurns === 1 ? 'turn' : `${step.pipTurns} turns`}` : 'the next turns';
+        const penalty = step.penalty === 'lockedOut' ? ' Out of accusations.' : step.penalty === 'pip' ? ` Had to sit out ${skip}.` : '';
         lines.push(`Wrong: ${step.right} of ${total} right.${penalty}`, ...where(step.accusation));
       }
       if (step.firstNamed.length) lines.push(`First time anyone named ${list(step.firstNamed.map(card))}, the answer.`);

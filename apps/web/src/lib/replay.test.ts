@@ -6,6 +6,7 @@ import {
   findCard,
   getCase,
   LEAKER_LIES,
+  PIP_TURNS,
   seededRng,
   SYSTEM,
   viewFor,
@@ -217,7 +218,7 @@ describe('stepText', () => {
     expect(t.lines[2]).toMatch(/^Rahul showed .+\.$/);
     expect(t.lines).toContain('2 of 3 right.');
     expect(stepText(view, r.steps[2]!).lines[0]).toBe('You ran the logs: “Was the culprit senior?” NO.');
-    expect(stepText(view, r.steps[3]!).lines[1]).toBe('Wrong: 1 of 3 right. Sat out the next turns.');
+    expect(stepText(view, r.steps[3]!).lines[1]).toBe(`Wrong: 1 of 3 right. Had to sit out the next ${PIP_TURNS} turns.`);
     expect(stepText(view, r.steps[0]!).heading).toBe('The deal');
     // With the holders, it says where each named card was all along.
     const where = stepText(view, r.steps[1]!, 'p2', r.holders).lines.find((l) => l.startsWith('Where they were'));
