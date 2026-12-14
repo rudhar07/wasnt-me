@@ -67,7 +67,13 @@ export function botAction(view: PlayerView, level: BotLevel, rng: Rng): Action |
       const cat = cats[rng.int(cats.length)];
       if (cat) return { type: 'runLogs', category: cat.id, attr: cat.attributes[rng.int(cat.attributes.length)]!.id };
     }
-    return { type: 'makeTheory', theory: randomTheory(candidates, view.categories, rng) };
+    // Even a casual player doesn't ask the very same thing twice in a row (if anything else is left to ask).
+    const last = lastOwnTheory(view);
+    let theory = randomTheory(candidates, view.categories, rng);
+    for (let tries = 0; tries < 4 && last && theoryKey(theory, view.categories) === theoryKey(last, view.categories); tries++) {
+      theory = randomTheory(candidates, view.categories, rng);
+    }
+    return { type: 'makeTheory', theory };
   }
   return sharpTurn(view, c, candidates, logsOk, rng);
 }
@@ -83,6 +89,11 @@ function logsFitNow(view: PlayerView): boolean {
   if (moves.at(-1)?.event.type === 'ranLogs') return false;
   const myLast = moves.findLast((l) => 'player' in l.event && l.event.player === me);
   return myLast?.event.type !== 'ranLogs';
+}
+
+function lastOwnTheory(view: PlayerView): Selection | null {
+  const e = view.log.findLast((l) => l.event.type === 'theory' && l.event.player === view.me?.id)?.event;
+  return e?.type === 'theory' ? e.theory : null;
 }
 
 function noWrongGuessYet(view: PlayerView): boolean {
