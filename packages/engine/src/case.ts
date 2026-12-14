@@ -19,12 +19,16 @@ export function activeCategories(c: Case, settings: Pick<Settings, 'includeOptio
   return c.categories.filter((cat) => !cat.optional || settings.includeOptional);
 }
 
+/** Card lookup per case (the solver and the clue dealer ask a lot). */
+const cardIndex = new WeakMap<Case, Map<CardId, Card>>();
+
 export function findCard(c: Case, cardId: CardId): Card | undefined {
-  for (const cat of c.categories) {
-    const card = cat.cards.find((k) => k.id === cardId);
-    if (card) return card;
+  let index = cardIndex.get(c);
+  if (!index) {
+    index = new Map(c.categories.flatMap((cat) => cat.cards.map((k) => [k.id, k] as const)));
+    cardIndex.set(c, index);
   }
-  return undefined;
+  return index.get(cardId);
 }
 
 export function categoryOfCard(c: Case, cardId: CardId): CategoryId | undefined {
