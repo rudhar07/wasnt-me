@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { findCard, getCase, revealSentence, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { hindsightLine, nameOf } from '@/lib/events';
@@ -27,6 +27,8 @@ import { passText, showText, tableRecords, unansweredWin } from './reveal/eviden
 import { AvatarBadge, isTopDialog, trapTab, useCountdown } from './ui';
 import { artFor, CardThumb } from './evidence/EvidenceArt';
 import { hasPortrait, SuspectPortrait } from './suspects/SuspectPortrait';
+import { CaseReplay } from './replay/CaseReplay';
+import { replayReady } from '@/lib/replay';
 
 export function Reveal({
   code,
@@ -73,6 +75,9 @@ export function Reveal({
   const snap = instant ? { duration: 0 } : undefined;
   const settled = reached('done');
   const [soundOn] = useSoundSetting();
+  // "How it was solved": the step-through of the whole case, once every secret is out.
+  const [replayOpen, setReplayOpen] = useState(false);
+  const canReplay = replayReady(game);
   // Spectators and games nobody won get a shrug; only a player who lost it slumps.
   const outcome: HeroOutcome = result?.winner && result.winner === meId ? 'win' : result?.reason === 'solved' && meId ? 'lose' : 'shrug';
   // The big bouncy shout over the headline.
@@ -277,6 +282,23 @@ export function Reveal({
           <div className="mx-auto w-full max-w-2xl">
             <StatCards game={game} replay={replay} soundOn={soundOn} />
           </div>
+        )}
+
+        {/* How it was solved: every theory round the table, every card shown, and where the answer
+            was all along. Waits for the Leaker vote: until then the cards that would give the Leaker away stay hidden. */}
+        {settled && (
+          <SlideIn show={settled} instant={replay} className="mx-auto w-full max-w-2xl">
+            <button
+              className="btn-ghost w-full py-3 text-sm disabled:opacity-60"
+              onClick={() => setReplayOpen(true)}
+              disabled={!canReplay}
+              data-testid="open-replay"
+            >
+              <Ink name="files" size={20} />
+              {canReplay ? 'How it was solved · step through the case' : 'Case replay opens after the Leaker vote'}
+            </button>
+            {canReplay && <CaseReplay open={replayOpen} onClose={() => setReplayOpen(false)} game={game} hindsight={room.hindsight} />}
+          </SlideIn>
         )}
 
         {/* The rest of the report: on a laptop, what happened on the left and the scores with
