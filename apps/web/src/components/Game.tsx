@@ -4,7 +4,7 @@ import { activeCategories, availableActions, getCase, type Selection } from '@wa
 import type { ClientMessage } from '@wasnt-me/server/protocol';
 import { HandPalm, Notebook as NotebookIcon, PushPin, Scroll, type Icon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type SetStateAction } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import { myLogResults } from '@/lib/clues';
 import { describe, type EventLine } from '@/lib/events';
 import { useGameSounds, useSoundSetting } from '@/lib/sound';
@@ -16,6 +16,7 @@ import { useBottomBarHeight } from './useBottomBarHeight';
 import { YourTurnBanner } from './YourTurnBanner';
 import { Board } from './Board';
 import { leftIn } from './board/SuspectMeter';
+import { useLowDesk } from './board/useLowDesk';
 import { Companion } from './companion/Companion';
 import { FirstRunTour } from './onboarding/FirstRunTour';
 import { EventLog } from './EventLog';
@@ -103,21 +104,6 @@ function writeSession(key: string, value: Record<string, unknown>) {
   } catch {
     // Storage blocked: it just won't survive a reload.
   }
-}
-
-/** A laptop window 900px tall or less (1280x800, 1366x768): the same line where the log shrinks. */
-const LOW_DESK = '(min-width: 64rem) and (max-height: 900px)';
-function subscribeLowDesk(onChange: () => void) {
-  const q = window.matchMedia(LOW_DESK);
-  q.addEventListener('change', onChange);
-  return () => q.removeEventListener('change', onChange);
-}
-function useLowDesk(): boolean {
-  return useSyncExternalStore(
-    subscribeLowDesk,
-    () => window.matchMedia(LOW_DESK).matches,
-    () => false,
-  );
 }
 
 function savePicks(key: string, sel: Selection) {

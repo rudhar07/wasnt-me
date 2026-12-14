@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { nameOf } from '@/lib/events';
 import { askingOrder, theoriesIn } from '@/lib/theories';
 import { Pin } from '../evidence/EvidenceArt';
+import { useLowDesk } from './useLowDesk';
 
 /**
  * The theory on the table: an index card pinned to the board, under the case report (or beside
@@ -14,15 +15,18 @@ import { Pin } from '../evidence/EvidenceArt';
  * Once it's settled (someone showed a card, or nobody could) it folds to one line where the board
  * is narrow: on a phone, and on a laptop where it stacks under the case report, it otherwise takes
  * the height the cards need, and what it says is in the log and the notebook already. A tap on its
- * caret opens it again. While someone is still being asked it stays open, the chain ticking along.
+ * caret opens it again. While someone is still being asked it stays open, the chain ticking along,
+ * except on a short laptop window (1280x800, 1366x768): there the open card pushed the last row of
+ * cards below the fold, and the turn note and the players strip already say who's being asked.
  */
 export function TheoryCard({ game, status }: { game: PlayerView; status: string }) {
   const meId = game.me?.id ?? null;
   const current = (game.pending ?? game.lastTheory)!;
   const c = getCase(game.caseId);
   const settled = !game.pending;
+  const lowDesk = useLowDesk();
   const [open, setOpen] = useState(false);
-  const fold = settled && !open;
+  const fold = (settled || lowDesk) && !open;
   const label = `${nameOf(game, current.theorist, meId)}${current.theorist === meId ? 'r' : "'s"} theory`;
   const theory = selectionText(c, game.categories, current.theory);
   // Folded: a slim strip. Only where the card stacks under the case report; a wide board has it beside.
@@ -51,7 +55,7 @@ export function TheoryCard({ game, status }: { game: PlayerView; status: string 
         <div className="mt-1 text-muted">{status}</div>
         <AskingChain game={game} />
       </div>
-      {settled && (
+      {(settled || lowDesk) && (
         // The same button folds and unfolds it, so focus stays put.
         <button
           type="button"
