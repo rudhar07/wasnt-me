@@ -224,7 +224,7 @@ export const maggi: Case = {
           label: "dark outside",
           clue: {
             yes: "it was pitch dark outside.",
-            no: "the sun was already up. Brave.",
+            no: "it was still light outside. Brave.",
           },
           fact: { yes: "it was dark outside", no: "the sun was up" },
         },
