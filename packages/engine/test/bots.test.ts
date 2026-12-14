@@ -167,6 +167,37 @@ describe('bots', () => {
     expect(totalRepeats).toBe(0);
   });
 
+  it('an easy bot lets a full round go by before it accuses, even when it is sure; a sharp one does not wait', () => {
+    const answer = { who: 'intern', how: 'force_push', where: 'server_room' };
+    // p1 and p2 pass; on turn 3 p3 names the answer, which nobody can disprove: now it's sure.
+    // (This is how a first solo game used to end on turn 3.)
+    let s = riggedFour();
+    while (s.turn.playerId !== 'p3') s = act(s, SYSTEM, { type: 'skipTurn' });
+    s = act(s, 'p3', { type: 'makeTheory', theory: answer });
+    expect(s.phase).toBe('POST_THEORY');
+    expect(easyCandidates(viewFor(s, 'p3'))).toEqual([answer]);
+    for (let seed = 1; seed <= 10; seed++) {
+      expect(botAction(viewFor(s, 'p3'), 'easy', seededRng(seed))).toEqual({ type: 'endTurn' });
+      expect(botAction(viewFor(s, 'p3'), 'sharp', seededRng(seed))).toEqual({ type: 'accuse', accusation: answer });
+    }
+    s = act(s, 'p3', { type: 'endTurn' });
+    while (s.turn.playerId !== 'p3') s = act(s, SYSTEM, { type: 'skipTurn' });
+    // Its next turn (turn 7): everyone has had a turn since, so it accuses straight away.
+    expect(s.turn.number).toBe(7);
+    expect(botAction(viewFor(s, 'p3'), 'easy', seededRng(1))).toEqual({ type: 'accuse', accusation: answer });
+
+    // Someone who left before their first turn isn't waited for.
+    let t = riggedFour();
+    while (t.turn.playerId !== 'p3') t = act(t, SYSTEM, { type: 'skipTurn' });
+    t = act(t, SYSTEM, { type: 'playerLeft', playerId: 'p4' });
+    t = act(t, 'p3', { type: 'makeTheory', theory: answer });
+    expect(botAction(viewFor(t, 'p3'), 'easy', seededRng(1))).toEqual({ type: 'endTurn' });
+    t = act(t, 'p3', { type: 'endTurn' });
+    while (t.turn.playerId !== 'p3') t = act(t, SYSTEM, { type: 'skipTurn' });
+    expect(t.log.some((l) => l.event.type === 'turnStarted' && l.event.player === 'p4')).toBe(false);
+    expect(botAction(viewFor(t, 'p3'), 'easy', seededRng(1))).toEqual({ type: 'accuse', accusation: answer });
+  });
+
   it('easy bots only use cards they have seen', () => {
     const s = riggedFour();
     // p1 holds founder, rm_rf, pantry; dog, cable, nap_pod are face-up → 4 × 4 × 4 possibilities.

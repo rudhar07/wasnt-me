@@ -72,10 +72,12 @@ interface Stats {
   logsFirstTurn: number;
   /** Log runs right after the bot's own previous turn was a log run too. */
   logsBackToBack: number;
+  /** Accusations made before every seated player had a turn (the game's first round). */
+  firstRound: number;
 }
 const fresh = (): Stats => ({
   games: 0, seats: 0, wins: 0, accusations: 0, wrong: 0, gambles: 0, lag: [], solveTurn: [], think: {},
-  theories: 0, logs: 0, logsFirstTurn: 0, logsBackToBack: 0,
+  theories: 0, logs: 0, logsFirstTurn: 0, logsBackToBack: 0, firstRound: 0,
 });
 
 let tableLogsInARow = 0;
@@ -142,6 +144,7 @@ function play(levels: Level[], seed: number, stats: Record<Level, Stats>, caseId
       st.accusations++;
       const sure = sharpCandidates(view).length === 1;
       if (!sure) st.gambles++;
+      if (s.turn.number <= levels.length) st.firstRound++;
       if (certainAt.has(id)) st.lag.push(ownTurns.get(id)! - certainAt.get(id)!);
     }
     const r = applyAction(s, id, action, { now, rng });
@@ -153,7 +156,7 @@ function play(levels: Level[], seed: number, stats: Record<Level, Stats>, caseId
     s = r.state;
   }
   if (s.result?.winner) stats[levelOf(s.result.winner)].wins++;
-  return { turns: s.turn.number, solved: s.result?.reason === 'solved', players: levels.length };
+  return { turns: s.turn.number, solved: s.result?.reason === 'solved', players: levels.length, firstRound: s.phase === 'GAME_OVER' && s.turn.number <= levels.length };
 }
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
@@ -169,6 +172,7 @@ function table(name: string, lineup: Level[], leakerMode = false) {
   const stats = { easy: fresh(), sharp: fresh(), baseline: fresh() } as Record<Level, Stats>;
   const turns: number[] = [];
   let unsolved = 0;
+  let firstRound = 0;
   tableLogsInARow = 0;
   const cases = listCases().map((c) => c.id);
   for (let g = 0; g < GAMES; g++) {
@@ -178,10 +182,11 @@ function table(name: string, lineup: Level[], leakerMode = false) {
     const r = play(seats, 1000 + g, stats, cases[g % cases.length]!, leakerMode);
     turns.push(r.turns);
     if (!r.solved) unsolved++;
+    if (r.firstRound) firstRound++;
   }
   const lines = [`\n== ${name}: [${lineup.join(', ')}]${leakerMode ? ' (Leaker mode)' : ''}, ${GAMES} games ==`];
   lines.push(`  log shows "ran the logs" two moves in a row: ${tableLogsInARow} times (${(tableLogsInARow / GAMES).toFixed(2)} per game)`);
-  lines.push(`  game length: mean ${mean(turns).toFixed(1)} turns (median ${q(turns, 0.5)}, p90 ${q(turns, 0.9)}), ~${(mean(turns) / lineup.length).toFixed(1)} rounds; unsolved ${unsolved}`);
+  lines.push(`  game length: mean ${mean(turns).toFixed(1)} turns (median ${q(turns, 0.5)}, p90 ${q(turns, 0.9)}), ~${(mean(turns) / lineup.length).toFixed(1)} rounds; unsolved ${unsolved}; over inside the first round ${firstRound} (${pct(firstRound, GAMES)})`);
   for (const l of ['sharp', 'easy', 'baseline'] as Level[]) {
     const st = stats[l];
     if (!st.seats) continue;
@@ -190,7 +195,8 @@ function table(name: string, lineup: Level[], leakerMode = false) {
       `  ${l.padEnd(8)} win ${pct(st.wins, GAMES)} of games (${(perSeat * 100).toFixed(1)}% per seat; fair = ${(100 / lineup.length).toFixed(1)}%)` +
         ` | accusations ${st.accusations}, wrong ${st.wrong}, before certain ${st.gambles}` +
         ` | lag after certain: mean ${mean(st.lag).toFixed(2)} own turns, max ${Math.max(0, ...st.lag)}` +
-        ` | solved on own turn: median ${q(st.solveTurn, 0.5)}`,
+        ` | solved on own turn: median ${q(st.solveTurn, 0.5)}` +
+        ` | accused in the first round ${st.firstRound}`,
     );
     if (l !== 'baseline') {
       lines.push(

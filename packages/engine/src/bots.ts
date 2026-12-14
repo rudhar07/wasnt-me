@@ -2,7 +2,8 @@
 //  - easy: plays like a casual player. It crosses off cards it has seen (now and then a shown card
 //    only sinks in a couple of turns later), reads its own clue if it's a simple one, notices when
 //    nobody could disprove its theory, now and then runs the logs, and with two answers left sometimes
-//    goes with a hunch (a wrong guess costs it a PIP, like anyone else).
+//    goes with a hunch (a wrong guess costs it a PIP, like anyone else). It never accuses before a
+//    full round has gone by.
 //  - sharp: plays like a good player with a notebook. It reasons with the full consistency solver
 //    but doesn't catch every hint from other players' exchanges, picks one of the theories that
 //    should rule out about the most answers (or a log question, when one clearly beats them),
@@ -52,11 +53,15 @@ export function botAction(view: PlayerView, level: BotLevel, rng: Rng): Action |
   const logsOk = can.runLogs && logsFitNow(view);
   let candidates = level === 'sharp' ? sharpCandidates(view, true) : easyCandidates(view, c);
   if (candidates.length === 0) candidates = allAnswers(c, view.categories); // never stall
-  if (can.accuse && candidates.length === 1) return { type: 'accuse', accusation: candidates[0]! };
-  if (level === 'easy' && can.accuse && candidates.length === 2 && noWrongGuessYet(view) && chance(view, `hunch:${view.turn.number}`) < EASY_HUNCH) {
+  // An easy bot lets a full round go by (everyone, itself included, has had a turn before this
+  // one) before it accuses, even when it's sure, so a first game against easy bots can't be
+  // over before the newcomer has had a proper go.
+  const mayAccuse = can.accuse && (level !== 'easy' || everyoneHasPlayed(view));
+  if (mayAccuse && candidates.length === 1) return { type: 'accuse', accusation: candidates[0]! };
+  if (level === 'easy' && mayAccuse && candidates.length === 2 && noWrongGuessYet(view) && chance(view, `hunch:${view.turn.number}`) < EASY_HUNCH) {
     return { type: 'accuse', accusation: candidates[rng.int(2)]! };
   }
-  if (level === 'sharp' && can.accuse && candidates.length === 2 && noWrongGuessYet(view) && someoneLooksClose(view) && chance(view, `gamble:${view.turn.number}`) < SHARP_GAMBLE) {
+  if (level === 'sharp' && mayAccuse && candidates.length === 2 && noWrongGuessYet(view) && someoneLooksClose(view) && chance(view, `gamble:${view.turn.number}`) < SHARP_GAMBLE) {
     return { type: 'accuse', accusation: candidates[rng.int(2)]! };
   }
   if (can.endTurn) return { type: 'endTurn' };
@@ -89,6 +94,16 @@ function logsFitNow(view: PlayerView): boolean {
   if (moves.at(-1)?.event.type === 'ranLogs') return false;
   const myLast = moves.findLast((l) => 'player' in l.event && l.event.player === me);
   return myLast?.event.type !== 'ranLogs';
+}
+
+/**
+ * A full round has gone by before this turn: every player still in the game (and allowed to
+ * accuse), this one included, had a turn before the current one.
+ */
+export function everyoneHasPlayed(view: PlayerView): boolean {
+  const started = new Set<PlayerId>();
+  for (const l of view.log) if (l.event.type === 'turnStarted' && l.event.turn < view.turn.number) started.add(l.event.player);
+  return view.players.every((p) => p.left || p.lockedOut || started.has(p.id));
 }
 
 function lastOwnTheory(view: PlayerView): Selection | null {
