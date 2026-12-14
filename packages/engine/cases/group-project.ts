@@ -1,4 +1,4 @@
-import type { Card, Case, CategoryId } from '../src/types';
+import type { Case } from '../src/types';
 
 /**
  * Case #5: The Group Project
@@ -64,6 +64,7 @@ export const groupProject: Case = {
         { id: 'class_rep', name: 'The Class Rep', short: 'Class Rep', emoji: '📣', phrase: 'The Class Rep', ref: 'the Class Rep', attrs: { did_work: true, edit_access: false, online_2am: false, muted: true } },
         { id: 'ta', name: 'The TA', short: 'TA', emoji: '🖍️', phrase: 'The TA', ref: 'the TA', attrs: { did_work: false, edit_access: false, online_2am: true, muted: false } },
         { id: 'chat_admin', name: 'The Group Chat Admin', short: 'Chat Admin', emoji: '📱', phrase: 'The Group Chat Admin', ref: 'the Group Chat Admin', attrs: { did_work: true, edit_access: false, online_2am: false, muted: false } },
+        { id: 'presenter', name: 'The Presenter', short: 'Presenter', emoji: '🎙️', phrase: 'The Presenter', ref: 'the Presenter', attrs: { did_work: true, edit_access: true, online_2am: false, muted: false }, extra: true },
       ],
     },
     {
@@ -120,6 +121,7 @@ export const groupProject: Case = {
         { id: 'overwrite', name: 'Saved over it as final_FINAL_v3', short: 'Overwrite', emoji: '💾', phrase: 'saved over it as final_FINAL_v3.pptx', ref: 'final_FINAL_v3.pptx', attrs: { accident: false, internet: false, keyboard: true, witnessed: false } },
         { id: 'delete_all', name: "Hit 'Delete for everyone'", short: 'Delete for all', emoji: '💬', phrase: "hit 'Delete for everyone'", ref: "'Delete for everyone'", attrs: { accident: false, internet: true, keyboard: false, witnessed: true } },
         { id: 'pen_drive', name: 'Lent the pen drive to the Xerox shop', short: 'Pen drive', emoji: '🔌', phrase: 'lent the pen drive to the Xerox shop', ref: 'the pen drive', attrs: { accident: true, internet: false, keyboard: false, witnessed: true } },
+        { id: 'auto_update', name: 'Let the laptop restart for an update', short: 'Auto-update', emoji: '🔄', phrase: 'let the laptop restart for an update', ref: 'the surprise update', attrs: { accident: true, internet: true, keyboard: false, witnessed: false }, extra: true },
       ],
     },
     {
@@ -176,6 +178,7 @@ export const groupProject: Case = {
         { id: 'group_chat', name: 'The Group Chat', short: 'Group Chat', emoji: '💬', phrase: 'in the Group Chat', ref: 'the Group Chat', attrs: { on_campus: false, shush: false, sells_chai: false, classmates: true } },
         { id: 'xerox_shop', name: 'Xerox Shop', short: 'Xerox Shop', emoji: '🖨️', phrase: 'at the Xerox Shop', ref: 'the Xerox Shop', attrs: { on_campus: false, shush: false, sells_chai: true, classmates: false } },
         { id: 'computer_lab', name: 'Computer Lab', short: 'Computer Lab', emoji: '🖥️', phrase: 'in the Computer Lab', ref: 'the Computer Lab', attrs: { on_campus: true, shush: true, sells_chai: false, classmates: true } },
+        { id: 'metro', name: 'The Metro', short: 'Metro', emoji: '🚇', phrase: 'on the Metro', ref: 'the Metro', attrs: { on_campus: false, shush: false, sells_chai: false, classmates: false }, extra: true },
       ],
     },
     {
@@ -231,6 +234,7 @@ export const groupProject: Case = {
         { id: 'panic_2am', name: 'The 2 AM Panic', short: '2 AM panic', emoji: '🌙', phrase: 'during the 2 AM Panic', ref: 'the 2 AM Panic', attrs: { sun_up: false, asleep: true, mummy_call: false, editing: true } },
         { id: 'printout_run', name: 'The Printout Run (8 AM)', short: 'Printout Run', emoji: '🖨️', phrase: 'during the Printout Run', ref: 'the Printout Run', attrs: { sun_up: true, asleep: true, mummy_call: true, editing: true } },
         { id: 'viva', name: 'The Viva (11 AM)', short: 'Viva', emoji: '🎤', phrase: 'during the Viva', ref: 'the Viva', attrs: { sun_up: true, asleep: false, mummy_call: false, editing: false } },
+        { id: 'portal_close', name: 'Portal Closing (11:59 AM)', short: 'Portal close', emoji: '⏰', phrase: 'at Portal Closing', ref: 'Portal Closing', attrs: { sun_up: true, asleep: true, mummy_call: true, editing: false }, extra: true },
       ],
     },
   ],
@@ -254,19 +258,4 @@ export const groupProject: Case = {
     '@lab-assistant': { open: ['', 'Per the lab register, ', 'System 14 logs say ', 'Lab closes in five minutes, but '], close: ['', ' Log out properly.', ' No food in the lab.'] },
     '@last-year-batch': { open: ['', 'Lol, ', 'We submitted the same project, and ', 'Speaking from experience: '], close: ['', ' Just change the font, nobody checks.', ' RIP.'] },
   },
-};
-
-/**
- * EXTRA CARDS (one per category) for the "Even deal" option: dealt only when the table needs one
- * more card in a category to split the hand evenly. They are NOT part of the case above, so a
- * normal deal never sees them. Each one has every trait of its category, and adding it keeps every
- * trait's split within one card of even (so "Run the logs" questions stay fair).
- * When the engine grows an `extra` marker on Card, move these into their categories (the When one
- * goes last: it is the latest time) and mark them `extra: true`.
- */
-export const groupProjectExtras: Record<CategoryId, Card & { extra: true }> = {
-  who: { extra: true, id: 'presenter', name: 'The Presenter', short: 'Presenter', emoji: '🎙️', phrase: 'The Presenter', ref: 'the Presenter', attrs: { did_work: true, edit_access: true, online_2am: false, muted: false } },
-  how: { extra: true, id: 'auto_update', name: 'Let the laptop restart for an update', short: 'Auto-update', emoji: '🔄', phrase: 'let the laptop restart for an update', ref: 'the surprise update', attrs: { accident: true, internet: true, keyboard: false, witnessed: false } },
-  where: { extra: true, id: 'metro', name: 'The Metro', short: 'Metro', emoji: '🚇', phrase: 'on the Metro', ref: 'the Metro', attrs: { on_campus: false, shush: false, sells_chai: false, classmates: false } },
-  when: { extra: true, id: 'portal_close', name: 'Portal Closing (11:59 AM)', short: 'Portal close', emoji: '⏰', phrase: 'at Portal Closing', ref: 'Portal Closing', attrs: { sun_up: true, asleep: true, mummy_call: true, editing: false } },
 };

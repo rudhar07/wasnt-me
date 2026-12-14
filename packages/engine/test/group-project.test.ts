@@ -1,17 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { groupProjectExtras } from '../cases/group-project';
-import { allAnswers, getCase, holds, revealSentence, validateCase, clueText, type Case } from '../src/index';
+import { allAnswers, fullCase, getCase, spareCards, holds, revealSentence, validateCase, clueText, type Case } from '../src/index';
 import { newGame } from './helpers';
 
 const kase = getCase('group-project');
 
 /** The case with its spare cards dealt in (what an "Even deal" table would play with). */
-function withExtras(c: Case): Case {
-  return {
-    ...c,
-    categories: c.categories.map((cat) => ({ ...cat, cards: [...cat.cards, groupProjectExtras[cat.id]!] })),
-  };
-}
+const withExtras = (_c: Case): Case => fullCase('group-project');
+/** A category's spare card. */
+const spare = (catId: string) => fullCase('group-project').categories.find((k) => k.id === catId)!.cards.find((k) => k.extra);
 
 /** Each card's trait answers as a string ("1010"): two cards with the same one can't be told apart by the logs. */
 const signature = (attrs: Record<string, boolean>, ids: string[]) => ids.map((a) => (attrs[a] ? '1' : '0')).join('');
@@ -72,12 +68,12 @@ describe('The Group Project', () => {
 
     it('one per category, marked extra, with every trait', () => {
       for (const cat of kase.categories) {
-        const extra = groupProjectExtras[cat.id];
+        const extra = spare(cat.id);
         expect(extra?.extra).toBe(true);
         for (const a of cat.attributes) expect(typeof extra!.attrs[a.id]).toBe('boolean');
         expect(cat.cards.some((k) => k.id === extra!.id)).toBe(false);
       }
-      expect(Object.keys(groupProjectExtras).sort()).toEqual(kase.categories.map((c) => c.id).sort());
+      expect(spareCards(kase)).toHaveLength(kase.categories.length);
     });
 
     it('still makes a valid case, with every trait split within one card of even', () => {
@@ -90,9 +86,9 @@ describe('The Group Project', () => {
       }
     });
 
-    it('the spare time is the latest, so it can go last in the ordered When row', () => {
-      expect(groupProjectExtras.when!.name).toMatch(/11:59 AM/);
-      expect(kase.categories.find((c) => c.id === 'when')!.cards.at(-1)!.id).toBe('viva');
+    it('the spare time is the latest, so it goes last in the ordered When row', () => {
+      expect(spare('when')!.name).toMatch(/11:59 AM/);
+      expect(full.categories.find((c) => c.id === 'when')!.cards.map((k) => k.id).slice(-2)).toEqual(['viva', 'portal_close']);
     });
   });
 });
