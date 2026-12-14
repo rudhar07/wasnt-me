@@ -717,7 +717,14 @@ export function InboxModal({ open, game, onClose }: { open: boolean; game: Playe
             </div>
           )
         )}
-        {n > 0 && <p className="font-ui text-sm text-muted">Private tips. They’re true, and only you can see them.</p>}
+        {n > 0 && (
+          <p className="font-ui text-sm text-muted">
+            Private tips. They’re true, and only you can see them.{' '}
+            {game.settings.notebookMode === 'rookie'
+              ? 'Your notebook crosses off any card a tip rules out on its own.'
+              : 'Detective mode: note them in your notebook.'}
+          </p>
+        )}
         <ul className={`flex flex-col gap-3 rounded-lg border border-line bg-panel-2/50 p-3 ${n === 0 ? 'hidden' : ''}`}>
           {game.me.clues.map((clue, i) => (
             <motion.li
