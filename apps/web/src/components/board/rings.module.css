@@ -1,0 +1,42 @@
+/* Rings that keep rippling out from a card for as long as it's picked, or is the last one
+   standing. CSS keyframes on transform and opacity only, so the browser's compositor runs them
+   and no script wakes up every frame. Fewer animations (or the phone's reduced motion) leaves them
+   out altogether (the components skip them), and the global reduced-motion rule stops them dead too. */
+
+/* A picked card: a red ring swells from its edge and fades, 1.3s out then 0.2s rest. */
+.pick {
+  animation: pick-ring 1.5s ease-out 0.5s infinite backwards;
+}
+@keyframes pick-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  86.667% {
+    transform: scale(1.12);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.12);
+    opacity: 0;
+  }
+}
+
+/* The last card standing: a green sonar ping, 1.2s out then 0.4s rest. */
+.last {
+  animation: last-ring 1.6s ease-out infinite;
+}
+@keyframes last-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  75% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}

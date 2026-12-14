@@ -11,6 +11,7 @@ import { Confetti, Poof, Sparkles } from './Burst';
 import { Hop } from './Hop';
 import { LastCardGlow } from './LastCardGlow';
 import { StrikeName } from './StrikeName';
+import rings from './rings.module.css';
 
 /** One piece of evidence pinned to the board: a toggle button drawn as its card's evidence art. */
 export function BoardCard({
@@ -297,15 +298,9 @@ export function BoardCard({
             </>
           )}
         </button>
-        {/* While picked, a red ring keeps pulsing out from the card's edge (scale and fade only). */}
+        {/* While picked, a red ring keeps pulsing out from the card's edge (scale and fade only, in CSS). */}
         {selected && !fewer && (
-          <motion.span
-            aria-hidden
-            className="pointer-events-none absolute inset-0 top-1 rounded-sm ring-2 ring-accent-text/70"
-            initial={{ scale: 1, opacity: 0.7 }}
-            animate={{ scale: 1.12, opacity: 0 }}
-            transition={{ duration: 1.3, ease: 'easeOut', repeat: Infinity, repeatDelay: 0.2, delay: 0.5 }}
-          />
+          <span aria-hidden className={`pointer-events-none absolute inset-0 top-1 rounded-sm ring-2 ring-accent-text/70 ${rings.pick}`} />
         )}
         {burst > 0 && <Sparkles key={burst} />}
         {poofs > 0 && <Poof key={`poof-${poofs}`} />}
