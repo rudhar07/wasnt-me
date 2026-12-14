@@ -50,14 +50,19 @@ export function ReactButton({ onReact, className }: { onReact: (r: ReactionId) =
       const t = e.target as Node;
       if (!slip.current?.contains(t) && !button.current?.contains(t)) close(false);
     };
-    // The slip is pinned to the bar: if the page scrolls away under it, put it away.
-    const scrolled = () => close(false);
+    // The slip is pinned under the button: if a scroll carries the button away, put it away. Any
+    // scroll counts, not just the page's (the incident report scrolls inside itself), but only
+    // one that moves the button (a log scrolling to its newest line leaves the slip be).
+    const from = button.current?.getBoundingClientRect().top;
+    const scrolled = () => {
+      if (button.current?.getBoundingClientRect().top !== from) close(false);
+    };
     document.addEventListener('pointerdown', outside, true);
-    window.addEventListener('scroll', scrolled, { passive: true });
+    document.addEventListener('scroll', scrolled, { capture: true, passive: true });
     window.addEventListener('resize', place);
     return () => {
       document.removeEventListener('pointerdown', outside, true);
-      window.removeEventListener('scroll', scrolled);
+      document.removeEventListener('scroll', scrolled, { capture: true });
       window.removeEventListener('resize', place);
     };
   }, [open, close, place]);
