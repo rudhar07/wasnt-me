@@ -18,7 +18,6 @@ import {
 import { motion } from 'motion/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { nameOf } from '@/lib/events';
-import { useFewerAnimations } from '@/lib/motionPref';
 import type { TrackedType } from '@/lib/optimistic';
 import { earlierTheory, outcomeText } from '@/lib/theories';
 import { Alibi } from './Mascot';
@@ -59,6 +58,7 @@ export function ActionBar(props: Props) {
   const said = useMoveAnnouncement(game, props.sending);
   return (
     <>
+      <BarStyles />
       <TurnJump turn={myTurn}>
         <ActionBarBody {...props} />
       </TurnJump>
@@ -91,7 +91,6 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   // Asked this exact theory before? It would get the same answers again.
   const repeat = actions.makeTheory && complete ? earlierTheory(game, selection) : null;
   const secs = useTurnClock(actions.disprove ? (game.pending?.deadline ?? null) : null, clockOffset);
-  const fewer = useFewerAnimations();
   const urgent = secs !== null && secs <= 10;
   // My own turn clock, for the bar's last-ten-seconds alarm.
   const myTurnClock = !!me && game.turn.playerId === me.id && (game.phase === 'TURN' || game.phase === 'POST_THEORY');
@@ -202,12 +201,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                 >
                   {/* One flex item, so the button's gap doesn't split the words apart. Once it's
                       ready, the label (never the button itself) breathes in and out. */}
-                  <motion.span
-                    className="inline-block"
-                    initial={false}
-                    animate={complete && !fewer && !busy ? { scale: [1, 1.08, 1] } : { scale: 1 }}
-                    transition={complete && !fewer && !busy ? { duration: 1.4, repeat: Infinity, ease: 'easeInOut', delay: 0.55 } : { duration: 0.2 }}
-                  >
+                  <span className={`inline-block ${complete && !busy ? 'wm-bar-breathe' : ''}`}>
                     <Icon as={MagnifyingGlass} wide />
                     {busy === 'makeTheory' ? (
                       'Filing…'
@@ -217,7 +211,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                         <span className={complete ? 'hidden @min-[22rem]:inline' : 'hidden'}>Make </span>theory
                       </>
                     )}
-                  </motion.span>
+                  </span>
                   {/* Greyed out until every row has a pick: the count says how far along that is. */}
                   {!complete && (
                     <span aria-hidden className="ml-0.5 font-hand text-base leading-none tracking-normal normal-case">
@@ -352,6 +346,28 @@ function useMoveAnnouncement(game: PlayerView, sending: TrackedType[]): string {
     }
   }, [busy, step]);
   return said;
+}
+
+// The bar's looping effects, as CSS keyframes on transform and opacity only, so the compositor
+// runs them without the main thread or a repaint every frame. None of them runs with Fewer
+// animations or the phone's reduced motion.
+const CSS = `
+@keyframes wm-bar-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='reduced']) .wm-bar-breathe { animation: wm-bar-breathe 1.4s ease-in-out 0.55s infinite; }
+}
+`;
+
+/** The bar's stylesheet; React adds it to the page once, however many bars are mounted. */
+function BarStyles() {
+  return (
+    <style href="wm-action-bar" precedence="default">
+      {CSS}
+    </style>
+  );
 }
 
 /** A decorative ink-line icon in front of a label, sized to the text. */
