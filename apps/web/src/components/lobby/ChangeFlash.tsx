@@ -6,6 +6,20 @@ import { useFewerAnimations } from '@/lib/motionPref';
 
 const SHOW_MS = 1600;
 
+type Flash = { n: number; before: unknown };
+
+/**
+ * One change to the watched value: it starts the flash (or starts it again). A value going
+ * straight back to what it was before the change being shown clears it instead: for the host,
+ * a change that flipped back as "didn't save" and then came back once the server's late "it did
+ * go through" arrived; for a guest, a change the host undid at once. Either way nothing's
+ * different from before, and the note mustn't stay up saying it is.
+ */
+export function flashStep(cur: Flash, was: unknown, value: unknown): Flash {
+  if (cur.n > 0 && Object.is(value, cur.before)) return { n: 0, before: undefined };
+  return { n: cur.n + 1, before: was };
+}
+
 /**
  * Counts changes to `value` after the first render, and clears back to 0 a moment later,
  * so a row can light up when someone else changes it. A change made while not `enabled` (your
@@ -13,19 +27,20 @@ const SHOW_MS = 1600;
  * "didn't save", a late confirmation puts the value back, and the note must not stay up on it.
  */
 export function useChangeFlash(value: unknown, enabled: boolean): number {
-  const [n, setN] = useState(0);
+  const [flash, setFlash] = useState<Flash>({ n: 0, before: undefined });
   const prev = useRef(value);
   useEffect(() => {
     if (Object.is(prev.current, value)) return;
+    const was = prev.current;
     prev.current = value;
-    setN((k) => (enabled ? k + 1 : 0));
+    setFlash((cur) => (enabled ? flashStep(cur, was, value) : { n: 0, before: undefined }));
   }, [value, enabled]);
   useEffect(() => {
-    if (!n) return;
-    const t = window.setTimeout(() => setN(0), SHOW_MS);
+    if (!flash.n) return;
+    const t = window.setTimeout(() => setFlash({ n: 0, before: undefined }), SHOW_MS);
     return () => window.clearTimeout(t);
-  }, [n]);
-  return n;
+  }, [flash.n]);
+  return flash.n;
 }
 
 /**
