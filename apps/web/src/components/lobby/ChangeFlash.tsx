@@ -8,7 +8,9 @@ const SHOW_MS = 1600;
 
 /**
  * Counts changes to `value` after the first render, and clears back to 0 a moment later,
- * so a row can light up when someone else changes it.
+ * so a row can light up when someone else changes it. A change made while not `enabled` (your
+ * own tap, or a change of yours the server confirms late) clears a flash still showing: after
+ * "didn't save", a late confirmation puts the value back, and the note must not stay up on it.
  */
 export function useChangeFlash(value: unknown, enabled: boolean): number {
   const [n, setN] = useState(0);
@@ -16,7 +18,7 @@ export function useChangeFlash(value: unknown, enabled: boolean): number {
   useEffect(() => {
     if (Object.is(prev.current, value)) return;
     prev.current = value;
-    if (enabled) setN((k) => k + 1);
+    setN((k) => (enabled ? k + 1 : 0));
   }, [value, enabled]);
   useEffect(() => {
     if (!n) return;
