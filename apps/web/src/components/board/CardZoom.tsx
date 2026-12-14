@@ -150,7 +150,7 @@ export function CardZoom({
               }
             />
           </motion.div>
-          {out && <span className="font-marker text-lg text-accent-text">Ruled out</span>}
+          {out && <span className="font-hand text-xl font-bold text-accent-text">Ruled out</span>}
         </motion.div>
       )}
     </AnimatePresence>,

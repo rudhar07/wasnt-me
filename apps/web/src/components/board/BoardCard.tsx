@@ -269,7 +269,7 @@ export function BoardCard({
                   exit={{ opacity: 0, scale: 0.6 }}
                   transition={{ type: 'spring', stiffness: 520, damping: 16 }}
                 >
-                  <span className="font-marker text-[58cqi] leading-none text-accent-text/85 short:text-[30cqi]">✗</span>
+                  <span className="font-hand text-[58cqi] font-bold leading-none text-accent-text/85 short:text-[30cqi]">✗</span>
                 </motion.span>
               )}
             </AnimatePresence>

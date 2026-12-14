@@ -73,7 +73,6 @@
   --font-mono: var(--font-special-elite), 'Courier New', ui-monospace, monospace;
   --font-display: var(--font-anton), Impact, 'Arial Narrow', sans-serif;
   --font-hand: var(--font-caveat), 'Bradley Hand', cursive;
-  --font-marker: var(--font-permanent-marker), 'Comic Sans MS', cursive;
 
   --animate-pulse-ring: pulse-ring 1.6s ease-out infinite;
   --animate-shake: shake 0.5s ease-in-out both;
@@ -459,7 +458,7 @@ html[data-motion='reduced'] *::after {
 }
 /* A handwritten kicker above a heading, slightly tilted, like a note on a case file. */
 @utility marker {
-  @apply font-marker leading-tight text-accent-text;
+  @apply font-hand leading-tight font-bold text-accent-text;
   display: inline-block;
   rotate: -2deg;
 }
