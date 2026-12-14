@@ -18,7 +18,12 @@ const PAD = 6;
 /** Gap between the highlight and the coach card. */
 const GAP = 12;
 
+/** The game's phone sections a step can open (Game's tabs, less the log). */
+export type TourTab = 'board' | 'notebook' | 'hand';
+
 interface Step {
+  /** The phone section it shows: opened for it, or step 1 could ring an empty Log tab. */
+  tab: TourTab;
   /** Where to point, best first: the first one on screen wins (desktop panels, then phone tabs). */
   find: () => Element | null;
   title: string;
@@ -46,6 +51,7 @@ function phoneTab(label: string): Element | null {
 
 const STEPS: Step[] = [
   {
+    tab: 'board',
     find: () => firstVisible(['[data-testid="board"]']) ?? phoneTab('Board'),
     title: 'The board',
     text: (mine) =>
@@ -55,12 +61,14 @@ const STEPS: Step[] = [
     mood: 'smug',
   },
   {
+    tab: 'notebook',
     find: () => firstVisible(['[data-testid="notebook"]']) ?? phoneTab('Notebook'),
     title: 'Your notebook',
     text: () => 'Mark what you learn here. Cross things off until one card per row is left.',
     mood: 'shrug',
   },
   {
+    tab: 'hand',
     find: () => {
       const hand = firstVisible(['[data-testid="my-hand"]']);
       return hand?.closest('section') ?? hand ?? phoneTab('Hand');
@@ -71,7 +79,8 @@ const STEPS: Step[] = [
   },
   {
     // The phone's bar (note and buttons together); on wide screens the bar itself (just a note
-    // while it's someone else's turn).
+    // while it's someone else's turn). The board behind it on a phone, where the turn plays out.
+    tab: 'board',
     find: () => firstVisible(['[data-phone-action-bar]', '[data-testid="action-bar"]', '[data-testid="action-note"]']),
     title: 'Your move',
     text: (mine) =>
@@ -127,7 +136,16 @@ function automated(): boolean {
  * action bar in turn. Shown once per browser. It waits while anything else needs the player (a
  * disprove request, the Your turn splash, a dialog) and steps aside if one turns up mid-tour.
  */
-export function FirstRunTour({ game, held }: { game: PlayerView; held: boolean }) {
+export function FirstRunTour({
+  game,
+  held,
+  onTab,
+}: {
+  game: PlayerView;
+  held: boolean;
+  /** Phones: open this section of the game (only one shows at a time there). */
+  onTab?: (tab: TourTab) => void;
+}) {
   const [step, setStep] = useState<number | null>(null);
   const [done, setDone] = useState(true);
   useEffect(() => {
@@ -167,7 +185,7 @@ export function FirstRunTour({ game, held }: { game: PlayerView; held: boolean }
   if (done || step === null || !playing) return null;
   // Something needs the player: hide (keeping the step) and come back once it's dealt with.
   if (busy) return null;
-  return <TourLayer step={step} mine={myTurnNow} clock={myClock} onStep={setStep} onClose={finish} />;
+  return <TourLayer step={step} mine={myTurnNow} clock={myClock} onStep={setStep} onClose={finish} onTab={onTab} />;
 }
 
 function TourLayer({
@@ -176,6 +194,7 @@ function TourLayer({
   clock,
   onStep,
   onClose,
+  onTab,
 }: {
   step: number;
   mine: boolean;
@@ -183,6 +202,7 @@ function TourLayer({
   clock: boolean;
   onStep: (n: number) => void;
   onClose: () => void;
+  onTab?: (tab: TourTab) => void;
 }) {
   const fewer = useFewerAnimations();
   const id = useId();
@@ -195,13 +215,24 @@ function TourLayer({
   const [, setViewport] = useState('');
   const [cardH, setCardH] = useState(180);
 
+  // Phones: open the step's section first (on the Log tab, step 1 rang the Board tab's button
+  // over an empty panel). The newest onTab is read from a ref, so a re-render doesn't re-run it.
+  const onTabRef = useRef(onTab);
+  onTabRef.current = onTab;
+  useLayoutEffect(() => {
+    onTabRef.current?.(s.tab);
+  }, [s]);
+
   // Bring the target into view, then follow it (tabs, scrolling, resizing, the log growing).
   useEffect(() => {
-    const el = s.find();
-    if (el) {
+    // A frame later: the section just opened above is laid out by then.
+    const raf = window.requestAnimationFrame(() => {
+      update();
+      const el = s.find();
+      if (!el) return;
       const r = el.getBoundingClientRect();
       if (r.top < 0 || r.top > window.innerHeight - 80) el.scrollIntoView({ block: 'nearest', behavior: fewer ? 'auto' : 'smooth' });
-    }
+    });
     const update = () => {
       // The card is placed against the window: a resize that leaves the target's box alone
       // (a laptop window made narrower round a centred board) still has to move it.
@@ -216,6 +247,7 @@ function TourLayer({
     window.addEventListener('resize', update);
     window.addEventListener('scroll', update, true);
     return () => {
+      window.cancelAnimationFrame(raf);
       window.clearInterval(t);
       window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update, true);

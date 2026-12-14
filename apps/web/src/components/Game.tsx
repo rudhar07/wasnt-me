@@ -686,7 +686,11 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       {/* Held while the Your turn banner plays, so the two never show at once. */}
       <FeedbackSheet game={game} soundOn={soundOn} held={feedbackHeld || banner !== null} onShowing={setFeedbackUp} />
       <Companion game={game} clockOffset={clockOffset} notesSolved={notesSolved} hush={momentOn || bannerPending} away={feedbackUp} accusing={accuseOpen && actions.accuse} />
-      <FirstRunTour game={game} held={feedbackHeld || feedbackUp || bannerPending || banner !== null || momentOn || (over && revealOpen)} />
+      <FirstRunTour
+        game={game}
+        held={feedbackHeld || feedbackUp || bannerPending || banner !== null || momentOn || (over && revealOpen)}
+        onTab={phoneBar !== null ? switchTab : undefined}
+      />
 
       {/* Phones: the LOG tab hanging off the top of the table pulls out the incident drawer. */}
       {/* Over the board only: hanging at the top right of any other tab it covered something
