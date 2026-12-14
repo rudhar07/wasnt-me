@@ -1,4 +1,4 @@
-import type { Card, CategoryId, Case } from '../src/types';
+import type { Case } from '../src/types';
 
 /**
  * Case #4: Shaadi Scandal
@@ -64,6 +64,7 @@ export const shaadi: Case = {
         { id: 'best_friend', name: "The Groom's Best Friend", short: 'Best Friend', emoji: '🕺', phrase: "The Groom's Best Friend", ref: "the Groom's Best Friend", attrs: { hired: false, sweet_tooth: true, dancer: true, backstage: false } },
         { id: 'caterer', name: 'The Caterer', short: 'Caterer', emoji: '👨‍🍳', phrase: 'The Caterer', ref: 'the Caterer', attrs: { hired: true, sweet_tooth: false, dancer: false, backstage: true } },
         { id: 'horse', name: 'The Baraat Horse', short: 'Horse', emoji: '🐎', phrase: 'The Baraat Horse', ref: 'the Baraat Horse', attrs: { hired: true, sweet_tooth: true, dancer: true, backstage: false } },
+        { id: 'cousin', name: 'The Little Cousin', short: 'Cousin', emoji: '🧒', phrase: 'The Little Cousin', ref: 'the Little Cousin', attrs: { hired: false, sweet_tooth: true, dancer: false, backstage: true }, extra: true },
       ],
     },
     {
@@ -120,6 +121,7 @@ export const shaadi: Case = {
         { id: 'selfie_stick', name: 'Knocked it with a selfie stick', short: 'Selfie stick', emoji: '🤳', phrase: 'knocked the cake over with a selfie stick', ref: 'the selfie stick', attrs: { on_video: true, on_purpose: false, scene: false, messy: true } },
         { id: 'sword', name: "Cut it early with the groom's sword", short: 'Sword', emoji: '🗡️', phrase: "cut the cake early with the groom's sword", ref: "the groom's sword", attrs: { on_video: false, on_purpose: true, scene: true, messy: false } },
         { id: 'sat_on', name: 'Sat on it by mistake', short: 'Sat on it', emoji: '🪑', phrase: 'sat on the cake by mistake', ref: 'the cake-sitting', attrs: { on_video: false, on_purpose: false, scene: false, messy: true } },
+        { id: 'tiffin', name: 'Packed a tier into a tiffin', short: 'Tiffin', emoji: '🍱', phrase: 'packed a tier of the cake into a tiffin', ref: 'the tiffin', attrs: { on_video: false, on_purpose: true, scene: false, messy: true }, extra: true },
       ],
     },
     {
@@ -176,6 +178,7 @@ export const shaadi: Case = {
         { id: 'dance_floor', name: 'Dance Floor', short: 'Dance Floor', emoji: '🪩', phrase: 'on the Dance Floor', ref: 'the Dance Floor', attrs: { open_air: true, crowded: true, food_nearby: false, aunties: false } },
         { id: 'parking', name: 'Parking Lot', short: 'Parking', emoji: '🚗', phrase: 'in the Parking Lot', ref: 'the Parking Lot', attrs: { open_air: true, crowded: false, food_nearby: true, aunties: false } },
         { id: 'bride_room', name: "Bride's Room", short: "Bride's Room", emoji: '👰', phrase: "in the Bride's Room", ref: "the Bride's Room", attrs: { open_air: false, crowded: false, food_nearby: true, aunties: true } },
+        { id: 'kitchen_tent', name: 'Kitchen Tent', short: 'Kitchen Tent', emoji: '🍳', phrase: 'in the Kitchen Tent', ref: 'the Kitchen Tent', attrs: { open_air: false, crowded: false, food_nearby: true, aunties: false }, extra: true },
       ],
     },
     {
@@ -229,6 +232,7 @@ export const shaadi: Case = {
       cards: [
         { id: 'haldi', name: 'Haldi (11 AM)', short: 'Haldi', emoji: '🌼', phrase: 'during the Haldi', ref: 'the Haldi', attrs: { daylight: true, music: true, crying: false, sleepy: false } },
         { id: 'sangeet', name: 'Sangeet Night (9 PM)', short: 'Sangeet', emoji: '🎶', phrase: 'during the Sangeet', ref: 'the Sangeet', attrs: { daylight: false, music: true, crying: true, sleepy: false } },
+        { id: 'varmala', name: 'Varmala (11 PM)', short: 'Varmala', emoji: '💐', phrase: 'during the Varmala', ref: 'the Varmala', attrs: { daylight: false, music: true, crying: false, sleepy: false }, extra: true },
         { id: 'pheras', name: 'The Pheras (2 AM)', short: 'Pheras', emoji: '🔥', phrase: 'during the Pheras', ref: 'the Pheras', attrs: { daylight: false, music: false, crying: false, sleepy: true } },
         { id: 'vidaai', name: 'Vidaai (6 AM)', short: 'Vidaai', emoji: '🚙', phrase: 'at the Vidaai', ref: 'the Vidaai', attrs: { daylight: true, music: false, crying: true, sleepy: false } },
       ],
@@ -254,19 +258,4 @@ export const shaadi: Case = {
     '@valet-bhaiya': { open: ['', 'From the parking: ', 'Sir, ', 'Saw it from the gate: '], close: ['', ' Also, your car is blocked in.', ' Keys are on the board.'] },
     '@halwai': { open: ['', 'Over the jalebi kadhai: ', 'Arre bhai, ', 'From the sweets counter: '], close: ['', ' Jalebi is still hot, come.', ' My cake would never.'] },
   },
-};
-
-/**
- * EXTRA CARDS (for the "Even deal" option, being built separately): one spare card per
- * category, dealt only when it's needed to split the cards evenly. Each one is flagged
- * `extra: true`; the engine's Card type has no such field yet, so they live in this separate
- * list rather than in the categories above. At merge, move each into its category's `cards`
- * (with whatever marker the Even deal option settles on). The spare When card goes between
- * the Sangeet and the Pheras, so time order still reads right.
- */
-export const SHAADI_EXTRAS: Record<CategoryId, Card & { extra: true }> = {
-  who: { extra: true, id: 'cousin', name: 'The Little Cousin', short: 'Cousin', emoji: '🧒', phrase: 'The Little Cousin', ref: 'the Little Cousin', attrs: { hired: false, sweet_tooth: true, dancer: false, backstage: true } },
-  how: { extra: true, id: 'tiffin', name: 'Packed a tier into a tiffin', short: 'Tiffin', emoji: '🍱', phrase: 'packed a tier of the cake into a tiffin', ref: 'the tiffin', attrs: { on_video: false, on_purpose: true, scene: false, messy: true } },
-  where: { extra: true, id: 'kitchen_tent', name: 'Kitchen Tent', short: 'Kitchen Tent', emoji: '🍳', phrase: 'in the Kitchen Tent', ref: 'the Kitchen Tent', attrs: { open_air: false, crowded: false, food_nearby: true, aunties: false } },
-  when: { extra: true, id: 'varmala', name: 'Varmala (11 PM)', short: 'Varmala', emoji: '💐', phrase: 'during the Varmala', ref: 'the Varmala', attrs: { daylight: false, music: true, crying: false, sleepy: false } },
 };

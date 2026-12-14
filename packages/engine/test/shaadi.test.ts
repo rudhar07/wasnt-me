@@ -1,23 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { SHAADI_EXTRAS } from '../cases/shaadi';
-import { allAnswers, clueText, getCase, holds, revealSentence, validateCase, type Case, type ClueType } from '../src/index';
+import { allAnswers, clueText, fullCase, getCase, spareCards, holds, revealSentence, validateCase, type Case, type ClueType } from '../src/index';
 import { newGame } from './helpers';
 
 const c = getCase('shaadi');
 
-/** The case with its spare "Even deal" cards dealt into their categories (the When one between the Sangeet and the Pheras). */
-function withExtras(k: Case): Case {
-  return {
-    ...k,
-    categories: k.categories.map((cat) => {
-      const extra = SHAADI_EXTRAS[cat.id];
-      if (!extra) return cat;
-      const cards = [...cat.cards];
-      cards.splice(cat.id === 'when' ? cards.findIndex((x) => x.id === 'pheras') : cards.length, 0, extra);
-      return { ...cat, cards };
-    }),
-  };
-}
+/** The case with its spare "Even deal" cards in (the When one between the Sangeet and the Pheras). */
+const full = fullCase('shaadi');
+const withExtras = (_k: Case): Case => full;
 
 describe('Shaadi Scandal', () => {
   it('passes the case validator, with and without its spare cards', () => {
@@ -45,8 +34,10 @@ describe('Shaadi Scandal', () => {
 
   it('has one spare card per category, flagged, with every trait, and no id shared with another card', () => {
     const ids = new Set(c.categories.flatMap((k) => k.cards.map((x) => x.id)));
+    expect(spareCards(c)).toHaveLength(c.categories.length);
+    expect(full.categories.find((k) => k.id === 'when')!.cards.map((x) => x.id)).toEqual(['haldi', 'sangeet', 'varmala', 'pheras', 'vidaai']);
     for (const cat of c.categories) {
-      const extra = SHAADI_EXTRAS[cat.id]!;
+      const extra = full.categories.find((k) => k.id === cat.id)!.cards.find((x) => x.extra)!;
       expect(extra.extra).toBe(true);
       expect(ids.has(extra.id)).toBe(false);
       for (const a of cat.attributes) expect(typeof extra.attrs[a.id]).toBe('boolean');
