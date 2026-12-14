@@ -175,7 +175,10 @@ export function clueText(c: Case, clue: ClueLogic | Clue): string {
   const body = clueBody(c, clue, v ?? 0);
   const voice = v !== null && 'sender' in clue ? c.senderVoices?.[clue.sender] : undefined;
   if (!voice) return body;
-  return `${voice.open.length ? pick(voice.open, v!, 8) : ''}${body}${voice.close.length ? pick(voice.close, v!, 16) : ''}`;
+  const open = voice.open.length ? pick(voice.open, v!, 8) : '';
+  // An opener that's a sentence of its own ("Psst. ") starts the tip as a new sentence.
+  const start = /[.!?]\s*$/.test(open) ? body.charAt(0).toUpperCase() + body.slice(1) : body;
+  return `${open}${start}${voice.close.length ? pick(voice.close, v!, 16) : ''}`;
 }
 
 /** Card ids a clue mentions (for leak checks). */

@@ -120,6 +120,15 @@ describe('clue copy for the newer kinds', () => {
       texts.add(text);
     }
     expect(texts.size).toBeGreaterThanOrEqual(8);
+    // A tip after an opener that ends a sentence ("Psst. ") starts with a capital, in every case.
+    for (const kase of listCases()) {
+      for (const sender of kase.clueSenders) {
+        for (let v = 0; v < 4000; v += 13) {
+          const text = clueText(kase, { ...tip, category: kase.categories[0]!.id, cards: kase.categories[0]!.cards.slice(0, 2).map((k) => k.id) as [string, string], sender, v });
+          expect(text).not.toMatch(/[.!?] [a-z]/);
+        }
+      }
+    }
     // Without a wording pick (older games), a tip reads the plain way.
     expect(clueText(c, tip)).toBe("it wasn't the PM, and it wasn't the Designer.");
   });
