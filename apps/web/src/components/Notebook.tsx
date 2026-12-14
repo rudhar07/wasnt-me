@@ -527,10 +527,12 @@ export function Notebook({
                             // Filled in by the game (a card you were shown), not by your hand.
                             const isAuto = m !== '' && auto[key] === m;
                             const hint = m === '' && passed.has(key);
+                            // A worked-out "doesn't hold it" in a player's column: a quiet pencil cross.
+                            const quiet = isAuto && m === 'x' && !answer;
                             return (
                               <td key={col.id} className={`border-b border-l border-b-ink/25 border-l-ink/15 p-0 text-center ${answer ? STICKY_ANSWER_CELL : ''} ${rowBg}`}>
                                 <button
-                                  className={`press relative grid h-12 w-full select-none [-webkit-touch-callout:none] min-w-11 place-items-center sm:min-w-12 scroll-mt-16 scroll-ml-28 short:h-11 ${answer ? '' : 'scroll-mr-12'} ${hint ? 'text-muted' : MARK_TONE[m]} hover:bg-ink/10 ${answer ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-sticky/10') : ''}`}
+                                  className={`press relative grid h-12 w-full select-none [-webkit-touch-callout:none] min-w-11 place-items-center sm:min-w-12 scroll-mt-16 scroll-ml-28 short:h-11 ${answer ? '' : 'scroll-mr-12'} ${hint || quiet ? 'text-muted' : MARK_TONE[m]} hover:bg-ink/10 ${answer ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-sticky/10') : ''}`}
                                   data-cell={key}
                                   tabIndex={key === tabStop ? 0 : -1}
                                   onClick={() => tapCell(card.id, col.id)}
@@ -540,7 +542,7 @@ export function Notebook({
                                 >
                                   {/* Keyed by the mark, so a new mark stamps in. */}
                                   <MarkStamp key={m} mark={m} stamp={ready}>
-                                    <MarkGlyph mark={m} auto={isAuto} hint={hint} className="size-8 short:size-7" />
+                                    <MarkGlyph mark={m} auto={isAuto} hint={hint} quiet={quiet} className="size-8 short:size-7" />
                                   </MarkStamp>
                                   {m === 'check' && burst?.key === key && <StarBurst key={burst.n} onDone={() => setBurst(null)} />}
                                 </button>

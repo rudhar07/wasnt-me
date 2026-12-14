@@ -7,9 +7,19 @@ import type { Mark } from '@/lib/notebook';
  * ring on a soft wash of its colour: same family, clearly not your own handwriting.
  * A blank with `hint` (the player passed on a theory naming this card) shows a small, thin
  * pencilled cross instead of the dot: a note in the margin, clearly not a mark of your own.
+ * A `quiet` cross (a Rookie notebook working out that a player doesn't hold a card) is a slim,
+ * solid pencil cross with no ring: certain, but the rings stay for what matters most (the Answer?
+ * column, and who holds what), so a filled-in grid doesn't turn into a wall of red rings.
  * Colour comes from currentColor.
  */
-export function MarkGlyph({ mark, auto = false, hint = false, className = '' }: { mark: Mark; auto?: boolean; hint?: boolean; className?: string }) {
+export function MarkGlyph({ mark, auto = false, hint = false, quiet = false, className = '' }: { mark: Mark; auto?: boolean; hint?: boolean; quiet?: boolean; className?: string }) {
+  if (quiet && mark === 'x')
+    return (
+      <svg aria-hidden viewBox="0 0 32 32" className={`block ${className}`} fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.4">
+        <path d="M11.2 10.8c3.2 3.4 6.4 6.9 9.8 10.6" />
+        <path d="M20.8 10.6c-3.4 3.1-6.6 6.6-9.8 10.9" />
+      </svg>
+    );
   return (
     <svg aria-hidden viewBox="0 0 32 32" className={`block ${className}`} fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
       {auto && mark !== '' && (
