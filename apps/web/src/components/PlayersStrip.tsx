@@ -1,6 +1,6 @@
 import type { GameEvent, LogEntry, PlayerView } from '@wasnt-me/engine';
 import type { RoomView } from '@wasnt-me/server/protocol';
-import { AnimatePresence, LayoutGroup, motion, useAnimate } from 'motion/react';
+import { AnimatePresence, motion, useAnimate } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Baton } from './turn/Baton';
 import { CountdownRing } from './turn/CountdownRing';
@@ -18,6 +18,7 @@ import { AvatarBadge } from './ui';
 import { avatarTint } from './avatar/AvatarGlyph';
 import { Ink } from './icons/Ink';
 import { InterrogationLamp, LampOff, useInterrogationLamp } from './strip/InterrogationLamp';
+import { useStripMotion } from './strip/slide';
 
 export function PlayersStrip({
   game,
@@ -66,10 +67,9 @@ export function PlayersStrip({
   // On a phone only a few chips fit; follow the turn so whoever holds it is on screen.
   useKeepInView(list, '[data-turn-active]', over ? null : game.turn.playerId);
   const scrolls = useScrollsSideways(list);
-  // Everything that can change a chip's size or which chip holds the turn. Motion measures the
-  // strip's layout (a forced layout of the whole page) on every render of a layout element
-  // unless told what it depends on; most game updates (log lines, clock ticks, notes) change
-  // none of this, so they no longer pay for a measure.
+  // Everything that can change a chip's size or which chip holds the turn, the baton or the lamp.
+  // The strip is measured (and anything that moved slides) only when this changes; most game
+  // updates (log lines, clock ticks, notes) change none of it, so they don't pay for a measure.
   const stripLayout = game.players
     .map((p) =>
       [
@@ -89,171 +89,164 @@ export function PlayersStrip({
       ].join(','),
     )
     .join('|');
+  useStripMotion(list, `${stripLayout}|${baton.holder}|${lamp.holder}`, fewer);
   // The baton keeps its element between renders, so only a new holder (or hop) re-renders it.
   const batonEl = useMemo(() => <Baton hop={baton.hopping} />, [baton.hopping]);
   return (
     <div className="relative">
-      {/* layoutScroll: scrolling the strip sideways isn't mistaken for chips moving. */}
-      {/* Namespaced so the baton's layoutId can't pair up with anything outside the strip. */}
-      <LayoutGroup id="players-strip">
-        {/* When the chips run off the edge (a phone, a full table), the strip takes keyboard focus
-            so the arrow keys can scroll it: Safari never focuses a scroller by itself. When they all
-            fit it's no stop at all. Its ring is drawn inside, as the strip runs edge to edge. */}
-        <motion.ul
-          ref={list}
-          layoutScroll
-          layoutDependency={stripLayout}
-          tabIndex={scrolls ? 0 : undefined}
-          className="relative flex gap-3 overflow-x-auto px-3 pt-3 pb-2 -outline-offset-4! short:pt-1.5 short:pb-1 lg:gap-5 lg:px-5 lg:pt-2"
-          aria-label="Players"
-        >
-          {game.players.map((p, i) => {
-            // Out of the game (left, or locked out by wrong accusations): taped over as suspended.
-            const suspended = p.left || p.lockedOut;
-            const active = p.id === game.turn.playerId && !over;
-            const disproving = game.pending?.disprover === p.id;
-            const online = connected.get(p.id) ?? false;
-            const skip = skips.findLast((s) => s.player === p.id);
-            return (
-              <motion.li
-                key={`${p.id}:${p.wrongAccusations}`}
-                // The player whose turn it is stands taller.
-                initial={false}
-                // Slide neighbours along when a chip grows or shrinks (e.g. "showing…" appears).
-                // "position" so the text inside isn't stretched while it moves.
-                layout="position"
-                layoutDependency={stripLayout}
-                // Someone who left drains to grey rather than just blinking out.
-                animate={{ scale: active ? 1.1 : 1, rotate: active ? 0 : TILTS[i % TILTS.length], opacity: p.left ? 0.6 : 1, filter: p.left ? 'grayscale(1)' : 'grayscale(0)' }}
-                // A loose spring, so the chip overshoots as it grows and wobbles back.
-                transition={{
-                  type: 'spring',
-                  stiffness: 520,
-                  damping: 11,
-                  opacity: { duration: 0.8, ease: 'easeOut' },
-                  filter: { duration: 0.8, ease: 'easeOut' },
-                }}
-                data-testid={`player-${p.name}`}
-                data-turn-active={active || undefined}
-                // isolate: the turn pill sits under the chip's content but over its background.
-                // A small mugshot polaroid: the avatar against a height chart, a number plate with the name.
-                // On a wide screen the polaroids share out the row (up to a size) instead of huddling left.
-                className={`relative isolate flex min-h-11 shrink-0 items-center gap-2 rounded-[2px] bg-panel p-1 pr-2 shadow-[0_2px_4px_rgb(28_26_23/0.25)] short:min-h-9 short:py-0.5 lg:max-w-72 lg:min-w-36 lg:flex-1 lg:shrink lg:basis-0 lg:@container/chip ${p.wrongAccusations ? 'animate-shake' : ''} ${
-                  disproving && !active ? 'ring-2 ring-warn' : ''
-                }`}
-              >
-                {active && <TurnPill fewer={fewer} layoutDependency={stripLayout} />}
-                {baton.holder === p.id && batonEl}
-                {active && p.id === meId && freshTurn && <MyTurnPulse key={game.turn.number} />}
-                {p.left && !leftAtMount.current.has(p.id) && <WaveOut />}
-                <AnimatePresence>{disproving && <WaitingGlow key="waiting" />}</AnimatePresence>
-                {lamp.holder === p.id && <InterrogationLamp who={p.id} fewer={fewer} />}
-                {!fewer && lamp.holder !== p.id && lamp.off?.player === p.id && <LampOff key={lamp.off.seq} flash={lamp.off.flash} />}
-                <AnimatePresence>{skip ? <SkipTag key={skip.key} /> : active && thinking && <ThinkingDots key="thinking" />}</AnimatePresence>
-                {/* The badge dims when someone drops off; ease it rather than snapping. */}
-                <span className="mugshot relative inline-flex shrink-0 rounded-[1px] p-1 *:transition-[opacity,filter] *:duration-500 short:p-0.5" style={HEIGHT_CHART}>
-                  {active && <TurnRing fewer={fewer} />}
-                  {/* When the turn lands on someone, their avatar leaps up, squashes on landing and bounces.
-                      Someone who just made a theory, showed a card, ran the logs or accused does a quick hop. */}
-                  <AvatarMoves jump={active && freshTurn ? game.turn.number : 0} hop={acted[p.id] ?? 0} fewer={fewer}>
-                    <AvatarBadge avatar={p.avatar} size="sm" dim={p.left || !online} />
-                  </AvatarMoves>
-                  {tags[p.id] && (
-                    <span
-                      aria-hidden
-                      // A paper evidence tag, edged in their colour, so look-alikes still read apart at a glance.
-                      className="pointer-events-none absolute -right-1.5 -bottom-1 z-10 rounded-[1px] border-l-[3px] bg-paper px-0.5 font-mono text-[9px] leading-[11px] font-bold text-paper-ink shadow-[0_1px_1px_rgb(28_26_23/0.35)]"
-                      style={{ borderColor: avatarTint(p.avatar.color) }}
-                    >
-                      {tags[p.id]}
+      {/* When the chips run off the edge (a phone, a full table), the strip takes keyboard focus
+          so the arrow keys can scroll it: Safari never focuses a scroller by itself. When they all
+          fit it's no stop at all. Its ring is drawn inside, as the strip runs edge to edge. */}
+      <ul
+        ref={list}
+        tabIndex={scrolls ? 0 : undefined}
+        className="relative flex gap-3 overflow-x-auto px-3 pt-3 pb-2 -outline-offset-4! short:pt-1.5 short:pb-1 lg:gap-5 lg:px-5 lg:pt-2"
+        aria-label="Players"
+      >
+        {game.players.map((p, i) => {
+          // Out of the game (left, or locked out by wrong accusations): taped over as suspended.
+          const suspended = p.left || p.lockedOut;
+          const active = p.id === game.turn.playerId && !over;
+          const disproving = game.pending?.disprover === p.id;
+          const online = connected.get(p.id) ?? false;
+          const skip = skips.findLast((s) => s.player === p.id);
+          return (
+            <motion.li
+              key={`${p.id}:${p.wrongAccusations}`}
+              // The player whose turn it is stands taller.
+              initial={false}
+              // Neighbours slide along when a chip grows or shrinks ("showing…" appears): useStripMotion.
+              data-chip={`${p.id}:${p.wrongAccusations}`}
+              // Someone who left drains to grey rather than just blinking out.
+              animate={{ scale: active ? 1.1 : 1, rotate: active ? 0 : TILTS[i % TILTS.length], opacity: p.left ? 0.6 : 1, filter: p.left ? 'grayscale(1)' : 'grayscale(0)' }}
+              // A loose spring, so the chip overshoots as it grows and wobbles back.
+              transition={{
+                type: 'spring',
+                stiffness: 520,
+                damping: 11,
+                opacity: { duration: 0.8, ease: 'easeOut' },
+                filter: { duration: 0.8, ease: 'easeOut' },
+              }}
+              data-testid={`player-${p.name}`}
+              data-turn-active={active || undefined}
+              // isolate: the turn pill sits under the chip's content but over its background.
+              // A small mugshot polaroid: the avatar against a height chart, a number plate with the name.
+              // On a wide screen the polaroids share out the row (up to a size) instead of huddling left.
+              className={`relative isolate flex min-h-11 shrink-0 items-center gap-2 rounded-[2px] bg-panel p-1 pr-2 shadow-[0_2px_4px_rgb(28_26_23/0.25)] short:min-h-9 short:py-0.5 lg:max-w-72 lg:min-w-36 lg:flex-1 lg:shrink lg:basis-0 lg:@container/chip ${p.wrongAccusations ? 'animate-shake' : ''} ${
+                disproving && !active ? 'ring-2 ring-warn' : ''
+              }`}
+            >
+              {active && <TurnPill />}
+              {baton.holder === p.id && batonEl}
+              {active && p.id === meId && freshTurn && <MyTurnPulse key={game.turn.number} />}
+              {p.left && !leftAtMount.current.has(p.id) && <WaveOut />}
+              <AnimatePresence>{disproving && <WaitingGlow key="waiting" />}</AnimatePresence>
+              {lamp.holder === p.id && <InterrogationLamp who={p.id} fewer={fewer} />}
+              {!fewer && lamp.holder !== p.id && lamp.off?.player === p.id && <LampOff key={lamp.off.seq} flash={lamp.off.flash} />}
+              <AnimatePresence>{skip ? <SkipTag key={skip.key} /> : active && thinking && <ThinkingDots key="thinking" />}</AnimatePresence>
+              {/* The badge dims when someone drops off; ease it rather than snapping. */}
+              <span className="mugshot relative inline-flex shrink-0 rounded-[1px] p-1 *:transition-[opacity,filter] *:duration-500 short:p-0.5" style={HEIGHT_CHART}>
+                {active && <TurnRing fewer={fewer} />}
+                {/* When the turn lands on someone, their avatar leaps up, squashes on landing and bounces.
+                    Someone who just made a theory, showed a card, ran the logs or accused does a quick hop. */}
+                <AvatarMoves jump={active && freshTurn ? game.turn.number : 0} hop={acted[p.id] ?? 0} fewer={fewer}>
+                  <AvatarBadge avatar={p.avatar} size="sm" dim={p.left || !online} />
+                </AvatarMoves>
+                {tags[p.id] && (
+                  <span
+                    aria-hidden
+                    // A paper evidence tag, edged in their colour, so look-alikes still read apart at a glance.
+                    className="pointer-events-none absolute -right-1.5 -bottom-1 z-10 rounded-[1px] border-l-[3px] bg-paper px-0.5 font-mono text-[9px] leading-[11px] font-bold text-paper-ink shadow-[0_1px_1px_rgb(28_26_23/0.35)]"
+                    style={{ borderColor: avatarTint(p.avatar.color) }}
+                  >
+                    {tags[p.id]}
+                  </span>
+                )}
+                {active && turnClock !== null && <CountdownRing deadline={turnClock} totalSeconds={game.settings.turnSeconds} clockOffset={clockOffset} />}
+              </span>
+              {suspended && <SuspendedTape />}
+              {/* On a wide screen the name sits left and the tally runs down the right, like an index card. */}
+              <div className="flex min-w-0 flex-col leading-tight short:flex-row short:items-center short:gap-1.5 lg:flex-1 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
+                {/* Only the name gets cut short, so a long one never hides "(you)" or the bot mark. */}
+                <span className="flex max-w-28 min-w-0 self-start rounded-[1px] bg-paper px-1 py-px font-mono text-[11px] text-paper-ink lg:max-w-full lg:text-xs">
+                  {active && (
+                    <span className="shrink-0 whitespace-pre" aria-label="Current turn">
+                      ▶{' '}
                     </span>
                   )}
-                  {active && turnClock !== null && <CountdownRing deadline={turnClock} totalSeconds={game.settings.turnSeconds} clockOffset={clockOffset} />}
-                </span>
-                {suspended && <SuspendedTape />}
-                {/* On a wide screen the name sits left and the tally runs down the right, like an index card. */}
-                <div className="flex min-w-0 flex-col leading-tight short:flex-row short:items-center short:gap-1.5 lg:flex-1 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
-                  {/* Only the name gets cut short, so a long one never hides "(you)" or the bot mark. */}
-                  <span className="flex max-w-28 min-w-0 self-start rounded-[1px] bg-paper px-1 py-px font-mono text-[11px] text-paper-ink lg:max-w-full lg:text-xs">
-                    {active && (
-                      <span className="shrink-0 whitespace-pre" aria-label="Current turn">
-                        ▶{' '}
-                      </span>
-                    )}
-                    <span className="truncate">{p.name}</span>
-                    {p.id === meId && <span className="shrink-0 whitespace-pre text-accent-text"> (you)</span>}
-                    {p.bot && (
-                      <span className="shrink-0 whitespace-pre" title={`${p.bot} bot`}>
-                        {' '}
-                        <Ink name="robot" size={13} />
-                        <span className="hidden @[16rem]/chip:inline"> {p.bot}</span>
-                      </span>
-                    )}
-                  </span>
-                  <span className="mt-0.5 flex gap-1.5 font-mono text-[10px] text-muted short:mt-0 lg:mt-0 lg:grid lg:grid-flow-col lg:grid-rows-[repeat(3,auto)] lg:justify-end lg:justify-items-end lg:gap-x-3 lg:gap-y-0 lg:text-[11px] lg:leading-3 lg:whitespace-nowrap">
-                    {/* Phones and a crowded row get the bare counts, so names aren't cut to a letter;
-                        a roomy polaroid says what they are. */}
-                    <span title="Cards in hand" className="inline-flex items-center gap-0.5">
-                      <Ink name="card" size={11} />
-                      {p.handCount}
-                      <span className="hidden @[15rem]/chip:inline">{p.handCount === 1 ? ' card' : ' cards'}</span>
+                  <span className="truncate">{p.name}</span>
+                  {p.id === meId && <span className="shrink-0 whitespace-pre text-accent-text"> (you)</span>}
+                  {p.bot && (
+                    <span className="shrink-0 whitespace-pre" title={`${p.bot} bot`}>
+                      {' '}
+                      <Ink name="robot" size={13} />
+                      <span className="hidden @[16rem]/chip:inline"> {p.bot}</span>
                     </span>
-                    {!!theories[p.id] && (
-                      <span title="Theories filed" className="hidden items-center gap-0.5 lg:inline-flex">
-                        <Ink name="search" size={11} />
-                        {theories[p.id]}
-                        <span className="hidden @[15rem]/chip:inline">{theories[p.id] === 1 ? ' theory' : ' theories'}</span>
-                      </span>
-                    )}
-                    {/* Others always see "showing…" so an honest pass still looks like a lie to them. */}
-                    {disproving && (
-                      <span className="text-warn">
-                        {p.id === meId && (game.pending?.validCards?.length === 0 || game.pending?.lied) ? 'passing…' : 'showing…'}
-                      </span>
-                    )}
-                    {p.pipTurns > 0 && (
-                      <Pop key={`pip${p.pipTurns}`} settled={settled} className="text-bad">
-                        <Ink name="pip" size={11} /> PIP {p.pipTurns}
-                      </Pop>
-                    )}
-                    {p.lockedOut && (
-                      <Pop settled={settled} className="text-bad">
-                        <Ink name="lock" size={11} /> out
-                      </Pop>
-                    )}
-                    {p.wrongAccusations > 0 && !p.lockedOut && (
-                      <Pop settled={settled} title="Wrong accusations">
-                        <Ink name="wrong" size={11} />
-                        {p.wrongAccusations}
-                        <span className="hidden @[15rem]/chip:inline"> wrong</span>
-                      </Pop>
-                    )}
-                    {p.logsUsed > 0 && (
-                      <Pop key={`logs${p.logsUsed}`} settled={settled} title="Times they ran the logs">
-                        <Ink name="logs" size={11} />
-                        {p.logsUsed}
-                        <span className="hidden @[15rem]/chip:inline">{p.logsUsed === 1 ? ' log' : ' logs'}</span>
-                      </Pop>
-                    )}
-                    {p.left ? (
-                      <Pop settled={settled}>
-                        <Ink name="door" size={11} /> left
-                      </Pop>
-                    ) : (
-                      !online &&
-                      !p.bot && (
-                        <Pop key="away" settled={settled}>
-                          <Ink name="away" size={11} /> away
-                        </Pop>
-                      )
-                    )}
+                  )}
+                </span>
+                <span className="mt-0.5 flex gap-1.5 font-mono text-[10px] text-muted short:mt-0 lg:mt-0 lg:grid lg:grid-flow-col lg:grid-rows-[repeat(3,auto)] lg:justify-end lg:justify-items-end lg:gap-x-3 lg:gap-y-0 lg:text-[11px] lg:leading-3 lg:whitespace-nowrap">
+                  {/* Phones and a crowded row get the bare counts, so names aren't cut to a letter;
+                      a roomy polaroid says what they are. */}
+                  <span title="Cards in hand" className="inline-flex items-center gap-0.5">
+                    <Ink name="card" size={11} />
+                    {p.handCount}
+                    <span className="hidden @[15rem]/chip:inline">{p.handCount === 1 ? ' card' : ' cards'}</span>
                   </span>
-                </div>
-              </motion.li>
-            );
-          })}
-        </motion.ul>
-      </LayoutGroup>
+                  {!!theories[p.id] && (
+                    <span title="Theories filed" className="hidden items-center gap-0.5 lg:inline-flex">
+                      <Ink name="search" size={11} />
+                      {theories[p.id]}
+                      <span className="hidden @[15rem]/chip:inline">{theories[p.id] === 1 ? ' theory' : ' theories'}</span>
+                    </span>
+                  )}
+                  {/* Others always see "showing…" so an honest pass still looks like a lie to them. */}
+                  {disproving && (
+                    <span className="text-warn">
+                      {p.id === meId && (game.pending?.validCards?.length === 0 || game.pending?.lied) ? 'passing…' : 'showing…'}
+                    </span>
+                  )}
+                  {p.pipTurns > 0 && (
+                    <Pop key={`pip${p.pipTurns}`} settled={settled} className="text-bad">
+                      <Ink name="pip" size={11} /> PIP {p.pipTurns}
+                    </Pop>
+                  )}
+                  {p.lockedOut && (
+                    <Pop settled={settled} className="text-bad">
+                      <Ink name="lock" size={11} /> out
+                    </Pop>
+                  )}
+                  {p.wrongAccusations > 0 && !p.lockedOut && (
+                    <Pop settled={settled} title="Wrong accusations">
+                      <Ink name="wrong" size={11} />
+                      {p.wrongAccusations}
+                      <span className="hidden @[15rem]/chip:inline"> wrong</span>
+                    </Pop>
+                  )}
+                  {p.logsUsed > 0 && (
+                    <Pop key={`logs${p.logsUsed}`} settled={settled} title="Times they ran the logs">
+                      <Ink name="logs" size={11} />
+                      {p.logsUsed}
+                      <span className="hidden @[15rem]/chip:inline">{p.logsUsed === 1 ? ' log' : ' logs'}</span>
+                    </Pop>
+                  )}
+                  {p.left ? (
+                    <Pop settled={settled}>
+                      <Ink name="door" size={11} /> left
+                    </Pop>
+                  ) : (
+                    !online &&
+                    !p.bot && (
+                      <Pop key="away" settled={settled}>
+                        <Ink name="away" size={11} /> away
+                      </Pop>
+                    )
+                  )}
+                </span>
+              </div>
+            </motion.li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -344,19 +337,17 @@ function AvatarMoves({ jump, hop, fewer, children }: { jump: number; hop: number
 }
 
 /**
- * The coral outline and wash on whoever's turn it is. Only one exists, and the shared layoutId
- * makes it spring from the last player's chip to the next, so the whole table sees the turn
- * pass. It's decoration only: it never takes taps and never moves the chips themselves.
+ * The warm pool of light on whoever's turn it is. Only one exists, and it springs from the last
+ * player's chip to the next (useStripMotion), so the whole table sees the turn pass. It's
+ * decoration only: it never takes taps and never moves the chips themselves.
  */
-function TurnPill({ fewer, layoutDependency }: { fewer: boolean; layoutDependency: string }) {
+function TurnPill() {
   return (
-    <motion.span
-      layoutId="turn-pill"
-      layoutDependency={layoutDependency}
+    <span
+      data-travel="pill"
       aria-hidden
       // The desk lamp's warm pool of light falls on whoever's turn it is.
-      className="pointer-events-none absolute -inset-2 -z-10 rounded-full bg-[radial-gradient(ellipse_at_center,rgb(207_194_165/0.22),rgb(207_194_165/0.07)_55%,transparent_75%)]"
-      transition={fewer ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 32 }}
+      className="pointer-events-none absolute -inset-2 -z-10 origin-top-left rounded-full bg-[radial-gradient(ellipse_at_center,rgb(207_194_165/0.22),rgb(207_194_165/0.07)_55%,transparent_75%)]"
     />
   );
 }

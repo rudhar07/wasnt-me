@@ -49,24 +49,20 @@ function Shade({ lit }: { lit: boolean }) {
 }
 
 /**
- * The lamp, over whoever is being asked. Only one is ever rendered; the shared layoutId slides
- * it from chip to chip when someone passes, and the shade swings on its cord as it settles.
- * With fewer animations it simply hangs there: no slide, no swing.
+ * The lamp, over whoever is being asked. Only one is ever rendered; the strip fades it in and
+ * slides it from chip to chip when someone passes (useStripMotion, as `data-travel="lamp"`), and
+ * the shade swings on its cord as it settles. With fewer animations it simply hangs there: no
+ * fade, no slide, no swing.
  */
 export function InterrogationLamp({ who, fewer }: { who: PlayerId; fewer: boolean }) {
   return (
-    <motion.span
-      layoutId="interrogation-lamp"
-      // Position only: the lamp is the same size on every chip, so it should never stretch.
-      layout="position"
+    <span
+      data-travel="lamp"
       aria-hidden
       data-testid="interrogation-lamp"
-      className={`pointer-events-none absolute -top-[9px] z-20 -ml-[22px] h-12 w-11 short:-top-[6px] short:h-10 lg:-top-[8px] ${ANCHOR}`}
-      initial={fewer ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={fewer ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 24, opacity: { duration: 0.2 } }}
+      className={`pointer-events-none absolute -top-[9px] z-20 -ml-[22px] h-12 w-11 origin-top-left short:-top-[6px] short:h-10 lg:-top-[8px] ${ANCHOR}`}
     >
-      {/* Kept on an inner span so the swing never fights the layout slide for the transform.
+      {/* Kept on an inner span so the swing never fights the slide for the transform.
           Keyed on the player, so it swings again each time it lands on someone new. */}
       <motion.span
         key={who}
@@ -77,7 +73,7 @@ export function InterrogationLamp({ who, fewer }: { who: PlayerId; fewer: boolea
       >
         <Shade lit />
       </motion.span>
-    </motion.span>
+    </span>
   );
 }
 
