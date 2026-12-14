@@ -400,6 +400,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   // happened). Counted from the last look alone it piled up to "54 new" over a game spent on the
   // board, which said nothing. The "Turn 6 · Beep" breaks aren't news either.
   const unread = useMemo(() => {
+    // Case closed: the incident report tells the whole story, and the vote, the rematch talk and
+    // the players drifting off only ran the badge up to "9+" over a game that was already done.
+    if (game.phase === 'GAME_OVER') return 0;
     const meId = me?.id;
     let since = seenSeq;
     if (meId) {
