@@ -242,7 +242,7 @@ export function Lobby({
                     {...flashRow}
                     watch={room.settings.notebookMode}
                     label="Notebook"
-                    hint={room.settings.notebookMode === 'rookie' ? 'Auto-marks your hand, face-up cards and cards shown to you.' : 'Auto-marks only your own hand.'}
+                    hint={room.settings.notebookMode === 'rookie' ? 'Auto-marks your hand, face-up cards and cards shown to you, and crosses out what your tips rule out.' : 'Auto-marks only your own hand.'}
                   >
                     <CircleOne
                       label="Notebook"
