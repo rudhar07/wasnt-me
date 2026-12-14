@@ -12,6 +12,7 @@ import {
   displayMark,
   MARK_LABEL,
   loadAutoSeen,
+  logsRuledOut,
   nextMark,
   rememberNotebookGame,
   saveAutoSeen,
@@ -93,8 +94,9 @@ export function Notebook({
   // At the reveal the notebook shows the answer against your notes: its rows marked "the answer"
   // (the last card you had left in a category is no longer singled out).
   const answer = new Set(over && game.answer ? Object.values(game.answer) : []);
-  // Rookie notes also pencil in who passed on which cards (public: the whole table saw it).
-  // Detective mode leaves that to you.
+  // Rookie notes cross out what a pass proves by themselves (in `auto`); in Leaker mode, where a
+  // pass may be a lie, they pencil in who passed on which cards instead (public: the whole table
+  // saw it). Detective mode leaves that to you.
   const rookie = game.settings.notebookMode === 'rookie';
   const passed = rookie ? passHints(game) : new Set<string>();
   const passNote = game.leakerMode ? 'passed on a theory with this card (unless they’re the Leaker)' : 'passed on a theory with this card';
@@ -103,6 +105,8 @@ export function Notebook({
   // are crossed out (your own marks, so the saved notebook stays as it was).
   const tips = tipRuledOut(game);
   const tipOut = new Set(tips.flatMap((t) => t.cards));
+  // Rookie notes cross out what your own log runs rule out too, tagged "your logs".
+  const logsOut = new Set(rookie ? logsRuledOut(game) : []);
   const toNote = rookie || over ? [] : tips.filter((t) => t.cards.some((id) => !isOut(id)));
   const cardName = (id: string) => cats.flatMap((cat) => cat.cards).find((k) => k.id === id)?.short ?? id;
   // The tip's row goes once it's noted (its button with it), so say what happened.
@@ -462,7 +466,11 @@ export function Notebook({
                                 ? `${nameOf(game, src.by)}’s (left)`
                                 : tipOut.has(card.id) && out
                                   ? 'your tip'
-                                  : null;
+                                  : logsOut.has(card.id) && out
+                                    ? 'your logs'
+                                    : rookie && auto[cellKey(card.id, ANSWER_COL)] && displayMark(data.marks, auto, cellKey(card.id, ANSWER_COL)) === auto[cellKey(card.id, ANSWER_COL)]
+                                      ? 'worked out'
+                                      : null;
                       return (
                         <tr key={card.id} data-testid={`nb-row-${card.id}`}>
                           <th
