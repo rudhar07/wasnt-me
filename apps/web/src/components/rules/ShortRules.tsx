@@ -1,4 +1,7 @@
-import { ArrowRight } from '@phosphor-icons/react';
+import { PathIcon } from '../screens/PathIcon';
+
+/** Phosphor's ArrowRight, bold. */
+const ARROW = 'M224.49,136.49l-72,72a12,12,0,0,1-17-17L187,140H40a12,12,0,0,1,0-24H187L135.51,64.48a12,12,0,0,1,17-17l72,72A12,12,0,0,1,224.49,136.49Z';
 import { guessLine, RULES } from './content';
 
 /**
@@ -28,21 +31,21 @@ export function ShortRules({
         </span>
       </h2>
       <ol className="mt-2 flex flex-col">
-        {RULES.quick.map(({ icon: Icon, text: plain }, i) => {
+        {RULES.quick.map(({ icon, text: plain }, i) => {
           const text = i === 0 ? guessLine(groups) : plain;
           return (
             <li key={text} className="flex min-h-[1.5rem] items-center gap-2 py-1.5 font-ui text-[0.95rem] leading-snug font-bold min-[400px]:gap-3 min-[400px]:text-base">
               <span aria-hidden className="w-4 shrink-0 font-mono text-sm font-normal text-accent-text">
                 {i + 1}.
               </span>
-              <Icon aria-hidden weight="regular" className="size-5 shrink-0 min-[400px]:size-6" />
+              <PathIcon d={icon} className="size-5 shrink-0 min-[400px]:size-6" />
               <span className="min-w-0">{text}</span>
             </li>
           );
         })}
       </ol>
       <p className="mt-1 flex items-center gap-2 font-hand text-xl leading-tight text-pen">
-        <ArrowRight aria-hidden weight="bold" className="size-4 shrink-0" />
+        <PathIcon d={ARROW} className="size-4 shrink-0" />
         {RULES.win}.
       </p>
       {footer && <div className="mt-3">{footer}</div>}

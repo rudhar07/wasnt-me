@@ -10,14 +10,13 @@ import {
   PIP_TURNS,
   POINTS,
 } from '@wasnt-me/engine';
-import { Cards, Detective, HandPointing, type Icon } from '@phosphor-icons/react';
 
 /** How a picture card's icon moves while it sits there. */
 export type QuickAnim = 'tap' | 'wiggle' | 'bounce' | 'spin' | 'float' | 'pulse' | 'slide';
 
 export interface QuickCard {
-  /** An ink-line icon, drawn in the text colour. */
-  icon: Icon;
+  /** An ink-line icon, drawn in the text colour: one Phosphor path, regular weight (see PathIcon). */
+  icon: string;
   /** Six words at most. */
   text: string;
   anim: QuickAnim;
@@ -42,13 +41,20 @@ export function guessLine(groups?: readonly string[]): string {
   return groups && groups.length > 0 ? `Guess ${groups.join(', ')}` : RULES.quick[0].text;
 }
 
+// Phosphor's Detective, Cards and HandPointing, regular.
+const QUICK_ICONS = {
+  detective: 'M248,112H220.08l-47.5-65.41a16,16,0,0,0-25.31-.72l-12.85,14.9-.2.23a7.95,7.95,0,0,1-12.44,0l-.2-.23-12.85-14.9a16,16,0,0,0-25.31.72L35.92,112H8a8,8,0,0,0,0,16H248a8,8,0,0,0,0-16ZM96.34,56l.19.23,12.85,14.89a24,24,0,0,0,37.24,0l12.85-14.89c.06-.08.1-.15.17-.23l40.66,56H55.69ZM180,144a36,36,0,0,0-35.77,32H111.77a36,36,0,1,0-1.83,16h36.12A36,36,0,1,0,180,144ZM76,200a20,20,0,1,1,20-20A20,20,0,0,1,76,200Zm104,0a20,20,0,1,1,20-20A20,20,0,0,1,180,200Z',
+  cards: 'M184,72H40A16,16,0,0,0,24,88V200a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V88A16,16,0,0,0,184,72Zm0,128H40V88H184V200ZM232,56V176a8,8,0,0,1-16,0V56H64a8,8,0,0,1,0-16H216A16,16,0,0,1,232,56Z',
+  handPointing: 'M196,88a27.86,27.86,0,0,0-13.35,3.39A28,28,0,0,0,144,74.7V44a28,28,0,0,0-56,0v80l-3.82-6.13A28,28,0,0,0,35.73,146l4.67,8.23C74.81,214.89,89.05,240,136,240a88.1,88.1,0,0,0,88-88V116A28,28,0,0,0,196,88Zm12,64a72.08,72.08,0,0,1-72,72c-37.63,0-47.84-18-81.68-77.68l-4.69-8.27,0-.05A12,12,0,0,1,54,121.61a11.88,11.88,0,0,1,6-1.6,12,12,0,0,1,10.41,6,1.76,1.76,0,0,0,.14.23l18.67,30A8,8,0,0,0,104,152V44a12,12,0,0,1,24,0v68a8,8,0,0,0,16,0V100a12,12,0,0,1,24,0v20a8,8,0,0,0,16,0v-4a12,12,0,0,1,24,0Z',
+};
+
 const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 
 export const RULES: Rules = {
   quick: [
-    { icon: Detective, text: 'Guess Who, How, Where, When', anim: 'wiggle' },
-    { icon: Cards, text: 'Others secretly show a card', anim: 'tap' },
-    { icon: HandPointing, text: 'Rule cards out, then accuse', anim: 'bounce' },
+    { icon: QUICK_ICONS.detective, text: 'Guess Who, How, Where, When', anim: 'wiggle' },
+    { icon: QUICK_ICONS.cards, text: 'Others secretly show a card', anim: 'tap' },
+    { icon: QUICK_ICONS.handPointing, text: 'Rule cards out, then accuse', anim: 'bounce' },
   ],
   win: 'First to name every hidden card wins',
   goal:

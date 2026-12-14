@@ -1,9 +1,12 @@
 'use client';
 
-import { ChatCircle } from '@phosphor-icons/react/ssr';
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 import type { CATEGORIES } from './FeedbackForm';
+import { PathIcon } from './screens/PathIcon';
+
+/** Phosphor's ChatCircle, bold. */
+const CHAT_ICON = 'M128,20A108,108,0,0,0,31.85,177.23L21,209.66A20,20,0,0,0,46.34,235l32.43-10.81A108,108,0,1,0,128,20Zm0,192a84,84,0,0,1-42.06-11.27,12,12,0,0,0-6-1.62,12.1,12.1,0,0,0-3.8.62l-29.79,9.93,9.93-29.79a12,12,0,0,0-1-9.81A84,84,0,1,1,128,212Z';
 
 // The form (and its icons) only download when it's first opened, or once the page is idle.
 const loadForm = () => import('./FeedbackForm');
@@ -18,7 +21,7 @@ export function FeedbackButton({
   className = 'btn-ghost',
   label = (
     <>
-      <ChatCircle size="1.15em" weight="bold" className="inline-block shrink-0 align-[-0.18em]" aria-hidden /> Feedback
+      <PathIcon d={CHAT_ICON} className="inline-block size-[1.15em] shrink-0 align-[-0.18em]" /> Feedback
     </>
   ),
   notice,

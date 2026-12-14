@@ -1,7 +1,6 @@
 'use client';
 
 import { ROOM_CODE_ALPHABET, ROOM_CODE_RE } from '@wasnt-me/server/protocol';
-import { ArrowUUpLeft, BookOpenText, Robot } from '@phosphor-icons/react';
 import { useRouter } from 'next/navigation';
 import { motion, useAnimate } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -18,6 +17,12 @@ import { setSoloFlag } from './lobby/useSoloBots';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { ShortRules } from './rules/ShortRules';
 import { agoText, useReturning } from './landing/useReturning';
+import { PathIcon } from './screens/PathIcon';
+
+// Phosphor's ArrowUUpLeft, Robot and BookOpenText, bold (see PathIcon).
+const BACK_ICON = 'M236,144a68.07,68.07,0,0,1-68,68H80a12,12,0,0,1,0-24h88a44,44,0,0,0,0-88H61l27.52,27.51a12,12,0,0,1-17,17l-48-48a12,12,0,0,1,0-17l48-48a12,12,0,1,1,17,17L61,76H168A68.08,68.08,0,0,1,236,144Z';
+const BOT_ICON = 'M72,104a16,16,0,1,1,16,16A16,16,0,0,1,72,104Zm96,16a16,16,0,1,0-16-16A16,16,0,0,0,168,120Zm68-40V192a36,36,0,0,1-36,36H56a36,36,0,0,1-36-36V80A36,36,0,0,1,56,44h60V16a12,12,0,0,1,24,0V44h60A36,36,0,0,1,236,80Zm-24,0a12,12,0,0,0-12-12H56A12,12,0,0,0,44,80V192a12,12,0,0,0,12,12H200a12,12,0,0,0,12-12Zm-12,82a30,30,0,0,1-30,30H86a30,30,0,0,1,0-60h84A30,30,0,0,1,200,162Zm-80-6v12h16V156ZM86,168H96V156H86a6,6,0,0,0,0,12Zm90-6a6,6,0,0,0-6-6H160v12h10A6,6,0,0,0,176,162Z';
+const MANUAL_ICON = 'M232,44H160a43.86,43.86,0,0,0-32,13.85A43.86,43.86,0,0,0,96,44H24A12,12,0,0,0,12,56V200a12,12,0,0,0,12,12H96a20,20,0,0,1,20,20,12,12,0,0,0,24,0,20,20,0,0,1,20-20h72a12,12,0,0,0,12-12V56A12,12,0,0,0,232,44ZM96,188H36V68H96a20,20,0,0,1,20,20V192.81A43.79,43.79,0,0,0,96,188Zm124,0H160a43.71,43.71,0,0,0-20,4.83V88a20,20,0,0,1,20-20h60ZM164,96h32a12,12,0,0,1,0,24H164a12,12,0,0,1,0-24Zm44,52a12,12,0,0,1-12,12H164a12,12,0,0,1,0-24h32A12,12,0,0,1,208,148Z';
 
 const CODE_ERROR = 'Room codes are 4 letters, like KXRT.';
 
@@ -227,7 +232,7 @@ export function Landing() {
                   onClick={() => backTo(returning.room!.code)}
                   disabled={busy || !live}
                 >
-                  <ArrowUUpLeft aria-hidden weight="bold" className="size-[1.1em] shrink-0" />
+                  <PathIcon d={BACK_ICON} className="size-[1.1em] shrink-0" />
                   Back to room <span className="font-mono tracking-widest">{returning.room.code}</span>
                 </button>
                 <p className="font-ui text-sm text-muted">You left {agoText(returning.room.leftAt)}. It may still be open.</p>
@@ -369,7 +374,7 @@ export function Landing() {
                 {/* The reinforced hole the string goes through. */}
                 <span aria-hidden className="absolute top-1/2 left-3.5 size-3 -translate-y-1/2 rounded-full border-2 border-line bg-bg" />
                 <span className="relative flex items-center gap-1.5 font-display text-lg leading-none tracking-wide uppercase">
-                  <Robot aria-hidden weight="bold" className="size-[1.1em] shrink-0" />
+                  <PathIcon d={BOT_ICON} className="size-[1.1em] shrink-0" />
                   Play vs bots
                 </span>
                 <span className="relative font-hand text-base leading-tight text-pen">
@@ -395,7 +400,7 @@ export function Landing() {
             >
               <span className="font-mono text-[11px] tracking-widest text-muted uppercase">Case manual</span>
               <span className="flex items-center gap-1.5 font-display text-lg leading-none tracking-wide uppercase">
-                <BookOpenText aria-hidden weight="bold" className="size-[1.1em] shrink-0" />
+                <PathIcon d={MANUAL_ICON} className="size-[1.1em] shrink-0" />
                 How to play
               </span>
               <span className="font-hand text-base leading-tight text-pen">the full rules, 2 min</span>
