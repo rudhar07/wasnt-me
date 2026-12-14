@@ -27,6 +27,13 @@ import { artFor, CardThumb } from './evidence/EvidenceArt';
 const PINNED_FOOT =
   'max-sm:sticky max-sm:z-10 max-sm:-mx-4 max-sm:bg-panel max-sm:[background-image:var(--grain)] max-sm:px-4 max-sm:pt-2 max-sm:bottom-[calc(-1*max(1rem,env(safe-area-inset-bottom)))] max-sm:-mb-[max(1rem,env(safe-area-inset-bottom))] max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:shadow-[0_-12px_12px_-10px_rgb(0_0_0/0.6)]';
 
+/**
+ * PINNED_FOOT on every screen, for a sheet long enough to scroll on a laptop too (the 16 log
+ * questions at 1366x768): Run stays in view instead of below the fold. On wider screens the sheet's
+ * padding is 1.25rem, so it reaches over that.
+ */
+const PINNED_FOOT_ALWAYS = `${PINNED_FOOT} sm:sticky sm:z-10 sm:-mx-5 sm:bg-panel sm:[background-image:var(--grain)] sm:px-5 sm:pt-3 sm:-bottom-5 sm:-mb-5 sm:pb-5 sm:shadow-[0_-12px_12px_-10px_rgb(0_0_0/0.6)]`;
+
 export function DisproveModal({
   open,
   game,
@@ -628,7 +635,7 @@ export function RunLogsModal({
           ))}
         </div>
         {/* The primary action gets the room: on a phone its label no longer wraps onto two lines. */}
-        <div className={`flex flex-col gap-2 ${PINNED_FOOT}`}>
+        <div className={`flex flex-col gap-2 ${PINNED_FOOT_ALWAYS}`}>
           <div className="flex gap-2">
             <button className="btn-ghost flex-1" onClick={onClose}>
               Cancel
