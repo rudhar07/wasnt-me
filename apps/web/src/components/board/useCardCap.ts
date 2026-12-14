@@ -65,10 +65,13 @@ export function useCardCap(frameRef: RefObject<HTMLElement | null>, wrapRef: Ref
   // Each render (a theory card coming or going, My theories appearing, a new game).
   useLayoutEffect(() => fitRef.current());
 
-  // The window, the log's grip, the turn note or the action bar changing size.
+  // The window, the log's grip, the turn note or the action bar changing size, or the case report
+  // and theory card above the rows (the theory card folds and unfolds on its own).
   useEffect(() => {
     const frame = frameRef.current;
     const section = frame?.parentElement;
+    const wrap = wrapRef.current;
+    const cork = wrap?.parentElement;
     if (!frame || !section) return;
     let raf = 0;
     const fit = () => {
@@ -78,13 +81,14 @@ export function useCardCap(frameRef: RefObject<HTMLElement | null>, wrapRef: Ref
     const ro = new ResizeObserver(fit);
     ro.observe(section);
     for (const el of section.children) if (el !== frame) ro.observe(el);
+    if (cork && cork.firstElementChild && cork.firstElementChild !== wrap) ro.observe(cork.firstElementChild);
     // Fonts landing change every label's height.
     document.fonts?.ready.then(fit).catch(() => {});
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [frameRef]);
+  }, [frameRef, wrapRef]);
 }
 
 function clear(wrap: HTMLElement) {

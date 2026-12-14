@@ -1,11 +1,11 @@
 'use client';
 
 import { activeCategories, findCard, getCase, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
-import { Cards, ClipboardText } from '@phosphor-icons/react';
+import { ClipboardText } from '@phosphor-icons/react';
 import { useRef } from 'react';
 import { nameOf } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
-import { askingOrder, outcomeText, theoriesIn } from '@/lib/theories';
+import { outcomeText, theoriesIn } from '@/lib/theories';
 import { CategoryRow } from './board/CategoryRow';
 import { Pin } from './evidence/EvidenceArt';
 import { ReadyPill } from './board/ReadyPill';
@@ -13,6 +13,7 @@ import { leftIn, SuspectMeter } from './board/SuspectMeter';
 import { bringClear } from './board/clearView';
 import { useCardCap } from './board/useCardCap';
 import { useSolvedHop } from './board/useSolvedHop';
+import { TheoryCard } from './board/TheoryCard';
 
 export function Board({
   game,
@@ -121,17 +122,8 @@ export function Board({
       </div>
 
       {current && theoryStatus && game.phase !== 'GAME_OVER' && (
-        // The theory on the table: an index card pinned to the board.
-        <div className="index-card ruled relative mx-1 rotate-[0.6deg] bg-panel px-3 pt-3.5 pb-2.5 text-sm shadow-[0_3px_8px_rgb(0_0_0/0.3)] @[60rem]/cork:min-w-0 @[60rem]/cork:flex-[2]" data-testid="current-theory">
-          <Pin red />
-          <div className="font-mono text-xs tracking-wide text-muted uppercase">
-            {nameOf(game, current.theorist, meId)}
-            {current.theorist === meId ? 'r' : "'s"} theory
-          </div>
-          <div className="font-hand mt-0.5 text-xl leading-tight text-ink">{selectionText(c, game.categories, current.theory)}</div>
-          <div className="mt-1 text-muted">{theoryStatus}</div>
-          <AskingChain game={game} />
-        </div>
+        // A new theory starts folded (or open, while it's being asked about) whatever the last one was.
+        <TheoryCard key={`${game.turn.number}:${current.theorist}`} game={game} status={theoryStatus} />
       )}
       </div>
 
@@ -186,55 +178,6 @@ export function Board({
       <MyTheories game={game} />
     </div>
     </div>
-  );
-}
-
-/**
- * Who gets asked about the theory on the table, in order, ticked off as each one passes:
- * "Asking: Sam ✓ → Priya … → Leo". Public: only who passed and who is up, never a card.
- */
-function AskingChain({ game }: { game: PlayerView }) {
-  const meId = game.me?.id ?? null;
-  const current = game.pending ?? game.lastTheory;
-  const rec = theoriesIn(game).at(-1);
-  if (!current || !rec || rec.player !== current.theorist) return null;
-  const order = askingOrder(game, rec.player, rec.passed);
-  if (!order.length) return null;
-  const asking = game.pending?.disprover ?? null;
-  const showed = game.pending ? null : (game.lastTheory?.disprover ?? null);
-  // Once someone shows a card, nobody after them is asked.
-  const cut = showed ? order.indexOf(showed) : -1;
-  return (
-    <ol className="mt-2 flex flex-wrap items-center gap-x-1 gap-y-1 font-mono text-xs" aria-label="Who gets asked, in order" data-testid="asking-chain">
-      <li className="text-muted">Asking:</li>
-      {order.map((id, i) => {
-        const name = nameOf(game, id, meId);
-        const passed = rec.passed.includes(id);
-        const state = passed ? 'passed' : id === asking ? 'asking' : id === showed ? 'showed' : cut >= 0 && i > cut ? 'skipped' : 'waiting';
-        return (
-          <li key={id} className="flex items-center gap-1" data-state={state}>
-            {/* Red string from one name to the next. */}
-            {i > 0 && <span aria-hidden className={`mx-0.5 block h-0.5 w-4 bg-accent/80 ${i % 2 ? 'rotate-[-6deg]' : 'rotate-[5deg]'}`} />}
-            <span
-              className={`font-hand text-base leading-none ${
-                state === 'passed'
-                  ? 'text-muted line-through decoration-accent decoration-2'
-                  : state === 'asking'
-                    ? 'font-bold text-ink'
-                    : state === 'showed'
-                      ? 'font-bold text-accent-text'
-                      : 'text-muted'
-              }`}
-            >
-              {name}
-            </span>
-            {state === 'passed' && <span role="img" className="text-muted" aria-label="passed">✓</span>}
-            {state === 'asking' && <span role="img" className="animate-pulse text-ink" aria-label="being asked">…</span>}
-            {state === 'showed' && <span role="img" aria-label="showed a card" className="text-accent-text"><Cards aria-hidden size={16} weight="bold" /></span>}
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 
