@@ -1,14 +1,27 @@
-import { expect, test, type Browser, type Page, type WebSocketRoute } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Page, type WebSocketRoute } from '@playwright/test';
 
 const WHO = ['founder', 'intern', 'tenx', 'pm', 'designer', 'dog'];
 const HOW = ['rm_rf', 'force_push', 'friday_deploy', 'unpaid_bill', 'chai', 'cable'];
 const WHERE = ['pantry', 'server_room', 'pingpong', 'rooftop', 'boardroom', 'nap_pod'];
 const WHEN = ['standup', 'lunch', 'rehearsal', 'deploy_2am'];
 
+const contexts: BrowserContext[] = [];
+
 async function newPlayer(browser: Browser): Promise<Page> {
   const ctx = await browser.newContext();
+  contexts.push(ctx);
   return ctx.newPage();
 }
+
+// The browser outlives each test: close its players' pages, or they stay connected in the
+// background (heartbeats, animations), slowing the next test, and a failure's page snapshot
+// can come from one of them instead of the page that got stuck.
+// Closing gets its own few seconds on top of the test's budget, and a close that hangs is left behind.
+test.afterEach(async ({}, testInfo) => {
+  testInfo.setTimeout(testInfo.timeout + 15_000);
+  const closing = Promise.all(contexts.splice(0).map((c) => c.close().catch(() => undefined)));
+  await Promise.race([closing, new Promise((r) => setTimeout(r, 10_000))]);
+});
 
 /**
  * Tap Create room and wait for the new room's page. On a loaded machine WebKit very rarely loses
