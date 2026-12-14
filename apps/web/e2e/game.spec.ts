@@ -244,6 +244,12 @@ test('one human plus three bots: a different case, Leaker mode, the vote and a r
   // only ever picks three cards, so with a fourth row it would never get to make a theory).
   await expect(me.getByTestId('board-roommate')).toBeVisible();
   await expect(me.getByTestId('board-midnight')).toHaveCount(0);
+  // Even deal (on by default): four players without When get one spare card (the hostel's
+  // Fresher, clothes iron or Laundry Room) on the board, so everyone holds 4 and none lie face-up.
+  await expect
+    .poll(async () => (await Promise.all(['fresher', 'iron', 'laundry'].map((id) => me.getByTestId(`board-${id}`).count()))).reduce((a, b) => a + b, 0))
+    .toBe(1);
+  expect(await myHand(me)).toHaveLength(4);
 
   // Play until the case closes: theory on my turn, show a card when asked.
   for (let i = 0; i < 400; i++) {
