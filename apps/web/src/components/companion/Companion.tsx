@@ -8,7 +8,6 @@ import { useBottomBarHeight } from '../useBottomBarHeight';
 import { Alibi } from '../Mascot';
 import { useTourOpen } from '../onboarding/tourState';
 import { controlCoverage, coversControl, onScreen } from './clearance';
-import { setNotesSolved } from './notesSolved';
 import { useCompanion, type Bubble, type CompanionMove } from './useCompanion';
 
 const SIZE = 64;
@@ -78,11 +77,6 @@ export function Companion({
   const barHeight = useBottomBarHeight();
   const { mood, bubble, move, hurry, sweating, lookAt, tipHat, tapFoot, peer, poke } = useCompanion(game, clockOffset, notesSolved, accusing, hush || away);
   const perch = useDialogPerch(accusing);
-  // Shared with the action bar, which lights up Accuse while the notes point to one answer.
-  useEffect(() => {
-    setNotesSolved(notesSolved);
-    return () => setNotesSolved(false);
-  }, [notesSolved]);
   const still = useFewerAnimations();
   const rootRef = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(false);

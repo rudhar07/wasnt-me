@@ -20,7 +20,6 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { nameOf } from '@/lib/events';
 import type { TrackedType } from '@/lib/optimistic';
 import { earlierTheory, outcomeText } from '@/lib/theories';
-import { useNotesSolved } from './companion/notesSolved';
 import { Alibi } from './Mascot';
 import { TurnJump } from './turn/TurnJump';
 import { useTurnClock } from './turn/useTurnClock';
@@ -45,6 +44,8 @@ type Props = {
   sending: TrackedType[];
   /** The feedback sheet (with its own Alibi) is up: the PIP note's little Alibi keeps out of sight meanwhile. */
   alibiAway?: boolean;
+  /** My notebook is down to one card in every category. */
+  notesSolved?: boolean;
 };
 
 /** My turn's moves: each one ends the step, so while one is in flight the whole bar waits. */
@@ -74,7 +75,7 @@ export function ActionBar(props: Props) {
   );
 }
 
-function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, onShowDisprove, clockOffset, sending, alibiAway = false }: Props) {
+function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, onShowDisprove, clockOffset, sending, alibiAway = false, notesSolved = false }: Props) {
   const me = game.me;
   const meP = me ? game.players.find((p) => p.id === me.id) : undefined;
   // One move per step: the tapped button stays pressed and the rest of the bar locks until the
@@ -104,7 +105,6 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   const accuseHintId = `${uid}-accuse-hint`;
   // My notebook is down to one card in every category and I can accuse now: light Accuse up.
   // Only what the notes say (they can be wrong), and only on my turn, when it can be acted on.
-  const notesSolved = useNotesSolved();
   const solvedHint = notesSolved && actions.accuse && !busy;
 
   if (game.phase === 'GAME_OVER') {

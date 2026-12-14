@@ -744,6 +744,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
               clockOffset={clockOffset}
               sending={snapshot.sending}
               alibiAway={feedbackUp}
+              notesSolved={notesSolved}
             />
             </div>
           </div>
@@ -793,6 +794,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           clockOffset={clockOffset}
           sending={snapshot.sending}
           alibiAway={feedbackUp}
+          notesSolved={notesSolved}
         />
         </div>
         {/* Back to the report from the board. It used to float over the board above this bar,
