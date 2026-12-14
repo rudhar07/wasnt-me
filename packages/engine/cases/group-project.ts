@@ -1,4 +1,4 @@
-import type { Case } from '../src/types';
+import type { Card, Case, CategoryId } from '../src/types';
 
 /**
  * Case #5: The Group Project
@@ -256,3 +256,17 @@ export const groupProject: Case = {
   },
 };
 
+/**
+ * EXTRA CARDS (one per category) for the "Even deal" option: dealt only when the table needs one
+ * more card in a category to split the hand evenly. They are NOT part of the case above, so a
+ * normal deal never sees them. Each one has every trait of its category, and adding it keeps every
+ * trait's split within one card of even (so "Run the logs" questions stay fair).
+ * When the engine grows an `extra` marker on Card, move these into their categories (the When one
+ * goes last: it is the latest time) and mark them `extra: true`.
+ */
+export const groupProjectExtras: Record<CategoryId, Card & { extra: true }> = {
+  who: { extra: true, id: 'presenter', name: 'The Presenter', short: 'Presenter', emoji: '🎙️', phrase: 'The Presenter', ref: 'the Presenter', attrs: { did_work: true, edit_access: true, online_2am: false, muted: false } },
+  how: { extra: true, id: 'auto_update', name: 'Let the laptop restart for an update', short: 'Auto-update', emoji: '🔄', phrase: 'let the laptop restart for an update', ref: 'the surprise update', attrs: { accident: true, internet: true, keyboard: false, witnessed: false } },
+  where: { extra: true, id: 'metro', name: 'The Metro', short: 'Metro', emoji: '🚇', phrase: 'on the Metro', ref: 'the Metro', attrs: { on_campus: false, shush: false, sells_chai: false, classmates: false } },
+  when: { extra: true, id: 'portal_close', name: 'Portal Closing (11:59 AM)', short: 'Portal close', emoji: '⏰', phrase: 'at Portal Closing', ref: 'Portal Closing', attrs: { sun_up: true, asleep: true, mummy_call: true, editing: false } },
+};
