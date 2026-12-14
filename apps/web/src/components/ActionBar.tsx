@@ -92,6 +92,10 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   const picks = game.categories.map((cat) => selection[cat] ?? '').join('|');
   // Asked this exact theory before? It would get the same answers again.
   const repeat = actions.makeTheory && complete ? earlierTheory(game, selection) : null;
+  // Nobody could disprove it last time, so asking again can only get the same silence: Make theory
+  // stays usable but goes plain (no red, no glow, no breathing) rather than looking like the move;
+  // the picks are left as they were for Accuse.
+  const lit = complete && repeat?.outcome.kind !== 'nobody';
   const secs = useTurnClock(actions.disprove ? (game.pending?.deadline ?? null) : null, clockOffset);
   const urgent = secs !== null && secs <= 10;
   // My own turn clock, for the bar's last-ten-seconds alarm.
@@ -199,11 +203,11 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
           <div className="flex gap-2 short:flex-1">
             {actions.makeTheory && (
               // One hop and glow the moment the last row is picked: "you can go now".
-              <ReadyNudge ready={complete} className="flex-1">
+              <ReadyNudge ready={lit} className="flex-1">
                 {/* A narrow bar (a small phone, or the board column of a 1024px tablet) drops "Make" so the
                     label stays on one line and Accuse stays on screen; the name stays whole. */}
                 <button
-                  className={`btn-primary flex-1 font-display tracking-wider whitespace-nowrap uppercase px-3 ${SQUASH}`}
+                  className={`${complete && !lit ? 'btn-ghost' : 'btn-primary'} flex-1 font-display tracking-wider whitespace-nowrap uppercase px-3 ${SQUASH}`}
                   disabled={!complete}
                   aria-disabled={held}
                   aria-busy={busy === 'makeTheory' || undefined}
@@ -215,7 +219,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                 >
                   {/* One flex item, so the button's gap doesn't split the words apart. Once it's
                       ready, the label (never the button itself) breathes in and out. */}
-                  <span className={`inline-block ${complete && !busy ? 'wm-bar-breathe' : ''}`}>
+                  <span className={`inline-block ${lit && !busy ? 'wm-bar-breathe' : ''}`}>
                     <Icon as={MagnifyingGlass} wide />
                     {busy === 'makeTheory' ? (
                       'Filing…'
