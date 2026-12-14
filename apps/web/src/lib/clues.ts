@@ -33,6 +33,16 @@ const SENDER_ICON: Record<string, InkName> = {
   '@reviewer-2': 'gavel',
   '@arxiv-alerts': 'envelope',
   '@library-ghost': 'emptyRoom',
+  // Shaadi Scandal
+  '@bua-ji': 'crown',
+  '@family-group': 'users',
+  '@dhol-wala': 'bell',
+  '@tent-house': 'files',
+  '@mehendi-didi': 'sparkle',
+  '@bride-ki-behen': 'secret',
+  '@videographer': 'film',
+  '@valet-bhaiya': 'key',
+  '@halwai': 'fire',
 };
 
 /** The ink icon for a chat sender's avatar square (render it with <Ink name={…} />). */
