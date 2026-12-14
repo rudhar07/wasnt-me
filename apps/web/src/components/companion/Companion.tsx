@@ -7,7 +7,7 @@ import { useFewerAnimations } from '@/lib/motionPref';
 import { useBottomBarHeight } from '../useBottomBarHeight';
 import { Alibi } from '../Mascot';
 import { useTourOpen } from '../onboarding/tourState';
-import { coversControl, onScreen } from './clearance';
+import { controlCoverage, coversControl, onScreen } from './clearance';
 import { setNotesSolved } from './notesSolved';
 import { useCompanion, type Bubble, type CompanionMove } from './useCompanion';
 
@@ -294,7 +294,8 @@ const SIDES: Record<Side, { place: string; corner: string; tail: string }> = {
 
 /**
  * Above him if that's clear, else above and to the right, else beside his head: the first spot
- * that fits on screen and covers no button (the log's Expand sits right by his wide-screen spot).
+ * that fits on screen and covers no button (the log's Expand sits right by his wide-screen spot),
+ * or failing that the one covering the least.
  */
 function pickSide(anchor: DOMRect, w: number, h: number, self: Element | null): Side {
   const spots: [Side, { left: number; top: number; right: number; bottom: number }][] = [
@@ -303,7 +304,17 @@ function pickSide(anchor: DOMRect, w: number, h: number, self: Element | null): 
     ['left', { left: anchor.left - 4 - w, right: anchor.left - 4, top: anchor.top + 4, bottom: anchor.top + 4 + h }],
   ];
   const fits = spots.filter(([, r]) => onScreen(r));
-  return (fits.find(([, r]) => !coversControl(r, self)) ?? fits[0] ?? spots[0]!)[0];
+  if (!fits.length) return spots[0]![0];
+  // Nowhere fully clear (a wide screen's spot sits between the action bar, the log's Expand and
+  // the notebook): cover as little as possible, so "accuse!" doesn't sit right on top of Accuse.
+  let best = fits[0]!;
+  let least = Infinity;
+  for (const spot of fits) {
+    const hits = controlCoverage(spot[1], self);
+    if (hits === 0) return spot[0];
+    if (hits < least) [best, least] = [spot, hits];
+  }
+  return best[0];
 }
 
 /** A comic speech bubble with a tail pointing at Alibi; pops in big, then settles. */

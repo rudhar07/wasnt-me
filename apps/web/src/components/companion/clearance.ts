@@ -13,27 +13,38 @@ const CONTROL =
 export type Rect = { left: number; top: number; right: number; bottom: number };
 
 /**
- * Whether any control is showing under this box (sampled every `step` px, edges included).
- * `self` and everything inside it is looked through, so Alibi never counts himself.
+ * How many points of this box (sampled every `step` px, edges included) have a control showing
+ * under them, the action bar's counting four times over; `stopAtFirst` stops at the first. `self` and everything inside it is looked
+ * through, so Alibi never counts himself.
  */
-export function coversControl(rect: Rect, self: Element | null, step = 16): boolean {
-  if (typeof document === 'undefined') return false;
+export function controlCoverage(rect: Rect, self: Element | null, step = 16, stopAtFirst = false): number {
+  if (typeof document === 'undefined') return 0;
   const l = Math.max(0, rect.left + 2);
   const r = Math.min(window.innerWidth - 1, rect.right - 2);
   const t = Math.max(0, rect.top + 2);
   const b = Math.min(window.innerHeight - 1, rect.bottom - 2);
-  if (r <= l || b <= t) return false;
+  if (r <= l || b <= t) return 0;
   const nx = Math.max(2, Math.ceil((r - l) / step) + 1);
   const ny = Math.max(2, Math.ceil((b - t) / step) + 1);
+  let hits = 0;
   for (let i = 0; i < nx; i++) {
     for (let j = 0; j < ny; j++) {
       const x = l + ((r - l) * i) / (nx - 1);
       const y = t + ((b - t) * j) / (ny - 1);
       const top = document.elementsFromPoint(x, y).find((el) => !self?.contains(el));
-      if (top?.closest(CONTROL)) return true;
+      if (top?.closest(CONTROL)) {
+        // The action bar holds this turn's moves (Accuse among them): worse to cover than the rest.
+        hits += top.closest('[data-testid="action-bar"]') ? 4 : 1;
+        if (stopAtFirst) return hits;
+      }
     }
   }
-  return false;
+  return hits;
+}
+
+/** Whether any control is showing under this box. */
+export function coversControl(rect: Rect, self: Element | null, step = 16): boolean {
+  return controlCoverage(rect, self, step, true) > 0;
 }
 
 /** Whether a box fits on screen with a small margin. */
