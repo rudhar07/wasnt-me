@@ -8,6 +8,7 @@ import { serverConfig } from './config';
 import { getToken, loadProfile, type Profile } from './identity';
 import { applyIntents, confirmLate, count, expire, lapse, INTENT_TTL_MS, inFlight, isTracked, lateRefusal, makeIntent, nextExpiry, refuse, settle, settleReport, type Intent, type TrackedType } from './optimistic';
 import { readJson, readStorage, removeStorage, writeJson } from './storage';
+import { receiveReaction } from '@/components/reactions/store';
 
 /**
  * The last room you left, and when. The server tells every tab of yours that is connected, but
@@ -100,6 +101,8 @@ export function useRoom(code: string, profile: Profile | null) {
   const probeRef = useRef<() => void>(() => {});
   /** A move went out and the server hasn't said anything since: if the socket drops now, it may be lost. */
   const unackedRef = useRef(false);
+  /** When this page last sent a reaction (see the error handler: an older server refuses them). */
+  const reactedAtRef = useRef(0);
   const profileRef = useRef<Profile | null>(profile);
   profileRef.current = profile;
 
@@ -207,6 +210,22 @@ export function useRoom(code: string, profile: Profile | null) {
         return;
       }
       if (msg.type === 'pong') return;
+      // Someone's quick reaction: shown for a moment, never part of the room or the game.
+      if (msg.type === 'react') {
+        receiveReaction(msg.from, msg.reaction);
+        return;
+      }
+      // A reaction refused as unknown (a server from before reactions, or a newer page's one): it's
+      // a flourish, not worth an error toast, and it never touched a move.
+      if (
+        msg.type === 'error' &&
+        msg.code === 'BAD_MESSAGE' &&
+        !msg.for &&
+        Date.now() - reactedAtRef.current < 5_000 &&
+        (msg.message === 'Unknown message type.' || msg.message === 'Unknown reaction.')
+      ) {
+        return;
+      }
       // A server from before pings existed answers one with "Unknown message type": that's
       // still an answer, and not something to show the player.
       if (waiting && msg.type === 'error' && msg.code === 'BAD_MESSAGE' && msg.message === 'Unknown message type.') return;
@@ -292,6 +311,14 @@ export function useRoom(code: string, profile: Profile | null) {
   const send = useCallback(
     (msg: ClientMessage): boolean => {
       const ws = socketRef.current;
+      // A reaction is a flourish: while offline it's simply dropped, and it's never a move to
+      // keep an eye on (no "did it go through?" check, nothing shown ahead of the server).
+      if (msg.type === 'react') {
+        if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+        reactedAtRef.current = Date.now();
+        ws.send(JSON.stringify(msg));
+        return true;
+      }
       if (!ws || ws.readyState !== WebSocket.OPEN) {
         pushToast('Reconnecting… try again in a second.', 'warn');
         return false;
