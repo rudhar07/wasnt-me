@@ -166,7 +166,7 @@ export const maggi: Case = {
           label: "mosquito zone",
           clue: {
             yes: "the culprit came back covered in mosquito bites.",
-            no: "not one mosquito bite on anyone. Wherever it was, it was sealed.",
+            no: "not one mosquito bite on anyone. Wherever it was, the mosquitoes stayed away.",
           },
           fact: { yes: "the spot is full of mosquitoes", no: "the spot has no mosquitoes" },
         },
