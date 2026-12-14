@@ -733,7 +733,9 @@ export function InboxModal({ open, game, onClose }: { open: boolean; game: Playe
         {asker && (
           <p className="font-ui flex items-center gap-2 rounded-lg border-2 border-accent bg-accent/10 px-3 py-2 text-sm font-semibold text-ink" data-testid="inbox-asker">
             <Ink name="card" className="shrink-0" />
-            {asker} is waiting for you to show a card.
+            {game.pending?.auto && !game.pending.canLie
+              ? `${asker} asked about a card you hold. It’s the only match, so it goes to them by itself.`
+              : `${asker} is waiting for you to show a card.`}
           </p>
         )}
         {game.me.isLeaker ? (

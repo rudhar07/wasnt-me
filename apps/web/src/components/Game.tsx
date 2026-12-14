@@ -436,12 +436,16 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const pending = actions.disprove ? game.pending : null;
   const disproveBy = pending ? Math.min(pending.deadline, pending.canLie && pending.lieUntil ? pending.lieUntil : Infinity) : null;
   const [, setHoldEnded] = useState(0);
-  const briefingFirst = inboxOpen && disproveBy !== null && disproveBy - (Date.now() + clockOffset) > BRIEFING_HOLD_MS;
+  // A single matching card goes by itself in a second or two with nothing to choose (unless a
+  // Leaker may still pretend): the briefing stays put rather than being swapped out for a sheet
+  // that only says so and then swapped straight back. The "Sent!" note says which card went.
+  const nothingToDecide = !!pending?.auto && !pending.canLie;
+  const briefingFirst = inboxOpen && disproveBy !== null && (nothingToDecide || disproveBy - (Date.now() + clockOffset) > BRIEFING_HOLD_MS);
   useEffect(() => {
-    if (!briefingFirst || disproveBy === null) return;
+    if (!briefingFirst || disproveBy === null || nothingToDecide) return;
     const t = window.setTimeout(() => setHoldEnded((n) => n + 1), disproveBy - (Date.now() + clockOffset) - BRIEFING_HOLD_MS + 50);
     return () => window.clearTimeout(t);
-  }, [briefingFirst, disproveBy, clockOffset]);
+  }, [briefingFirst, disproveBy, clockOffset, nothingToDecide]);
   const disproveUp = actions.disprove && !disproveHidden && !briefingFirst;
 
   const shownKey = game.lastTheory && game.phase === 'POST_THEORY' ? `${game.gameId}:${game.turn.number}` : null;
