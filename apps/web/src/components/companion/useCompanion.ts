@@ -35,8 +35,10 @@ const LOOK_AROUND = [
 const COMMENT_EVERY_MS = 25_000;
 /** Nothing has happened at the table for this long while I wait: "Kaun hoga?" */
 const WAITING_MS = 30_000;
-/** While my notes look solved, Alibi reminds me to accuse this often. */
+/** While my notes look solved on my turn, Alibi reminds me to accuse this often. */
 const SOLVED_EVERY_MS = 20_000;
+/** The "your notes point to one answer" nudge stays up longer than chatter: it's the one line that wins games. */
+const SOLVED_BUBBLE_MS = 4500;
 /** A new line never cuts in sooner than this after the last one; it waits its turn instead. */
 const MIN_GAP_MS = 1200;
 /** My clock is "almost out" below this many seconds, as on the top bar. */
@@ -51,6 +53,8 @@ interface Say {
   /** Idle commentary: also limited to one every COMMENT_EVERY_MS. */
   comment?: boolean;
   name?: string;
+  /** How long the bubble stays up, if not the usual BUBBLE_MS. */
+  hold?: number;
 }
 
 interface Reaction extends Say {
@@ -172,6 +176,8 @@ export function useCompanion(
   notesSolved: boolean,
   /** The Accuse dialog is open. */
   accusing = false,
+  /** Alibi can't be seen or heard right now (a splash has the stage, or he's stepped away): hold the solved nudge until he can. */
+  quiet = false,
 ): CompanionState & { poke: () => void } {
   const [bubble, setBubble] = useState<Bubble | null>(null);
   const [reaction, setReaction] = useState<AlibiMood | null>(null);
@@ -208,7 +214,7 @@ export function useCompanion(
     const id = nextId.current++;
     setBubble({ id, text: pickLine(situation, o.name) });
     window.clearTimeout(bubbleTimer.current);
-    bubbleTimer.current = window.setTimeout(() => setBubble(null), BUBBLE_MS);
+    bubbleTimer.current = window.setTimeout(() => setBubble(null), o.hold ?? BUBBLE_MS);
     if (o.mood) {
       setReaction(o.mood);
       window.clearTimeout(moodTimer.current);
@@ -275,29 +281,27 @@ export function useCompanion(
   const meId = game.me?.id ?? null;
   const myTurn = !!meId && game.turn.playerId === meId && (game.phase === 'TURN' || game.phase === 'POST_THEORY');
 
-  // Notes down to one card per category: cheer, then a gentle reminder every ~20s on my turn
-  // until I accuse.
-  const accused = useRef(false);
-  const canAccuse = useRef(false);
+  // Notes down to one card per category, on my turn with an accusation to make: pop up and say
+  // so (once per turn, held until nothing else has the stage), then a gentle reminder every ~20s
+  // until I accuse or the turn ends. Never on someone else's turn, when it can't be acted on; a
+  // turn that starts with the notes solved gets this instead of the usual "your move".
   const accuseNow = availableActions(game).accuse;
-  const meLockedOut = !!game.players.find((p) => p.id === game.me?.id)?.lockedOut;
-  const lockedOut = useRef(meLockedOut);
+  // (Not while the Accuse dialog is already open: he's gulping along with me there.)
+  const solvedNow = notesSolved && myTurn && accuseNow && !accusing;
+  const turnKey = `${game.gameId}:${game.turn.number}`;
+  const nudgedTurn = useRef<string | null>(null);
   useEffect(() => {
-    canAccuse.current = accuseNow;
-    lockedOut.current = meLockedOut;
-  }, [accuseNow, meLockedOut]);
+    if (!notesSolved) nudgedTurn.current = null;
+  }, [notesSolved]);
   useEffect(() => {
-    if (!notesSolved) {
-      accused.current = false;
-      return;
+    if (!solvedNow || quiet) return;
+    if (nudgedTurn.current !== turnKey) {
+      nudgedTurn.current = turnKey;
+      say('solved', { mood: 'triumph', move: 'jump', hold: SOLVED_BUBBLE_MS });
     }
-    // Out of accusations: no "Accuse karo!" for someone who can't.
-    if (!lockedOut.current) say('solved', { mood: 'triumph', move: 'jump' });
-    const id = window.setInterval(() => {
-      if (!accused.current && canAccuse.current) say('solved', { mood: 'triumph', move: 'hop', chatter: true });
-    }, SOLVED_EVERY_MS);
+    const id = window.setInterval(() => say('solved', { mood: 'triumph', move: 'hop', chatter: true, hold: SOLVED_BUBBLE_MS }), SOLVED_EVERY_MS);
     return () => window.clearInterval(id);
-  }, [notesSolved, say]);
+  }, [solvedNow, quiet, turnKey, say]);
 
   // A long quiet spell on someone else's turn: wonder out loud who did it.
   const lastActivity = useRef(Date.now());
@@ -322,14 +326,14 @@ export function useCompanion(
     if (!prev || prev.gameId !== game.gameId) return;
     const fresh = game.log.filter((e) => e.seq > prev.seq);
     if (fresh.length) lastActivity.current = Date.now();
-    if (fresh.some((e) => e.event.type === 'accused' && e.event.player === meId)) accused.current = true;
     let best: Reaction | null = null;
     for (const entry of fresh) {
       const r = reactionTo(game, entry, meId);
       if (r && (!best || r.rank >= best.rank)) best = r;
     }
-    if (best) say(best.situation, best);
-  }, [game, meId, say]);
+    // My turn with the notes solved: the solved nudge speaks instead.
+    if (best && !(best.situation === 'myTurn' && solvedNow)) say(best.situation, best);
+  }, [game, meId, say, solvedNow]);
 
   // My clock running low: panic, once per deadline.
   const deadline = myDeadline(game);

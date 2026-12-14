@@ -75,7 +75,7 @@ export function Companion({
   const onPip = (game.players.find((p) => p.id === game.me?.id)?.pipTurns ?? 0) > 0;
   const away = useTourOpen() || sheetUp || onPip;
   const barHeight = useBottomBarHeight();
-  const { mood, bubble, move, hurry, sweating, lookAt, tipHat, tapFoot, peer, poke } = useCompanion(game, clockOffset, notesSolved, accusing);
+  const { mood, bubble, move, hurry, sweating, lookAt, tipHat, tapFoot, peer, poke } = useCompanion(game, clockOffset, notesSolved, accusing, hush || away);
   const perch = useDialogPerch(accusing);
   const still = useFewerAnimations();
   const rootRef = useRef<HTMLDivElement>(null);

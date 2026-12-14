@@ -26,7 +26,8 @@ export const LINES: Record<Situation, string[]> = {
   clue: ['Ooh, a clue!', 'Ek clue mila!', 'Nice! Note it down', 'Saboot!'],
   nobody: ['Nobody?!', 'Arre! Nobody had it!', 'Nobody? Interesting…'],
   wrong: ['Oops… not that', 'Galat ho gaya', 'Arre yaar…', 'Ouch. Next time!'],
-  solved: ['I think you cracked it! Accuse karo!', 'One card left each… accuse!', 'Case solved? Accuse karo!'],
+  // Only what the notes say: they can still be wrong, so never "it's definitely them".
+  solved: ['Bas, ho gaya? Accuse kar!', 'I think you cracked it! Accuse karo!', 'One card left each… accuse!', 'Case solved? Accuse karo!', 'Notes say one answer. Pakka?'],
   othersTurn: ['{name} is up', 'Watch {name} closely', 'Suspicious…', 'Main toh innocent hoon'],
   othersWrong: ['Galat!', 'Ha! Wrong guess', 'Not that combo, then'],
   waiting: ['Kaun hoga?', 'Who did it?', 'Still waiting…', 'Kab tak?'],
