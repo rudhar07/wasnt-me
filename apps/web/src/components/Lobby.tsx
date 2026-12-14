@@ -10,6 +10,9 @@ import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
 import { CaseSheet } from './lobby/CaseSheet';
 import { evenDealNote } from './lobby/evenDeal';
+import { ReactButton } from './reactions/ReactButton';
+import { ReactionAnnouncer } from './reactions/ReactionAnnouncer';
+import { ReactionNote } from './reactions/ReactionNote';
 import { CircleOne, FormRow, TickBox } from './lobby/FormControls';
 import { InvitePanel } from './lobby/InvitePanel';
 import { useLonelyNudge } from './lobby/InviteNudge';
@@ -96,6 +99,8 @@ export function Lobby({
   const nudge = useLonelyNudge(alone);
   const fewer = useFewerAnimations();
   const humans = room.members.filter((m) => !m.bot).length;
+  // Reactions are for a table with someone else at it to see them.
+  const canReact = room.you?.role === 'player' && humans > 1;
   // Came in through "Play vs bots" and still the only person here: a game to start, not a party
   // to gather. The lobby is a short sheet then (case, bots, timer, Start), with the invite slip
   // and the big-table settings folded away under "Invite a friend instead".
@@ -217,6 +222,7 @@ export function Lobby({
             <HowToPlayButton className="btn-ghost px-3 text-xs" label="Full manual" groups={c ? activeCategories(c, room.settings).map((k) => k.label) : undefined} />
           </span>
         </nav>
+        <ReactionAnnouncer players={room.members} meId={room.you?.id} />
         {renamed && (
           <p role="status" className="-mt-4 font-mono text-xs text-warn">
             Someone here is already {askedName}, so you’re <span className="text-ink">{youName}</span> in this room. Edit me to pick another name.
@@ -381,6 +387,8 @@ export function Lobby({
                           <AvatarGlyph emoji={m.avatar.emoji} glyph={m.avatar.glyph} weight="regular" className="size-1/2" />
                           {m.bot && <PhotoStamp text="Robot" />}
                           {!m.connected && <PhotoStamp text="Away" />}
+                          {/* A quick reaction they just sent, slapped over the photo for a moment. */}
+                          <ReactionNote player={m.id} fewer={fewer} />
                         </span>
                         <span className={`mt-1 flex min-w-0 items-baseline font-hand text-xl leading-tight ${m.connected ? '' : 'text-muted'}`}>
                           <span className="truncate">{m.name}</span>
@@ -397,6 +405,15 @@ export function Lobby({
                           )}
                           {!m.connected && <span className="sr-only">away</span>}
                         </span>
+                        {/* Your own photo has the react button where the others' have Kick (a spectator has no photo
+                            here, and the server drops their reactions anyway). */}
+                        {canReact && m.id === room.you?.id && (
+                          <ReactButton
+                            onReact={(reaction) => send({ type: 'react', reaction })}
+                            label="React"
+                            className="-mx-1 -mb-1 flex min-h-11 min-w-11 items-center gap-1 self-start px-1 font-mono text-xs text-ink underline decoration-dotted underline-offset-4 hover:decoration-solid"
+                          />
+                        )}
                         {isHost && m.id !== room.you?.id && (
                           <button
                             className="-mx-1 -mb-1 min-h-11 min-w-11 self-start px-1 text-left font-mono text-xs text-bad underline decoration-dotted underline-offset-4 hover:decoration-solid"
@@ -448,6 +465,15 @@ export function Lobby({
                         {m.id === room.you?.id && <span className="whitespace-pre text-muted"> (you)</span>}
                         {!m.connected && <span className="font-mono text-[11px] text-muted"> away</span>}
                         {/* Someone watching can be just as unwelcome as someone seated. */}
+                        {/* Your own photo has the react button where the others' have Kick (a spectator has no photo
+                            here, and the server drops their reactions anyway). */}
+                        {canReact && m.id === room.you?.id && (
+                          <ReactButton
+                            onReact={(reaction) => send({ type: 'react', reaction })}
+                            label="React"
+                            className="-mx-1 -mb-1 flex min-h-11 min-w-11 items-center gap-1 self-start px-1 font-mono text-xs text-ink underline decoration-dotted underline-offset-4 hover:decoration-solid"
+                          />
+                        )}
                         {isHost && m.id !== room.you?.id && (
                           <button
                             className="-my-2 flex h-11 min-w-11 items-center justify-center font-mono text-sm text-bad"

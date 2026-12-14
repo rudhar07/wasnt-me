@@ -10,14 +10,15 @@ import { REACT_BURST, REACTION_ORDER, REACTION_WORDS, takeReactToken, type Bucke
 const EASY_MS = 1_500;
 
 /**
- * The top bar's "react" button: one tap lays out the reactions on a paper slip just below it,
- * one tap on a reaction sends it and puts the slip away (or, with the allowance spent for a
- * moment, keeps it up and says so). Escape, Tab or a tap anywhere else puts it away too, and focus goes back to the button. Arrow keys move along the slip.
+ * The "react" button (top bar, lobby photo, incident report): one tap lays out the reactions on a
+ * paper slip just below it, one tap on a reaction sends it and puts the slip away (or, with the
+ * allowance spent for a moment, keeps it up and says so). Escape, Tab or a tap anywhere else
+ * puts it away too, and focus goes back to the button. Arrow keys move along the slip.
  *
  * The slip hangs in a portal, fixed under the button: inside the bar it would sit under the
  * phone's sticky section tabs.
  */
-export function ReactButton({ onReact, className }: { onReact: (r: ReactionId) => void; className: string }) {
+export function ReactButton({ onReact, className, label }: { onReact: (r: ReactionId) => void; className: string; label?: string }) {
   const [open, setOpen] = useState(false);
   // Out of reactions for a moment: the slip stays up and says so, instead of a tap that does nothing.
   const [easy, setEasy] = useState(false);
@@ -116,11 +117,12 @@ export function ReactButton({ onReact, className }: { onReact: (r: ReactionId) =
         onClick={() => (open ? close(false) : setOpen(true))}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        aria-label="React"
+        aria-label={label ? undefined : 'React'}
         title="React"
         data-testid="react-button"
       >
-        <ReactionGlyph id="react" className="size-6" />
+        <ReactionGlyph id="react" className={label ? 'size-5' : 'size-6'} />
+        {label}
       </button>
       {open &&
         at &&
