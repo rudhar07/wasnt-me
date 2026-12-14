@@ -2,6 +2,7 @@
 
 import { motion } from 'motion/react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { Modal } from '../modal';
 import { LonelyHint, Wiggle } from './InviteNudge';
 import { QrCode } from './QrCode';
@@ -32,6 +33,7 @@ export function InvitePanel({
   const [canShare, setCanShare] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const qrTitle = useId();
+  const fewer = useFewerAnimations();
 
   useEffect(() => {
     setLink(`${window.location.origin}/${code}`);
@@ -71,13 +73,14 @@ export function InvitePanel({
             <p id={codeLabel} className="font-mono text-xs tracking-widest text-muted uppercase">
               Room code
             </p>
-            {/* Typed on: each letter strikes in turn. Copying it strikes them again. */}
+            {/* Typed on: each letter strikes in turn. Copying it strikes them again. With fewer
+                animations the code is just there (MotionConfig would still fade each letter in). */}
             <span data-testid="room-code" className="block font-mono text-5xl leading-none tracking-[0.18em] whitespace-nowrap text-ink min-[360px]:text-6xl">
               {code.split('').map((ch, i) => (
                 <motion.span
                   key={`${copies}-${i}`}
                   className="inline-block"
-                  initial={{ opacity: 0, y: -4, scale: 1.2 }}
+                  initial={fewer ? false : { opacity: 0, y: -4, scale: 1.2 }}
                   animate={{ opacity: 1, y: 0, scale: 1, rotate: i % 2 ? 1 : -1 }}
                   transition={{ duration: 0.08, delay: 0.1 + i * 0.09, ease: 'easeOut' }}
                 >
