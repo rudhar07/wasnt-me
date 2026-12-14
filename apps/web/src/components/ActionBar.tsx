@@ -292,10 +292,11 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   const theoryOut = game.phase === 'AWAITING_DISPROVE' && game.turn.playerId === me.id;
   return (
     <Swap id={`wait:${meP?.pipTurns ?? 0}:${!!meP?.lockedOut}:${theoryOut}`}>
-      {/* With nothing to add, phones (where the turn note sits right above) keep it for screen
-          readers only, so the bar stays short; wide screens show it at the board's foot. It's
-          where focus goes when my buttons go away, so it shows (ringed) for a keyboard user. */}
-      <Note className={meP && (meP.pipTurns > 0 || meP.lockedOut) ? '' : 'sr-only focus-visible:not-sr-only lg:not-sr-only'}>
+      {/* With nothing to add, phones (where the turn note sits right above) and short laptops
+          (where the turn note takes the bar's line) keep it for screen readers only, so the bar
+          stays short; taller wide screens show it at the board's foot. It's where focus goes
+          when my buttons go away, so it shows (ringed) for a keyboard user. */}
+      <Note className={meP && (meP.pipTurns > 0 || meP.lockedOut) ? '' : 'sr-only focus-visible:not-sr-only lg:[@media(min-height:901px)]:not-sr-only'}>
         {!(meP && meP.pipTurns > 0) &&
           !meP?.lockedOut &&
           (theoryOut ? 'Your theory is out. Note the card that comes back.' : 'Not your move. Keep your notebook up to date.')}

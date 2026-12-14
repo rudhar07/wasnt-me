@@ -4,7 +4,7 @@ import { activeCategories, availableActions, getCase, type Selection } from '@wa
 import type { ClientMessage } from '@wasnt-me/server/protocol';
 import { HandPalm, Notebook as NotebookIcon, PushPin, Scroll, type Icon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type SetStateAction } from 'react';
 import { myLogResults } from '@/lib/clues';
 import { describe, type EventLine } from '@/lib/events';
 import { useGameSounds, useSoundSetting } from '@/lib/sound';
@@ -101,6 +101,21 @@ function writeSession(key: string, value: Record<string, unknown>) {
   }
 }
 
+/** A laptop window 900px tall or less (1280x800, 1366x768): the same line where the log shrinks. */
+const LOW_DESK = '(min-width: 64rem) and (max-height: 900px)';
+function subscribeLowDesk(onChange: () => void) {
+  const q = window.matchMedia(LOW_DESK);
+  q.addEventListener('change', onChange);
+  return () => q.removeEventListener('change', onChange);
+}
+function useLowDesk(): boolean {
+  return useSyncExternalStore(
+    subscribeLowDesk,
+    () => window.matchMedia(LOW_DESK).matches,
+    () => false,
+  );
+}
+
 function savePicks(key: string, sel: Selection) {
   try {
     if (Object.keys(sel).length) window.sessionStorage.setItem(key, JSON.stringify(sel));
@@ -116,6 +131,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const c = getCase(game.caseId);
   const actions = availableActions(game);
   const phoneBar = useBottomBarHeight();
+  const lowDesk = useLowDesk();
   const me = game.me;
 
   const [tab, setTab] = useState<Tab>('board');
@@ -525,6 +541,11 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     <TurnNote game={game} clockOffset={clockOffset} picked={picked} rows={game.categories.length} className={className} onHeight={setNoteH} />
   );
   const myMove = !!me && game.turn.playerId === me.id && (game.phase === 'TURN' || game.phase === 'POST_THEORY');
+  // Nothing of mine on the action bar to see (not my move, no PIP, accusations left): the turn
+  // note says it all, and on a short laptop it's the bar's one line.
+  const meP = game.players.find((p) => p.id === me?.id);
+  const barQuiet =
+    !!meP && !meP.left && meP.pipTurns === 0 && !meP.lockedOut && !actions.makeTheory && !actions.endTurn && !actions.accuse && !actions.disprove;
 
   // Back to the report after closing it to look at the board.
   const incidentReport = (className: string) => (
@@ -653,9 +674,19 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             reader can jump straight to the cards past the top bar, players and tabs. */}
         <main ref={boardRef} className={panel('board', `gap-3 lg:overflow-y-auto lg:[@media(max-height:900px)]:gap-2 ${myMove ? 'turn-glow' : ''}`)}>
           <h1 className="sr-only">{c.title}</h1>
-          {phoneBar === null && !over && turnNote('sticky top-0 z-10 shrink-0 shadow-[0_4px_10px_rgb(0_0_0/0.35)]')}
+          {phoneBar === null && !over && !lowDesk && turnNote('sticky top-0 z-10 shrink-0 shadow-[0_4px_10px_rgb(0_0_0/0.35)]')}
           <Board game={game} selection={selection} onSelect={setSelection} ruledOut={ruledOut} onCrossOut={crossOut} />
-          <div data-board-actions className="sticky bottom-0 z-10 hidden border-t-4 border-frame bg-panel-2/95 px-2 pt-2 pb-1 shadow-[0_-4px_12px_rgb(28_26_23/0.15)] backdrop-blur lg:block">
+          {/* A short laptop window (1280x800, 1366x768) has no height for the turn note on a line
+              of its own above the board: it moves into the action bar, as on a phone. Waiting on
+              someone else it's the bar's one line (the bar has nothing of mine to add then); asked
+              to show a card, the button says so with the clock on it, and the note stays out; on
+              my own move it sits over the buttons (beside them, in a column this narrow, it wraps
+              to four lines and squeezes Accuse off the end). */}
+          <div
+            data-board-actions
+            className={`sticky bottom-0 z-10 hidden border-t-4 border-frame bg-panel-2/95 px-2 pt-2 pb-1 shadow-[0_-4px_12px_rgb(28_26_23/0.15)] backdrop-blur ${lowDesk ? 'lg:flex lg:flex-col lg:gap-2 lg:pt-2.5' : 'lg:block'}`}>
+            {lowDesk && phoneBar === null && !over && !actions.disprove && turnNote(barQuiet ? 'mb-1' : '')}
+            <div className={lowDesk && !barQuiet ? 'min-w-0' : 'contents'}>
             <ActionBar
               game={game}
               actions={actions}
@@ -667,6 +698,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
               clockOffset={clockOffset}
               sending={snapshot.sending}
             />
+            </div>
           </div>
         </main>
 
