@@ -9,6 +9,7 @@ import type { TrackedType } from '@/lib/optimistic';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
 import { CaseSheet } from './lobby/CaseSheet';
+import { evenDealNote } from './lobby/evenDeal';
 import { CircleOne, FormRow, TickBox } from './lobby/FormControls';
 import { InvitePanel } from './lobby/InvitePanel';
 import { useLonelyNudge } from './lobby/InviteNudge';
@@ -298,6 +299,9 @@ export function Lobby({
                       <TickBox label={optionalLabel} checked={room.settings.includeOptional} disabled={!isHost} onChange={(v) => update({ includeOptional: v })} />
                     </FormRow>
                   )}
+                  <FormRow {...flashRow} watch={room.settings.evenDeal} label="Even deal" hint={evenDealNote(shown, { ...room.settings, evenDeal: room.settings.evenDeal ?? true }, here)}>
+                    <TickBox label="Even deal" checked={room.settings.evenDeal ?? true} disabled={!isHost} onChange={(v) => update({ evenDeal: v })} />
+                  </FormRow>
                   <FormRow
                     {...flashRow}
                     watch={room.settings.notebookMode}
