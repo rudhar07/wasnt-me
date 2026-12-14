@@ -276,7 +276,11 @@ export interface LogEntry {
   /** Turn number the event happened in. */
   turn: number;
   event: GameEvent;
-  /** Fields of `event` that only the listed players may see (everyone, once secrets are revealed, if `revealAtEnd`). */
+  /**
+   * Fields of `event` that only the listed players may see. Everyone sees them once secrets are
+   * revealed (game over, and the Leaker vote closed). `revealAtEnd` is kept for older saved games
+   * and changes nothing now: every secret is revealed at the end.
+   */
   secret?: { for: PlayerId[]; fields: string[]; revealAtEnd?: boolean };
 }
 
@@ -406,6 +410,11 @@ export interface ViewPlayer {
   bot: BotLevel | null;
   /** Only present when the player has left (their hand is face-up for everyone). */
   revealedHand: CardId[] | null;
+  /**
+   * This player's hand for everyone: once they've left, or once secrets are revealed (game over and,
+   * in Leaker mode, voting closed) for the case replay. null before then. Optional: older servers don't send it.
+   */
+  finalHand?: CardId[] | null;
 }
 
 export interface ViewPending {

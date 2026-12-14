@@ -7,7 +7,8 @@ import type { GameEvent, GameState, LogEntry, PlayerId, PlayerView, ViewPending,
  *
  * A viewer sees: their own hand, the face-up cards, hands of players who left,
  * the public log, the secret parts of log entries addressed to them, and the
- * answer only once the game is over. Spectators (or unknown ids) get the public view.
+ * answer only once the game is over. Once secrets are revealed (see secretsRevealed) everyone
+ * also sees every hand and every secret log field, for the end-of-game case replay. Spectators (or unknown ids) get the public view.
  */
 export function viewFor(state: GameState, viewerId: PlayerId | null): PlayerView {
   const me = viewerId ? state.players.find((p) => p.id === viewerId) : undefined;
@@ -85,6 +86,7 @@ export function viewFor(state: GameState, viewerId: PlayerId | null): PlayerView
       logsUsed: p.logsUsed,
       bot: p.bot,
       revealedHand: p.left ? [...p.hand] : null,
+      finalHand: p.left || revealed ? [...p.hand] : null,
     })),
     faceUp: [...state.faceUp],
     turn: { ...state.turn },
@@ -100,9 +102,14 @@ export function viewFor(state: GameState, viewerId: PlayerId | null): PlayerView
   };
 }
 
+/**
+ * Once secrets are revealed (game over and, in Leaker mode, voting closed) every secret field
+ * goes public: who showed which card, what each log run asked and got, and the Leaker's lies.
+ * That's what the "How it was solved" replay walks through. Before then, only the listed players.
+ */
 function redact(entry: LogEntry, viewer: PlayerId | null, revealed: boolean): LogEntry {
   const event = clone(entry.event);
-  const entitled = (viewer && entry.secret?.for.includes(viewer)) || (revealed && entry.secret?.revealAtEnd);
+  const entitled = (viewer && entry.secret?.for.includes(viewer)) || revealed;
   if (entry.secret && !entitled) {
     const e = event as unknown as Record<string, unknown>;
     for (const field of entry.secret.fields) delete e[field];

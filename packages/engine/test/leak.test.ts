@@ -42,7 +42,7 @@ function taint(state: GameState, viewer: PlayerId | null): GameState {
     for (const voter of Object.keys(s.vote.votes)) if (voter !== viewer) s.vote.votes[voter] = `${SENTINEL}_VOTE`;
   }
   for (const p of s.players) {
-    if (p.id !== viewer && !p.left) p.hand = p.hand.map((_, i) => `${SENTINEL}_HAND_${p.id}_${i}`);
+    if (p.id !== viewer && !p.left && !revealed) p.hand = p.hand.map((_, i) => `${SENTINEL}_HAND_${p.id}_${i}`);
     // Clues are never public, not even after a player leaves.
     if (p.id !== viewer) {
       p.clues = p.clues.map((_, i) => ({
@@ -57,7 +57,8 @@ function taint(state: GameState, viewer: PlayerId | null): GameState {
     for (const cat of Object.keys(s.answer)) s.answer[cat] = `${SENTINEL}_ANSWER_${cat}`;
   }
   for (const entry of s.log) {
-    const entitled = (viewer && entry.secret?.for.includes(viewer)) || (revealed && entry.secret?.revealAtEnd);
+    // Every secret log field goes public once secrets are revealed (for the case replay).
+    const entitled = (viewer && entry.secret?.for.includes(viewer)) || revealed;
     if (entry.secret && !entitled) {
       const e = entry.event as unknown as Record<string, unknown>;
       for (const f of entry.secret.fields) e[f] = `${SENTINEL}_LOG_${entry.seq}_${f}`;
@@ -79,12 +80,13 @@ function allowedIds(state: GameState, viewer: PlayerId | null): Set<CardId> {
   const me = state.players.find((p) => p.id === viewer);
   me?.hand.forEach((c) => ok.add(c));
   me?.clues.forEach((clue) => clueCards(clue).forEach((c) => ok.add(c)));
-  for (const p of state.players) if (p.left) p.hand.forEach((c) => ok.add(c));
+  const revealed = secretsRevealed(state);
+  for (const p of state.players) if (p.left || revealed) p.hand.forEach((c) => ok.add(c));
   for (const { event: e } of state.log) {
     // Publicly named cards: theories and accusations are announced to the table.
     if (e.type === 'theory') Object.values(e.theory).forEach((c) => ok.add(c));
     if (e.type === 'accused') Object.values(e.accusation).forEach((c) => ok.add(c));
-    if (e.type === 'disproved' && e.card && me && (e.to === me.id || e.by === me.id)) ok.add(e.card);
+    if (e.type === 'disproved' && e.card && ((me && (e.to === me.id || e.by === me.id)) || revealed)) ok.add(e.card);
   }
   if (state.phase === 'GAME_OVER') Object.values(state.answer).forEach((c) => ok.add(c));
   return ok;
@@ -120,6 +122,7 @@ function checkViews(state: GameState): void {
     }
     for (const p of view.players) {
       if (p.id !== viewer && !p.left) expect(p.revealedHand).toBeNull();
+      if (!p.left && !secretsRevealed(state)) expect(p.finalHand ?? null).toBeNull();
     }
     if (!secretsRevealed(state)) {
       expect(view.leaker).toBeNull();
