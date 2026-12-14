@@ -537,10 +537,21 @@ export function RunLogsModal({
   const c = getCase(game.caseId);
   // The case file is public: which cards a YES would cover, so the answer means something without
   // knowing each card's hidden traits.
-  const yesCards = (q: LogQuestion) => c.categories.find((k) => k.id === q.category)?.cards.filter((card) => card.attrs[q.attr]) ?? [];
+  const catCards = (q: LogQuestion) => c.categories.find((k) => k.id === q.category)?.cards ?? [];
+  const yesCards = (q: LogQuestion) => catCards(q).filter((card) => card.attrs[q.attr]);
+  const isOut = (id: string) => !!(ruledOut?.has(id) || game.me?.hand.includes(id) || game.faceUp.includes(id));
+  // A question whose answer the player's own notes already give: every YES card struck means NO,
+  // every other card struck means YES. Still selectable, but listed last and labelled as pointless.
+  const known = (q: LogQuestion): boolean | null => {
+    const cards = catCards(q);
+    if (cards.every((card) => isOut(card.id))) return null;
+    if (cards.filter((card) => card.attrs[q.attr]).every((card) => isOut(card.id))) return false;
+    if (cards.filter((card) => !card.attrs[q.attr]).every((card) => isOut(card.id))) return true;
+    return null;
+  };
   const groups = [...new Set(questions.map((q) => q.category))].map((category) => {
-    const qs = questions.filter((q) => q.category === category);
-    return { category, label: qs[0]!.categoryLabel, questions: qs };
+    const qs = questions.filter((q) => q.category === category).map((q) => ({ q, known: known(q) }));
+    return { category, label: qs[0]!.q.categoryLabel, questions: [...qs.filter((x) => x.known === null), ...qs.filter((x) => x.known !== null)] };
   });
   return (
     <Modal open title={
@@ -564,7 +575,7 @@ export function RunLogsModal({
                 {g.label}
               </h3>
               <ul className="flex flex-col gap-1.5">
-                {g.questions.map((q) => {
+                {g.questions.map(({ q, known: answer }) => {
                   const on = pick?.category === q.category && pick.attr === q.attr;
                   return (
                     <li key={`${q.category}.${q.attr}`}>
@@ -573,15 +584,20 @@ export function RunLogsModal({
                         aria-pressed={on}
                         onClick={() => setPick(q)}
                         className={`press flex min-h-11 w-full items-center gap-3 rounded-lg border px-3 py-2 text-left font-mono text-xs ${
-                          on ? 'border-accent bg-accent/15' : 'border-line bg-panel-2 hover:border-muted'
+                          on ? 'border-accent bg-accent/15' : answer !== null ? 'border-dashed border-line bg-panel hover:border-muted' : 'border-line bg-panel-2 hover:border-muted'
                         }`}
                       >
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                          <span>{q.question}</span>
+                          <span className={answer !== null && !on ? 'text-muted' : undefined}>{q.question}</span>
+                          {answer !== null && (
+                            <span className="font-ui text-[11px] font-semibold text-ink" data-testid={`logs-known-${q.category}-${q.attr}`}>
+                              You already know: {answer ? 'YES' : 'NO'}
+                            </span>
+                          )}
                           <span className="font-ui text-[11px] leading-snug text-muted" data-testid={`logs-yes-${q.category}-${q.attr}`}>
                             <span className="font-semibold text-ink">YES</span> ({q.label}) means one of:{' '}
                             {yesCards(q).map((card, i, all) => {
-                              const out = ruledOut?.has(card.id) || game.me?.hand.includes(card.id) || game.faceUp.includes(card.id);
+                              const out = isOut(card.id);
                               return (
                                 <span key={card.id}>
                                   <span className={out ? 'line-through decoration-accent-text decoration-2' : undefined}>{card.short}</span>
@@ -627,6 +643,11 @@ export function RunLogsModal({
             </button>
           </div>
           {!pick && <p className="-mt-1 text-center font-mono text-[11px] text-muted">Pick a question first.</p>}
+          {pick && known(pick) !== null && (
+            <p className="-mt-1 text-center font-mono text-[11px] text-muted" data-testid="logs-known-warning">
+              Your notes already answer this one: it would waste your turn.
+            </p>
+          )}
         </div>
       </div>
     </Modal>
