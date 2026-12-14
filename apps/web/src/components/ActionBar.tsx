@@ -20,6 +20,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { nameOf } from '@/lib/events';
 import type { TrackedType } from '@/lib/optimistic';
 import { earlierTheory, outcomeText } from '@/lib/theories';
+import { useNotesSolved } from './companion/notesSolved';
 import { Alibi } from './Mascot';
 import { TurnJump } from './turn/TurnJump';
 import { useTurnClock } from './turn/useTurnClock';
@@ -100,6 +101,11 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   const uid = useId();
   const theoryWhyId = `${uid}-theory-why`;
   const accuseWhyId = `${uid}-accuse-locked-reason`;
+  const accuseHintId = `${uid}-accuse-hint`;
+  // My notebook is down to one card in every category and I can accuse now: light Accuse up.
+  // Only what the notes say (they can be wrong), and only on my turn, when it can be acted on.
+  const notesSolved = useNotesSolved();
+  const solvedHint = notesSolved && actions.accuse && !busy;
 
   if (game.phase === 'GAME_OVER') {
     return (
@@ -182,6 +188,14 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
               You tried this on turn {repeat.turn}. {outcomeText(game, repeat)}.
             </p>
           )}
+          {/* The notes point to one answer: a sticky note over the bar says why Accuse is glowing
+              (above the buttons, not under Accuse, where it stretched the whole row tall). */}
+          {solvedHint && (
+            <p id={accuseHintId} data-testid="accuse-hint" className="mx-auto w-fit rotate-1 bg-sticky px-2 py-1 text-center font-hand text-base leading-tight text-ink shadow-[0_2px_3px_rgb(28_26_23/0.25)] short:mx-0 short:max-w-44 short:shrink-0 short:text-left">
+              <HandPointing aria-hidden weight="bold" className="mr-1 inline size-4 align-[-2px]" />
+              Your notes point to one answer.
+            </p>
+          )}
           <div className="flex gap-2 short:flex-1">
             {actions.makeTheory && (
               // One hop and glow the moment the last row is picked: "you can go now".
@@ -259,13 +273,13 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
             {/* After a theory, Accuse hops in right behind End turn. */}
             <HopIn delay={actions.makeTheory ? null : 0.14} className="flex-col items-center gap-0.5">
               <button
-                className={`btn-danger rotate-1 px-3 ${SQUASH}`}
+                className={`btn-danger rotate-1 px-3 ${solvedHint ? 'wm-accuse-glow' : ''} ${SQUASH}`}
                 disabled={!actions.accuse}
                 aria-disabled={held}
                 aria-busy={busy === 'accuse' || undefined}
                 onClick={() => !busy && onAccuse()}
                 title={`${actions.accusationsLeft} accusations left`}
-                aria-describedby={lockedReason ? accuseWhyId : undefined}
+                aria-describedby={lockedReason ? accuseWhyId : solvedHint ? accuseHintId : undefined}
               >
                 <Icon as={HandPointing} />
                 {busy === 'accuse' ? 'Accusing…' : 'Accuse'}
@@ -276,6 +290,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                   {lockedReason}
                 </span>
               )}
+
             </HopIn>
           </div>
         </div>
@@ -367,6 +382,26 @@ const CSS = `
   box-shadow: 0 0 0 3px rgb(163 50 42 / 0.5), 0 0 0 9px rgb(163 50 42 / 0.15);
   opacity: 0;
 }
+/* The notes point to one answer: a steady coral ring round Accuse (all that shows with Fewer
+   animations), and on ::after a soft glow painted once whose opacity breathes. */
+.wm-accuse-glow { position: relative; }
+.wm-accuse-glow::before,
+.wm-accuse-glow::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.wm-accuse-glow::before { box-shadow: 0 0 0 2px var(--color-bad); }
+.wm-accuse-glow::after {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-bad) 45%, transparent), 0 0 18px 4px color-mix(in srgb, var(--color-bad) 45%, transparent);
+  opacity: 0.5;
+}
+@keyframes wm-accuse-glow {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 1; }
+}
 @keyframes wm-bar-ring {
   0% { opacity: 1; }
   100% { opacity: 0; }
@@ -374,6 +409,7 @@ const CSS = `
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-motion='reduced']) .wm-bar-breathe { animation: wm-bar-breathe 1.4s ease-in-out 0.55s infinite; }
   html:not([data-motion='reduced']) .wm-bar-ring::after { animation: wm-bar-ring 1.6s ease-out infinite; }
+  html:not([data-motion='reduced']) .wm-accuse-glow::after { animation: wm-accuse-glow 1.8s ease-in-out infinite; }
 }
 `;
 
