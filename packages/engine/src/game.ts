@@ -32,15 +32,28 @@ export const DISPROVE_SECONDS = 30;
 export const AUTO_SHOW_MIN_MS = 1500;
 export const AUTO_SHOW_JITTER_MS = 2500;
 /**
- * Leaker mode: every "couldn't disprove" (honest or a lie) goes public 1.5–8 s after the
- * player is asked, mostly early. The Leaker can only pretend inside that window.
+ * Leaker mode: every "couldn't disprove" (honest or a lie) and every automatic single-card show
+ * goes public 1.5–20 s after the player is asked, mostly early (see leakerPassDelay).
  */
-export const LEAKER_PASS_MAX_MS = 8000;
+export const LEAKER_PASS_MAX_MS = 20_000;
+/**
+ * Leaker mode: how long the Leaker may pretend after being asked. Long enough to read the theory
+ * and decide, even in a first game, and still inside the time an honest pass can take.
+ */
+export const LEAKER_LIE_MS = 15_000;
 
-/** A Leaker-mode pass delay: 1.5–8 s (times ctx.timeScale), skewed short so the game doesn't drag. */
-export function leakerPassDelay(ctx: ActionContext): number {
-  const u = ctx.rng.int(1001) / 1000;
-  return Math.round((AUTO_SHOW_MIN_MS + (LEAKER_PASS_MAX_MS - AUTO_SHOW_MIN_MS) * u * u) * (ctx.timeScale ?? 1));
+/**
+ * A Leaker-mode pass delay: 1.5–20 s (times ctx.timeScale), skewed short so honest passes stay
+ * quick (median under 3 s, mean about 5 s), with a tail long enough that a slow lie still looks
+ * like an honest pass (about one honest pass in eight takes 12 s or more). With `atLeastMs`, the
+ * same draw limited to times from then on, so it is exactly how an honest pass that ran that
+ * long ends.
+ */
+export function leakerPassDelay(ctx: ActionContext, atLeastMs = 0): number {
+  const span = LEAKER_PASS_MAX_MS - AUTO_SHOW_MIN_MS;
+  const u0 = Math.max(0, Math.min(1, (atLeastMs - AUTO_SHOW_MIN_MS) / span)) ** (1 / 4);
+  const u = u0 + ((1 - u0) * ctx.rng.int(1001)) / 1000;
+  return Math.round((AUTO_SHOW_MIN_MS + span * u ** 4) * (ctx.timeScale ?? 1));
 }
 export const PIP_TURNS = 2;
 export const MAX_WRONG_ACCUSATIONS = 3;
@@ -295,16 +308,21 @@ function askAround(s: GameState, out: LogEntry[], theorist: PlayerId, sel: Selec
       return;
     }
     const canLie = p.id === s.leaker && s.leaksLeft > 0;
-    // A single match is shown automatically, for the Leaker too: if theirs waited for a click
-    // (or ran out of time) when anyone else's would have shown itself, the timing would out
-    // them. In Leaker mode it lands in the same 1.5–8 s window as a pass, and the Leaker can
-    // still pretend until then.
+    // A single match is shown automatically, for the Leaker too: if theirs waited for the full
+    // 30 s clock when anyone else's would have shown itself, the timing would out them. In
+    // Leaker mode every single match lands in the same 1.5–20 s spread as a pass. A Leaker who
+    // may still pretend gets the whole lie window to decide (showing or pretending sooner is
+    // up to them); if they don't, their card goes at a time drawn the way an honest automatic
+    // show that ran past the window would end, never on the dot.
     const auto = valid.length === 1;
+    const lieUntil = ctx.now + Math.round(LEAKER_LIE_MS * (ctx.timeScale ?? 1));
     const deadline = !auto
       ? ctx.now + DISPROVE_SECONDS * 1000
-      : s.leaker !== null
-        ? ctx.now + leakerPassDelay(ctx)
-        : ctx.now + AUTO_SHOW_MIN_MS + ctx.rng.int(AUTO_SHOW_JITTER_MS + 1);
+      : canLie
+        ? ctx.now + leakerPassDelay(ctx, LEAKER_LIE_MS)
+        : s.leaker !== null
+          ? ctx.now + leakerPassDelay(ctx)
+          : ctx.now + AUTO_SHOW_MIN_MS + ctx.rng.int(AUTO_SHOW_JITTER_MS + 1);
     s.pending = {
       theorist,
       theory: sel,
@@ -317,7 +335,7 @@ function askAround(s: GameState, out: LogEntry[], theorist: PlayerId, sel: Selec
       ...(canLie
         ? {
             passAt: ctx.now + leakerPassDelay(ctx),
-            lieUntil: auto ? deadline : ctx.now + Math.round(LEAKER_PASS_MAX_MS * (ctx.timeScale ?? 1)),
+            lieUntil,
           }
         : {}),
     };

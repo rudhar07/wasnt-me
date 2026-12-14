@@ -7,8 +7,12 @@ import {
   getCase,
   initialKnowledge,
   isConsistent,
+  AUTO_SHOW_JITTER_MS,
+  AUTO_SHOW_MIN_MS,
+  LEAKER_LIE_MS,
   LEAKER_LIES,
   LEAKER_PASS_MAX_MS,
+  leakerPassDelay,
   POINTS,
   seededRng,
   SYSTEM,
@@ -77,7 +81,8 @@ describe('lying', () => {
 
     // Pretending is only possible inside the window an honest pass could take.
     const { startedAt, passAt, lieUntil } = s.pending!;
-    expect(lieUntil).toBe(startedAt + LEAKER_PASS_MAX_MS);
+    expect(lieUntil).toBe(startedAt + LEAKER_LIE_MS);
+    expect(LEAKER_LIE_MS).toBeLessThanOrEqual(LEAKER_PASS_MAX_MS);
     expectError(s, 'p3', { type: 'lie' }, 'NOT_ALLOWED', lieUntil! + 1);
     // A quick lie stays private until the moment drawn for an honest pass.
     s = act(s, 'p3', { type: 'lie' }, startedAt);
@@ -138,6 +143,87 @@ describe('lying', () => {
     const h = skipPasses(act(honest, 'p1', { type: 'makeTheory', theory }, 0));
     expect(h.pending).toMatchObject({ disprover: 'p3', auto: true, canLie: false });
     expect(h.pending!.deadline - h.pending!.startedAt).toBeLessThanOrEqual(LEAKER_PASS_MAX_MS);
+  });
+
+  it('a Leaker with one matching card gets a fair window to decide, and the card still goes at a time an honest show could take', () => {
+    const theory = { who: 'founder', how: 'rm_rf', where: 'rooftop' };
+    const undecided: number[] = [];
+    for (let seed = 1; seed <= 60; seed++) {
+      const rng = seededRng(seed);
+      let s = act(leakerFour(), 'p1', { type: 'makeTheory', theory }, 0, rng);
+      // p2 has nothing: let that pass go public (with this seed's draws, so p3's time varies too).
+      s = act(s, SYSTEM, { type: 'timeout' }, s.pending!.deadline, rng);
+      const p = s.pending!;
+      expect(p).toMatchObject({ disprover: 'p3', validCards: ['rooftop'], canLie: true, auto: true });
+      // At least 15 s to read the theory and choose (the old window could be under 2 s).
+      expect(LEAKER_LIE_MS).toBeGreaterThanOrEqual(15_000);
+      expect(p.lieUntil! - p.startedAt).toBe(LEAKER_LIE_MS);
+      expect(viewFor(s, 'p3').pending!.lieUntil).toBe(p.lieUntil);
+      // Left alone, the card is shown only after the window, and never later than an honest show.
+      expect(p.deadline).toBeGreaterThanOrEqual(p.lieUntil!);
+      expect(p.deadline - p.startedAt).toBeLessThanOrEqual(LEAKER_PASS_MAX_MS);
+      undecided.push(p.deadline - p.startedAt);
+      // Everyone else still sees the same nominal 30 s clock.
+      for (const v of ['p1', 'p2', 'p4', null]) expect(viewFor(s, v).pending!.deadline).toBe(p.startedAt + DISPROVE_SECONDS * 1000);
+
+      // A lie at the last moment is still allowed and goes public when the drawn pass would, or
+      // at once if that's already gone (an honest pass can take that long too). One a moment
+      // later is refused.
+      expectError(s, 'p3', { type: 'lie' }, 'NOT_ALLOWED', p.lieUntil! + 1);
+      let late = act(s, 'p3', { type: 'lie' }, p.lieUntil!);
+      if (p.passAt! > p.lieUntil!) {
+        expect(late.pending).toMatchObject({ disprover: 'p3', lied: true, deadline: p.passAt });
+        late = act(late, SYSTEM, { type: 'timeout' }, p.passAt!);
+      }
+      expect(late.pending?.disprover).toBe('p4');
+      expect(late.log.at(-1)!.event).toEqual({ type: 'couldNotDisprove', player: 'p3', lie: true });
+      // A quick lie still waits for the drawn pass time.
+      const quick = act(s, 'p3', { type: 'lie' }, p.startedAt + 500);
+      expect(quick.pending).toMatchObject({ lied: true, deadline: Math.max(p.startedAt + 500, p.passAt!) });
+      // Showing the card is up to them at any time, like anyone with one match.
+      expect(act(s, 'p3', { type: 'disprove', card: 'rooftop' }, p.startedAt + 9000).lastTheory).toMatchObject({ disprover: 'p3', card: 'rooftop' });
+      // Running out the window shows the card as an automatic show, never a "ran out of time" pick.
+      const shown = act(s, SYSTEM, { type: 'timeout' }, p.deadline);
+      expect(shown.log.at(-1)!.event).toEqual({ type: 'disproved', by: 'p3', to: 'p1', card: 'rooftop' });
+    }
+    // The undecided show time isn't on the dot (which would give the Leaker away), it's spread out.
+    expect(new Set(undecided).size).toBeGreaterThan(20);
+
+    // With no lies left there's nothing to decide: one card is shown as quickly as anyone's.
+    const spent = leakerFour();
+    spent.leaksLeft = 0;
+    const q = skipPasses(act(spent, 'p1', { type: 'makeTheory', theory }, 0));
+    expect(q.pending).toMatchObject({ disprover: 'p3', canLie: false, auto: true });
+    expect(q.pending!.lieUntil).toBeUndefined();
+  });
+
+  it('honest passes and single-card shows stay quick, with a tail long enough to hide a slow lie', () => {
+    const rng = seededRng(5);
+    const draws = Array.from({ length: 4000 }, () => leakerPassDelay({ now: 0, rng }));
+    const sorted = [...draws].sort((a, b) => a - b);
+    expect(sorted[0]).toBeGreaterThanOrEqual(AUTO_SHOW_MIN_MS);
+    expect(sorted.at(-1)).toBeLessThanOrEqual(LEAKER_PASS_MAX_MS);
+    // Most are over in a few seconds...
+    expect(sorted[Math.floor(draws.length / 2)]).toBeLessThan(3200);
+    expect(draws.reduce((a, b) => a + b, 0) / draws.length).toBeLessThan(5600);
+    // ...but plenty run as long as a Leaker who reads the theory before pretending.
+    expect(draws.filter((d) => d >= 12_000).length / draws.length).toBeGreaterThan(0.1);
+    expect(draws.filter((d) => d >= LEAKER_LIE_MS).length / draws.length).toBeGreaterThan(0.05);
+    // The draw that starts after the lie window ends the way those long honest ones do.
+    const late = Array.from({ length: 500 }, () => leakerPassDelay({ now: 0, rng }, LEAKER_LIE_MS));
+    expect(Math.min(...late)).toBeGreaterThanOrEqual(LEAKER_LIE_MS);
+    expect(Math.max(...late)).toBeLessThanOrEqual(LEAKER_PASS_MAX_MS);
+    const tail = draws.filter((d) => d >= LEAKER_LIE_MS);
+    const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    expect(Math.abs(mean(late) - mean(tail))).toBeLessThan(600);
+
+    // Without Leaker mode nothing changes: one matching card shows in 1.5–4 s.
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = act(riggedFour(), 'p1', { type: 'makeTheory', theory: { who: 'founder', how: 'rm_rf', where: 'rooftop' } }, 0, seededRng(seed));
+      expect(s.pending).toMatchObject({ disprover: 'p3', auto: true, canLie: false });
+      expect(s.pending!.deadline).toBeGreaterThanOrEqual(AUTO_SHOW_MIN_MS);
+      expect(s.pending!.deadline).toBeLessThanOrEqual(AUTO_SHOW_MIN_MS + AUTO_SHOW_JITTER_MS);
+    }
   });
 
   it('a Leaker who leaves before their lie lands shows a real card instead of outing themselves', () => {
