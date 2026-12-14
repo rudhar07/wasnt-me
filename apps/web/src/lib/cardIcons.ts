@@ -103,6 +103,15 @@ import {
   FileText,
   Microphone,
   Timer,
+  Certificate,
+  Phone,
+  CoffeeBean,
+  TShirt,
+  WashingMachine,
+  SoccerBall,
+  Medal,
+  Brain,
+  Couch,
   type Icon,
 } from '@/components/icons/Phosphor';
 
@@ -138,6 +147,11 @@ const ICONS: Record<string, Icon> = {
   lunch: ForkKnife,
   rehearsal: MicrophoneStage,
   deploy_2am: MoonStars,
+  // Postmortem: spare cards (Even deal)
+  freelancer: Headphones,
+  expired_cert: Certificate,
+  phone_booth: Phone,
+  chai_break: CoffeeBean,
 
   // Stolen proof: who
   professor: ChalkboardTeacher,
@@ -165,6 +179,11 @@ const ICONS: Record<string, Icon> = {
   tea_time: TeaBag,
   dinner: Wine,
   all_nighter: MoonStars,
+  // Stolen proof: spare cards (Even deal)
+  olympiad_kid: Medal,
+  by_heart: Brain,
+  faculty_lounge: Couch,
+  morning_lecture: Exam,
 
   // Maggi: who
   roommate: Bed,
@@ -252,6 +271,11 @@ const ICONS: Record<string, Icon> = {
   printout_run: FileText,
   viva: Microphone,
   portal_close: Timer,
+  // Maggi: spare cards (Even deal)
+  fresher: Backpack,
+  iron: TShirt,
+  laundry: WashingMachine,
+  sports_hour: SoccerBall,
 };
 
 /** Kept for ids that only exist in a newer case than this build knows. */
