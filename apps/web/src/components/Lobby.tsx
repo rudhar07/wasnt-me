@@ -3,7 +3,7 @@
 import { activeCategories, findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Settings } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
 import type { TrackedType } from '@/lib/optimistic';
 import { FeedbackButton } from './Feedback';
@@ -13,6 +13,7 @@ import { CircleOne, FormRow, TickBox } from './lobby/FormControls';
 import { InvitePanel } from './lobby/InvitePanel';
 import { useLonelyNudge } from './lobby/InviteNudge';
 import { LobbyAlibi } from './lobby/LobbyAlibi';
+import { SoloCrew } from './lobby/SoloCrew';
 import { isSoloRoom, useSoloBots } from './lobby/useSoloBots';
 import { Scoreboard } from './Scoreboard';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
@@ -95,8 +96,11 @@ export function Lobby({
   const fewer = useFewerAnimations();
   const humans = room.members.filter((m) => !m.bot).length;
   // Came in through "Play vs bots" and still the only person here: a game to start, not a party
-  // to gather, so the invite slip waits below the folder (still there if a friend wants in).
+  // to gather. The lobby is a short sheet then (case, bots, timer, Start), with the invite slip
+  // and the big-table settings folded away under "Invite a friend instead".
   const solo = isHost && humans === 1 && isSoloRoom(room.code);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const foldId = useId();
   const bots = room.members.filter((m) => m.bot).length;
   // A full table has no seat to invite anyone to: the slip goes below the folder then too.
   const inviteUp = !solo && humans < 3 && players.length < MAX_PLAYERS;
@@ -135,8 +139,11 @@ export function Lobby({
   useSoloBots(room, send);
   // The room code takes focus once per visit here (arriving, back from a game or the profile
   // form), and only the slip's first mount gets it.
+  // Not in a solo game: the slip starts folded away there, and the case is what you came for.
   const focusClaimed = useRef(false);
-  const claimFocus = useCallback(() => !focusClaimed.current && (focusClaimed.current = true), []);
+  const soloRef = useRef(solo);
+  soloRef.current = solo;
+  const claimFocus = useCallback(() => !soloRef.current && !focusClaimed.current && (focusClaimed.current = true), []);
   const invite = <InvitePanel code={room.code} nudge={nudge} alone={alone} claimFocus={claimFocus} />;
   // Kicking a person takes two taps (the button sits right under their name, easy to brush on a
   // phone); a bot goes on the first.
@@ -162,7 +169,8 @@ export function Lobby({
   };
   // Short of players with nobody away: the bot buttons go in the sign-off strip, right above
   // Start, so a host on a phone fills the table without scrolling down to the folder for them.
-  const botsInStrip = isHost && here < MIN_PLAYERS && away === 0 && seatsFree > 0;
+  // (The solo sheet is short enough to keep them with the bots.)
+  const botsInStrip = !solo && isHost && here < MIN_PLAYERS && away === 0 && seatsFree > 0;
   // Someone here already had your name, so the server numbered yours ("Arjun 2"): say so rather
   // than let it look like a typo. Only a number added to the name you asked for counts, so an
   // edit still on its way to the server doesn't read as a rename.
@@ -172,11 +180,35 @@ export function Lobby({
   const optional = c?.categories.filter((cat) => cat.optional) ?? [];
   const optionalLabel = `Include ${optional.map((cat) => cat.label).join(' & ')}`;
 
+  const leakerRow = (
+    <FormRow
+      {...flashRow}
+      watch={room.settings.leakerMode}
+      label="Leaker mode"
+      hint={
+        !leakerShort
+          ? 'One secret player may pretend they can’t disprove, twice. Vote them out at the end.'
+          : room.settings.leakerMode
+            ? `Off for now: needs ${LEAKER_MIN_PLAYERS}+ players, ${here} here. Comes on when ${leakerShort} more join${leakerShort > 1 ? '' : 's'}.`
+            : `Needs ${LEAKER_MIN_PLAYERS}+ players. One secret player may lie twice.`
+      }
+    >
+      <TickBox
+        label="Leaker mode"
+        checked={room.settings.leakerMode}
+        disabled={!isHost}
+        held={leakerShort ? `Off till ${LEAKER_MIN_PLAYERS}` : undefined}
+        heldWhy={`Off for now: needs ${LEAKER_MIN_PLAYERS} or more players.`}
+        onChange={(v) => update({ leakerMode: v })}
+      />
+    </FormRow>
+  );
+
   return (
     <main className="desk flex min-h-dvh w-full flex-col overflow-x-clip">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 pt-4 pb-8 sm:max-w-2xl lg:max-w-5xl">
         <nav aria-label="Room" className="flex items-center justify-between gap-2">
-          <span className="truncate font-mono text-xs tracking-widest text-muted uppercase">Room {room.code} · briefing</span>
+          <span className="truncate font-mono text-xs tracking-widest text-muted uppercase">{solo ? 'You vs the bots' : `Room ${room.code}`} · briefing</span>
           <span className="flex shrink-0 gap-2">
             <button className="btn-ghost px-3 text-xs" onClick={onEditProfile}>
               Edit me
@@ -196,8 +228,27 @@ export function Lobby({
             code typed out again), and each glides to its new place instead of jumping. */}
         {(inviteUp ? ['invite', 'folder'] : ['folder', 'invite']).map((k) =>
           k === 'invite' ? (
-            <motion.div key="invite" layout={fewer ? false : 'position'} transition={{ layout: { type: 'spring', stiffness: 420, damping: 40 } }}>
-              {invite}
+            <motion.div key="invite" layout={fewer ? false : 'position'} transition={{ layout: { type: 'spring', stiffness: 420, damping: 40 } }} className="flex flex-col gap-4">
+              {/* Playing the bots: the slip (and the settings only a bigger table needs) wait
+                  folded under here. Hidden rather than taken away, so it's the same slip if a
+                  friend does come in and the lobby opens up. */}
+              {solo && (
+                <button type="button" className="btn-ghost self-center px-4 text-sm" aria-expanded={inviteOpen} aria-controls={foldId} onClick={() => setInviteOpen((o) => !o)}>
+                  <Ink name="users" />
+                  <span>Invite a friend instead</span>
+                  <span aria-hidden className={`transition-transform ${inviteOpen ? 'rotate-180' : ''}`}>
+                    ▾
+                  </span>
+                </button>
+              )}
+              <div id={foldId} className={solo && !inviteOpen ? 'hidden' : 'flex flex-col gap-4'}>
+                {invite}
+                {solo && (
+                  <div className="paper px-4 py-1 sm:px-5" style={{ rotate: '-0.4deg' }}>
+                    {leakerRow}
+                  </div>
+                )}
+              </div>
             </motion.div>
           ) : (
         /* Room above for the folder's tab, and for Alibi where he peeks over its top edge. */
@@ -209,7 +260,7 @@ export function Lobby({
             <LobbyAlibi need={need} isHost={isHost} />
           </div>
           <div className="folder relative z-10 grid gap-5 p-3 pt-5 sm:p-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-            <span className="folder-tab font-mono text-[11px] tracking-widest uppercase">Case open · {room.code}</span>
+            <span className="folder-tab font-mono text-[11px] tracking-widest uppercase">Case open{solo ? '' : ` · ${room.code}`}</span>
 
             <CaseSheet c={shown} settings={room.settings} assignedBy={isHost ? 'you' : hostName}>
               <fieldset className="mt-1 border-t border-dashed border-line pt-1">
@@ -273,31 +324,14 @@ export function Lobby({
                       onChange={(v) => update({ turnSeconds: v })}
                     />
                   </FormRow>
-                  <FormRow
-                    {...flashRow}
-                    watch={room.settings.leakerMode}
-                    label="Leaker mode"
-                    hint={
-                      !leakerShort
-                        ? 'One secret player may pretend they can’t disprove, twice. Vote them out at the end.'
-                        : room.settings.leakerMode
-                          ? `Off for now: needs ${LEAKER_MIN_PLAYERS}+ players, ${here} here. Comes on when ${leakerShort} more join${leakerShort > 1 ? '' : 's'}.`
-                          : `Needs ${LEAKER_MIN_PLAYERS}+ players. One secret player may lie twice.`
-                    }
-                  >
-                    <TickBox
-                      label="Leaker mode"
-                      checked={room.settings.leakerMode}
-                      disabled={!isHost}
-                      held={leakerShort ? `Off till ${LEAKER_MIN_PLAYERS}` : undefined}
-                      heldWhy={`Off for now: needs ${LEAKER_MIN_PLAYERS} or more players.`}
-                      onChange={(v) => update({ leakerMode: v })}
-                    />
-                  </FormRow>
+                  {!solo && leakerRow}
                 </div>
               </fieldset>
             </CaseSheet>
 
+            {solo ? (
+              <SoloCrew players={players} youId={room.you?.id} botsAsked={botsAsked} seatsFree={seatsFree} onRemove={(id) => kick(id, true)} onAdd={addBot} />
+            ) : (
             <section aria-labelledby="personnel" className="flex min-w-0 flex-col gap-3 px-1 pb-2">
               <div className="flex items-baseline justify-between gap-3">
                 <h2 id="personnel" className="font-display text-xl tracking-wide uppercase">
@@ -426,6 +460,7 @@ export function Lobby({
                 </div>
               )}
             </section>
+            )}
           </div>
         </motion.div>
           ),
