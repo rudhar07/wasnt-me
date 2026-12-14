@@ -114,10 +114,12 @@ export function Companion({
       data-companion
       // Until the bar is measured (and on wide screens) the classes place it: ~150px bar on phones.
       // A sideways phone has no spare height: he would sit on top of the board's cards, so he sits out.
+      // A short laptop window folds the log to a one-line strip: 20px up he stood on the bottom of
+      // the board's action bar, over Accuse, and every bubble had to go over the bar's buttons.
       className={
         perched
           ? 'pointer-events-none fixed z-[60]'
-          : `pointer-events-none fixed right-3 bottom-[calc(10rem+env(safe-area-inset-bottom))] z-30 lg:right-[calc(var(--nb-w)+30px)] lg:bottom-5 short:hidden ${away ? 'invisible' : ''}`
+          : `pointer-events-none fixed right-3 bottom-[calc(10rem+env(safe-area-inset-bottom))] z-30 lg:right-[calc(var(--nb-w)+30px)] lg:bottom-5 lg:[@media(max-height:900px)]:bottom-1 short:hidden ${away ? 'invisible' : ''}`
       }
       style={perched ? { top: perch.top, left: perch.left } : barHeight !== null ? { bottom: barHeight + GAP } : undefined}
     >
