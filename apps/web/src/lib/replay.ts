@@ -303,7 +303,11 @@ export function stepText(
       const id = s[cat];
       const h = id ? holders[id] : undefined;
       if (!id || !h) return [];
-      const at = h.kind === 'answer' ? 'in the case file (the answer)' : h.kind === 'table' ? 'face-up on the table' : h.player === meId ? 'in your hand' : `in ${name(h.player)}’s hand`;
+      // A hand whose player left the game went face-up for everyone then: say so, or it reads as hidden all game.
+      if (h.kind !== 'hand') return [`${card(id)} ${h.kind === 'answer' ? 'in the case file (the answer)' : 'face-up on the table'}`];
+      const you = h.player === meId;
+      const gone = game.players.some((p) => p.id === h.player && p.left) ? `, face-up once ${you ? 'you' : name(h.player)} left` : '';
+      const at = `${you ? 'in your hand' : `in ${name(h.player)}’s hand`}${gone}`;
       return [`${card(id)} ${at}`];
     });
     return parts.length ? [`Where they were: ${list(parts)}.`] : [];

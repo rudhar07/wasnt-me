@@ -121,6 +121,11 @@ describe('buildReplay', () => {
     expect(forSpectator.steps.map((x) => x.kind)).toEqual(['open', 'theory', 'left', 'accusation', 'end']);
     expect(forSpectator.steps[2]).toMatchObject({ kind: 'left', player: 'p2', cards: HANDS.p2 });
     expect((forSpectator.steps[1] as ReplayTheory).answers[1]).toEqual({ player: 'p3', did: 'showed', card: 'pm', picked: null });
+    // A leaver's hand went face-up: the replay says so wherever it places one of their cards.
+    const view = viewFor(s, null);
+    const theory = { ...(forSpectator.steps[1] as ReplayTheory), theory: { who: 'tenx', how: 'friday_deploy', where: 'pingpong' } };
+    const where = stepText(view, theory, null, forSpectator.holders).lines.find((l) => l.startsWith('Where they were'));
+    expect(where).toContain(`${cardName('tenx')} in Priya’s hand, face-up once Priya left`);
   });
 
   it('Leaker mode: not ready while the vote is open; once it closes, the lie and the card they sat on', () => {
