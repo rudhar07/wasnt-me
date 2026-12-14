@@ -1,7 +1,7 @@
 'use client';
 
 import { ROOM_CODE_ALPHABET, ROOM_CODE_RE } from '@wasnt-me/server/protocol';
-import { BookOpenText, Robot } from '@phosphor-icons/react';
+import { ArrowUUpLeft, BookOpenText, Robot } from '@phosphor-icons/react';
 import { useRouter } from 'next/navigation';
 import { motion, useAnimate } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -17,7 +17,7 @@ import { Alibi } from './Mascot';
 import { setSoloFlag } from './lobby/useSoloBots';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { ShortRules } from './rules/ShortRules';
-import { useReturning } from './landing/useReturning';
+import { agoText, useReturning } from './landing/useReturning';
 
 const CODE_ERROR = 'Room codes are 4 letters, like KXRT.';
 
@@ -103,6 +103,13 @@ export function Landing() {
       setTries((n) => n + 1);
       setOpening(null);
     }
+  }
+
+  // Back into the room you left: the room page rejoins you as before.
+  function backTo(room: string) {
+    if (busy) return;
+    setLeaving(true);
+    router.push(`/${room}`);
   }
 
   function join(e: React.SyntheticEvent) {
@@ -211,6 +218,20 @@ export function Landing() {
               <p className="-mt-2 -mb-1 font-hand text-xl leading-tight text-pen">
                 Welcome back, <span className="break-words text-ink">{returning.name}</span>.
               </p>
+            )}
+            {returning?.room && (
+              <div className="flex flex-col gap-1">
+                <button
+                  type="button"
+                  className="btn-ghost min-h-12 w-full gap-2"
+                  onClick={() => backTo(returning.room!.code)}
+                  disabled={busy || !live}
+                >
+                  <ArrowUUpLeft aria-hidden weight="bold" className="size-[1.1em] shrink-0" />
+                  Back to room <span className="font-mono tracking-widest">{returning.room.code}</span>
+                </button>
+                <p className="font-ui text-sm text-muted">You left {agoText(returning.room.leftAt)}. It may still be open.</p>
+              </div>
             )}
 
             <div className="flex flex-col gap-2">
