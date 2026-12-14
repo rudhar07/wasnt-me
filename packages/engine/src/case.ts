@@ -96,8 +96,12 @@ export function validateCase(c: Case): string[] {
       const yes = cat.cards.filter((k) => k.attrs[a.id] === true).length;
       if (yes === 0 || yes === cat.cards.length) problems.push(`attribute ${cat.id}.${a.id} must split the category`);
     }
+    if (cat.clueForms?.oneOf && !cat.clueForms.oneOf.includes('{list}')) problems.push(`category ${cat.id} oneOf form needs {list}`);
   }
   if (c.clueSenders.length === 0) problems.push('case needs at least one clue sender');
+  for (const sender of Object.keys(c.senderVoices ?? {})) {
+    if (!c.clueSenders.includes(sender)) problems.push(`voice for unknown sender ${sender}`);
+  }
   if (!c.chatChannel) problems.push('case needs a chat channel name');
   if (!c.reveal.headline || !c.reveal.reportTitle || !c.reveal.causeLabel || !c.reveal.footnote) problems.push('case needs reveal copy');
   return problems;

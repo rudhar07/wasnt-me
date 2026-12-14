@@ -39,12 +39,30 @@ describe('tipRuledOut', () => {
     expect(out.length).toBeLessThan(attrCat.cards.length);
   });
 
-  it('leaves "if … then …" tips to the player', () => {
+  it('rules out every card left off an "it was one of these" shortlist', () => {
+    const list = [who.cards[1]!.id, who.cards[3]!.id, who.cards[4]!.id];
+    const out = tipRuledOut(withTips([{ type: 'ONE_OF', category: 'who', cards: list, sender: '@ops-bot' }]))[0]!.cards;
+    expect(out).toEqual(who.cards.map((k) => k.id).filter((id) => !list.includes(id)));
+  });
+
+  it('rules out the pivot and everything after it for "it happened before …"', () => {
+    const when = c.categories.find((k) => k.ordered)!;
+    const view = withTips([{ type: 'TIME_ORDER', category: when.id, card: when.cards[2]!.id, before: true, sender: '@on-call' }], { includeOptional: true });
+    expect(tipRuledOut(view)[0]!.cards).toEqual(when.cards.slice(2).map((k) => k.id));
+  });
+
+  it('leaves tips that tie two categories to the player', () => {
     const a = { category: 'who', card: who.cards[0]!.id };
     const b = { category: c.categories[1]!.id, card: c.categories[1]!.cards[0]!.id };
     const view = withTips([
       { type: 'PAIR_NOT', a, b, sender: '@ops-bot' },
       { type: 'IF_THEN', a, b, sender: '@cofounder' },
+      {
+        type: 'EITHER',
+        a: { category: 'who', attr: who.attributes[0]!.id, value: true },
+        b: { category: c.categories[1]!.id, attr: c.categories[1]!.attributes[0]!.id, value: false },
+        sender: '@on-call',
+      },
     ]);
     expect(tipRuledOut(view)).toEqual([]);
   });

@@ -53,7 +53,14 @@ export interface Category {
    * How clues talk about one card of this category. Tokens: {ref}, {phrase}.
    * `is` = "the answer is this card" (e.g. "it was {ref}"), `isNot` = the negation (e.g. "it wasn't {ref}").
    */
-  clueForms: { is: string; isNot: string };
+  clueForms: {
+    is: string;
+    isNot: string;
+    /** "it was one of these" shortlists. Token: {list} (card refs joined with commas and "or"). Default "it was {list}". */
+    oneOf?: string;
+  };
+  /** The cards are listed in time order (When), so tips can say "it happened before Lunch". */
+  ordered?: boolean;
 }
 
 export interface Case {
@@ -78,6 +85,11 @@ export interface Case {
   chatChannel: string;
   /** In-world chat handles used for clues. */
   clueSenders: string[];
+  /**
+   * How each sender talks: a few openers and sign-offs, one of each picked per tip ('' = none).
+   * Bodies start lower-case, so an opener ends with ", " or ": ". A sign-off starts with a space.
+   */
+  senderVoices?: Record<string, { open: string[]; close: string[] }>;
 }
 
 // ---------------------------------------------------------------------------
@@ -129,7 +141,14 @@ export interface CardRef {
   card: CardId;
 }
 
-export type ClueType = 'ATTRIBUTE' | 'DOUBLE_NO' | 'PAIR_NOT' | 'IF_THEN';
+export type ClueType = 'ATTRIBUTE' | 'DOUBLE_NO' | 'PAIR_NOT' | 'IF_THEN' | 'ONE_OF' | 'TIME_ORDER' | 'EITHER';
+
+/** One trait of one category's answer card, e.g. { category: 'who', attr: 'senior', value: true }. */
+export interface TraitRef {
+  category: CategoryId;
+  attr: string;
+  value: boolean;
+}
 
 export type ClueLogic =
   /** answer[category] has attrs[attr] === value */
@@ -139,9 +158,16 @@ export type ClueLogic =
   /** not (answer[a.category] == a.card and answer[b.category] == b.card) */
   | { type: 'PAIR_NOT'; a: CardRef; b: CardRef }
   /** answer[a.category] != a.card or answer[b.category] == b.card */
-  | { type: 'IF_THEN'; a: CardRef; b: CardRef };
+  | { type: 'IF_THEN'; a: CardRef; b: CardRef }
+  /** answer[category] is one of these cards (a shortlist, never the whole category) */
+  | { type: 'ONE_OF'; category: CategoryId; cards: CardId[] }
+  /** answer[category] comes before (or after) `card` in the category's time order */
+  | { type: 'TIME_ORDER'; category: CategoryId; card: CardId; before: boolean }
+  /** at least one of two traits (of two different categories) holds */
+  | { type: 'EITHER'; a: TraitRef; b: TraitRef };
 
-export type Clue = ClueLogic & { sender: string };
+/** `v` picks the wording (see clueText); clues without it read the plain way. */
+export type Clue = ClueLogic & { sender: string; v?: number };
 
 export interface GamePlayer extends PlayerInit {
   bot: BotLevel | null;

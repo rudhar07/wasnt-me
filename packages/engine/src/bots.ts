@@ -37,7 +37,7 @@ const SHARP_NEAR_BEST = 0.85;
 /** Sharp: chance of a calculated guess between the last two answers when someone else looks close. */
 const SHARP_GAMBLE = 0.5;
 /** Clue kinds an easy bot can't be bothered to work through. */
-const EASY_SKIPS_CLUE: ReadonlySet<ClueLogic['type']> = new Set(['PAIR_NOT', 'IF_THEN']);
+const EASY_SKIPS_CLUE: ReadonlySet<ClueLogic['type']> = new Set(['PAIR_NOT', 'IF_THEN', 'EITHER']);
 
 /** The action this bot wants to take right now, or null if it has nothing to do. */
 export function botAction(view: PlayerView, level: BotLevel, rng: Rng): Action | null {

@@ -14,7 +14,7 @@ export const stolenProof: Case = {
       id: 'who',
       label: 'Who',
       optional: false,
-      clueForms: { is: 'it was {ref}', isNot: "it wasn't {ref}" },
+      clueForms: { is: 'it was {ref}', isNot: "it wasn't {ref}", oneOf: "it was {list}" },
       attributes: [
         {
           id: 'staff',
@@ -70,7 +70,7 @@ export const stolenProof: Case = {
       id: 'how',
       label: 'How',
       optional: false,
-      clueForms: { is: 'someone {phrase}', isNot: 'nobody {phrase}' },
+      clueForms: { is: 'someone {phrase}', isNot: 'nobody {phrase}', oneOf: "it came down to {list}" },
       attributes: [
         {
           id: 'digital',
@@ -126,7 +126,7 @@ export const stolenProof: Case = {
       id: 'where',
       label: 'Where',
       optional: false,
-      clueForms: { is: 'it happened {phrase}', isNot: "it wasn't {phrase}" },
+      clueForms: { is: 'it happened {phrase}', isNot: "it wasn't {phrase}", oneOf: "the scene was {list}" },
       attributes: [
         {
           id: 'ground_floor',
@@ -182,7 +182,8 @@ export const stolenProof: Case = {
       id: 'when',
       label: 'When',
       optional: true,
-      clueForms: { is: 'it was {phrase}', isNot: "it wasn't {phrase}" },
+      ordered: true,
+      clueForms: { is: 'it was {phrase}', isNot: "it wasn't {phrase}", oneOf: "it happened around {list}" },
       attributes: [
         {
           id: 'daylight',
@@ -241,5 +242,16 @@ export const stolenProof: Case = {
     footnote: 'Recommendation: make copies. Of everything. Forever.',
   },
   chatChannel: '#maths-dept',
-  clueSenders: ['@dept-admin', '@night-porter', '@grad-lounge', '@coffee-machine', '@preprint-bot', '@security-desk'],
+  clueSenders: ['@dept-admin', '@night-porter', '@grad-lounge', '@coffee-machine', '@preprint-bot', '@security-desk', "@reviewer-2", "@arxiv-alerts", "@library-ghost"],
+  senderVoices: {
+    "@dept-admin": { open: ["", "Per department records, ", "Kind reminder: "], close: ["", " Please fill in the form."] },
+    "@night-porter": { open: ["", "On my rounds I noticed: ", "Saw it from the lodge: "], close: ["", " I lock up at midnight."] },
+    "@grad-lounge": { open: ["", "lounge rumour: ", "heard this over the kettle: "], close: ["", " Don’t quote me."] },
+    "@coffee-machine": { open: ["", "[brewing] ", "[descale soon] "], close: ["", " Insert coin for more."] },
+    "@preprint-bot": { open: ["", "[new submission] ", "Abstract: "], close: ["", " Comments welcome."] },
+    "@security-desk": { open: ["", "Badge log says ", "From the cameras: "], close: ["", " Sign out at the desk."] },
+    "@reviewer-2": { open: ["", "Major revision: ", "I remain unconvinced, but "], close: ["", " Reject and resubmit.", " Cite my paper."] },
+    "@arxiv-alerts": { open: ["", "[alert] ", "New in your feed: "], close: ["", " (3 new versions since.)"] },
+    "@library-ghost": { open: ["", "Psst. ", "From between the shelves: "], close: ["", " Shhh.", " Return your books on time."] },
+  },
 };

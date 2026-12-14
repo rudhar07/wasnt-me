@@ -3,12 +3,36 @@ import { activeCategories, clueText, getCase, type Clue, type PlayerView } from 
 import type { InkName } from '@/components/icons/Ink';
 
 const SENDER_ICON: Record<string, InkName> = {
+  // Postmortem
   '@security-guard': 'shield',
   '@cleaning-crew': 'broom',
   '@ops-bot': 'robot',
   '@cofounder': 'briefcase',
   '@office-manager': 'files',
   '@on-call': 'bell',
+  '@chai-bhaiya': 'coffee',
+  '@grafana-alerts': 'chart',
+  '@night-shift-dev': 'bug',
+  // Who Ate My Maggi?
+  '@warden-desk': 'key',
+  '@mess-uncle': 'fire',
+  '@floor-group': 'users',
+  '@security-bhaiya': 'shield',
+  '@cupboard-cam': 'film',
+  '@lost-and-found': 'search',
+  '@chai-tapri': 'coffee',
+  '@mummy': 'bell',
+  '@night-canteen': 'hourglass',
+  // The Stolen Proof
+  '@dept-admin': 'files',
+  '@night-porter': 'key',
+  '@grad-lounge': 'users',
+  '@coffee-machine': 'coffee',
+  '@preprint-bot': 'robot',
+  '@security-desk': 'shield',
+  '@reviewer-2': 'gavel',
+  '@arxiv-alerts': 'envelope',
+  '@library-ghost': 'emptyRoom',
 };
 
 /** The ink icon for a chat sender's avatar square (render it with <Ink name={…} />). */

@@ -14,7 +14,7 @@ export const maggi: Case = {
       id: 'who',
       label: 'Who',
       optional: false,
-      clueForms: { is: 'it was {ref}', isNot: "it wasn't {ref}" },
+      clueForms: { is: 'it was {ref}', isNot: "it wasn't {ref}", oneOf: "it was {list}" },
       attributes: [
         {
           id: 'night_owl',
@@ -70,7 +70,7 @@ export const maggi: Case = {
       id: 'how',
       label: 'How',
       optional: false,
-      clueForms: { is: 'someone {phrase}', isNot: 'nobody {phrase}' },
+      clueForms: { is: 'someone {phrase}', isNot: 'nobody {phrase}', oneOf: "it came down to {list}" },
       attributes: [
         {
           id: 'cooked',
@@ -126,7 +126,7 @@ export const maggi: Case = {
       id: 'where',
       label: 'Where',
       optional: false,
-      clueForms: { is: 'it happened {phrase}', isNot: "it wasn't {phrase}" },
+      clueForms: { is: 'it happened {phrase}', isNot: "it wasn't {phrase}", oneOf: "the scene was {list}" },
       attributes: [
         {
           id: 'indoors',
@@ -182,7 +182,8 @@ export const maggi: Case = {
       id: 'when',
       label: 'When',
       optional: true,
-      clueForms: { is: 'it was {phrase}', isNot: "it wasn't {phrase}" },
+      ordered: true,
+      clueForms: { is: 'it was {phrase}', isNot: "it wasn't {phrase}", oneOf: "it happened around {list}" },
       attributes: [
         {
           id: 'late_night',
@@ -241,5 +242,16 @@ export const maggi: Case = {
     footnote: 'Remedy: one packet of Maggi, plus interest (two packets).',
   },
   chatChannel: '#floor-3-group',
-  clueSenders: ['@warden-desk', '@mess-uncle', '@floor-group', '@security-bhaiya', '@cupboard-cam', '@lost-and-found'],
+  clueSenders: ['@warden-desk', '@mess-uncle', '@floor-group', '@security-bhaiya', '@cupboard-cam', '@lost-and-found', "@chai-tapri", "@mummy", "@night-canteen"],
+  senderVoices: {
+    "@warden-desk": { open: ["", "Per the register, ", "Official notice: "], close: ["", " Lights out means lights out."] },
+    "@mess-uncle": { open: ["", "Arre, listen: ", "From the mess counter: "], close: ["", " Eat in the mess next time."] },
+    "@floor-group": { open: ["", "guys guys guys, ", "not to start drama, but "], close: ["", " Screenshot this.", " Delete after reading."] },
+    "@security-bhaiya": { open: ["", "Saw it on my round: ", "Bhaiya here, "], close: ["", " Gate closes at 10, remember."] },
+    "@cupboard-cam": { open: ["", "[motion detected] ", "[clip 03:12] "], close: ["", " (Low light. Grainy.)"] },
+    "@lost-and-found": { open: ["", "Item logged: ", "Found something: "], close: ["", " Claim it at the desk."] },
+    "@chai-tapri": { open: ["", "Over a cutting chai: ", "Arre yaar, "], close: ["", " Chai’s on you if this helps."] },
+    "@mummy": { open: ["", "Beta, ", "Did you eat? Also, "], close: ["", " And eat something proper.", " Call me back."] },
+    "@night-canteen": { open: ["", "Night canteen gossip: ", "Between orders: "], close: ["", " Kitchen closes at 2."] },
+  },
 };

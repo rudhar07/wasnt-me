@@ -14,7 +14,7 @@ export const postmortem: Case = {
       id: 'who',
       label: 'Who',
       optional: false,
-      clueForms: { is: "it was {ref}", isNot: "it wasn't {ref}" },
+      clueForms: { is: "it was {ref}", isNot: "it wasn't {ref}", oneOf: "it was {list}" },
       attributes: [
         {
           id: 'technical',
@@ -70,7 +70,7 @@ export const postmortem: Case = {
       id: 'how',
       label: 'How',
       optional: false,
-      clueForms: { is: "someone {phrase}", isNot: "nobody {phrase}" },
+      clueForms: { is: "someone {phrase}", isNot: "nobody {phrase}", oneOf: "it came down to {list}" },
       attributes: [
         {
           id: 'keyboard',
@@ -126,7 +126,7 @@ export const postmortem: Case = {
       id: 'where',
       label: 'Where',
       optional: false,
-      clueForms: { is: "it happened {phrase}", isNot: "it wasn't {phrase}" },
+      clueForms: { is: "it happened {phrase}", isNot: "it wasn't {phrase}", oneOf: "the scene was {list}" },
       attributes: [
         {
           id: 'upstairs',
@@ -182,7 +182,8 @@ export const postmortem: Case = {
       id: 'when',
       label: 'When',
       optional: true,
-      clueForms: { is: "it was {phrase}", isNot: "it wasn't {phrase}" },
+      ordered: true,
+      clueForms: { is: "it was {phrase}", isNot: "it wasn't {phrase}", oneOf: "it happened around {list}" },
       attributes: [
         {
           id: 'after_hours',
@@ -241,5 +242,16 @@ export const postmortem: Case = {
     footnote: 'Action items: buy the office dog a chew toy. Never deploy on a Friday.',
   },
   chatChannel: '#incident-2am',
-  clueSenders: ['@security-guard', '@cleaning-crew', '@ops-bot', '@cofounder', '@office-manager', '@on-call'],
+  clueSenders: ['@security-guard', '@cleaning-crew', '@ops-bot', '@cofounder', '@office-manager', '@on-call', "@chai-bhaiya", "@grafana-alerts", "@night-shift-dev"],
+  senderVoices: {
+    "@security-guard": { open: ["", "Saw it myself: ", "From the gate register: "], close: ["", " I don’t miss much.", " Write that down."] },
+    "@cleaning-crew": { open: ["", "Arre, while mopping I noticed: ", "Don’t tell anyone, but "], close: ["", " I clean up after all of you. I know things."] },
+    "@ops-bot": { open: ["", "[auto] ", "[bot] incident note: "], close: ["", " (confidence: high)", " This message will not repeat."] },
+    "@cofounder": { open: ["", "Between us: ", "Off the record, "], close: ["", " Keep it out of the postmortem.", " Investors can’t hear about this."] },
+    "@office-manager": { open: ["", "Per the sign-in sheet, ", "Quick update: "], close: ["", " Also, who took the stapler?"] },
+    "@on-call": { open: ["", "Paged at 2 AM, so listen: ", "half asleep, but "], close: ["", " Going back to bed now."] },
+    "@chai-bhaiya": { open: ["", "Chai stall gossip: ", "Arre sir, "], close: ["", " One more cutting?", " I see everything from the stall."] },
+    "@grafana-alerts": { open: ["", "[dashboard] ", "The graphs say "], close: ["", " (p99 agrees.)"] },
+    "@night-shift-dev": { open: ["", "ok so ", "not my fault, but "], close: ["", " Anyway. Not my fault."] },
+  },
 };

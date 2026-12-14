@@ -4,11 +4,13 @@ import {
   CLUE_BAND,
   clueCards,
   clueText,
+  clueCategories,
   cluesPerPlayer,
   getCase,
   holds,
   listCases,
   ruledOutShare,
+  type Clue,
   type ClueLogic,
   type ClueType,
 } from '../src/index';
@@ -45,6 +47,36 @@ describe('holds()', () => {
     expect(holds(clue, { ...ANSWER, when: 'lunch' }, c)).toBe(false);
     expect(holds(clue, { ...ANSWER, where: 'pantry', when: 'lunch' }, c)).toBe(true);
   });
+
+  it('ONE_OF', () => {
+    const clue: ClueLogic = { type: 'ONE_OF', category: 'who', cards: ['founder', 'intern', 'dog'] };
+    expect(holds(clue, ANSWER, c)).toBe(true);
+    expect(holds(clue, { ...ANSWER, who: 'pm' }, c)).toBe(false);
+  });
+
+  it('TIME_ORDER', () => {
+    const before: ClueLogic = { type: 'TIME_ORDER', category: 'when', card: 'rehearsal', before: true };
+    expect(holds(before, { ...ANSWER, when: 'standup' }, c)).toBe(true);
+    expect(holds(before, { ...ANSWER, when: 'lunch' }, c)).toBe(true);
+    expect(holds(before, { ...ANSWER, when: 'rehearsal' }, c)).toBe(false);
+    expect(holds(before, ANSWER, c)).toBe(false);
+    const after: ClueLogic = { type: 'TIME_ORDER', category: 'when', card: 'lunch', before: false };
+    expect(holds(after, ANSWER, c)).toBe(true);
+    expect(holds(after, { ...ANSWER, when: 'lunch' }, c)).toBe(false);
+    expect(holds(after, { ...ANSWER, when: 'standup' }, c)).toBe(false);
+  });
+
+  it('EITHER', () => {
+    // The Intern isn't senior; the Server Room is restricted.
+    const clue: ClueLogic = {
+      type: 'EITHER',
+      a: { category: 'who', attr: 'senior', value: true },
+      b: { category: 'where', attr: 'restricted', value: true },
+    };
+    expect(holds(clue, ANSWER, c)).toBe(true);
+    expect(holds(clue, { ...ANSWER, where: 'pantry' }, c)).toBe(false);
+    expect(holds(clue, { ...ANSWER, who: 'pm', where: 'pantry' }, c)).toBe(true);
+  });
 });
 
 describe('clue copy', () => {
@@ -64,6 +96,32 @@ describe('clue copy', () => {
     expect(clueText(c, { type: 'DOUBLE_NO', category: 'how', cards: ['rm_rf', 'chai'] })).toBe(
       'nobody ran rm -rf /, and nobody spilled chai on the server.',
     );
+  });
+});
+
+describe('clue copy for the newer kinds', () => {
+  it('reads plainly without a wording pick', () => {
+    expect(clueText(c, { type: 'ONE_OF', category: 'who', cards: ['founder', 'pm', 'dog'] })).toBe('it was the Founder, the PM or the Office Dog.');
+    expect(clueText(c, { type: 'TIME_ORDER', category: 'when', card: 'rehearsal', before: true })).toBe('it happened before Demo Rehearsal.');
+    expect(clueText(c, { type: 'TIME_ORDER', category: 'when', card: 'lunch', before: false })).toBe('it happened after Lunch.');
+    expect(
+      clueText(c, { type: 'EITHER', a: { category: 'who', attr: 'senior', value: true }, b: { category: 'where', attr: 'restricted', value: false } }),
+    ).toBe('either the culprit is senior, or it happened somewhere anyone can walk into. Maybe both.');
+  });
+
+  it('a dealt tip comes in several wordings, in its sender’s voice, and always ends like a sentence', () => {
+    const texts = new Set<string>();
+    const tip: Clue = { type: 'DOUBLE_NO', category: 'who', cards: ['pm', 'designer'], sender: '@ops-bot' };
+    for (let v = 0; v < 2000; v += 37) {
+      const text = clueText(c, { ...tip, v });
+      expect(text).toMatch(/[.?!)]$/);
+      expect(text).toContain('the PM');
+      expect(text).toContain('the Designer');
+      texts.add(text);
+    }
+    expect(texts.size).toBeGreaterThanOrEqual(8);
+    // Without a wording pick (older games), a tip reads the plain way.
+    expect(clueText(c, tip)).toBe("it wasn't the PM, and it wasn't the Designer.");
   });
 });
 
@@ -98,6 +156,52 @@ describe('case traits ("Run the logs" questions)', () => {
     expect(ids('postmortem')).toEqual(expect.arrayContaining(['technical', 'senior', 'keyboard', 'admin', 'upstairs', 'restricted', 'after_hours', 'team_present']));
     expect(ids('maggi')).toEqual(expect.arrayContaining(['night_owl', 'has_key', 'cooked', 'evidence', 'indoors', 'cctv', 'late_night', 'exam_week']));
     expect(ids('stolen-proof')).toEqual(expect.arrayContaining(['staff', 'understands', 'digital', 'trace', 'ground_floor', 'locked', 'daylight', 'crowded']));
+  });
+});
+
+describe('clue generation, every case', () => {
+  it('every tip is true, never gives a whole category away, and every kind turns up', () => {
+    const typesSeen = new Map<ClueType, number>();
+    const texts = new Set<string>();
+    for (const kase of listCases()) {
+      for (let n = 3; n <= 6; n++) {
+        for (const includeOptional of [true, false]) {
+          for (let seed = 1; seed <= 25; seed++) {
+            const g = newGame(n, { caseId: kase.id, includeOptional }, seed);
+            const everything = allAnswers(kase, g.categories);
+            for (const p of g.players) {
+              expect(p.clues).toHaveLength(cluesPerPlayer(n));
+              const excluded = new Set([...p.hand, ...g.faceUp]);
+              const pool = everything.filter((s) => Object.values(s).every((id) => !excluded.has(id)));
+              const open = (answers: typeof pool, cat: string) => new Set(answers.map((s) => s[cat])).size;
+              let left = pool;
+              for (const clue of p.clues) {
+                typesSeen.set(clue.type, (typesSeen.get(clue.type) ?? 0) + 1);
+                expect(holds(clue, g.answer, kase)).toBe(true);
+                for (const cat of clueCategories(clue)) expect(g.categories).toContain(cat);
+                for (const id of clueCards(clue)) expect(p.hand).not.toContain(id);
+                expect(kase.clueSenders).toContain(clue.sender);
+                const text = clueText(kase, clue);
+                expect(text).not.toContain('…');
+                expect(text).not.toMatch(/[{}]/);
+                texts.add(text);
+                // On its own, the tip leaves at least two cards open in every category that had two.
+                const alone = pool.filter((s) => holds(clue, s, kase));
+                for (const cat of g.categories) if (open(pool, cat) >= 2) expect(open(alone, cat)).toBeGreaterThanOrEqual(2);
+                left = left.filter((s) => holds(clue, s, kase));
+              }
+              // And all of a player's tips together don't either.
+              for (const cat of g.categories) if (open(pool, cat) >= 2) expect(open(left, cat)).toBeGreaterThanOrEqual(2);
+            }
+          }
+        }
+      }
+    }
+    for (const t of ['ATTRIBUTE', 'DOUBLE_NO', 'PAIR_NOT', 'IF_THEN', 'ONE_OF', 'TIME_ORDER', 'EITHER'] as ClueType[]) {
+      expect(typesSeen.get(t) ?? 0).toBeGreaterThan(20);
+    }
+    // Lots of different wordings across the deals.
+    expect(texts.size).toBeGreaterThan(500);
   });
 });
 
@@ -149,6 +253,6 @@ describe('clue generation', () => {
     const mine = g.players[0]!.clues;
     expect(mine.length).toBe(1);
     const text = `${mine[0]!.sender}: ${clueText(c, mine[0]!)}`;
-    expect(text).toMatch(/^@[\w-]+: .+\.$/);
+    expect(text).toMatch(/^@[\w-]+: .+[.?!)]$/);
   });
 });

@@ -1,5 +1,5 @@
 // Detective notebook: pure helpers (no React). The notebook only ever lives in this browser.
-import { getCase, holds, type CardId, type Clue, type NotebookMode, type PlayerId, type PlayerView } from '@wasnt-me/engine';
+import { clueCategories, getCase, holds, type CardId, type Clue, type NotebookMode, type PlayerId, type PlayerView } from '@wasnt-me/engine';
 import { readJson, removeStorage, writeJson } from './storage';
 import { theoriesIn } from './theories';
 
@@ -59,10 +59,11 @@ export interface TipFact {
 }
 
 /**
- * What your own tips prove outright: "it wasn't X, and it wasn't Y" rules out X and Y, and "it was
- * someone senior" rules out every card of that category that isn't. Tips are always true. The
- * "if … then …" kinds only rule out pairs of cards, never one card alone, so they're left to you.
- * Only your tips (game.me.clues): nobody else's are ever in your view.
+ * What your own tips prove outright: "it wasn't X, and it wasn't Y" rules out X and Y, "it was
+ * someone senior" or "it was one of X, Y or Z" rules out every card of that category that isn't,
+ * and "it happened before Lunch" rules out Lunch and everything after it. Tips are always true.
+ * The kinds that tie two categories ("if … then …", "either … or …") never rule out one card alone,
+ * so they're left to you. Only your tips (game.me.clues): nobody else's are ever in your view.
  */
 export function tipRuledOut(game: PlayerView): TipFact[] {
   const clues = game.me?.clues ?? [];
@@ -70,11 +71,12 @@ export function tipRuledOut(game: PlayerView): TipFact[] {
   const c = getCase(game.caseId);
   const out: TipFact[] = [];
   for (const clue of clues) {
-    if (clue.type !== 'DOUBLE_NO' && clue.type !== 'ATTRIBUTE') continue;
-    if (!game.categories.includes(clue.category)) continue;
-    const cat = c.categories.find((k) => k.id === clue.category);
+    const only = clueCategories(clue);
+    if (only.length !== 1 || !game.categories.includes(only[0]!)) continue;
+    const category = only[0]!;
+    const cat = c.categories.find((k) => k.id === category);
     // A card is out when the tip can't hold with it as the answer (the engine's own truth test).
-    const cards = (cat?.cards ?? []).filter((k) => !holds(clue, { [clue.category]: k.id }, c)).map((k) => k.id);
+    const cards = (cat?.cards ?? []).filter((k) => !holds(clue, { [category]: k.id }, c)).map((k) => k.id);
     if (cards.length) out.push({ clue, cards });
   }
   return out;
