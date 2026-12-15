@@ -31,9 +31,14 @@ export function visitSource(search: string, referrer: string, ownHost: string): 
   }
 }
 
+// Sent from this page load already: covers a tab whose session storage is blocked, where going from
+// the start page into a room counted the same visit twice.
+let visited = false;
+
 /** One visit per tab: the first landing page or room link it opens. Fire and forget. */
 export function sendVisit(page: 'landing' | 'room'): void {
-  if (typeof window === 'undefined' || !trackingAllowed()) return;
+  if (typeof window === 'undefined' || visited || !trackingAllowed()) return;
+  visited = true;
   try {
     if (window.sessionStorage.getItem(VISIT_KEY)) return;
     window.sessionStorage.setItem(VISIT_KEY, '1');
