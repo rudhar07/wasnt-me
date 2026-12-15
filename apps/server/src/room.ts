@@ -78,6 +78,8 @@ const RATE_STRIKE_DECAY_PER_SEC = 1;
 /** Quick reactions: a burst of this many, then one per REACT_REFILL_MS (per player, across their tabs). */
 export const REACT_BURST = 3;
 export const REACT_REFILL_MS = 1_500;
+/** A bot picks its card at least this long before its time to disprove runs out. */
+const BOT_DISPROVE_SPARE_MS = 1_000;
 const BOT_NAMES = ['Beep', 'Boop', 'Sprocket', 'Nibble', 'Pixel', 'Bolt'];
 
 export interface Transport {
@@ -159,6 +161,8 @@ export class RoomCore {
   private botPlan: { key: string; bot: PlayerId; at: number; action: Action | null } | null = null;
   /** A decision point a bot had nothing to do at (so we don't keep asking). */
   private botSkipKey: string | null = null;
+  /** A disprove where a Leaker bot was too late to pretend (the room was down): it shows a card instead. */
+  private botShowKey: string | null = null;
   /** Member id -> the `disconnectedAt` everyone has been shown as away (see AWAY_SHOW_MS). */
   private readonly awayShown = new Map<PlayerId, number>();
   /** Each player's reaction allowance (in memory only: reactions are never saved). */
@@ -953,6 +957,7 @@ export class RoomCore {
     let think: number = BOT_THINK_MS.min;
     try {
       const view = viewFor(g, next.bot.id);
+      if (view.pending && key === this.botShowKey) view.pending.canLie = false;
       action = botAction(view, next.bot.bot!, this.rng);
       if (action) think = botThinkMs(view, next.bot.bot!, action, this.rng);
     } catch {
@@ -969,6 +974,9 @@ export class RoomCore {
     // (A Leaker bot that could pretend and doesn't keeps its own draw: the game's waits out the lie window.)
     const p = g.pending;
     if (action?.type === 'disprove' && next.kind === 'disprove' && p?.auto && !p.canLie) at = Math.max(now, p.deadline);
+    // Planned afresh after a restart, a bot may have little of its 30 s left: it still picks a card
+    // itself, rather than the log telling everyone it ran out of time.
+    if (action?.type === 'disprove' && next.kind === 'disprove' && p && !p.auto) at = Math.max(now, Math.min(at, p.deadline - BOT_DISPROVE_SPARE_MS));
     this.botPlan = { key, bot: next.bot.id, at, action };
   }
 
@@ -980,6 +988,10 @@ export class RoomCore {
     this.botPlan = null;
     const action = plan.action;
     const r = action ? applyAction(g, plan.bot, action, { now, rng: this.rng, timeScale: RoomCore.botDelayScale }) : null;
+    if (action?.type === 'lie' && r && 'error' in r) {
+      this.botShowKey = plan.key; // the chance to pretend has gone (planBot picks a card to show)
+      return false;
+    }
     if (!r || 'error' in r) {
       this.botSkipKey = plan.key; // nothing sensible to do here; wait for the state to change
       // On its own turn nothing else moves the game on when the turn timer is off (a bot is
