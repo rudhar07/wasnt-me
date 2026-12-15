@@ -1,6 +1,6 @@
 'use client';
 
-import { ROOM_CODE_ALPHABET, ROOM_CODE_RE } from '@wasnt-me/server/protocol';
+import { ROOM_CODE_RE } from '@wasnt-me/server/protocol';
 import { useRouter } from 'next/navigation';
 import { motion, useAnimate } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -12,6 +12,7 @@ import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
 import { CodeSlots } from './join/CodeSlots';
 import { LoadingDots } from './join/LoadingDots';
+import { codeFromInput, codeFromPaste } from './join/roomCode';
 import { CoffeeRing, InkCoffeeRing, LooseClip, PaperClip, Pen, PhotoCorner, Stapler, TagString } from './join/DeskProps';
 import { Alibi } from './Mascot';
 import { setSoloFlag } from './lobby/useSoloBots';
@@ -26,29 +27,6 @@ const BOT_ICON = 'M72,104a16,16,0,1,1,16,16A16,16,0,0,1,72,104Zm96,16a16,16,0,1,
 const MANUAL_ICON = 'M232,44H160a43.86,43.86,0,0,0-32,13.85A43.86,43.86,0,0,0,96,44H24A12,12,0,0,0,12,56V200a12,12,0,0,0,12,12H96a20,20,0,0,1,20,20,12,12,0,0,0,24,0,20,20,0,0,1,20-20h72a12,12,0,0,0,12-12V56A12,12,0,0,0,232,44ZM96,188H36V68H96a20,20,0,0,1,20,20V192.81A43.79,43.79,0,0,0,96,188Zm124,0H160a43.71,43.71,0,0,0-20,4.83V88a20,20,0,0,1,20-20h60ZM164,96h32a12,12,0,0,1,0,24H164a12,12,0,0,1,0-24Zm44,52a12,12,0,0,1-12,12H164a12,12,0,0,1,0-24h32A12,12,0,0,1,208,148Z';
 
 const CODE_ERROR = 'Room codes are 4 letters, like KXRT.';
-
-/**
- * The room code in pasted text: an invite link (a site with the code as its whole path), or
- * else the last word written in capitals like a code (the invite message on its own, when the
- * app it was shared to dropped the link), or the code alone in any case. Ordinary text such as
- * "Some text" gives null, so the paste isn't turned into a code nobody meant ("TEXT").
- */
-function codeFromPaste(text: string): string | null {
-  const tokens = text.trim().split(/\s+/).reverse();
-  for (const token of tokens) {
-    // A link at the end of a sentence or in brackets: "…/KXRT." or "(…/KXRT)".
-    const link = token.replace(/^[^\w]+/, '').replace(/[^\w/]+$/, '');
-    const seg = link.match(/^(?:https?:\/\/)?[^/\s]+\/([A-Za-z]{4})\/?(?:[?#]\S*)?$/)?.[1]?.toUpperCase();
-    if (seg && ROOM_CODE_RE.test(seg)) return seg;
-  }
-  for (const token of tokens) {
-    if (token.includes('/')) continue;
-    const word = token.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '');
-    const looksLikeCode = tokens.length === 1 || word === word.toUpperCase();
-    if (looksLikeCode && ROOM_CODE_RE.test(word.toUpperCase())) return word.toUpperCase();
-  }
-  return null;
-}
 
 // The folder opens once per page load, not on every client-side visit back.
 let heroPlayed = false;
@@ -303,7 +281,6 @@ export function Landing() {
                       autoCapitalize="characters"
                       spellCheck={false}
                       placeholder="CODE"
-                      maxLength={4}
                       value={code}
                       // Letters typed before the page's scripts run never reach the game (Join stays
                       // off with the box looking full): hold typing until the page is live.
@@ -327,8 +304,9 @@ export function Landing() {
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' && !e.nativeEvent.isComposing && code.length !== 4) join(e);
                       }}
-                      // A pasted invite link (or the whole invite message) would otherwise be cut to its
-                      // first four characters by maxLength and come out as "HTTP". Take the code from it.
+                      // A pasted invite link (or the whole invite message): take the code from it, over
+                      // whatever was in the boxes. No maxLength: it would cut a link a phone keyboard
+                      // types in (no paste event) to "HTTP" before its code could be read.
                       onPaste={(e) => {
                         const pasted = codeFromPaste(e.clipboardData.getData('text'));
                         if (!pasted) return;
@@ -338,15 +316,11 @@ export function Landing() {
                         setCode(pasted);
                       }}
                       onChange={(e) => {
-                        setError(null);
+                        const next = codeFromInput(e.target.value, code);
+                        setError(next === null ? CODE_ERROR : null);
+                        if (next === null) setTries((n) => n + 1);
                         setCodeAll(false);
-                        setCode(
-                          e.target.value
-                            .toUpperCase()
-                            .split('')
-                            .filter((ch) => ROOM_CODE_ALPHABET.includes(ch))
-                            .join(''),
-                        );
+                        setCode(next ?? code);
                       }}
                       className="absolute inset-0 size-full bg-transparent text-center font-mono text-xl text-transparent caret-transparent uppercase outline-offset-4 selection:bg-transparent! selection:text-transparent! placeholder:text-transparent"
                     />
