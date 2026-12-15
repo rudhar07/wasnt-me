@@ -1,5 +1,7 @@
 // Admin dashboard backend: error inbox, feedback inbox and usage stats, stored in D1.
 // Nothing personal is stored: no player names, no tokens, page paths without query strings.
+// Players are counted by a salted SHA-256 of their device's random id, never the id itself.
+import type { Arrival } from './protocol';
 
 export const FEEDBACK_CATEGORIES = ['bug', 'idea', 'other'] as const;
 export type FeedbackCategory = (typeof FEEDBACK_CATEGORIES)[number];
@@ -49,7 +51,29 @@ export type AnalyticsEvent =
       winnerBot: boolean;
       turns: number;
       durationMs: number;
-    };
+    }
+  | {
+      /** Someone took a new place in a room (not a reconnect). `device` is hashed before it's stored. */
+      type: 'player_joined';
+      room: string;
+      device: string;
+      creator: boolean;
+      via: Arrival;
+    }
+  | VisitEvent;
+
+/** The landing page or a room link was opened (once per tab). */
+export interface VisitEvent {
+  type: 'visit';
+  page: VisitPage;
+  /** Normalised: 'whatsapp', 'google', 'direct', a utm tag, a referring site's host… */
+  source: string;
+}
+
+export const VISIT_PAGES = ['landing', 'room'] as const;
+export type VisitPage = (typeof VISIT_PAGES)[number];
+/** The only event types a browser may send to /api/event. */
+export const CLIENT_EVENT_TYPES = ['visit'] as const;
 
 // ---------------------------------------------------------------------------
 // Pure helpers (unit-tested)
@@ -66,6 +90,65 @@ export function parseFeedback(raw: unknown, ua: string | null): FeedbackInput | 
   const room = typeof r.room === 'string' && /^[A-Z]{4}$/.test(r.room) ? r.room : null;
   const path = typeof r.path === 'string' ? r.path.split(/[?#]/)[0]!.slice(0, 120) : null;
   return { category, rating, message, room, path, ua: ua ? ua.slice(0, 200) : null };
+}
+
+// Well-known sites by the names people know them by, so WhatsApp's web, app and link-shim hosts
+// (and every Google country domain) add up to one row.
+const KNOWN_SOURCES: Array<[RegExp, string]> = [
+  [/(^|\.)(whatsapp\.(com|net)|wa\.me)$/, 'whatsapp'],
+  [/(^|\.)(linkedin\.com|lnkd\.in)$/, 'linkedin'],
+  [/(^|\.)instagram\.com$/, 'instagram'],
+  [/(^|\.)(facebook\.com|fb\.com|fb\.me|messenger\.com)$/, 'facebook'],
+  [/(^|\.)(t\.co|twitter\.com|x\.com)$/, 'x'],
+  [/(^|\.)threads\.(net|com)$/, 'threads'],
+  [/(^|\.)reddit\.com$/, 'reddit'],
+  [/(^|\.)(youtube\.com|youtu\.be)$/, 'youtube'],
+  [/(^|\.)(t\.me|telegram\.(org|me))$/, 'telegram'],
+  [/(^|\.)(discord\.(com|gg)|discordapp\.com)$/, 'discord'],
+  [/(^|\.)snapchat\.com$/, 'snapchat'],
+  [/(^|\.)google(\.[a-z]{2,3}){1,2}$|^com\.google\.android/, 'google'],
+  [/(^|\.)bing\.com$/, 'bing'],
+  [/(^|\.)duckduckgo\.com$/, 'duckduckgo'],
+  [/(^|\.)yahoo\.com$/, 'yahoo'],
+];
+
+/**
+ * Where a visit came from, as one short lowercase word: a utm_source/ref tag as given ("WhatsApp"
+ * → "whatsapp"), or a referring site's hostname (or URL) reduced to a known name or its bare host.
+ * Nothing at all is "direct"; anything unreadable is "other".
+ */
+export function normalizeSource(raw: unknown): string {
+  if (typeof raw !== 'string') return 'direct';
+  let s = raw.trim().toLowerCase().slice(0, 200);
+  if (!s) return 'direct';
+  // A URL (or an android-app:// referrer): its host only, never its path or query.
+  const host = /^[a-z][a-z0-9+.-]*:\/\/([^/?#:@]+)/.exec(s)?.[1];
+  if (host) s = host;
+  if (s.includes('.')) {
+    for (const [re, name] of KNOWN_SOURCES) if (re.test(s)) return name;
+    s = s.replace(/^(www|m|l|lm|mobile)\./, '');
+  }
+  for (const [re, name] of KNOWN_SOURCES) if (re.test(`${s}.com`)) return name;
+  return /^[a-z0-9][a-z0-9._-]{0,39}$/.test(s) ? s : 'other';
+}
+
+/** Validate a browser's /api/event body: only known types, only known fields, nothing personal. */
+export function parseClientEvent(raw: unknown): VisitEvent | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  if (!(CLIENT_EVENT_TYPES as readonly unknown[]).includes(r.type)) return null;
+  if (!(VISIT_PAGES as readonly unknown[]).includes(r.page)) return null;
+  if (r.source !== undefined && typeof r.source !== 'string') return null;
+  return { type: 'visit', page: r.page as VisitPage, source: normalizeSource(r.source) };
+}
+
+/** Salt for player hashes: the same device gives the same hash here, and one useless anywhere else. */
+export const PLAYER_SALT = 'wasnt-me:players:v1:7f3c9a1e';
+
+/** Hex SHA-256 of the salted device id. */
+export async function playerHash(device: string, salt = PLAYER_SALT): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${device}`));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 /** Errors that are "the same bug" share a fingerprint (numbers and ids are normalised away). */
@@ -139,6 +222,28 @@ export async function recordEvent(db: D1Database | undefined, e: AnalyticsEvent,
   if (!db) return;
   if (e.type === 'room_created') {
     await db.prepare('INSERT INTO events (at, type, room) VALUES (?, ?, ?)').bind(now, e.type, e.room).run();
+    return;
+  }
+  if (e.type === 'visit') {
+    await db.prepare('INSERT INTO events (at, type, page, source) VALUES (?, ?, ?, ?)').bind(now, e.type, e.page, e.source).run();
+    return;
+  }
+  if (e.type === 'player_joined') {
+    const hash = await playerHash(e.device);
+    // New device: its row is made now, so the first_seen it hands back is this very moment.
+    const row = await db
+      .prepare(
+        `INSERT INTO players (hash, first_seen, last_seen, games) VALUES (?1, ?2, ?2, 1)
+         ON CONFLICT (hash) DO UPDATE SET last_seen = MAX(last_seen, ?2), games = games + 1
+         RETURNING first_seen`,
+      )
+      .bind(hash, now)
+      .first<{ first_seen: number }>();
+    const fresh = row ? Number(row.first_seen) === now : false;
+    await db
+      .prepare('INSERT INTO events (at, type, room, player, creator, via, first_seen) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(now, e.type, e.room, hash, e.creator ? 1 : 0, e.via, fresh ? 1 : 0)
+      .run();
     return;
   }
   const over = e.type === 'game_over';

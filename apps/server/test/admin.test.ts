@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { adminErrors, adminFeedback, adminSummary, fingerprint, pageParams, parseFeedback, recordError, recordEvent, recordFeedback, safeEqual, tzOffsetParam } from '../src/admin';
+import {
+  adminErrors,
+  adminFeedback,
+  adminSummary,
+  fingerprint,
+  normalizeSource,
+  pageParams,
+  parseClientEvent,
+  parseFeedback,
+  playerHash,
+  recordError,
+  recordEvent,
+  recordFeedback,
+  safeEqual,
+  tzOffsetParam,
+} from '../src/admin';
 import { fakeD1 } from './helpers/d1';
 
 describe('feedback validation', () => {
@@ -215,5 +230,77 @@ describe('admin summary', () => {
     expect(tzOffsetParam(new URLSearchParams('tz=abc'))).toBe(0);
     expect(tzOffsetParam(new URLSearchParams('tz=1.5'))).toBe(0);
     expect(tzOffsetParam(new URLSearchParams('tz=9999'))).toBe(0);
+  });
+});
+
+describe('visit events from the browser', () => {
+  it('accepts only a visit to a known page, with nothing else kept', () => {
+    expect(parseClientEvent({ type: 'visit', page: 'landing', source: 'WhatsApp', name: 'Priya', ip: '1.2.3.4' })).toEqual({ type: 'visit', page: 'landing', source: 'whatsapp' });
+    expect(parseClientEvent({ type: 'visit', page: 'room' })).toEqual({ type: 'visit', page: 'room', source: 'direct' });
+    expect(parseClientEvent({ type: 'visit', page: 'admin' })).toBeNull();
+    expect(parseClientEvent({ type: 'game_over', page: 'room' })).toBeNull();
+    expect(parseClientEvent({ type: 'player_joined', page: 'room' })).toBeNull();
+    expect(parseClientEvent({ type: 'visit', page: 'room', source: 42 })).toBeNull();
+    expect(parseClientEvent([{ type: 'visit', page: 'room' }])).toBeNull();
+    expect(parseClientEvent(null)).toBeNull();
+    expect(parseClientEvent('visit')).toBeNull();
+  });
+
+  it('names traffic sources the way people know them, host only', () => {
+    expect(normalizeSource('')).toBe('direct');
+    expect(normalizeSource(undefined)).toBe('direct');
+    expect(normalizeSource('web.whatsapp.com')).toBe('whatsapp');
+    expect(normalizeSource('wa.me')).toBe('whatsapp');
+    expect(normalizeSource('l.instagram.com')).toBe('instagram');
+    expect(normalizeSource('www.linkedin.com')).toBe('linkedin');
+    expect(normalizeSource('lnkd.in')).toBe('linkedin');
+    expect(normalizeSource('www.google.co.in')).toBe('google');
+    expect(normalizeSource('android-app://com.google.android.gm')).toBe('google');
+    expect(normalizeSource('t.co')).toBe('x');
+    expect(normalizeSource('https://news.ycombinator.com/item?id=1')).toBe('news.ycombinator.com');
+    expect(normalizeSource('www.example.org')).toBe('example.org');
+    expect(normalizeSource('Newsletter')).toBe('newsletter');
+    expect(normalizeSource('instagram')).toBe('instagram');
+    expect(normalizeSource('<script>')).toBe('other');
+    expect(normalizeSource('x'.repeat(60))).toBe('other');
+  });
+});
+
+describe('player counts', () => {
+  const at = (iso: string) => Date.parse(iso);
+  const DEVICE = 'device-0123456789abcdef';
+
+  it('hashes the device id with a salt: stable, and never the id itself', async () => {
+    const h = await playerHash(DEVICE);
+    expect(h).toMatch(/^[0-9a-f]{64}$/);
+    expect(await playerHash(DEVICE)).toBe(h);
+    expect(await playerHash(DEVICE, 'other-salt')).not.toBe(h);
+    expect(await playerHash('device-fedcba9876543210')).not.toBe(h);
+  });
+
+  it('stores only the hash, and marks a device the first time it plays', async () => {
+    const db = fakeD1();
+    const join = (room: string, via: 'created' | 'invite_link', when: string) =>
+      recordEvent(db, { type: 'player_joined', room, device: DEVICE, creator: via === 'created', via }, at(when));
+    await join('ABCD', 'created', '2026-12-01T10:00:00Z');
+    await join('EFGH', 'invite_link', '2026-12-09T10:00:00Z');
+    const dump = JSON.stringify([db.raw.prepare('SELECT * FROM players').all(), db.raw.prepare('SELECT * FROM events').all()]);
+    expect(dump).not.toContain(DEVICE);
+    const hash = await playerHash(DEVICE);
+    expect(db.raw.prepare('SELECT * FROM players').all()).toEqual([
+      { hash, first_seen: at('2026-12-01T10:00:00Z'), last_seen: at('2026-12-09T10:00:00Z'), games: 2 },
+    ]);
+    expect(db.raw.prepare("SELECT room, player, creator, via, first_seen FROM events WHERE type = 'player_joined' ORDER BY at").all()).toEqual([
+      { room: 'ABCD', player: hash, creator: 1, via: 'created', first_seen: 1 },
+      { room: 'EFGH', player: hash, creator: 0, via: 'invite_link', first_seen: 0 },
+    ]);
+  });
+
+  it('records a visit with its page and source only', async () => {
+    const db = fakeD1();
+    await recordEvent(db, { type: 'visit', page: 'room', source: 'whatsapp' }, 5);
+    expect(db.raw.prepare("SELECT at, type, page, source, room, player FROM events").all()).toEqual([
+      { at: 5, type: 'visit', page: 'room', source: 'whatsapp', room: null, player: null },
+    ]);
   });
 });

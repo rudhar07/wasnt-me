@@ -15,11 +15,16 @@ import {
 import type { RoomView, ServerMessage } from '../src/protocol';
 import { generateRoomCode, isBlockedCode } from '../src/codes';
 import { parseClientMessage, sanitizeName } from '../src/protocol';
+import type { AnalyticsEvent } from '../src/admin';
 
 class FakeTransport implements Transport {
   sent = new Map<string, ServerMessage[]>();
   closed = new Map<string, number>();
   deferred: Array<() => void> = [];
+  events: AnalyticsEvent[] = [];
+  analytics(e: AnalyticsEvent): void {
+    this.events.push(e);
+  }
   defer(fn: () => void): void {
     this.deferred.push(fn);
   }
@@ -1047,6 +1052,42 @@ describe('expiry, limits and validation', () => {
     }
     expect(isBlockedCode('FUCK')).toBe(true);
     expect(isBlockedCode('XASS')).toBe(true);
+  });
+});
+
+describe('player counts for the admin', () => {
+  const joins = (t: FakeTransport) => t.events.filter((e) => e.type === 'player_joined');
+
+  it('reads how a player arrived, leniently: an unknown value is "unknown", never a refused join', () => {
+    const base = { type: 'join', token: tok('a'), name: 'Arjun', avatar: AV };
+    expect(parseClientMessage({ ...base, via: 'invite_link' })).toEqual({ ok: true, msg: { ...base, via: 'invite_link' } });
+    expect(parseClientMessage({ ...base, via: 'carrier-pigeon' })).toEqual({ ok: true, msg: { ...base, via: 'unknown' } });
+    expect(parseClientMessage(base)).toEqual({ ok: true, msg: base });
+  });
+
+  it('counts each device once per room, with how it got there, and not on reconnects', () => {
+    const { t, room, send, join } = setup([]);
+    room.connect('c1', 1_000);
+    send('c1', { type: 'join', token: tok('Arjun'), name: 'Arjun', avatar: AV, via: 'created' });
+    room.connect('c2', 1_000);
+    send('c2', { type: 'join', token: tok('Priya'), name: 'Priya', avatar: AV, via: 'invite_link' });
+    // A redial, and a second tab: the same member, not a new player.
+    room.connect('c3', 1_000);
+    send('c3', { type: 'join', token: tok('Priya'), name: 'Priya', avatar: AV, via: 'invite_link' });
+    // A page that doesn't say (older, or Do Not Track): not counted.
+    join('c4', 'Rahul');
+    expect(joins(t)).toEqual([
+      { type: 'player_joined', room: 'KXRT', device: tok('Arjun'), creator: true, via: 'created' },
+      { type: 'player_joined', room: 'KXRT', device: tok('Priya'), creator: false, via: 'invite_link' },
+    ]);
+  });
+
+  it("doesn't count bots", () => {
+    const { t, room, send } = setup([]);
+    room.connect('c1', 1_000);
+    send('c1', { type: 'join', token: tok('Arjun'), name: 'Arjun', avatar: AV, via: 'created' });
+    send('c1', { type: 'addBot', level: 'easy' });
+    expect(joins(t)).toHaveLength(1);
   });
 });
 

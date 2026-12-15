@@ -48,8 +48,18 @@ export const isReaction = (v: unknown): v is ReactionId => (REACTIONS as readonl
 // Messages
 // ---------------------------------------------------------------------------
 
+/**
+ * How a player reached the room, for the admin's usage stats: they made it, opened an invite link
+ * (the room's URL loaded straight in), typed or pasted its code, came back for a rematch, or the
+ * page couldn't tell. A join without one (an older page, or a browser asking not to be tracked)
+ * isn't counted at all.
+ */
+export const ARRIVALS = ['created', 'invite_link', 'code', 'rematch', 'unknown'] as const;
+export type Arrival = (typeof ARRIVALS)[number];
+export const isArrival = (v: unknown): v is Arrival => (ARRIVALS as readonly unknown[]).includes(v);
+
 export type ClientMessage =
-  | { type: 'join'; token: string; name: string; avatar: Avatar }
+  | { type: 'join'; token: string; name: string; avatar: Avatar; via?: Arrival }
   | { type: 'updateSettings'; settings: Partial<Settings> }
   | { type: 'kick'; playerId: PlayerId }
   | { type: 'start' }
@@ -208,7 +218,17 @@ export function parseClientMessage(raw: unknown): Parsed {
       if (!isStr(raw.token, 64) || !/^[A-Za-z0-9-]{16,64}$/.test(raw.token)) return bad('Bad player token.');
       if (typeof raw.name !== 'string' || raw.name.length > 64) return bad('Bad nickname.');
       if (!isAvatar(raw.avatar)) return bad('Bad avatar.');
-      return { ok: true, msg: { type: 'join', token: raw.token, name: raw.name, avatar: { emoji: raw.avatar.emoji, color: raw.avatar.color } } };
+      return {
+        ok: true,
+        msg: {
+          type: 'join',
+          token: raw.token,
+          name: raw.name,
+          avatar: { emoji: raw.avatar.emoji, color: raw.avatar.color },
+          // Only stats ride on this: a value this server doesn't know never costs anyone their seat.
+          ...(raw.via !== undefined ? { via: isArrival(raw.via) ? raw.via : 'unknown' } : {}),
+        },
+      };
     case 'updateSettings': {
       const settings = parseSettings(raw.settings);
       return settings ? { ok: true, msg: { type: 'updateSettings', settings } } : bad('Bad settings.');

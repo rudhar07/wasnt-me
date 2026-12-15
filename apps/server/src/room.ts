@@ -34,6 +34,7 @@ import {
   sanitizeName,
   NAME_MAX,
   trimGraphemes,
+  type Arrival,
   type ClientMessage,
   type ErrorCode,
   type ReactionId,
@@ -419,7 +420,7 @@ export class RoomCore {
 
   /** Returns true if room state changed. */
   private handle(connId: string, conn: Conn, msg: ClientMessage, now: number): boolean {
-    if (msg.type === 'join') return this.join(connId, conn, msg.token, msg.name, msg.avatar, now);
+    if (msg.type === 'join') return this.join(connId, conn, msg.token, msg.name, msg.avatar, now, msg.via);
     const me = this.member(conn.memberId!);
     if (!me) {
       this.sendError(connId, 'NOT_JOINED', 'Join the room first.');
@@ -626,7 +627,7 @@ export class RoomCore {
     for (const id of this.conns.keys()) this.transport.send(id, { type: 'react', from: me.id, reaction });
   }
 
-  private join(connId: string, conn: Conn, token: string, rawName: string, avatar: Avatar, now: number): boolean {
+  private join(connId: string, conn: Conn, token: string, rawName: string, avatar: Avatar, now: number, via?: Arrival): boolean {
     const prev = conn.memberId;
     // One socket, many tokens: each new identity is a new member, so a script could fill every
     // seat from one connection (and dodge kicks). A real page keeps one token; allow a couple.
@@ -637,7 +638,7 @@ export class RoomCore {
       }
       conn.switches += 1;
     }
-    const ok = this.joinAs(connId, conn, token, rawName, avatar, now);
+    const ok = this.joinAs(connId, conn, token, rawName, avatar, now, via);
     // A socket that switches identity lets go of the old one, or that member would stay
     // "connected" forever and the game would wait on their turns.
     if (prev && prev !== conn.memberId && !this.isConnected(prev)) {
@@ -650,7 +651,7 @@ export class RoomCore {
     return ok;
   }
 
-  private joinAs(connId: string, conn: Conn, token: string, rawName: string, avatar: Avatar, now: number): boolean {
+  private joinAs(connId: string, conn: Conn, token: string, rawName: string, avatar: Avatar, now: number, via?: Arrival): boolean {
     if (this.s.kicked.includes(token)) {
       this.sendError(connId, 'KICKED', 'The host removed you from this room.');
       this.transport.close(connId, 4003, 'Kicked');
@@ -682,8 +683,9 @@ export class RoomCore {
       return false;
     }
     const seated = !this.s.game && this.players().length < MAX_PLAYERS;
+    const back = this.returningId(token);
     m = {
-      id: this.returningId(token) ?? this.newMemberId(),
+      id: back ?? this.newMemberId(),
       token,
       name: this.uniqueName(name, null),
       avatar: { ...avatar },
@@ -694,6 +696,9 @@ export class RoomCore {
     this.s.members.push(m);
     this.touch(now);
     conn.memberId = m.id;
+    // Counted once per device per room: not on a reconnect (above), nor on coming back to a seat
+    // they'd left. No `via` (an older page, or Do Not Track) means not counted at all.
+    if (via && !back) this.transport.analytics?.({ type: 'player_joined', room: this.s.code, device: token, creator: via === 'created', via });
     if (!this.s.hostId || !this.member(this.s.hostId)) this.s.hostId = m.id;
     // A full lobby needs no toast: its status strip already says all the seats are taken and that
     // they're watching until one frees (and it isn't ROOM_FULL: that's only when there's no room to
