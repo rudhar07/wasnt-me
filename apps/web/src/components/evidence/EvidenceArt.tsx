@@ -6,7 +6,7 @@ import { hasPortrait, SuspectPortrait } from '../suspects/SuspectPortrait';
 /**
  * Evidence on the desk. Every card is the same aged photo print under the same lamp: a paper
  * face with grain and a soft vignette, a picture window with the card's ink-line icon (or a
- * suspect's portrait) big in the middle, and a typed label along the bottom (in capitals once the card is wide enough). Each category keeps
+ * suspect's portrait) big in the middle, and a typed label along the bottom (in capitals on the board). Each category keeps
  * a quiet touch of its own inside the window: people are polaroids, objects sit behind an
  * evidence-bag seal, places have a faint floor plan behind them, times a calendar header.
  * Plain markup and CSS only (no motion), so it can be used anywhere, big or small.
@@ -138,7 +138,10 @@ const LABEL: Record<ArtSize, string> = {
   // "Observatory": --word is its longest word's letters) takes it a step smaller still (8px at
   // least) when that's what fits it on one line of a narrow card: names wrap only between words.
   // A big card on a wide screen (10rem and up) types its label bigger, up to 18px.
-  board: 'min-h-[2lh] px-0.5 pt-1 pb-1 text-[length:clamp(8px,min(max(10px,(100cqi_-_4px)/6.4),(100cqi_-_4px)/max(0.1,var(--word,0)*0.6)),12px)] @[10rem]/face:px-1.5 @[10rem]/face:pt-1.5 @[10rem]/face:text-[length:clamp(12px,calc(100cqi/14),18px)] short:min-h-0',
+  // Always in capitals: in this typewriter face they run about 0.6em a letter, which is what the
+  // size above already allows the longest word. Switching to lower case below 4.75rem left a
+  // four-across row (a category with its spare card in) as the one row in mixed case.
+  board: 'uppercase min-h-[2lh] px-0.5 pt-1 pb-1 text-[length:clamp(8px,min(max(10px,(100cqi_-_4px)/6.4),(100cqi_-_4px)/max(0.1,var(--word,0)*0.6)),12px)] @[10rem]/face:px-1.5 @[10rem]/face:pt-1.5 @[10rem]/face:text-[length:clamp(12px,calc(100cqi/14),18px)] short:min-h-0',
   mini: 'px-0.5 pt-1 pb-0.5 text-[12px]',
   zoom: 'px-1 pt-2.5 pb-1 text-lg @[26rem]/face:text-2xl @[36rem]/face:text-3xl',
 };
