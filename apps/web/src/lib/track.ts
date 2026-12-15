@@ -4,7 +4,7 @@
 // only which page (landing or a room link) and where the visitor came from; a join says only how
 // the player reached the room (the server counts their device by a salted hash of its random id).
 // A browser that asks not to be tracked (Do Not Track or Global Privacy Control) sends neither.
-import type { Arrival } from '@wasnt-me/server/protocol';
+import { isArrival, type Arrival } from '@wasnt-me/server/protocol';
 import { serverConfig } from './config';
 
 const VISIT_KEY = 'wm:visited';
@@ -56,11 +56,29 @@ export function sendVisit(page: 'landing' | 'room'): void {
   }
 }
 
-// How this tab is heading into a room, set by the landing page just before it goes there.
+// How this tab is heading into a room, set by the landing page just before it goes there. The last
+// one is kept for the tab too: a reload on the profile form (or a phone dropping the page while the
+// host shares the link) would otherwise make the room's own host look like they came by invite.
+const ARRIVAL_KEY = 'wm:arrival';
 const arrivals = new Map<string, Arrival>();
 
 export function setArrival(code: string, via: Arrival): void {
   arrivals.set(code, via);
+  if (!trackingAllowed()) return;
+  try {
+    window.sessionStorage.setItem(ARRIVAL_KEY, `${code}:${via}`);
+  } catch {
+    // Storage blocked: the copy in memory lasts as long as the page.
+  }
+}
+
+function savedArrival(code: string): Arrival | undefined {
+  try {
+    const [room, via] = (window.sessionStorage.getItem(ARRIVAL_KEY) ?? '').split(':');
+    return room === code && isArrival(via) ? via : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -68,7 +86,7 @@ export function setArrival(code: string, via: Arrival): void {
  * URL was the page the tab loaded (opened from a message, typed into the address bar), else unknown.
  */
 export function arrivalFor(code: string, loadedPath = initialPath()): Arrival {
-  return arrivals.get(code) ?? (loadedPath === `/${code}` ? 'invite_link' : 'unknown');
+  return arrivals.get(code) ?? savedArrival(code) ?? (loadedPath === `/${code}` ? 'invite_link' : 'unknown');
 }
 
 function initialPath(): string | null {
