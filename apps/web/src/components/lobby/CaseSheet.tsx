@@ -51,7 +51,7 @@ export function CaseSheet({
     <section aria-label="Picked case" className="paper relative px-4 pt-4 pb-3 sm:px-5" style={{ rotate: '-0.6deg' }}>
       <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-line pb-2 font-mono text-[11px] tracking-widest text-muted uppercase">
         <span>Case file</span>
-        <span className="truncate normal-case">
+        <span className="truncate pr-[0.2em] normal-case">
           assigned by <span className="font-hand text-base tracking-normal text-pen">{assignedBy}</span>
         </span>
       </div>

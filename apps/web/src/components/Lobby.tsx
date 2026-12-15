@@ -391,7 +391,8 @@ export function Lobby({
                           <ReactionNote player={m.id} fewer={fewer} />
                         </span>
                         <span className={`mt-1 flex min-w-0 items-baseline font-hand text-xl leading-tight ${m.connected ? '' : 'text-muted'}`}>
-                          <span className="truncate">{m.name}</span>
+                          {/* Room on the right for the slanted pen hand: its last letter leans out past the text box, and the clipping would cut it ("Rahul" read as "Rahu"). */}
+                          <span className="truncate pr-[0.2em]">{m.name}</span>
                           {m.id === room.you?.id && <span className="shrink-0 whitespace-pre text-muted"> (you)</span>}
                         </span>
                         <span className="flex min-h-5 flex-wrap items-center gap-x-2 font-mono text-[11px] text-muted">

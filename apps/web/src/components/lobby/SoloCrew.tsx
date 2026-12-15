@@ -51,7 +51,7 @@ export function SoloCrew({
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="flex min-w-0 items-baseline font-hand text-xl leading-tight">
-                  <span className="truncate">{m.name}</span>
+                  <span className="truncate pr-[0.2em]">{m.name}</span>
                   {m.id === youId && <span className="shrink-0 whitespace-pre text-muted"> (you)</span>}
                 </span>
                 <span className="font-mono text-[11px] text-muted">
