@@ -4,7 +4,7 @@ import { findCard, gameCase, type CardId, type PlayerId, type PlayerView } from 
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import { TextEffect } from '../fx/TextEffect';
-import { seatOffset } from './anchors';
+import { boardStage, clampX, seatOffset } from './anchors';
 import { MiniCard } from './MiniCard';
 
 export const CASE_FILE_MS = 1500;
@@ -15,23 +15,31 @@ const MANILA_FLAP = 'linear-gradient(180deg, color-mix(in srgb, var(--color-crea
 
 /** A theory: its cards are tossed into a case file, which shuts and is flung in a big arc to the next player. */
 export function CaseFileMoment({ game, cards, next }: { game: PlayerView; cards: CardId[]; next: PlayerId | null }) {
-  // Where to send the folder is read once, when the theory lands.
-  const [to] = useState(() => seatOffset(game, next));
+  // Where it plays and where to send the folder are read once, when the theory lands. It opens
+  // over the middle of the case board and is flung up towards the next player without leaving
+  // the board's width, so it never lies over the notebook (or the hand) on a laptop.
+  const [{ at, to, swing }] = useState(() => {
+    const stage = boardStage();
+    const seat = seatOffset(game, next);
+    // At the top of its arc the folder is still at 70% (about 250px wide, tilted): keep it in.
+    const to = { x: clampX(seat.x, stage, 60), y: seat.y };
+    return { at: stage.centre, to, swing: clampX(stage.centre.x + (to.x - stage.centre.x) * 0.45, stage, 135) };
+  });
   const total = CASE_FILE_MS / 1000;
-  const side = to.x > 0 ? 1 : -1;
+  const side = to.x > at.x ? 1 : -1;
   const c = gameCase(game);
   const line = `${cards.map((id) => findCard(c, id)?.short ?? id).join(', ')}?`;
   return (
     <motion.div
       className="relative"
-      initial={{ opacity: 0, scale: 0.5 }}
+      initial={{ opacity: 0, scale: 0.5, x: at.x, y: at.y }}
       // Pops up big, holds while it fills, crouches, then is flung in a high arc over to the next player.
       animate={{
         opacity: [0, 1, 1, 1, 1, 1, 0],
         scale: [0.5, 1.08, 1, 1, 0.92, 0.7, 0.25],
         scaleY: [1, 1, 1, 1, 0.82, 1.1, 1],
-        x: [0, 0, 0, 0, 0, to.x * 0.45, to.x],
-        y: [0, 0, 0, 0, 12, Math.min(to.y, 0) - 160, to.y],
+        x: [at.x, at.x, at.x, at.x, at.x, swing, to.x],
+        y: [at.y, at.y, at.y, at.y, at.y + 12, Math.min(to.y, at.y) - 160, to.y],
         rotate: [0, 0, 0, 0, 0, side * 22, side * 50],
       }}
       transition={{ duration: total, times: [0, 0.1, 0.16, 0.6, 0.68, 0.84, 1], ease: 'easeInOut' }}

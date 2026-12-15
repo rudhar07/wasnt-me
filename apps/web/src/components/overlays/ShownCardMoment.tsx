@@ -5,7 +5,7 @@ import { motion } from 'motion/react';
 import { useState } from 'react';
 import { nameOf } from '@/lib/events';
 import { TextEffect } from '../fx/TextEffect';
-import { seatOffset } from './anchors';
+import { boardStage, clampX, seatOffset } from './anchors';
 import { CardBack } from './MiniCard';
 
 export const SHOWN_MS = 1000;
@@ -19,13 +19,17 @@ const TIMES = [0, 0.12, 0.5, 0.72, 0.8, 0.88, 1];
  */
 export function ShownCardMoment({ game, by, to }: { game: PlayerView; by: PlayerId; to: PlayerId }) {
   const [path] = useState(() => {
-    const a = seatOffset(game, by);
-    const b = seatOffset(game, to);
-    // Ride just under the players strip, with a big hop in the middle.
+    const stage = boardStage();
+    // Ride just under the players strip, with a big hop in the middle, taking off and landing
+    // over the case board: never over the notebook or the hand beside it, or (on a phone) the
+    // tabs above it. The card is about 110px across at its biggest, and tilts as it lands.
     const drop = 90;
-    return { from: { x: a.x, y: a.y + drop }, mid: { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) + drop - 90 }, to: { x: b.x, y: b.y + drop } };
+    const at = (p: { x: number; y: number }) => ({ x: clampX(p.x, stage, 68), y: Math.max(p.y + drop, stage.top + 80) });
+    const a = at(seatOffset(game, by));
+    const b = at(seatOffset(game, to));
+    return { from: a, mid: { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 90 }, to: b, label: clampX((a.x + b.x) / 2, stage, 128) };
   });
-  const { from, mid, to: end } = path;
+  const { from, mid, to: end, label } = path;
   const dir = end.x >= from.x ? 1 : -1;
   const meId = game.me?.id ?? null;
   const line = `${nameOf(game, by, meId)} showed ${to === meId ? 'you' : nameOf(game, to, meId)} a card`;
@@ -34,7 +38,7 @@ export function ShownCardMoment({ game, by, to }: { game: PlayerView; by: Player
       {/* Who showed whom, word by word, just under the card's path. Never which card. */}
       <motion.div
         className="absolute top-1/2 left-1/2 w-64 -translate-x-1/2 text-center"
-        style={{ marginLeft: mid.x, marginTop: Math.max(from.y, end.y) + 80 }}
+        style={{ marginLeft: label, marginTop: Math.max(from.y, end.y) + 80 }}
         animate={{ opacity: [1, 1, 0] }}
         transition={{ duration: SHOWN_MS / 1000, times: [0, 0.85, 1] }}
       >

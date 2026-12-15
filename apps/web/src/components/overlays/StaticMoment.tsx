@@ -1,4 +1,6 @@
 import type { PlayerView } from '@wasnt-me/engine';
+import { useState } from 'react';
+import { boardStage } from './anchors';
 import { AccusationStill } from './AccusationMoment';
 import { CardBack, MiniCard } from './MiniCard';
 import { nobodyLine } from './NobodyMoment';
@@ -15,7 +17,11 @@ export function staticLength(m: Moment): number {
 
 /** The same moment without movement: it fades in, holds briefly and fades out. */
 export function StaticMoment({ game, moment }: { game: PlayerView; moment: Moment }) {
-  if (moment.kind === 'shown') return <CardBack />;
+  // A theory and a shown card sit over the middle of the case board, like their moving versions,
+  // so they never cover the notebook beside it.
+  const [at] = useState(() => boardStage().centre);
+  const onBoard = { transform: `translate(${at.x}px, ${at.y}px)` };
+  if (moment.kind === 'shown') return <div style={onBoard}><CardBack /></div>;
   const cards = (
     <div className="flex gap-2">
       {moment.cards.map((id) => (
@@ -37,7 +43,7 @@ export function StaticMoment({ game, moment }: { game: PlayerView; moment: Momen
     );
   }
   if (moment.kind === 'theory') {
-    return <div className="case-folder flex h-40 w-[19rem] items-end justify-center px-3 pb-4 sm:h-44 sm:w-[22rem]">{cards}</div>;
+    return <div style={onBoard} className="case-folder flex h-40 w-[19rem] items-end justify-center px-3 pb-4 sm:h-44 sm:w-[22rem]">{cards}</div>;
   }
   return <AccusationStill game={game} player={moment.player} cards={moment.cards} outcome={moment.outcome} turns={moment.turns} />;
 }

@@ -35,3 +35,34 @@ export function seatOffset(game: PlayerView, id: PlayerId | null): Point {
   y = Math.min(Math.max(y, 24), h - 24);
   return { x: x - w / 2, y: y - h / 2 };
 }
+
+/**
+ * Where the table moments play: the part of the case board on screen, as its middle (an offset
+ * from the middle of the screen, like seatOffset), its half-width and its top edge. A theory's
+ * case file and a shown card stay over the board, so on a laptop they never cover the notebook
+ * beside it (or the hand on the other side). No board on screen (a phone on the Notebook tab):
+ * the whole screen.
+ */
+export interface Stage {
+  centre: Point;
+  half: number;
+  top: number;
+}
+
+export function boardStage(): Stage {
+  if (typeof window === 'undefined') return { centre: { x: 0, y: 0 }, half: 200, top: -400 };
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const r = document.querySelector('[data-testid="board"]')?.getBoundingClientRect();
+  // Only the part of the board that's on screen: on a phone it runs on below the fold.
+  const top = r ? Math.max(r.top, 0) : 0;
+  const bottom = r ? Math.min(r.bottom, h) : 0;
+  if (!r || r.width < 200 || bottom - top < 200) return { centre: { x: 0, y: 0 }, half: w / 2, top: -h / 2 };
+  return { centre: { x: r.left + r.width / 2 - w / 2, y: (top + bottom) / 2 - h / 2 }, half: r.width / 2, top: top - h / 2 };
+}
+
+/** x pulled in so something `margin` px either side of it stays over the stage. */
+export function clampX(x: number, stage: Stage, margin: number): number {
+  const room = Math.max(0, stage.half - margin);
+  return Math.min(Math.max(x, stage.centre.x - room), stage.centre.x + room);
+}
