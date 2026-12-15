@@ -5,6 +5,7 @@ describe('visit source', () => {
   it('prefers a utm_source or ref tag on the link', () => {
     expect(visitSource('?utm_source=WhatsApp&utm_medium=chat', 'https://www.google.com/', 'wasnt-me.app')).toBe('WhatsApp');
     expect(visitSource('?ref=linkedin', '', 'wasnt-me.app')).toBe('linkedin');
+    expect(visitSource('?utm_source=&ref=linkedin', '', 'wasnt-me.app')).toBe('linkedin');
   });
   it("otherwise sends the referring site's host only, never its path", () => {
     expect(visitSource('', 'https://l.instagram.com/?u=https%3A%2F%2Fsecret', 'wasnt-me.app')).toBe('l.instagram.com');

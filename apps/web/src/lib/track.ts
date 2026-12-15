@@ -21,7 +21,7 @@ export function trackingAllowed(): boolean {
 /** Where a visit came from: a utm_source or ref tag on the link, else the referring site's host. */
 export function visitSource(search: string, referrer: string, ownHost: string): string {
   const q = new URLSearchParams(search);
-  const tag = (q.get('utm_source') ?? q.get('ref') ?? '').trim();
+  const tag = q.get('utm_source')?.trim() || q.get('ref')?.trim();
   if (tag) return tag.slice(0, 60);
   try {
     const host = referrer ? new URL(referrer).hostname : '';
