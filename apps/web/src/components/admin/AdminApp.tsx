@@ -521,15 +521,15 @@ function GrowthSection({ g }: { g: Growth }) {
   );
 }
 
-/** Visits → rooms → games started → games finished, each step against the one before it. */
+/** Visits → rooms → rooms that started a game → rooms that finished one, each step against the one before it. */
 function Funnel({ f }: { f: Growth['funnel'] }) {
   const [range, setRange] = useState<'d7' | 'd30'>('d7');
   const c = f[range];
   const steps: Array<[string, number]> = [
     ['Visits', c.visits],
     ['Rooms created', c.rooms],
-    ['Games started', c.started],
-    ['Games finished', c.finished],
+    ['Rooms that started a game', c.started],
+    ['Rooms that finished a game', c.finished],
   ];
   const max = Math.max(1, ...steps.map((x) => x[1]));
   return (
