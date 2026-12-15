@@ -333,14 +333,19 @@ export async function growthSummary(db: D1Database, now = Date.now(), tzOffset =
   const d7 = now - 7 * DAY;
   const d14 = now - 14 * DAY;
   const d30 = now - 30 * DAY;
+  // Funnel steps after "rooms created" count rooms, not games, and only rooms created in the same
+  // window: rematches (or a room made just before the window) would otherwise push a step past 100%.
+  const roomsWith = (event: string, since: string) =>
+    `COUNT(DISTINCT CASE WHEN ${event} AND at >= ${since} AND room IN (SELECT room FROM events WHERE type = 'room_created' AND at >= ${since}) THEN room END)`;
+  const started = `type = 'game_started'`;
+  const finished = `type = 'game_over' AND COALESCE(reason, '') != 'abandoned'`;
   const [funnel, perDay, weekly, retention, rooms, byVia, sources, allPlayers] = await db.batch([
     db.prepare(
       `SELECT
          SUM(type = 'visit' AND at >= ?1) AS visits7, SUM(type = 'visit') AS visits30,
          SUM(type = 'room_created' AND at >= ?1) AS rooms7, SUM(type = 'room_created') AS rooms30,
-         SUM(type = 'game_started' AND at >= ?1) AS started7, SUM(type = 'game_started') AS started30,
-         SUM(type = 'game_over' AND COALESCE(reason, '') != 'abandoned' AND at >= ?1) AS finished7,
-         SUM(type = 'game_over' AND COALESCE(reason, '') != 'abandoned') AS finished30
+         ${roomsWith(started, '?1')} AS started7, ${roomsWith(started, '?2')} AS started30,
+         ${roomsWith(finished, '?1')} AS finished7, ${roomsWith(finished, '?2')} AS finished30
        FROM events WHERE at >= ?2 AND type IN ('visit', 'room_created', 'game_started', 'game_over')`,
     ).bind(d7, d30),
     db.prepare(

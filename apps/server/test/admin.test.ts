@@ -339,14 +339,29 @@ describe('growth summary', () => {
   it('builds the funnel for the last 7 and 30 days', async () => {
     const db = fakeD1();
     for (const d of [1, 2, 3, 20, 40]) await recordEvent(db, { type: 'visit', page: 'landing', source: 'direct' }, ago(d));
-    for (const d of [1, 20, 40]) await recordEvent(db, { type: 'room_created', room: 'ABCD' }, ago(d));
+    for (const [room, d] of [['ABCD', 1], ['EFGH', 20], ['JKMN', 40]] as const) await recordEvent(db, { type: 'room_created', room }, ago(d));
     await recordEvent(db, { type: 'game_started', room: 'ABCD', gameId: 'a', ...game }, ago(1));
-    await recordEvent(db, { type: 'game_started', room: 'ABCD', gameId: 'b', ...game }, ago(20));
+    await recordEvent(db, { type: 'game_started', room: 'EFGH', gameId: 'b', ...game }, ago(20));
     await recordEvent(db, { type: 'game_over', room: 'ABCD', gameId: 'a', reason: 'solved', ...over }, ago(1));
-    await recordEvent(db, { type: 'game_over', room: 'ABCD', gameId: 'b', reason: 'abandoned', ...over }, ago(20));
+    await recordEvent(db, { type: 'game_over', room: 'EFGH', gameId: 'b', reason: 'abandoned', ...over }, ago(20));
     const { funnel } = (await adminSummary(db, now)).growth;
     expect(funnel.d7).toEqual({ visits: 3, rooms: 1, started: 1, finished: 1 });
     expect(funnel.d30).toEqual({ visits: 4, rooms: 2, started: 2, finished: 1 });
+  });
+
+  it('counts a room once in the funnel however many rematches it plays, so no step passes 100%', async () => {
+    const db = fakeD1();
+    await recordEvent(db, { type: 'room_created', room: 'ABCD' }, ago(2));
+    await recordEvent(db, { type: 'room_created', room: 'EFGH' }, ago(2));
+    await recordEvent(db, { type: 'room_created', room: 'JKMN' }, ago(7.01)); // made just before the 7 days, played just inside
+    for (const [room, d] of [['ABCD', 1.9], ['ABCD', 1.8], ['ABCD', 1.7], ['JKMN', 6.99]] as const) {
+      await recordEvent(db, { type: 'game_started', room, gameId: `${room}${d}`, ...game }, ago(d));
+      await recordEvent(db, { type: 'game_over', room, gameId: `${room}${d}`, reason: 'solved', ...over }, ago(d - 0.01));
+    }
+    const s = await adminSummary(db, now);
+    expect(s.growth.funnel.d7).toEqual({ visits: 0, rooms: 2, started: 1, finished: 1 });
+    expect(s.growth.funnel.d30).toEqual({ visits: 0, rooms: 3, started: 2, finished: 2 });
+    expect(s.totals.started).toBe(4); // the games themselves are still all counted in the totals
   });
 
   it('counts unique and new players per day, and weekly actives', async () => {
