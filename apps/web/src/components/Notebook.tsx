@@ -463,7 +463,10 @@ export function Notebook({
                       const inTheory = onTable.has(card.id);
                       // Once it's filed, "in the theory" says it: no need to say it twice.
                       const isPick = picked.has(card.id) && !inTheory;
-                      const rowBg = lone || isAnswer ? LONE_ROW : isPick ? PICK_ROW : inTheory ? THEORY_ROW : i % 2 ? STRIPE : 'bg-panel';
+                      // Ruled out: hatched over the plain page (or the theory's wash), so it reads without colour.
+                      // (Not over the stripe or the pick's wash: muted text on those would fall under 4.5:1.)
+                      const rowBg =
+                        lone || isAnswer ? LONE_ROW : out ? `${inTheory ? THEORY_ROW : 'bg-panel'} ${OUT_HATCH}` : isPick ? PICK_ROW : inTheory ? THEORY_ROW : i % 2 ? STRIPE : 'bg-panel';
                       const srcText =
                         src?.kind === 'hand'
                           ? 'yours'
@@ -515,7 +518,8 @@ export function Notebook({
                                     </span>
                                   ),
                                   inTheory && (
-                                    <span key="theory" className="font-bold text-accent-text">
+                                    // On the last card's lighter wash the red falls under 4.5:1: plain ink there.
+                                    <span key="theory" className={`font-bold ${lone || isAnswer ? 'text-ink' : 'text-accent-text'}`}>
                                       in the theory
                                     </span>
                                   ),
@@ -607,10 +611,13 @@ const STRIPE = 'bg-[color-mix(in_srgb,var(--color-ink)_8%,var(--color-panel))]';
 // The Answer? column stays pinned to the right edge so it's reachable when 5–6 players
 // make the table wider than a phone (or the desktop notebook column).
 const STICKY_ANSWER_HEAD = 'sticky right-0 z-20 border-l-2 border-l-accent-text/60';
-// Opaque green-tinted panel with an edge bar.
+// Opaque green-tinted panel with an edge bar, and clearly lighter than every other row (the green
+// alone is lost on a colour-blind eye: it read as just another stripe). Green text on it keeps 4.7:1.
 // The edge bar is drawn in the card cell alone (a span, below): as a shadow it landed on every
 // cell of the row and knocked out the card column's red margin rule.
-const LONE_ROW = 'bg-[color-mix(in_srgb,var(--color-ok)_12%,var(--color-panel))]';
+const LONE_ROW = 'bg-[color-mix(in_srgb,var(--color-ok)_16%,color-mix(in_srgb,var(--color-ink)_10%,var(--color-panel)))]';
+// A ruled-out row: fine diagonal pencil hatching (globals.css), the pattern saying what colour can't.
+const OUT_HATCH = 'nb-hatch';
 // A card of the theory on the table: a warm red wash (opaque, rows scroll under sticky columns).
 const THEORY_ROW = 'bg-[color-mix(in_srgb,var(--color-accent)_16%,var(--color-panel))]';
 // A card picked on the board for the theory you're building: a cork-brown wash (opaque too).

@@ -646,6 +646,15 @@ html[data-motion='reduced'] *::after {
   background-position: 0 0, 0 1.9rem;
   background-repeat: no-repeat, repeat;
 }
+/* A ruled-out notebook row: fine diagonal pencil hatching over its fill, so "out" reads by pattern
+   and not by colour alone. Faint enough that muted text keeps 4.5:1 on its lines (5.2:1 over the
+   plain page). Off while the row is lit up from the board, whose lighter wash it would push under. */
+@utility nb-hatch {
+  background-image: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--color-ink) 9%, transparent) 0 1.5px, transparent 1.5px 7px);
+  tr[data-linked] & {
+    background-image: none;
+  }
+}
 /* A page torn off a pad: a jagged strip of the same paper sticks up above the top edge.
    Drawn with a ::before (no clip-path or overflow on the element), so shadows and
    position: sticky children inside keep working. */
