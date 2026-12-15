@@ -5,6 +5,7 @@ import { Target } from '@/components/icons/Phosphor';
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { nameOf } from '@/lib/events';
 import { buzz } from '@/lib/haptics';
+import { useFewerAnimations } from '@/lib/motionPref';
 import {
   ANSWER_COL,
   cellKey,
@@ -35,6 +36,7 @@ import { ProgressBar } from './notebook/ProgressBar';
 import { RollingNumber } from './notebook/RollingNumber';
 import { StarBurst } from './notebook/StarBurst';
 import { AvatarGlyph, avatarTint } from './avatar/AvatarGlyph';
+import { currentLink, linkCard, onLinkChange, unlinkCard } from './board/linked';
 import { twinTags } from './PlayersStrip';
 
 export function Notebook({
@@ -153,10 +155,13 @@ export function Notebook({
     if (e.target instanceof HTMLElement && e.target.dataset.cell) {
       focused.current = e.target.dataset.cell;
       setRoving(e.target.dataset.cell);
+      // Reached with the keyboard: its card lights up on the board too.
+      if (e.target.matches(':focus-visible')) linkCard(splitKey(e.target.dataset.cell)[0], 'notebook');
     }
   };
   const onBlur = (e: React.FocusEvent) => {
     const el = e.target;
+    if (el instanceof HTMLElement && el.dataset.cell) unlinkCard(splitKey(el.dataset.cell)[0]);
     if (e.relatedTarget) {
       if (!table.current?.contains(e.relatedTarget)) focused.current = null;
       return;
@@ -258,6 +263,60 @@ export function Notebook({
     press.current = null;
     cycle(card, col);
   };
+  // The board and the notes as one instrument: the card pointed at on either side lights up its
+  // row here (set straight on the row, so pointing at cards doesn't redraw the whole notebook).
+  // Pointed at on the board, a row out of sight scrolls into view once the pointer rests there.
+  const scroller = useRef<HTMLDivElement>(null);
+  const fewer = useFewerAnimations();
+  const fewerRef = useRef(fewer);
+  fewerRef.current = fewer;
+  useEffect(() => {
+    let lit: HTMLElement | null = null;
+    let timer = 0;
+    const show = () => {
+      window.clearTimeout(timer);
+      lit?.removeAttribute('data-linked');
+      lit = null;
+      const link = currentLink();
+      const t = table.current;
+      if (!link || !t) return;
+      const row = t.querySelector<HTMLElement>(`tr[data-testid="nb-row-${CSS.escape(link.card)}"]`);
+      if (!row) return;
+      row.setAttribute('data-linked', '');
+      lit = row;
+      if (link.from === 'board') timer = window.setTimeout(() => reveal(row), 250);
+    };
+    const reveal = (row: HTMLElement) => {
+      const box = scroller.current;
+      // Not on screen (a phone's other tab): nothing to scroll.
+      if (!box?.clientHeight || !row.isConnected) return;
+      const b = box.getBoundingClientRect();
+      const r = row.getBoundingClientRect();
+      // The column heads stick over the top of the box.
+      const top = b.top + (table.current?.tHead?.offsetHeight ?? 0);
+      if (r.top >= top && r.bottom <= b.bottom) return;
+      // With a row's room either side, so it doesn't land flush against an edge.
+      const by = r.top < top ? r.top - top - r.height : r.bottom - b.bottom + r.height;
+      box.scrollBy({ top: by, behavior: fewerRef.current ? 'auto' : 'smooth' });
+    };
+    show();
+    const off = onLinkChange(show);
+    return () => {
+      off();
+      window.clearTimeout(timer);
+      lit?.removeAttribute('data-linked');
+    };
+  }, []);
+  // A row pointed at here lights up its card on the board.
+  const rowPoint = (card: string) => ({
+    onPointerEnter: (e: React.PointerEvent) => {
+      if (e.pointerType !== 'touch') linkCard(card, 'notebook');
+    },
+    onPointerLeave: (e: React.PointerEvent) => {
+      if (e.pointerType !== 'touch') unlinkCard(card);
+    },
+  });
+
   const menuCell = menu ? splitKey(menu.key) : null;
   const menuCard = menuCell ? cats.flatMap((cat) => cat.cards).find((k) => k.id === menuCell[0]) : null;
   const menuCol = menuCell ? cols.find((col) => col.id === menuCell[1]) : null;
@@ -317,7 +376,7 @@ export function Notebook({
           to it, or it showed barely two rows. Upright, it's sized to the room between the sticky
           tabs and the action bar (--bar-h, set by the game screen) less Alibi's spot above the bar:
           any taller and scrolling the page to the end slid its column headers up under the tabs. */}
-      <div className="max-h-[max(14rem,calc(100dvh-var(--bar-h,9rem)-88px-4.25rem))] min-h-0 flex-1 overflow-auto short:max-h-[calc(100dvh-11.5rem)] lg:max-h-none">
+      <div ref={scroller} className="max-h-[max(14rem,calc(100dvh-var(--bar-h,9rem)-88px-4.25rem))] min-h-0 flex-1 overflow-auto short:max-h-[calc(100dvh-11.5rem)] lg:max-h-none">
         <table
           ref={table}
           aria-labelledby={headingId}
@@ -416,11 +475,13 @@ export function Notebook({
                                 ? `${nameOf(game, src.by)}’s (left)`
                                 : null;
                       return (
-                        <tr key={card.id} data-testid={`nb-row-${card.id}`}>
+                        <tr key={card.id} data-testid={`nb-row-${card.id}`} {...rowPoint(card.id)}>
                           <th
                             scope="row"
-                            className={`sticky left-0 z-[5] max-w-[clamp(6.5rem,calc(100vw-1.75rem-var(--nb-cells)),8.5rem)] border-b sm:max-w-44 border-ink/25 px-2 py-1 min-[400px]:px-2.5 text-left font-normal transition-[background-color,box-shadow] duration-300 ${MARGIN} ${rowBg}`}
+                            className={`sticky left-0 z-[5] max-w-[clamp(6.5rem,calc(100vw-1.75rem-var(--nb-cells)),8.5rem)] border-b sm:max-w-44 border-ink/25 px-2 py-1 min-[400px]:px-2.5 text-left font-normal transition-[background-color,box-shadow] duration-300 ${MARGIN} ${rowBg} ${LINK_BG}`}
                           >
+                            {/* Its card pointed at on the board (or this row pointed at): a pen line round the row. */}
+                            <span aria-hidden className={`pointer-events-none absolute inset-0 z-[1] hidden ${LINK_EDGE} shadow-[inset_2px_0_0_var(--color-pen)] [tr[data-linked]_&]:block`} />
                             {/* The th is sticky (so positioned): the flash sits inside it. */}
                             <OnceGlow on={lone} />
                             {/* Points-style feedback each time this card gets crossed off. */}
@@ -483,7 +544,8 @@ export function Notebook({
                             // A worked-out "doesn't hold it" in a player's column: a quiet pencil cross.
                             const quiet = isAuto && m === 'x' && !answer;
                             return (
-                              <td key={col.id} className={`border-b border-l border-b-ink/25 border-l-ink/15 p-0 text-center ${answer ? STICKY_ANSWER_CELL : ''} ${rowBg}`}>
+                              <td key={col.id} className={`border-b border-l border-b-ink/25 border-l-ink/15 p-0 text-center ${answer ? STICKY_ANSWER_CELL : 'relative'} ${rowBg} ${LINK_BG}`}>
+                                <span aria-hidden className={`pointer-events-none absolute inset-0 z-[1] hidden ${LINK_EDGE} ${answer ? 'shadow-[inset_-2px_0_0_var(--color-pen)]' : ''} [tr[data-linked]_&]:block`} />
                                 <button
                                   className={`press relative grid h-12 w-full select-none [-webkit-touch-callout:none] min-w-11 place-items-center sm:min-w-12 scroll-mt-16 scroll-ml-28 short:h-11 ${answer ? '' : 'scroll-mr-12'} ${quiet ? 'text-muted' : MARK_TONE[m]} hover:bg-ink/10 ${answer ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-sticky/10') : ''}`}
                                   data-cell={key}
@@ -551,6 +613,10 @@ const LONE_ROW = 'bg-[color-mix(in_srgb,var(--color-ok)_12%,var(--color-panel))]
 const THEORY_ROW = 'bg-[color-mix(in_srgb,var(--color-accent)_16%,var(--color-panel))]';
 // A card picked on the board for the theory you're building: a cork-brown wash (opaque too).
 const PICK_ROW = 'bg-[color-mix(in_srgb,var(--color-cork)_35%,var(--color-panel))]';
+// The row of the card pointed at on the board (or here): a lighter wash, opaque like the rest.
+const LINK_BG = '[tr[data-linked]_&]:bg-[color-mix(in_srgb,var(--color-ink)_12%,var(--color-panel))]';
+// ...and a pen line along its top and bottom (the card cell adds the left edge, Answer? the right).
+const LINK_EDGE = 'border-y-2 border-pen';
 // The lone card's Answer? cell hints "this one?" with a soft green ring until it's ticked.
 const LONE_ANSWER = 'bg-ok/10 shadow-[inset_0_0_0_2px_var(--color-ok)]';
 const STICKY_ANSWER_CELL = 'sticky right-0 z-[5] border-l-2 border-l-accent-text/60';

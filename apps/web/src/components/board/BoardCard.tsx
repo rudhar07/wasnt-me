@@ -10,6 +10,7 @@ import { CardZoom, useLongPress } from './CardZoom';
 import { Confetti, Poof, Sparkles } from './Burst';
 import { Hop } from './Hop';
 import { LastCardGlow } from './LastCardGlow';
+import { linkCard, unlinkCard, useLinked } from './linked';
 import { StrikeName } from './StrikeName';
 import rings from './rings.module.css';
 
@@ -152,6 +153,10 @@ export function BoardCard({
   const long = longName(card);
   // Hold a card (about half a second) for a close-up of it.
   const press = useLongPress();
+  // Its notebook row pointed at: it lifts as if pointed at here, so the eye finds it on the board.
+  const fromNotes = useLinked(card.id) === 'notebook';
+  // Gone (a new game, a category switched off) while pointed at: let go of it.
+  useEffect(() => () => unlinkCard(card.id), [card.id]);
   return (
     // Bounces up into place the first time it scrolls into view (so a board opened on another
     // tab still gets its entrance when you switch to it), in a quick cascade with the others.
@@ -167,7 +172,21 @@ export function BoardCard({
           data-testid={`board-${card.id}`}
           aria-pressed={readOnly ? undefined : selected}
           aria-label={label}
+          data-linked={fromNotes ? '' : undefined}
           {...press.handlers}
+          // Pointed at with a mouse or pen, or reached with the keyboard: its notebook row lights up.
+          // Not a finger: a tap is a pick, and on a phone the notebook is on another tab anyway.
+          onPointerEnter={(e) => {
+            if (e.pointerType !== 'touch') linkCard(card.id, 'board');
+          }}
+          onPointerLeave={(e) => {
+            press.handlers.onPointerLeave();
+            if (e.pointerType !== 'touch' && !e.currentTarget.matches(':focus-visible')) unlinkCard(card.id);
+          }}
+          onFocus={(e) => {
+            if (e.currentTarget.matches(':focus-visible')) linkCard(card.id, 'board');
+          }}
+          onBlur={() => unlinkCard(card.id)}
           onContextMenu={(e) => {
             // A long press on a phone also fires this: that one is the close-up, not a cross-out.
             const touch = (e.nativeEvent as PointerEvent).pointerType === 'touch' || press.open;
@@ -189,7 +208,7 @@ export function BoardCard({
               ? 'cursor-default'
               : selected
               ? 'press -translate-y-1 drop-shadow-[0_10px_8px_rgb(0_0_0/0.45)]'
-              : 'press hover:-translate-y-1 hover:drop-shadow-[0_7px_6px_rgb(0_0_0/0.4)] focus-visible:-translate-y-1 focus-visible:drop-shadow-[0_7px_6px_rgb(0_0_0/0.4)]'
+              : 'press hover:-translate-y-1 hover:drop-shadow-[0_7px_6px_rgb(0_0_0/0.4)] focus-visible:-translate-y-1 focus-visible:drop-shadow-[0_7px_6px_rgb(0_0_0/0.4)] data-linked:-translate-y-1 data-linked:drop-shadow-[0_7px_6px_rgb(0_0_0/0.4)]'
           }`}
         >
           <LastCardGlow on={last && !out && !selected} />
@@ -212,6 +231,8 @@ export function BoardCard({
               exhibit={exhibit}
               card={card}
               dim={out}
+              // Its notebook row pointed at: a cream outline round the paper as well as the lift.
+              className={fromNotes ? 'outline-2 outline-offset-2 outline-cream' : ''}
               face={
                 <Hop count={hops} active={!out} className="block size-full">
                   <motion.span
