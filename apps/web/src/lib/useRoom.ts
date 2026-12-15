@@ -267,6 +267,8 @@ export function useRoom(code: string, profile: Profile | null) {
         const late = lateRefusal(pending, overtakenRef.current, msg.for, msg.code, Date.now());
         updateIntents(() => (late ? pending : refuse(pending, msg.for)));
         if (msg.code === 'ROOM_NOT_FOUND' || msg.code === 'KICKED' || msg.code === 'LEFT' || (msg.code === 'ROOM_FULL' && !joined)) {
+          // The room is gone: the start page mustn't go on offering a way back to it.
+          if (msg.code === 'ROOM_NOT_FOUND' && readJson<LeftMark>(LEFT_KEY)?.code === code) removeStorage(LEFT_KEY);
           if (msg.code === 'LEFT') writeJson(LEFT_KEY, { code, at: Date.now(), id: leftMarkId() } satisfies LeftMark);
           terminal = true;
           setStatus(msg.code === 'KICKED' ? 'kicked' : msg.code === 'LEFT' ? 'left' : msg.code === 'ROOM_FULL' ? 'full' : 'not-found');
