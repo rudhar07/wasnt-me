@@ -231,7 +231,7 @@ export const stolenProof: Case = {
       ],
       cards: [
         { id: 'morning_lecture', name: 'Morning Lecture (10 AM)', short: 'Lecture', emoji: '📝', phrase: 'during the Morning Lecture', ref: 'the Morning Lecture', riddle: 'the first class of the day', attrs: { daylight: true, crowded: true, at_the_board: true, free_food: false }, extra: true },
-        { id: 'colloquium', name: 'The Colloquium (4 PM)', short: 'Talk', emoji: '🎤', phrase: 'during the Colloquium', ref: 'the Colloquium', riddle: 'the afternoon talk by a guest speaker', attrs: { daylight: true, crowded: true, at_the_board: true, free_food: true } },
+        { id: 'colloquium', name: 'The Colloquium (4 PM)', short: 'Talk', emoji: '🎤', phrase: 'during the Colloquium', ref: 'the Colloquium', riddle: 'the afternoon guest lecture', attrs: { daylight: true, crowded: true, at_the_board: true, free_food: true } },
         { id: 'tea_time', name: 'Tea Time (5 PM)', short: 'Tea Time', emoji: '🫖', phrase: 'at Tea Time', ref: 'Tea Time', riddle: "the five o'clock biscuits-and-tea pause", attrs: { daylight: true, crowded: false, at_the_board: false, free_food: true } },
         { id: 'dinner', name: 'The Conference Dinner (8 PM)', short: 'Dinner', emoji: '🍷', phrase: 'during the Conference Dinner', ref: 'the Conference Dinner', riddle: 'the sit-down meal for the whole conference', attrs: { daylight: false, crowded: true, at_the_board: false, free_food: true } },
         { id: 'all_nighter', name: 'The All-Nighter (2 AM)', short: 'All-Nighter', emoji: '🌙', phrase: 'during the All-Nighter', ref: 'the All-Nighter', riddle: 'the night nobody went to bed', attrs: { daylight: false, crowded: false, at_the_board: true, free_food: false } },
