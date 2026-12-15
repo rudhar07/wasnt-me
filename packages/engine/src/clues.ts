@@ -173,7 +173,7 @@ function clueBody(c: Case, clue: ClueLogic, v: number, joined = false, riddle = 
     case 'IF_THEN': {
       const a = cardForm(clue.a, 'is');
       const b = cardForm(clue.b, 'is');
-      return pick([`if ${a}, ${b}.`, `${a}? Then ${b}, no doubt.`, `those two go together: if ${a}, ${b}.`, `if ${a}, then ${b}. Pakka.`], v, [0, 3]);
+      return pick([`if ${a}, ${b}.`, `${a}? Then ${b}, no doubt.`, `one thing leads to another: if ${a}, ${b}.`, `if ${a}, then ${b}. Pakka.`], v, [0, 3]);
     }
     case 'ONE_OF': {
       const cat = c.categories.find((k) => k.id === clue.category);

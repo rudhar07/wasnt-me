@@ -114,6 +114,13 @@ describe('clue copy for the newer kinds', () => {
     ).toBe('either the culprit is senior, or it happened somewhere anyone can walk into. Maybe both.');
   });
 
+  it('an "if" tip never says the two cards come as a pair: the second can be true without the first', () => {
+    // True when it was the PM on the Rooftop, so no wording may claim Intern and Rooftop "go together".
+    const tip: ClueLogic = { type: 'IF_THEN', a: { category: 'who', card: 'intern' }, b: { category: 'where', card: 'rooftop' } };
+    expect(holds(tip, { ...ANSWER, who: 'pm', where: 'rooftop' }, c)).toBe(true);
+    for (let v = 0; v < 8; v++) expect(clueText(c, { ...tip, sender: '@nobody', v } as Clue)).not.toMatch(/together|both|pair/);
+  });
+
   it('a dealt tip comes in several wordings, in its sender’s voice, and always ends like a sentence', () => {
     const texts = new Set<string>();
     const tip: Clue = { type: 'DOUBLE_NO', category: 'who', cards: ['pm', 'designer'], sender: '@ops-bot' };
@@ -138,7 +145,7 @@ describe('clue copy for the newer kinds', () => {
     }
     // An opener that runs on into the tip ("Off the record, ", "Badge log says ") never meets a
     // wording with its own lead-in ("Off the record, for the record, …") or a question.
-    const leadIns = /^(one thing's certain|for the record|word on the floor|cross two|two things I|one combo|those two go|narrowed it down|not sure which|one of these is true|can't say which|a witness swears)/;
+    const leadIns = /^(one thing's certain|for the record|word on the floor|cross two|two things I|one combo|one thing leads|narrowed it down|not sure which|one of these is true|can't say which|a witness swears)/;
     for (const kase of listCases()) {
       const [x, y] = kase.categories as [(typeof kase.categories)[0], (typeof kase.categories)[0]];
       const tips: ClueLogic[] = [
