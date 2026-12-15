@@ -242,6 +242,8 @@ export class RoomCore {
   // -------------------------------------------------------------------------
 
   connect(connId: string, now: number): void {
+    // Overdue (its wake-up hadn't run yet): expire it now, rather than show the dead room first.
+    if (!this.s.expired && now - this.s.lastActivity >= ROOM_TTL_MS) this.expire();
     if (this.s.expired) {
       this.sendError(connId, 'ROOM_NOT_FOUND', 'This room has expired.');
       this.transport.close(connId, 4004, 'Room expired');
@@ -259,7 +261,8 @@ export class RoomCore {
     // skipped as away, never removed, and still host.
     if (this.conns.get(connId)?.memberId) this.disconnect(connId, now);
     this.conns.set(connId, { memberId: null, tokens: RATE_CAPACITY, lastRefill: now, strikes: 0, lastStrike: now, switches: 0 });
-    this.touch(now);
+    // Not activity: a tab left open on a flaky line redials (and rejoins) every so often, and
+    // anyone with the link can open it, so neither may keep a dead room from expiring.
     // Anonymous connections get the public view so the page can show the room before joining.
     this.sendView(connId, now);
     this.tick(now);
@@ -334,7 +337,8 @@ export class RoomCore {
       return;
     }
 
-    this.touch(now);
+    // A join counts only when it changes something (see joinAs): a redial rejoining as before isn't activity.
+    if (msg.type !== 'join') this.touch(now);
     this.answering = { connId, type: msg.type };
     let changed: boolean;
     try {
@@ -658,7 +662,9 @@ export class RoomCore {
     if (m) {
       // Reconnect (or a second tab): same member, same seat, same hand.
       if (!this.s.game && name) {
-        m.name = this.uniqueName(name, m.id);
+        const renamed = this.uniqueName(name, m.id);
+        if (renamed !== m.name || avatar.emoji !== m.avatar.emoji || avatar.color !== m.avatar.color) this.touch(now);
+        m.name = renamed;
         m.avatar = { ...avatar };
       }
       m.disconnectedAt = null;
@@ -686,6 +692,7 @@ export class RoomCore {
       disconnectedAt: null,
     };
     this.s.members.push(m);
+    this.touch(now);
     conn.memberId = m.id;
     if (!this.s.hostId || !this.member(this.s.hostId)) this.s.hostId = m.id;
     // A full lobby needs no toast: its status strip already says all the seats are taken and that

@@ -856,6 +856,39 @@ describe('expiry, limits and validation', () => {
     expect(room.expired).toBe(true);
   });
 
+  it("sockets that only connect, or redial and rejoin as they were, don't keep a quiet room alive", () => {
+    const { t, room, join } = setup(['Arjun', 'Priya'], 0);
+    // An open tab on a flaky line redials (and rejoins, unchanged) every few minutes; someone with
+    // the link keeps opening it without joining.
+    for (let at = 60_000; at < ROOM_TTL_MS; at += 5 * 60_000) {
+      room.disconnect('c1', at);
+      join('c1', 'Arjun', at + 500);
+      room.connect(`look${at}`, at + 1_000);
+      room.disconnect(`look${at}`, at + 2_000);
+    }
+    expect(room.expired).toBe(false);
+    expect(room.nextWakeAt()).toBe(ROOM_TTL_MS);
+    room.tick(ROOM_TTL_MS);
+    expect(room.expired).toBe(true);
+    expect(t.closed.get('c1')).toBe(4004);
+  });
+
+  it('a page opening an overdue room is told it expired, not shown the dead room', () => {
+    const { t, room } = setup(['Arjun'], 0);
+    room.connect('late', ROOM_TTL_MS + 5);
+    expect(room.expired).toBe(true);
+    expect((t.sent.get('late') ?? []).map((m) => m.type)).toEqual(['error']);
+    expect(t.errors('late')).toEqual(['ROOM_NOT_FOUND']);
+    expect(t.closed.get('late')).toBe(4004);
+  });
+
+  it('a newcomer joining, or a rename in the lobby, still counts as activity', () => {
+    const { room, join } = setup(['Arjun', 'Priya'], 0);
+    join('c3', 'Rahul', 20 * 60_000);
+    join('c1', 'Arjun B', 25 * 60_000, tok('Arjun'));
+    expect(room.nextWakeAt()).toBe(25 * 60_000 + ROOM_TTL_MS);
+  });
+
   it('caps message size and rate', () => {
     const { t, room } = setup(['Arjun'], 0);
     room.receive('c1', 'x'.repeat(5000), 0);
