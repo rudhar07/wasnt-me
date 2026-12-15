@@ -57,12 +57,36 @@ function later(ms: number, run: () => void): void {
   timers.add(id);
 }
 
-/** The big win: a cannon from each bottom corner, then a scatter of gold and green stars. */
+/** An evidence tag (a luggage-tag shape, hole and all), made once in the browser when first needed. */
+let tag: confetti.Shape | null = null;
+function evidenceTag(): confetti.Shape | null {
+  if (!tag && typeof confetti.shapeFromPath === 'function') {
+    try {
+      tag = confetti.shapeFromPath({ path: 'M6 0 H22 V14 H6 L0 7 Z M5 6 A1.2 1.2 0 1 0 5 8 A1.2 1.2 0 1 0 5 6 Z' });
+    } catch {
+      // An old browser without Path2D: the paper scraps still fly.
+    }
+  }
+  return tag;
+}
+
+/**
+ * The big win: a cannon of paper scraps from each bottom corner, a shower of evidence tags out of
+ * the middle of the table, then a scatter of gold and green stars.
+ */
 export function celebrate(): void {
   if (typeof window === 'undefined' || prefersFewerAnimations()) return;
-  const base = { colors: CONFETTI_COLORS, particleCount: 55, spread: 55, startVelocity: 55 };
+  const base = { colors: CONFETTI_COLORS, particleCount: 50, spread: 55, startVelocity: 55 };
   shoot({ ...base, angle: 60, origin: { x: 0, y: 1 } });
   shoot({ ...base, angle: 120, origin: { x: 1, y: 1 } });
+  const t = evidenceTag();
+  if (t) {
+    later(120, () => {
+      if (prefersFewerAnimations()) return;
+      // Aged manila and lamp-amber tags, with a few in evidence red.
+      shoot({ shapes: [t], colors: ['#cfc2a5', '#d9a04a', RED], scalar: 1.8, particleCount: 18, spread: 120, startVelocity: 38, gravity: 0.8, origin: { y: 0.6 } });
+    });
+  }
   later(350, () => {
     if (prefersFewerAnimations()) return;
     shoot({ shapes: ['star'], colors: ['#d9a04a', '#7dbe8e'], scalar: 1.6, particleCount: 16, spread: 160, startVelocity: 35, origin: { y: 0.3 } });
