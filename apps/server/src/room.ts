@@ -683,6 +683,8 @@ export class RoomCore {
       return false;
     }
     const seated = !this.s.game && this.players().length < MAX_PLAYERS;
+    // Asked before returningId, which forgets them once they have their old id back.
+    const beenHere = !!this.s.departed?.some((d) => d.token === token);
     const back = this.returningId(token);
     m = {
       id: back ?? this.newMemberId(),
@@ -696,9 +698,10 @@ export class RoomCore {
     this.s.members.push(m);
     this.touch(now);
     conn.memberId = m.id;
-    // Counted once per device per room: not on a reconnect (above), nor on coming back to a seat
-    // they'd left. No `via` (an older page, or Do Not Track) means not counted at all.
-    if (via && !back) this.transport.analytics?.({ type: 'player_joined', room: this.s.code, device: token, creator: via === 'created', via });
+    // Counted once per device per room: not on a reconnect (above), nor on coming back after they'd
+    // left (even to watch the game they left, under a new id). No `via` (an older page, or Do Not
+    // Track) means not counted at all.
+    if (via && !beenHere) this.transport.analytics?.({ type: 'player_joined', room: this.s.code, device: token, creator: via === 'created', via });
     if (!this.s.hostId || !this.member(this.s.hostId)) this.s.hostId = m.id;
     // A full lobby needs no toast: its status strip already says all the seats are taken and that
     // they're watching until one frees (and it isn't ROOM_FULL: that's only when there's no room to

@@ -1082,6 +1082,23 @@ describe('player counts for the admin', () => {
     ]);
   });
 
+  it("doesn't count someone again when they come back to watch the game they left", () => {
+    const { t, room, send } = setup([]);
+    const via = 'invite_link';
+    const joinVia = (conn: string, name: string, at: number) => {
+      room.connect(conn, at);
+      send(conn, { type: 'join', token: tok(name), name, avatar: AV, via }, at);
+    };
+    ['Arjun', 'Priya', 'Rahul'].forEach((n, i) => joinVia(`c${i + 1}`, n, 1_000));
+    send('c1', { type: 'start' });
+    send('c3', { type: 'leave' }, 2_000);
+    joinVia('c4', 'Rahul', 3_000);
+    expect(t.last('c4').room.you!.role).toBe('spectator');
+    send('c4', { type: 'leave' }, 4_000);
+    joinVia('c5', 'Rahul', 5_000);
+    expect(joins(t)).toHaveLength(3);
+  });
+
   it("doesn't count bots", () => {
     const { t, room, send } = setup([]);
     room.connect('c1', 1_000);
