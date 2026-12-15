@@ -50,7 +50,9 @@ export function useLongPress() {
 
   const handlers = {
     onPointerDown: (e: ReactPointerEvent) => {
-      if (e.button !== 0) return;
+      // Ctrl+click is a Mac's right-click: it crosses the card out, so it must not start a hold here
+      // (a hold under way swallows the menu event the cross-out hangs on).
+      if (e.button !== 0 || e.ctrlKey) return;
       swallow.current = false;
       cancel();
       start.current = { x: e.clientX, y: e.clientY };
