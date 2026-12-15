@@ -98,10 +98,23 @@ export function ruledOutShare(clue: ClueLogic, pool: readonly Selection[], c: Ca
 // Text
 // ---------------------------------------------------------------------------
 
-function form(c: Case, ref: CardRef, which: 'is' | 'isNot'): string {
+/** How a tip names a card: by its riddle in a dealt tip (`riddle`), else by its plain `ref`. */
+function nameOf(c: Case, id: CardId, riddle: boolean): string {
+  const card = findCard(c, id);
+  if (!card) return '…';
+  return riddle && card.riddle ? card.riddle : card.ref;
+}
+
+function form(c: Case, ref: CardRef, which: 'is' | 'isNot', riddle = false): string {
   const cat = c.categories.find((k) => k.id === ref.category);
   const card = findCard(c, ref.card);
   if (!cat || !card) return '…';
+  if (riddle && card.riddle) {
+    // A riddle is a noun phrase, so it needs a form built round {ref} ("the scene was …").
+    const plain = cat.clueForms[which];
+    const f = cat.clueForms.riddle?.[which] ?? (plain.includes('{phrase}') ? (which === 'is' ? 'it was {ref}' : "it wasn't {ref}") : plain);
+    return f.replace('{ref}', card.riddle);
+  }
   return cat.clueForms[which].replace('{ref}', card.ref).replace('{phrase}', card.phrase);
 }
 
@@ -133,7 +146,8 @@ function pickOf<T>(xs: readonly T[], v: number, shift = 0): T {
  * listed in `plain` fit: no lead-in of their own ("for the record, ", "not sure which, but ")
  * and no question ("it was the PM? Then…").
  */
-function clueBody(c: Case, clue: ClueLogic, v: number, joined = false): string {
+function clueBody(c: Case, clue: ClueLogic, v: number, joined = false, riddle = false): string {
+  const cardForm = (ref: CardRef, which: 'is' | 'isNot') => form(c, ref, which, riddle);
   const pick = (xs: readonly string[], v: number, plain: readonly number[]) => pickOf(joined ? plain.map((i) => xs[i]!) : xs, v);
   switch (clue.type) {
     case 'ATTRIBUTE': {
@@ -143,8 +157,8 @@ function clueBody(c: Case, clue: ClueLogic, v: number, joined = false): string {
       return pick([t, `one thing's certain: ${t}`, `for the record, ${t}`, `word on the floor: ${t}`], v, [0]);
     }
     case 'DOUBLE_NO': {
-      const x = form(c, { category: clue.category, card: clue.cards[0] }, 'isNot');
-      const y = form(c, { category: clue.category, card: clue.cards[1] }, 'isNot');
+      const x = cardForm({ category: clue.category, card: clue.cards[0] }, 'isNot');
+      const y = cardForm({ category: clue.category, card: clue.cards[1] }, 'isNot');
       return pick(
         [`${x}, and ${y}.`, `cross two off your list: ${x}, and ${y}.`, `${x}. And before you ask, ${y} either.`, `two things I can rule out: ${x}, and ${y}.`],
         v,
@@ -152,23 +166,23 @@ function clueBody(c: Case, clue: ClueLogic, v: number, joined = false): string {
       );
     }
     case 'PAIR_NOT': {
-      const a = form(c, clue.a, 'is');
-      const b = form(c, clue.b, 'isNot');
+      const a = cardForm(clue.a, 'is');
+      const b = cardForm(clue.b, 'isNot');
       return pick([`if ${a}, ${b}.`, `${a}? Then ${b}. Simple.`, `one combo you can bin: if ${a}, ${b}.`, `if ${a}, then ${b}, trust me.`], v, [0, 3]);
     }
     case 'IF_THEN': {
-      const a = form(c, clue.a, 'is');
-      const b = form(c, clue.b, 'is');
+      const a = cardForm(clue.a, 'is');
+      const b = cardForm(clue.b, 'is');
       return pick([`if ${a}, ${b}.`, `${a}? Then ${b}, no doubt.`, `those two go together: if ${a}, ${b}.`, `if ${a}, then ${b}. Pakka.`], v, [0, 3]);
     }
     case 'ONE_OF': {
       const cat = c.categories.find((k) => k.id === clue.category);
-      const refs = clue.cards.map((id) => findCard(c, id)?.ref ?? '…');
+      const refs = clue.cards.map((id) => nameOf(c, id, riddle));
       const f = (cat?.clueForms.oneOf ?? 'it was {list}').replace('{list}', orList(refs));
       return pick([`${f}.`, `narrowed it down for you: ${f}.`, `${f}. One of those, pakka.`, `not sure which, but ${f}.`], v, [0, 2]);
     }
     case 'TIME_ORDER': {
-      const r = findCard(c, clue.card)?.ref ?? '…';
+      const r = nameOf(c, clue.card, riddle);
       return clue.before
         ? pick([`it happened before ${r}.`, `it was all over before ${r}.`, `by ${r}, it had already happened.`, `whatever went down, it went down before ${r}.`], v, [0, 1, 2])
         : pick([`it happened after ${r}.`, `${r} had come and gone by the time it happened.`, `it went down some time after ${r}.`, `it was after ${r}. Don't ask me how I know.`], v, [0, 1, 2, 3]);
@@ -191,12 +205,15 @@ function clueBody(c: Case, clue: ClueLogic, v: number, joined = false): string {
  */
 export function clueText(c: Case, clue: ClueLogic | Clue): string {
   const v = 'v' in clue && typeof clue.v === 'number' ? clue.v : null;
+  // A dealt tip names cards by their riddles ("the one on a three-month stipend"): working out
+  // which card it means is part of the puzzle. Plain logic names them outright.
+  const riddle = v !== null;
   const voice = v !== null && 'sender' in clue ? c.senderVoices?.[clue.sender] : undefined;
-  if (!voice) return clueBody(c, clue, v ?? 0);
+  if (!voice) return clueBody(c, clue, v ?? 0, false, riddle);
   const open = voice.open.length ? pickOf(voice.open, v!, 8) : '';
   // An opener that's a sentence of its own ("Psst. ") starts the tip as a new sentence; a tag
   // ("[auto] ") stands apart; anything else ("Off the record, ") runs on into the tip.
-  const body = clueBody(c, clue, v!, open !== '' && !/[.!?\]]\s*$/.test(open));
+  const body = clueBody(c, clue, v!, open !== '' && !/[.!?\]]\s*$/.test(open), riddle);
   const start = /[.!?]\s*$/.test(open) ? body.charAt(0).toUpperCase() + body.slice(1) : body;
   return `${open}${start}${voice.close.length ? pickOf(voice.close, v!, 16) : ''}`;
 }

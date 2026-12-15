@@ -13,7 +13,9 @@ import {
   listCases,
   ruledOutShare,
   type Clue,
+  type Category,
   type ClueLogic,
+  findCard,
   type ClueType,
   WORK_IT_OUT_TYPES,
 } from '../src/index';
@@ -118,8 +120,10 @@ describe('clue copy for the newer kinds', () => {
     for (let v = 0; v < 2000; v += 37) {
       const text = clueText(c, { ...tip, v });
       expect(text).toMatch(/[.?!)]$/);
-      expect(text).toContain('the PM');
-      expect(text).toContain('the Designer');
+      // A dealt tip describes the cards by their riddles, not by name.
+      expect(text).toContain('the one who turns every chat into a Jira ticket');
+      expect(text).toContain('the one who can argue about fonts for an hour');
+      expect(text).not.toContain('the PM');
       texts.add(text);
     }
     expect(texts.size).toBeGreaterThanOrEqual(8);
@@ -160,6 +164,60 @@ describe('clue copy for the newer kinds', () => {
     }
     // Without a wording pick (older games), a tip reads the plain way.
     expect(clueText(c, tip)).toBe("it wasn't the PM, and it wasn't the Designer.");
+  });
+});
+
+describe('card riddles', () => {
+  for (const kase of listCases()) {
+    it(`${kase.id}: every card, spares included, has its own riddle that reads like a name`, () => {
+      for (const cat of fullCase(kase.id).categories) {
+        const riddles = cat.cards.map((k) => k.riddle ?? '');
+        for (const card of cat.cards) {
+          const r = card.riddle ?? '';
+          expect(r, `${kase.id} ${card.id}`).toMatch(/^\S.{5,}\S$/);
+          // A noun phrase that sits mid-sentence and in lists: no commas, no full stop, no tokens.
+          expect(r, `${kase.id} ${card.id}`).not.toMatch(/[,.;:!?{}…]$|[,{}…]/);
+          // A riddle, not the name in disguise.
+          for (const word of [card.short, card.ref.replace(/^the /i, '')]) {
+            expect(r.toLowerCase(), `${kase.id} ${card.id}`).not.toContain(word.toLowerCase());
+          }
+          // Never the plain name of another card in the row either.
+          for (const other of cat.cards) if (other !== card) expect(r.toLowerCase()).not.toContain(other.ref.toLowerCase());
+        }
+        // Each riddle points to exactly one card in its row.
+        expect(new Set(riddles).size).toBe(riddles.length);
+      }
+    });
+  }
+
+  it('dealt tips name cards by riddle, in every wording, and still read as sentences; plain logic names them outright', () => {
+    for (const kase of listCases()) {
+      const full = fullCase(kase.id);
+      const [x, y] = full.categories as [Category, Category];
+      const when = full.categories.find((k) => k.ordered)!;
+      for (const a of x.cards)
+        for (const b of [y.cards[0]!, y.cards.at(-1)!]) {
+          const tips: ClueLogic[] = [
+            { type: 'IF_THEN', a: { category: x.id, card: a.id }, b: { category: y.id, card: b.id } },
+            { type: 'PAIR_NOT', a: { category: y.id, card: b.id }, b: { category: x.id, card: a.id } },
+            { type: 'DOUBLE_NO', category: x.id, cards: [a.id, x.cards.find((k) => k !== a)!.id] },
+            { type: 'TIME_ORDER', category: when.id, card: when.cards[x.cards.indexOf(a) % when.cards.length]!.id, before: x.cards.indexOf(a) % 2 === 0 },
+            { type: 'ONE_OF', category: full.categories[2]!.id, cards: [full.categories[2]!.cards[0]!.id, full.categories[2]!.cards[x.cards.indexOf(a)]!.id] },
+          ];
+          for (const logic of tips) {
+            const named = clueCards(logic).map((id) => findCard(full, id)!);
+            const plain = clueText(full, logic);
+            for (const k of named) expect(plain).not.toContain(k.riddle!);
+            for (const sender of kase.clueSenders)
+              for (let v = 0; v < 600; v += 61) {
+                const text = clueText(full, { ...logic, sender, v } as Clue);
+                for (const k of named) expect(text.toLowerCase(), text).toContain(k.riddle!.toLowerCase());
+                expect(text, text).not.toMatch(/[{}…]|\s{2}|\s[,.]|\b(the|a|it|was|of) \1\b/);
+                expect(text, text).toMatch(/[.?!)]$/);
+              }
+          }
+        }
+    }
   });
 });
 
@@ -243,6 +301,31 @@ describe('clue generation, every case', () => {
     }
     // Lots of different wordings across the deals.
     expect(texts.size).toBeGreaterThan(500);
+  });
+
+  it('every player gets their tips in every case, with Even deal on or off and the Leaker on, nearly all inside the band', () => {
+    let tips = 0;
+    let inBand = 0;
+    for (const kase of listCases())
+      for (let n = 3; n <= 6; n++)
+        for (const evenDeal of [true, false])
+          for (let seed = 1; seed <= 12; seed++) {
+            const g = newGame(n, { caseId: kase.id, includeOptional: seed % 2 === 0, evenDeal, leakerMode: true }, seed);
+            const played = gameCase(g);
+            const everything = allAnswers(played, g.categories);
+            for (const p of g.players) {
+              expect(p.clues, `${kase.id} n=${n} even=${evenDeal} seed=${seed} ${p.id}`).toHaveLength(cluesPerPlayer(n));
+              const excluded = new Set([...p.hand, ...g.faceUp]);
+              const pool = everything.filter((sel) => Object.values(sel).every((id) => !excluded.has(id)));
+              for (const clue of p.clues) {
+                expect(holds(clue, g.answer, played)).toBe(true);
+                const share = ruledOutShare(clue, pool, played);
+                tips++;
+                if (share >= CLUE_BAND.min - 1e-9 && share <= CLUE_BAND.max + 1e-9) inBand++;
+              }
+            }
+          }
+    expect(inBand / tips).toBeGreaterThan(0.9);
   });
 
   it('mostly deals tips you have to work out; direct cross-offs are a small share', () => {
