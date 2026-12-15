@@ -18,7 +18,18 @@ const EASY_MS = 1_500;
  * The slip hangs in a portal, fixed under the button: inside the bar it would sit under the
  * phone's sticky section tabs.
  */
-export function ReactButton({ onReact, className, label }: { onReact: (r: ReactionId) => void; className: string; label?: string }) {
+export function ReactButton({
+  onReact,
+  className,
+  label,
+  testId = 'react-button',
+}: {
+  onReact: (r: ReactionId) => void;
+  className: string;
+  label?: string;
+  /** The report's button needs its own: the top bar's stays on the page underneath it. */
+  testId?: string;
+}) {
   const [open, setOpen] = useState(false);
   // Out of reactions for a moment: the slip stays up and says so, instead of a tap that does nothing.
   const [easy, setEasy] = useState(false);
@@ -126,7 +137,7 @@ export function ReactButton({ onReact, className, label }: { onReact: (r: Reacti
         aria-controls={open ? id : undefined}
         aria-label={label ? undefined : 'React'}
         title="React"
-        data-testid="react-button"
+        data-testid={testId}
       >
         <ReactionGlyph id="react" className={label ? 'size-5' : 'size-6'} />
         {label}
