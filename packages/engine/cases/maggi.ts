@@ -2,13 +2,13 @@ import type { Case } from '../src/types';
 
 /**
  * Case #2: Who Ate My Maggi?
- * The last packet of instant noodles vanished from your hostel cupboard overnight.
+ * The last packet of instant noodles vanished from your hostel cupboard between one evening and the next breakfast.
  */
 export const maggi: Case = {
   id: 'maggi',
   title: 'Who Ate My Maggi?',
   story:
-    'The last packet of Maggi was in your cupboard at lights-out. By morning there was an empty wrapper and a lot of innocent faces. Find out who, how, where and when.',
+    'The last packet of Maggi was in your cupboard yesterday evening. By the end of breakfast it was gone, and all you got was a lot of innocent faces. Find out who, how, where and when.',
   categories: [
     {
       id: 'who',
