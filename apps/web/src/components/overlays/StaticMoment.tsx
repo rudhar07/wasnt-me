@@ -1,5 +1,5 @@
 import type { PlayerView } from '@wasnt-me/engine';
-import { STAMP } from './AccusationMoment';
+import { AccusationStill } from './AccusationMoment';
 import { CardBack, MiniCard } from './MiniCard';
 import { nobodyLine } from './NobodyMoment';
 import type { Moment } from './moments';
@@ -9,7 +9,8 @@ export function staticLength(m: Moment): number {
   if (m.kind === 'theory') return 900;
   if (m.kind === 'shown') return 600;
   if (m.kind === 'nobody') return 1300;
-  return m.final ? 700 : 1200;
+  // A wrong accusation's still card holds long enough to read what it costs.
+  return m.final ? 700 : 1800;
 }
 
 /** The same moment without movement: it fades in, holds briefly and fades out. */
@@ -38,13 +39,5 @@ export function StaticMoment({ game, moment }: { game: PlayerView; moment: Momen
   if (moment.kind === 'theory') {
     return <div className="case-folder flex h-40 w-[19rem] items-end justify-center px-3 pb-4 sm:h-44 sm:w-[22rem]">{cards}</div>;
   }
-  const verdict = STAMP[moment.outcome];
-  return (
-    <div className="relative">
-      {cards}
-      <div className="absolute inset-0 flex items-center justify-center">
-        <div className={`stamp -rotate-12 whitespace-nowrap ${verdict.tone}`}>{verdict.text}</div>
-      </div>
-    </div>
-  );
+  return <AccusationStill game={game} player={moment.player} cards={moment.cards} outcome={moment.outcome} turns={moment.turns} />;
 }

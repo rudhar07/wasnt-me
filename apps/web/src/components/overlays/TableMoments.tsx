@@ -77,7 +77,7 @@ export function TableMoments({ game, soundOn, onPlaying }: { game: PlayerView; s
             {!reduced && moment.kind === 'theory' && <CaseFileMoment game={game} cards={moment.cards} next={moment.next} />}
             {!reduced && moment.kind === 'shown' && <ShownCardMoment game={game} by={moment.by} to={moment.to} />}
             {!reduced && moment.kind === 'nobody' && <NobodyMoment game={game} player={moment.player} cards={moment.cards} />}
-            {!reduced && moment.kind === 'accused' && <AccusationMoment game={game} cards={moment.cards} outcome={moment.outcome} quick={moment.final} />}
+            {!reduced && moment.kind === 'accused' && <AccusationMoment game={game} player={moment.player} cards={moment.cards} outcome={moment.outcome} turns={moment.turns} quick={moment.final} />}
           </motion.div>
         )}
       </AnimatePresence>

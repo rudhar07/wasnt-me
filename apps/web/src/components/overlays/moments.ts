@@ -8,7 +8,16 @@ export type Moment =
   /** Nobody could disprove a theory: its cards, which everyone saw already. */
   | { kind: 'nobody'; seq: number; player: PlayerId; cards: CardId[] }
   /** final: the game ended with it, so it plays a short cut and gets out of the reveal's way. */
-  | { kind: 'accused'; seq: number; player: PlayerId; cards: CardId[]; outcome: 'closed' | 'pip' | 'out'; final: boolean };
+  | {
+      kind: 'accused';
+      seq: number;
+      player: PlayerId;
+      cards: CardId[];
+      outcome: 'closed' | 'pip' | 'out';
+      /** Turns the accuser now sits out (a PIP); 0 otherwise. */
+      turns: number;
+      final: boolean;
+    };
 
 /** The next player still at the table after `id`, going round by seat. */
 export function nextPlayer(game: PlayerView, id: PlayerId): PlayerId | null {
@@ -41,16 +50,19 @@ export function momentsFrom(game: PlayerView, fresh: LogEntry[]): Moment[] {
     } else if (e.type === 'accused') {
       const cards = game.categories.map((cat) => e.accusation[cat]).filter((k): k is CardId => !!k);
       let outcome: 'closed' | 'pip' | 'out' = 'closed';
+      let turns = 0;
       if (!e.correct) {
-        const after = fresh.slice(i + 1).find(({ event: f }) => (f.type === 'lockedOut' || f.type === 'pip') && f.player === e.player);
-        const locked = after ? after.event.type === 'lockedOut' : !!game.players.find((p) => p.id === e.player)?.lockedOut;
+        const after = fresh.slice(i + 1).find(({ event: f }) => (f.type === 'lockedOut' || f.type === 'pip') && f.player === e.player)?.event;
+        const accuser = game.players.find((p) => p.id === e.player);
+        const locked = after ? after.type === 'lockedOut' : !!accuser?.lockedOut;
         outcome = locked ? 'out' : 'pip';
+        turns = after?.type === 'pip' ? after.turns : (accuser?.pipTurns ?? 0);
       }
       const final = fresh.slice(i + 1).some(({ event: f }) => f.type === 'gameOver') || game.phase === 'GAME_OVER';
       // The game-ending accusation gets its own stamp on the reveal, which covers the table.
       // Playing it here too would run hidden underneath, with its sounds.
       if (final) return;
-      out.push({ kind: 'accused', seq, player: e.player, cards, outcome, final });
+      out.push({ kind: 'accused', seq, player: e.player, cards, outcome, turns, final });
     }
   });
   return out;
