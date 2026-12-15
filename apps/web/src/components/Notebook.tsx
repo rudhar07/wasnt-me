@@ -547,7 +547,9 @@ export function Notebook({
                               <td key={col.id} className={`border-b border-l border-b-ink/25 border-l-ink/15 p-0 text-center ${answer ? STICKY_ANSWER_CELL : 'relative'} ${rowBg} ${LINK_BG}`}>
                                 <span aria-hidden className={`pointer-events-none absolute inset-0 z-[1] hidden ${LINK_EDGE} ${answer ? 'shadow-[inset_-2px_0_0_var(--color-pen)]' : ''} [tr[data-linked]_&]:block`} />
                                 <button
-                                  className={`press relative grid h-12 w-full select-none [-webkit-touch-callout:none] min-w-11 place-items-center sm:min-w-12 scroll-mt-16 scroll-ml-28 short:h-11 ${answer ? '' : 'scroll-mr-12'} ${quiet ? 'text-muted' : MARK_TONE[m]} hover:bg-ink/10 ${answer ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-sticky/10') : ''}`}
+                                  // Its focus ring drawn inside the cell: outside, the sticky card column and the cells beside
+                                  // it covered its edges.
+                                  className={`press relative grid h-12 w-full -outline-offset-4! select-none [-webkit-touch-callout:none] min-w-11 place-items-center sm:min-w-12 scroll-mt-16 scroll-ml-28 short:h-11 ${answer ? '' : 'scroll-mr-12'} ${quiet ? 'text-muted' : MARK_TONE[m]} hover:bg-ink/10 ${answer ? (lone && m !== 'check' ? LONE_ANSWER : 'bg-sticky/10') : ''}`}
                                   data-cell={key}
                                   tabIndex={key === tabStop ? 0 : -1}
                                   onClick={() => tapCell(card.id, col.id)}
