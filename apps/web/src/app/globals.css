@@ -380,8 +380,9 @@ html[data-motion='reduced'] *::after {
   @apply font-mono text-[12px] tracking-[0.1em] text-muted uppercase;
 }
 /* One type rule for every button: the primary action (.btn-primary, the red stamp pad) is set
-   like a stamp, in Anton capitals; everything else (.btn-ghost, .btn-danger, plain .btn) is
-   typed, in the typewriter face and sentence case. Callers set size and spacing, never the face. */
+   like a stamp, in Anton capitals, and so is the danger action (.btn-danger, Accuse), its
+   red-outlined twin, so the two big turn choices read as the same tier; everything else
+   (.btn-ghost, plain .btn) is typed, in the typewriter face and sentence case. Callers set size and spacing, never the face. */
 @utility btn {
   @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-sm px-4 font-mono tracking-[0.04em] normal-case text-sm select-none disabled:cursor-not-allowed disabled:opacity-45;
   /* Springy: a long, overshooting release so the button bounces back up past where it
@@ -463,7 +464,7 @@ html[data-motion='reduced'] *::after {
 }
 /* A red rubber-stamp outline on a dark file: double rule, light red type. */
 @utility btn-danger {
-  @apply btn border-2 border-bad bg-panel text-bad not-disabled:hover:bg-bad/10;
+  @apply btn border-2 border-bad bg-panel font-display tracking-[0.06em] text-bad uppercase not-disabled:hover:bg-bad/10;
   box-shadow:
     inset 0 0 0 2px var(--color-panel),
     inset 0 0 0 3px color-mix(in srgb, var(--color-red-light) 40%, transparent),
