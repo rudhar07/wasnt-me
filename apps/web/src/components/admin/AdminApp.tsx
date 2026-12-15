@@ -355,6 +355,11 @@ function Overview({ s, onOpen }: { s: Summary; onOpen: (t: Tab) => void }) {
   );
 }
 
+/** A chart too wide for a phone opens at its right end: today, not two weeks ago. */
+function showNewest(el: HTMLDivElement | null) {
+  if (el) el.scrollLeft = el.scrollWidth;
+}
+
 /** Single-series bar chart: games started per day (hover shows finished too). */
 function GamesPerDay({ days }: { days: Summary['perDay'] }) {
   const [hover, setHover] = useState<number | null>(null);
@@ -376,7 +381,7 @@ function GamesPerDay({ days }: { days: Summary['perDay'] }) {
         </span>
       </div>
       {/* A minimum width keeps the labels readable on phones; the chart scrolls sideways instead. */}
-      <div className="overflow-x-auto">
+      <div ref={showNewest} className="overflow-x-auto">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[560px]" role="img" aria-label="Games started per day, last 14 days">
           {[...new Set([0, Math.round(max / 2), max])].map((v) => (
             <g key={v}>
@@ -603,7 +608,7 @@ function PlayersPerDay({ days }: { days: Growth['playersPerDay'] }) {
           <span className="inline-block size-2.5 rounded-sm bg-paper" /> New
         </span>
       </div>
-      <div className="overflow-x-auto">
+      <div ref={showNewest} className="overflow-x-auto">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[560px]" role="img" aria-label="Unique and new players per day, last 14 days">
           {[...new Set([0, Math.round(max / 2), max])].map((v) => (
             <g key={v}>
