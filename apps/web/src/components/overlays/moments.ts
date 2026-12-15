@@ -34,7 +34,11 @@ export function nextPlayer(game: PlayerView, id: PlayerId): PlayerId | null {
 /** Moments for a batch of fresh log entries, in the order they happened. */
 export function momentsFrom(game: PlayerView, fresh: LogEntry[]): Moment[] {
   const out: Moment[] = [];
-  fresh.forEach(({ seq, event: e }, i) => {
+  fresh.forEach(({ seq, turn, event: e }, i) => {
+    // Only the turn on now and the one that just ended: after a dropped connection a whole run of
+    // turns arrives at once, and an accusation from several turns back played as if it had just
+    // happened ("sits out 2 turns" over a player already back from them). The log has those.
+    if (turn < game.turn.number - 1) return;
     if (e.type === 'theory') {
       const cards = game.categories.map((cat) => e.theory[cat]).filter((k): k is CardId => !!k);
       out.push({ kind: 'theory', seq, player: e.player, cards, next: nextPlayer(game, e.player) });
