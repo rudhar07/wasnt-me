@@ -35,8 +35,10 @@ describe('Vercel analytics page addresses', () => {
     expect(scrubRoomUrl('https://wasnt-me-game.vercel.app/KXRT')).toBe('https://wasnt-me-game.vercel.app/[room]');
     expect(scrubRoomUrl('https://wasnt-me-game.vercel.app/KXRT?utm_source=whatsapp')).toBe('https://wasnt-me-game.vercel.app/[room]?utm_source=whatsapp');
   });
-  it('leave other pages alone', () => {
-    expect(scrubRoomUrl('https://wasnt-me-game.vercel.app/')).toBe('https://wasnt-me-game.vercel.app/');
-    expect(scrubRoomUrl('https://wasnt-me-game.vercel.app/admin')).toBe('https://wasnt-me-game.vercel.app/admin');
+  it('leave the start page alone', () => {
+    expect(scrubRoomUrl('https://wasnt-me-game.vercel.app/?ref=x')).toBe('https://wasnt-me-game.vercel.app/?ref=x');
+  });
+  it("aren't sent for the admin page, or a page not found that may hold a room code", () => {
+    for (const path of ['/admin', '/KXRT.', '/KXRT%20', '/KXRT/foo', '/xKXRT']) expect(scrubRoomUrl(`https://wasnt-me-game.vercel.app${path}`)).toBeNull();
   });
 });
