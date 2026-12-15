@@ -30,6 +30,7 @@ import { hasPortrait, SuspectPortrait } from './suspects/SuspectPortrait';
 import { CaseReplay } from './replay/CaseReplay';
 import { replayReady } from '@/lib/replay';
 import { ReactButton } from './reactions/ReactButton';
+import { ReactionAnnouncer } from './reactions/ReactionAnnouncer';
 import { ReactionFeed } from './reactions/ReactionFeed';
 
 export function Reveal({
@@ -170,6 +171,8 @@ export function Reveal({
       <SkipHint show={!settled} />
       {/* The mugshot strip is under this report: reactions show in a corner of it instead. */}
       <ReactionFeed players={game.players} meId={meId} />
+      {/* Inside the dialog: a screen reader no longer hears the page's announcer behind it. */}
+      <ReactionAnnouncer players={game.players} meId={meId ?? undefined} dialog />
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 lg:max-w-5xl lg:px-8 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
         <div className="flex justify-end gap-2">
           {/* The table can still react over the verdict (the server takes them until the rematch). */}
