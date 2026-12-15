@@ -33,6 +33,9 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
   const y = useMotionValue(-2000);
   const [open, setOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
+  // Sliding back up after it was shut: still drawn until it's off the screen, but out of reach
+  // (it vanished the moment it was shut, and the slide up played unseen).
+  const [closing, setClosing] = useState(false);
   const dragged = useRef(false);
   const tabRef = useRef<HTMLButtonElement>(null);
   const shutRef = useRef<HTMLButtonElement>(null);
@@ -41,12 +44,12 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
   // Closed, it waits just above the screen; follow the drawer's size as the window changes.
   useEffect(() => {
     const park = () => {
-      if (!open && !dragging) y.set(-height());
+      if (!open && !dragging && !closing) y.set(-height());
     };
     park();
     window.addEventListener('resize', park);
     return () => window.removeEventListener('resize', park);
-  }, [open, dragging, y]);
+  }, [open, dragging, closing, y]);
 
   const settle = (to: boolean) => {
     // Back to the LOG tab on shutting, or Shut would drop focus to the page.
@@ -54,8 +57,9 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
     setOpen(to);
     if (to) onSeen?.();
     const target = to ? 0 : -height();
+    setClosing(!to && !fewer);
     if (fewer) y.set(target);
-    else animate(y, target, { type: 'spring', stiffness: 420, damping: 40 });
+    else animate(y, target, { type: 'spring', stiffness: 420, damping: 40, onComplete: () => !to && setClosing(false) });
   };
 
   useEffect(() => {
@@ -109,6 +113,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
     [game],
   );
   const shown = open || dragging;
+  const drawn = shown || closing;
   // Lines already there when the drawer opens just sit; ones that arrive while it's out drop in.
   const [seenAt, setSeenAt] = useState(0);
   const lastSeq = game.log.at(-1)?.seq ?? 0;
@@ -184,7 +189,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
         aria-hidden={!shown}
         inert={!shown}
         data-testid="log-drawer"
-        className={`fixed inset-x-0 top-0 z-40 flex h-[72dvh] flex-col rounded-b-xl bg-manila-dark text-ink shadow-[0_12px_30px_rgba(0,0,0,0.45)] lg:hidden ${shown ? '' : 'invisible'}`}
+        className={`fixed inset-x-0 top-0 z-40 flex h-[72dvh] flex-col rounded-b-xl bg-manila-dark text-ink shadow-[0_12px_30px_rgba(0,0,0,0.45)] lg:hidden ${drawn ? '' : 'invisible'}`}
         style={{ y }}
         drag="y"
         dragControls={controls}
@@ -206,7 +211,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
         </div>
         {/* Focusable, so a keyboard can scroll it with the arrow keys (Tab stays inside the drawer). */}
         <ol tabIndex={0} aria-label="Incident log, newest first" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
-          {shown &&
+          {drawn &&
             lines.map((l, i) =>
               l.icon === 'turn' ? (
                 <li key={`${game.gameId}:${l.seq}`} className="px-2 pt-3 pb-1 font-mono text-[10px] tracking-widest text-ink/75 uppercase">
