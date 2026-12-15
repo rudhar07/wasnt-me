@@ -37,6 +37,15 @@ function ignoreUntilKeyUp(key: string): void {
   window.addEventListener('blur', stop);
 }
 
+/**
+ * A phone's screen reader double tap (VoiceOver, TalkBack) sends a made-up press before its click,
+ * told apart from a finger by having no size (TalkBack's: a 1px mouse with no pressure).
+ */
+function isScreenReaderPress(e: React.PointerEvent): boolean {
+  if (e.width === 0 && e.height === 0) return true;
+  return e.width === 1 && e.height === 1 && e.pressure === 0 && e.pointerType === 'mouse' && /Android/i.test(navigator.userAgent);
+}
+
 const R = 46;
 const RING = 2 * Math.PI * R;
 
@@ -46,7 +55,7 @@ const RING = 2 * Math.PI * R;
  *
  * - Mouse, touch and pen: press and hold for HOLD_MS. A plain click never fires.
  * - Keyboard: hold Enter or Space for HOLD_MS.
- * - Screen readers (a click with no press before it): the first one arms the stamp and says so,
+ * - Screen readers (a click with no real press before it): the first one arms the stamp and says so,
  *   and a second one within ARM_MS fires it. Still two deliberate steps, without having to hold.
  *
  * The ring is progress, not decoration, so it fills with Fewer animations too (only the press
@@ -77,6 +86,8 @@ export function HoldStamp({
   const holding = useRef<'pointer' | 'key' | null>(null);
   // When a press (mouse, touch or pen) last went down or up: the click that follows it means nothing.
   const lastPress = useRef(-Infinity);
+  // The press under way came from a screen reader, not a finger or a mouse.
+  const virtual = useRef(false);
   const fired = useRef(false);
   const [inking, setInking] = useState(false);
   const [armed, setArmed] = useState(false);
@@ -178,13 +189,16 @@ export function HoldStamp({
         transition={{ type: 'spring', stiffness: 500, damping: 24 }}
         onContextMenu={(e) => e.preventDefault()}
         onPointerDown={(e) => {
+          // Its click is the one that counts (see onClick), so it's neither a hold nor a press.
+          virtual.current = isScreenReaderPress(e);
+          if (virtual.current) return;
           lastPress.current = performance.now();
           if (e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           start('pointer');
         }}
         onPointerUp={() => {
-          lastPress.current = performance.now();
+          if (!virtual.current) lastPress.current = performance.now();
           cancel();
         }}
         onPointerCancel={cancel}
