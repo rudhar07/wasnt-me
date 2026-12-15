@@ -70,18 +70,22 @@ export function CategoryRow({
     // --line: its cards to a line once the board has picked a layout (a row alone across the
     // board on a very wide screen narrows to them, so its label sits over its first card).
     <fieldset style={{ '--line': LINE[cat.cards.length] ?? 'var(--across)' } as CSSProperties}>
-      {/* The row's label: a strip of paper pinned on the cork. */}
-      <legend className="relative mb-2.5 ml-1 -rotate-1 bg-panel px-2 py-0.5 font-mono text-xs tracking-wider text-ink uppercase shadow-[0_1px_3px_rgb(0_0_0/0.3)] short:mb-1.5 lg:[@media(max-height:900px)]:mb-1.5">
-        {cat.label}
-        <LeftCount left={left} />
-        <SolvedBadge on={left === 1} />
-        {pickedCard && <span className="font-hand ml-2 text-sm text-accent-text normal-case">· {pickedCard.short}</span>}
+      {/* The row's divider: its label on a strip of paper pinned to the cork, and a rule running
+          on across the row, so the board reads in groups. */}
+      <legend className="mb-2 flex w-full items-center gap-2 short:mb-1 lg:[@media(max-height:900px)]:mb-1">
+        <span className="relative ml-1 inline-flex min-w-0 -rotate-1 flex-wrap items-baseline bg-panel px-2 py-1 font-mono text-xs tracking-wider text-ink uppercase shadow-[0_1px_3px_rgb(0_0_0/0.3)] short:py-0.5 lg:[@media(max-height:900px)]:py-0.5">
+          <span className="font-display text-sm leading-none tracking-[0.12em]">{cat.label}</span>
+          <LeftCount left={left} />
+          <SolvedBadge on={left === 1} />
+          {pickedCard && <span className="font-hand ml-2 text-sm leading-none text-accent-text normal-case">· {pickedCard.short}</span>}
+        </span>
+        <span aria-hidden className="h-0.5 min-w-3 flex-1 rounded-full bg-panel/60 shadow-[0_1px_0_rgb(0_0_0/0.25)]" />
       </legend>
       {/* Columns follow the room the row actually has (the board is a narrow column on a laptop): see COLS. */}
       <div className="@container">
       {/* --card-cap (set on the board on a laptop or bigger) stops a card growing past what lets
           every row fit the screen's height; the row then centres. Unset, tracks are plain 1fr. */}
-      <div className={`board-grid ${cat.cards.length === 4 ? 'board-grid-4' : ''} grid justify-center gap-x-2 gap-y-3.5 @sm:gap-x-2.5 short:gap-y-2.5 lg:[@media(max-height:900px)]:gap-y-2.5 ${COLS[cat.cards.length] ?? COLS[6]}`}>
+      <div className={`board-grid ${cat.cards.length === 4 ? 'board-grid-4' : ''} grid justify-center gap-x-2 gap-y-3 @sm:gap-x-2.5 short:gap-y-2 lg:[@media(max-height:900px)]:gap-y-2 ${COLS[cat.cards.length] ?? COLS[6]}`}>
         {cat.cards.map((card, i) => {
           const out = ruledOut.has(card.id);
           const mark = hand.has(card.id) ? 'mine' : faceUp.has(card.id) ? 'table' : null;
