@@ -344,6 +344,22 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     writeSession(underKey, under);
     updateNotebook({ ...notebook, marks });
   };
+  // A change made in the notebook itself: any mark the board's cross was keeping under a cell
+  // that changed is forgotten, or a later right-click brought back a stale ✓ or ? over the
+  // player's own newer mark.
+  const editNotebook = (next: NotebookData) => {
+    const under = readSession<Record<string, Mark | null>>(underKey);
+    if (under) {
+      let dropped = false;
+      for (const key of Object.keys(under)) {
+        if (next.marks[key] === notebook.marks[key]) continue;
+        delete under[key];
+        dropped = true;
+      }
+      if (dropped) writeSession(underKey, under);
+    }
+    updateNotebook(next);
+  };
   const notebookNow = useRef(notebook);
   useEffect(() => {
     notebookNow.current = notebook;
@@ -786,7 +802,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
 
         <aside aria-label="Notebook" {...mainOf('notebook')} className={panel('notebook', 'lg:row-span-2 lg:overflow-hidden')}>
           {heading('notebook')}
-          <Notebook game={game} auto={auto} data={notebook} onChange={updateNotebook} picks={selection} />
+          <Notebook game={game} auto={auto} data={notebook} onChange={editNotebook} picks={selection} />
         </aside>
 
         {/* On wide screens the log stops short of the notebook, leaving Alibi a strip of his own
