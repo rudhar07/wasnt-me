@@ -788,7 +788,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             reader can jump straight to the cards past the top bar, players and tabs. */}
         <section ref={boardRef} aria-label="Case board" {...mainOf('board')} className={panel('board', `gap-3 lg:overflow-y-auto lg:[@media(max-height:900px)]:gap-2 ${myMove ? 'turn-glow' : ''}`)}>
           {heading('board')}
-          {phoneBar === null && !over && !lowDesk && turnNote('sticky top-0 z-10 shrink-0 shadow-[0_4px_10px_rgb(0_0_0/0.35)]')}
+          {phoneBar === null && !over && !lowDesk && turnNote('sticky top-0 z-10 shrink-0 [&>[data-pin]]:top-0 shadow-[0_4px_10px_rgb(0_0_0/0.35)]')}
           <Board game={game} selection={selection} onSelect={setSelection} ruledOut={ruledOut} onCrossOut={crossOut} />
           {/* A short laptop window (1280x800, 1366x768) has no height for the turn note on a line
               of its own above the board: it moves into the action bar, as on a phone. Waiting on

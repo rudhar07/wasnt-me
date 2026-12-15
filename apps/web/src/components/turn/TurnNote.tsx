@@ -66,6 +66,7 @@ export function TurnNote({
         {/* The red pushpin holding it down. */}
         <span
           aria-hidden
+          data-pin
           className="absolute -top-1.5 left-1/2 size-3 -translate-x-1/2 rounded-full bg-accent shadow-[0_2px_2px_rgb(0_0_0/0.45),inset_-1px_-1px_0_rgb(0_0_0/0.25)]"
         />
         {/* A sideways phone or a laptop has no height to spare: the heading sits beside the line, not above it. */}
