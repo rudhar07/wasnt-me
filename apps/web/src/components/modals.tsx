@@ -771,7 +771,7 @@ export function InboxModal({ open, game, onClose }: { open: boolean; game: Playe
             </div>
           )
         )}
-        {n > 0 && <p className="font-ui text-sm text-muted">Private tips. They’re true, and only you can see them.</p>}
+        {n > 0 && <p className="font-ui text-sm text-muted">Private tips. They’re true, only you can see them, and they talk in riddles: work out which card each one means.</p>}
         <ul className={`flex flex-col gap-3 rounded-lg border border-line bg-panel-2/50 p-3 ${n === 0 ? 'hidden' : ''}`}>
           {game.me.clues.map((clue, i) => (
             <motion.li
