@@ -510,6 +510,8 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, rule
                     buzzes itself as it starts inking and as it fires. */}
                 <HoldStamp
                   key={tries}
+                  // A fresh stamp takes the place of the one just pressed: it takes its focus too.
+                  autoFocus={tries > 0}
                   label="Accuse"
                   hint="Hold to stamp"
                   testId="confirm-accuse"

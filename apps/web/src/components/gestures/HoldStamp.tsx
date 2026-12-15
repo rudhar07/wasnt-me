@@ -67,6 +67,7 @@ export function HoldStamp({
   testId,
   onFire,
   onProgress,
+  autoFocus,
 }: {
   label: string;
   hint?: string;
@@ -74,6 +75,7 @@ export function HoldStamp({
   /** `held` is true when it was inked up by holding (the caller plays the slam then). */
   onFire: (held: boolean) => void;
   onProgress?: (inking: boolean) => void;
+  autoFocus?: boolean;
 }) {
   const fewer = useFewerAnimations();
   const ink = useMotionValue(0);
@@ -180,6 +182,7 @@ export function HoldStamp({
     <div className="flex flex-col items-center gap-1">
       <motion.button
         type="button"
+        autoFocus={autoFocus}
         data-testid={testId}
         data-inking={inking || undefined}
         data-armed={armed || undefined}
