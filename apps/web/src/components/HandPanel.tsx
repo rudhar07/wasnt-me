@@ -4,14 +4,14 @@ import { useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { Ink } from '@/components/icons/Ink';
 import { CluesFeed } from './CluesFeed';
-import { artFor, CardThumb } from './evidence/EvidenceArt';
+import { artFor, EvidenceArt, tiltFor } from './evidence/EvidenceArt';
 
 export function HandPanel({ game }: { game: PlayerView }) {
   const c = gameCase(game);
   const leavers = game.players.filter((p) => p.left && p.revealedHand?.length);
   return (
     <div className="flex flex-col gap-3">
-      <CluesFeed game={game} />
+      {/* The hand leads: it's what you play from every turn. The tips read on below it. */}
       <section className="panel p-3">
         <h2 className="panel-title mb-2">{game.me ? `Your hand · ${game.me.hand.length}` : 'Spectating'}</h2>
         {game.me ? (
@@ -20,6 +20,8 @@ export function HandPanel({ game }: { game: PlayerView }) {
           <p className="text-sm text-muted">Spectators never see anyone’s hand. You’ll get a seat at the next rematch if one is free.</p>
         )}
       </section>
+
+      <CluesFeed game={game} />
 
       <section className="panel p-3">
         <h2 className="panel-title mb-2">Face-up · everyone sees these</h2>
@@ -105,6 +107,11 @@ function DealtHand({ gameId, ids, caseId }: { gameId: string; ids: CardId[]; cas
 type ListMotion = React.ComponentProps<typeof motion.ul>;
 type ItemMotion = React.ComponentProps<typeof motion.li>;
 
+/**
+ * Cards laid out as small prints of the board's own cards (same paper, picture and typed label),
+ * three across in the side column, each taped down at its own slight tilt. A card a pointer rests
+ * on straightens and lifts off the desk. They're only to look at, so nothing here takes focus.
+ */
 function CardList({
   ids,
   caseId,
@@ -119,27 +126,40 @@ function CardList({
   item?: (i: number) => ItemMotion;
 }) {
   const c = getCase(caseId);
+  const fewer = useFewerAnimations();
   return (
-    <motion.ul {...list} className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-1" data-testid={testId}>
+    <motion.ul {...list} className="grid grid-cols-3 gap-x-2.5 gap-y-3 pt-1.5 sm:grid-cols-5 lg:grid-cols-3" data-testid={testId}>
       {ids.map((id, i) => {
         const card = findCard(c, id);
         const cat = c.categories.find((k) => k.id === categoryOfCard(c, id));
         return (
-          <motion.li
-            key={id}
-            {...item?.(i)}
-            className={`paper-slip flex min-h-11 items-center justify-between gap-2 rounded-sm bg-paper text-paper-ink px-3 py-1.5 shadow-[0_2px_5px_rgba(0,0,0,0.18)] ${i % 3 === 0 ? '-rotate-1' : i % 3 === 1 ? 'rotate-[0.6deg]' : ''}`}
-            data-card={id}
-          >
+          <motion.li key={id} {...item?.(i)} className="min-w-0" data-card={id}>
             {card ? (
-              <span className="flex min-w-0 items-center gap-2.5">
-                <CardThumb card={card} kind={artFor(cat?.id)} />
-                <span className="min-w-0 font-ui text-sm leading-tight font-medium">{card.name}</span>
-              </span>
+              <>
+                <span className="sr-only">
+                  {card.name}
+                  {cat ? `, ${cat.label}` : ''}
+                </span>
+                <span
+                  aria-hidden
+                  className={`block rotate-(--tilt) hover:-translate-y-2 hover:rotate-0 hover:drop-shadow-[0_10px_10px_rgb(0_0_0/0.45)] ${fewer ? '' : 'transition-[translate,rotate,filter] duration-200 ease-out'}`}
+                  style={{ '--tilt': `${tiltFor(id, 2.5)}deg` } as React.CSSProperties}
+                >
+                  <EvidenceArt
+                    card={card}
+                    kind={artFor(cat?.id)}
+                    size="mini"
+                    fixing="tape"
+                    // The board's sizing: a long word ("Observatory") types smaller rather than break.
+                    caption={
+                      <span className="block text-[length:clamp(9px,calc((100cqi_-_4px)/max(0.1,var(--word,0)*0.6)),12px)] uppercase">{card.short}</span>
+                    }
+                  />
+                </span>
+              </>
             ) : (
               id
             )}
-            <span className="font-mono text-[10px] text-muted uppercase">{cat?.label}</span>
           </motion.li>
         );
       })}
