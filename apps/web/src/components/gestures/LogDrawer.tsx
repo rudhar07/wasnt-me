@@ -226,7 +226,7 @@ export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unre
                   <span>
                     {l.tone === 'private' && <span className="sr-only">Private: </span>}
                     {l.text}
-                    {l.tone === 'private' && <span className="ml-1 inline-flex items-center gap-0.5 text-[10px] text-accent-text"><Ink name="lock" size={11} /> private</span>}
+                    {l.tone === 'private' && <span aria-hidden className="ml-1 inline-flex items-center gap-0.5 text-[10px] text-accent-text"><Ink name="lock" size={11} /> private</span>}
                   </span>
                 </motion.li>
               ),

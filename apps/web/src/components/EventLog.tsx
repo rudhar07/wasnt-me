@@ -151,7 +151,12 @@ export function EventLog({
                 <span>
                   {l.tone === 'private' && <span className="sr-only">Private: </span>}
                   {l.text}
-                  {l.tone === 'private' && <span className="ml-1 inline-flex items-center gap-0.5 text-[10px] text-accent-text"><Ink name="lock" size={11} /> private</span>}
+                  {/* Drawn only: "Private:" above already says it, or each private line ends "… private" read aloud. */}
+                  {l.tone === 'private' && (
+                    <span aria-hidden className="ml-1 inline-flex items-center gap-0.5 text-[10px] text-accent-text">
+                      <Ink name="lock" size={11} /> private
+                    </span>
+                  )}
                 </span>
               </motion.li>
             ),
