@@ -252,6 +252,14 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   // "Your turn" banner. It waits for a table moment on screen (the card just shown, the last
   // theory's case file) to finish instead of landing on top of it.
   const myTurnNow = !!me && game.turn.playerId === me.id && game.phase === 'TURN';
+  // The "Your turn" live region starts out empty and is filled a moment later: a live region
+  // only speaks changes, so going first (or reloading on my turn) it was mounted already holding
+  // the words and said nothing.
+  const [turnLive, setTurnLive] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setTurnLive(true), 400);
+    return () => window.clearTimeout(t);
+  }, []);
   const [momentOn, setMomentOn] = useState(false);
   // Keyed by game as well as turn: turn numbers start again in a new game, and a reconnect
   // straight into one would otherwise skip the splash on any turn number already done.
@@ -713,7 +721,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       {/* The banner is visual only, and on phones the log (the other live region) is usually on
           another tab: say it here so a screen-reader player knows their turn has started. */}
       <span className="sr-only" aria-live="polite">
-        {myTurnNow ? `Your turn. Turn ${game.turn.number}.` : ''}
+        {myTurnNow && turnLive ? `Your turn. Turn ${game.turn.number}.` : ''}
       </span>
       <span className="sr-only" aria-live="polite">
         {notesSolved
