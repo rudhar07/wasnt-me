@@ -117,6 +117,21 @@ export function HoldStamp({
     else drain.current = animate(ink, 0, { duration: 0.25, ease: 'easeOut' });
   };
 
+  // Nobody is holding a stamp they can't see. A background tab also stops the frames but not the
+  // clock, so a hold caught by a tab switch came back "held for a second" and fired by itself.
+  const cancelRef = useRef(cancel);
+  cancelRef.current = cancel;
+  useEffect(() => {
+    const away = () => cancelRef.current();
+    const onHide = () => document.visibilityState === 'hidden' && away();
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('blur', away);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('blur', away);
+    };
+  }, []);
+
   const disarm = () => {
     if (armTimer.current !== null) window.clearTimeout(armTimer.current);
     armTimer.current = null;
