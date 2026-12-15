@@ -15,6 +15,7 @@ import {
   type Clue,
   type ClueLogic,
   type ClueType,
+  WORK_IT_OUT_TYPES,
 } from '../src/index';
 import { newGame } from './helpers';
 
@@ -242,6 +243,26 @@ describe('clue generation, every case', () => {
     }
     // Lots of different wordings across the deals.
     expect(texts.size).toBeGreaterThan(500);
+  });
+
+  it('mostly deals tips you have to work out; direct cross-offs are a small share', () => {
+    const count = new Map<ClueType, number>();
+    let total = 0;
+    for (const kase of listCases())
+      for (let n = 3; n <= 6; n++)
+        for (let seed = 1; seed <= 30; seed++) {
+          const g = newGame(n, { caseId: kase.id, includeOptional: seed % 2 === 0, evenDeal: seed % 3 !== 0 }, seed);
+          for (const p of g.players)
+            for (const clue of p.clues) {
+              count.set(clue.type, (count.get(clue.type) ?? 0) + 1);
+              total++;
+            }
+        }
+    const share = (types: readonly ClueType[]) => types.reduce((a, t) => a + (count.get(t) ?? 0), 0) / total;
+    expect(share(WORK_IT_OUT_TYPES)).toBeGreaterThan(0.8);
+    expect(share(['DOUBLE_NO', 'ONE_OF', 'ATTRIBUTE'])).toBeLessThan(0.2);
+    // Still some variety: every work-it-out kind turns up.
+    for (const t of WORK_IT_OUT_TYPES) expect(count.get(t) ?? 0).toBeGreaterThan(10);
   });
 });
 

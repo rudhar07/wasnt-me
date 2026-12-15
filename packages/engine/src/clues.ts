@@ -9,6 +9,14 @@ export const CLUE_TYPES: readonly ClueType[] = ['ATTRIBUTE', 'DOUBLE_NO', 'PAIR_
  * nudge, not a shortcut. (When nothing fits, the closest clue that still keeps the guards is dealt.)
  */
 export const CLUE_BAND = { min: 0.08, max: 0.25 } as const;
+/**
+ * Tips you have to work out (two rows tied together, or a time to place) are dealt first. The
+ * direct cross-offs (a trait, two cards struck, a shortlist) come up only now and then, or when
+ * nothing else fits.
+ */
+export const WORK_IT_OUT_TYPES: readonly ClueType[] = ['IF_THEN', 'PAIR_NOT', 'EITHER', 'TIME_ORDER'];
+/** Roughly how often a direct cross-off type is tried first. */
+export const DIRECT_TIP_SHARE = 0.1;
 /** Longest "it was one of these" shortlist. */
 const ONE_OF_MAX = 4;
 
@@ -349,9 +357,10 @@ function wordingFor(key: string): number {
 /**
  * Deal clues to every player (mutates `state.players[].clues`).
  * For each player: candidates use cards they don't hold (and that aren't face-up), each clue is true,
- * rules out 8–25% of the answers that player can't already rule out (or as near as it gets), and the player's clues together
- * never narrow it down to a single answer or give a whole category away. Players get different clue
- * types where possible, and each tip gets one of several wordings in its sender's voice.
+ * rules out 8–25% of the answers that player can't already rule out (or as near as it gets), and
+ * the player's clues together never narrow it down to a single answer or give a whole category
+ * away. Tips to work out come first (see WORK_IT_OUT_TYPES), players get different clue types where
+ * possible, and each tip gets one of several wordings in its sender's voice.
  */
 export function dealClues(state: GameState, c: Case, rng: Rng): void {
   const cats = activeCategories(c, state.settings);
@@ -369,11 +378,16 @@ export function dealClues(state: GameState, c: Case, rng: Rng): void {
     p.clues = [];
 
     for (let k = 0; k < perPlayer; k++) {
-      // Least-used types first (across the table), random tie-break.
-      const order = shuffle(
-        CLUE_TYPES.filter((t) => !usedTypes.has(t)),
-        rng,
-      ).sort((a, b) => typeUse.get(a)! - typeUse.get(b)!);
+      // Work-it-out types first (now and then a direct one leads); within each group the
+      // least-used types across the table first, random tie-break.
+      const byUse = (types: readonly ClueType[]) =>
+        shuffle(
+          types.filter((t) => !usedTypes.has(t)),
+          rng,
+        ).sort((a, b) => typeUse.get(a)! - typeUse.get(b)!);
+      const workItOut = byUse(CLUE_TYPES.filter((t) => WORK_IT_OUT_TYPES.includes(t)));
+      const direct = byUse(CLUE_TYPES.filter((t) => !WORK_IT_OUT_TYPES.includes(t)));
+      const order = rng.int(1000) < DIRECT_TIP_SHARE * 1000 ? [...direct, ...workItOut] : [...workItOut, ...direct];
 
       const before = spread(remaining, state.categories);
       // A clue only reads its own categories, so it's judged on answers grouped by those cards.
