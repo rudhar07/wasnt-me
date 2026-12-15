@@ -758,6 +758,49 @@ describe('bots', () => {
     expect(avg('theory')).toBeLessThan(avg('accused'));
   });
 
+  it("a bot shows a card in the same spread of time whether it held one match or several", () => {
+    const waits: Record<'one' | 'more', number[]> = { one: [], more: [] };
+    for (let seed = 1; seed <= 12; seed++) {
+      const t = new FakeTransport();
+      const room = RoomCore.create('KXRT', 0, t, seededRng(seed));
+      room.connect('c1', 0);
+      room.receive('c1', JSON.stringify({ type: 'join', token: tok('Arjun'), name: 'Arjun', avatar: AV }), 0);
+      for (const level of ['easy', 'sharp', 'easy']) room.receive('c1', JSON.stringify({ type: 'addBot', level }), 0);
+      room.receive('c1', JSON.stringify({ type: 'updateSettings', settings: { turnSeconds: 0 } }), 0);
+      room.receive('c1', JSON.stringify({ type: 'start' }), 0);
+      const me = t.last('c1').room.you!.id;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const state = () => (room as any).s.game as GameState;
+      let now = 0;
+      for (let i = 0; i < 3000 && state().phase !== 'GAME_OVER'; i++) {
+        const g = state();
+        const cards = getCase(g.caseId).categories.filter((c) => g.categories.includes(c.id));
+        if (g.pending?.disprover === me) room.receive('c1', JSON.stringify({ type: 'disprove', card: g.pending.validCards[0] }), now);
+        else if (g.turn.playerId === me && g.phase === 'TURN') {
+          const theory = Object.fromEntries(cards.map((c) => [c.id, c.cards[(i + c.id.length) % c.cards.length]!.id]));
+          room.receive('c1', JSON.stringify({ type: 'makeTheory', theory }), now);
+        } else if (g.turn.playerId === me && g.phase === 'POST_THEORY') room.receive('c1', JSON.stringify({ type: 'endTurn' }), now);
+        else {
+          const asked = g.phase === 'AWAITING_DISPROVE' ? g.pending! : null;
+          const wake = room.nextWakeAt()!;
+          room.tick(wake);
+          if (asked && state().log.some((l) => l.event.type === 'disproved' && l.seq > g.seq)) {
+            waits[asked.validCards.length === 1 ? 'one' : 'more'].push(wake - asked.startedAt);
+            if (asked.auto) expect(wake).toBe(asked.deadline);
+          }
+          now = wake;
+        }
+        now += 1;
+      }
+    }
+    expect(waits.one.length).toBeGreaterThan(10);
+    expect(waits.more.length).toBeGreaterThan(10);
+    for (const w of [...waits.one, ...waits.more]) {
+      expect(w).toBeGreaterThanOrEqual(AUTO_SHOW_MIN_MS);
+      expect(w).toBeLessThanOrEqual(AUTO_SHOW_MIN_MS + 2_500);
+    }
+  });
+
   it('only the host adds bots, only in the lobby, and only into free seats', () => {
     const { t, send } = setup(['A1', 'A2', 'A3', 'A4', 'A5']);
     send('c2', { type: 'addBot', level: 'easy' });

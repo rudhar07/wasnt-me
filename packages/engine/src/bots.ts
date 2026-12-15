@@ -11,6 +11,7 @@
 //    else looks close to solving it.
 import { activeCategories, categoryOfCard, gameCase } from './case';
 import { allAnswers, holds } from './clues';
+import { AUTO_SHOW_JITTER_MS, AUTO_SHOW_MIN_MS, leakerPassDelay } from './game';
 import { absorb, consistentAnswers, initialKnowledge } from './solver';
 import type { Action, BotLevel, Case, CardId, ClueLogic, PlayerId, PlayerView, Rng, Selection } from './types';
 import { availableActions } from './view';
@@ -358,7 +359,10 @@ const THINK: Record<Action['type'], [number, number]> = {
   skipTurn: [1000, 2000],
   playerLeft: [1000, 2000],
 };
-/** No bot move ever lands faster or slower than this (before the room's time scale). */
+/**
+ * No bot move ever lands faster or slower than this (before the room's time scale), except a
+ * disprove, which takes what an automatic show would (see botThinkMs).
+ */
 export const BOT_THINK_MS = { min: 800, max: 8000 } as const;
 
 /**
@@ -392,11 +396,11 @@ export function botThinkMs(view: PlayerView, level: BotLevel, action: Action, rn
       if (view.lastTheory && view.lastTheory.theorist === me && view.lastTheory.card) ms += 700;
       break;
     }
-    case 'disprove': {
-      const options = view.pending?.validCards?.length ?? 1;
-      ms += (options - 1) * 450;
-      break;
-    }
+    case 'disprove':
+      // Drawn exactly like a single card's automatic show (in Leaker mode, like a pass), whatever
+      // the bot holds: a quick show would otherwise tell the table it had just the one card, a slow
+      // one that it had several.
+      return view.leakerMode ? leakerPassDelay({ now: 0, rng, timeScale: 1 }) : AUTO_SHOW_MIN_MS + rng.int(AUTO_SHOW_JITTER_MS + 1);
     case 'vote':
       ms += view.players.length * 250;
       break;

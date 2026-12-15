@@ -3,6 +3,9 @@ import {
   applyAction,
   botAction,
   botThinkMs,
+  AUTO_SHOW_MIN_MS,
+  AUTO_SHOW_JITTER_MS,
+  LEAKER_PASS_MAX_MS,
   BOT_THINK_MS,
   createGame,
   DEFAULT_SETTINGS,
@@ -239,11 +242,19 @@ describe('bots', () => {
     // Not a fixed beat: the same kind of move takes visibly different times.
     expect(new Set(times).size).toBeGreaterThan(50);
 
-    // Same dice, harder choice: picking which of three cards to show takes longer than of one.
+    // Showing a card takes what an automatic show of a single card would, however many it holds:
+    // anything else would tell the table whether that was its only one.
     const asked = viewFor(skipPasses(act(s, 'p1', theory)), 'p3');
     const show = { type: 'disprove', card: 'pm' } as const;
-    const pick = (cards: string[]) => botThinkMs({ ...asked, pending: { ...asked.pending!, validCards: cards } }, 'sharp', show, seededRng(5));
-    expect(pick(['pm', 'chai', 'rooftop'])).toBeGreaterThan(pick(['pm']));
+    for (let seed = 1; seed <= 50; seed++) {
+      const pick = (cards: string[], leakerMode = false) =>
+        botThinkMs({ ...asked, leakerMode, pending: { ...asked.pending!, validCards: cards } }, 'sharp', show, seededRng(seed));
+      expect(pick(['pm', 'chai', 'rooftop'])).toBe(pick(['pm']));
+      expect(pick(['pm'])).toBeGreaterThanOrEqual(AUTO_SHOW_MIN_MS);
+      expect(pick(['pm'])).toBeLessThanOrEqual(AUTO_SHOW_MIN_MS + AUTO_SHOW_JITTER_MS);
+      expect(pick(['pm', 'chai'], true)).toBe(pick(['pm'], true));
+      expect(pick(['pm'], true)).toBeLessThanOrEqual(LEAKER_PASS_MAX_MS);
+    }
     // A first move (reading the hand and clue) takes longer than an obvious "end turn".
     expect(botThinkMs(view, 'easy', theory, seededRng(9))).toBeGreaterThan(botThinkMs(view, 'easy', { type: 'endTurn' }, seededRng(9)));
   });

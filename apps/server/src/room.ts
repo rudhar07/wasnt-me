@@ -956,6 +956,11 @@ export class RoomCore {
     // A bot Leaker's lie is told by the drawn pass time, so it goes public exactly when an honest
     // pass would have. Showing a card instead still takes the bot's own time.
     if (action?.type === 'lie' && passAt !== undefined) at = Math.max(now, Math.min(at, passAt));
+    // A bot's only card goes when the game's own automatic show draws it, like anyone else's: from
+    // the bot's own clock it could land early, and so tell the table that card was its only one.
+    // (A Leaker bot that could pretend and doesn't keeps its own draw: the game's waits out the lie window.)
+    const p = g.pending;
+    if (action?.type === 'disprove' && next.kind === 'disprove' && p?.auto && !p.canLie) at = Math.max(now, p.deadline);
     this.botPlan = { key, bot: next.bot.id, at, action };
   }
 
