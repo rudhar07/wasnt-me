@@ -296,11 +296,12 @@ body {
 }
 
 body {
-  /* Grain over the lamp (at night) over the desk colour. The lamp stays put as you scroll
-     where the browser allows it. */
+  /* Grain over the lamp (at night) over the desk colour. Every screen lays its own desk over
+     this one, so it only shows past the edges. It scrolls with the page: a fixed lamp here
+     made Chrome repaint the whole page on every frame of a scroll (no compositor scrolling),
+     the main source of scroll jank on Android, for a layer nobody sees. */
   background-image: var(--grain), var(--lamp);
   background-size: 160px 160px, cover;
-  background-attachment: scroll, fixed;
 }
 
 ::selection {
