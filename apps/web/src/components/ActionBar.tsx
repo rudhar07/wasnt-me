@@ -232,7 +232,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                       narrow bar leaves it to the turn note above ("Pick one card per row (2/4)"), so
                       Accuse stays on screen. */}
                   {!complete && (
-                    <span aria-hidden className="ml-0.5 hidden font-hand text-base leading-none tracking-normal normal-case @min-[22rem]:inline">
+                    <span aria-hidden className="ml-0.5 hidden font-hand text-base leading-none tracking-normal normal-case @min-[26rem]:inline">
                       {pickedRows}/{game.categories.length}
                     </span>
                   )}
@@ -285,7 +285,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                 title={`${actions.accusationsLeft} accusations left`}
                 aria-describedby={lockedReason ? accuseWhyId : solvedHint ? accuseHintId : undefined}
               >
-                <Icon as={HandPointing} />
+                <Icon as={HandPointing} small />
                 {busy === 'accuse' ? 'Accusing…' : 'Accuse'}
               </button>
               {/* A greyed-out Accuse says why, right under it. */}
@@ -430,13 +430,16 @@ function BarStyles() {
 function Icon({
   as: C,
   wide = false,
+  small = false,
 }: {
   as: React.ComponentType<{ className?: string; weight?: 'bold' | 'regular'; 'aria-hidden'?: boolean }>;
   /** Only where there's room: a narrow bar keeps its three buttons on one line. */
   wide?: boolean;
+  /** Everywhere but the very narrowest phones (320px), where the label alone just fits. */
+  small?: boolean;
 }) {
   return (
-    <C aria-hidden weight="bold" className={`mr-1.5 size-[1.1em] shrink-0 align-[-0.15em] ${wide ? 'hidden @min-[22rem]:inline' : 'inline'}`} />
+    <C aria-hidden weight="bold" className={`mr-1.5 size-[1.1em] shrink-0 align-[-0.15em] ${wide ? 'hidden @min-[26rem]:inline' : small ? 'hidden @min-[20rem]:inline' : 'inline'}`} />
   );
 }
 
