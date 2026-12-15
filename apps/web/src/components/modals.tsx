@@ -272,6 +272,9 @@ function andList(names: string[]): string {
   return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 }
 
+/** This close to the end of the turn, a stamped accusation goes out at once (with room for a clock a little off the server's). */
+const LAST_MOMENT_MS = 2000;
+
 export function AccuseModal(props: AccuseProps) {
   // Mounted fresh on every open: kept mounted, the first frame after reopening showed the last
   // accusation's "This is final." folder (and its Back button took focus) before resetting.
@@ -516,7 +519,11 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, rule
                     // Heard as it lands: a game-ending accusation goes straight to the reveal, so
                     // this is the only stamp it gets.
                     playIfOn('stamp');
-                    window.setTimeout(confirm, fewer ? 250 : 480);
+                    // With the turn clock about to run out there's no beat to spare: send it now, or
+                    // a stamp that landed in time reaches the server too late to count.
+                    const left = game.turn.deadline === null ? Infinity : game.turn.deadline - Date.now();
+                    if (left < LAST_MOMENT_MS) confirm();
+                    else window.setTimeout(confirm, fewer ? 250 : 480);
                   }}
                 />
               </div>
