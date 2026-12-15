@@ -236,7 +236,8 @@ describe('clue generation, every case', () => {
         }
       }
     }
-    for (const t of ['ATTRIBUTE', 'DOUBLE_NO', 'PAIR_NOT', 'IF_THEN', 'ONE_OF', 'TIME_ORDER', 'EITHER'] as ClueType[]) {
+    // (Two cards struck off one row is more than the band allows, so DOUBLE_NO is only ever a fallback.)
+    for (const t of ['ATTRIBUTE', 'PAIR_NOT', 'IF_THEN', 'ONE_OF', 'TIME_ORDER', 'EITHER'] as ClueType[]) {
       expect(typesSeen.get(t) ?? 0).toBeGreaterThan(20);
     }
     // Lots of different wordings across the deals.
@@ -245,7 +246,7 @@ describe('clue generation, every case', () => {
 });
 
 describe('clue generation', () => {
-  it('every clue is true, in the 15–45% band, uses cards the player lacks, and never pins down the answer', () => {
+  it('every clue is true, in the 8–25% band, uses cards the player lacks, and never pins down the answer', () => {
     const typesSeen = new Map<ClueType, number>();
     let games = 0;
     let multiTypeTables = 0;
@@ -283,7 +284,6 @@ describe('clue generation', () => {
     // Different players get different clue types where possible.
     expect(multiTypeTables / games).toBeGreaterThan(0.9);
     expect(typesSeen.get('ATTRIBUTE')).toBeGreaterThan(0);
-    expect(typesSeen.get('DOUBLE_NO')).toBeGreaterThan(0);
     expect(typesSeen.get('IF_THEN')).toBeGreaterThan(0);
   });
 

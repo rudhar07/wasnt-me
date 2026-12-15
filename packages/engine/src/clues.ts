@@ -4,8 +4,11 @@ import { shuffle } from './rng';
 import type { AttributeDef, Case, CardId, CardRef, Category, CategoryId, Clue, ClueLogic, ClueType, GameState, Rng, Selection, TraitRef } from './types';
 
 export const CLUE_TYPES: readonly ClueType[] = ['ATTRIBUTE', 'DOUBLE_NO', 'PAIR_NOT', 'IF_THEN', 'ONE_OF', 'TIME_ORDER', 'EITHER'];
-/** A clue must rule out between 15% and 45% of the answers its player can't already rule out. */
-export const CLUE_BAND = { min: 0.15, max: 0.45 } as const;
+/**
+ * A clue should rule out between 8% and 25% of the answers its player can't already rule out: a
+ * nudge, not a shortcut. (When nothing fits, the closest clue that still keeps the guards is dealt.)
+ */
+export const CLUE_BAND = { min: 0.08, max: 0.25 } as const;
 /** Longest "it was one of these" shortlist. */
 const ONE_OF_MAX = 4;
 
@@ -346,7 +349,7 @@ function wordingFor(key: string): number {
 /**
  * Deal clues to every player (mutates `state.players[].clues`).
  * For each player: candidates use cards they don't hold (and that aren't face-up), each clue is true,
- * rules out 15–45% of the answers that player can't already rule out, and the player's clues together
+ * rules out 8–25% of the answers that player can't already rule out (or as near as it gets), and the player's clues together
  * never narrow it down to a single answer or give a whole category away. Players get different clue
  * types where possible, and each tip gets one of several wordings in its sender's voice.
  */
