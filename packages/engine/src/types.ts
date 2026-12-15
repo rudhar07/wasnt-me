@@ -23,6 +23,12 @@ export interface Card {
   phrase: string;
   /** Noun phrase for use mid-sentence, e.g. "the Intern", "the Friday deploy". */
   ref: string;
+  /**
+   * A short in-world riddle that stands in for `ref` in dealt tips, e.g. "the one on a three-month
+   * stipend" for the Intern. A noun phrase like `ref` (no commas, no closing full stop) that fits
+   * no other card in its row.
+   */
+  riddle?: string;
   /** Yes/no attributes (keys must match the category's attribute ids). */
   attrs: Record<string, boolean>;
   /**
@@ -63,6 +69,11 @@ export interface Category {
     isNot: string;
     /** "it was one of these" shortlists. Token: {list} (card refs joined with commas and "or"). Default "it was {list}". */
     oneOf?: string;
+    /**
+     * `is` / `isNot` for a card named by its riddle (token {ref}). Default: `is` / `isNot` above when
+     * they use {ref}, else "it was {ref}" / "it wasn't {ref}".
+     */
+    riddle?: { is: string; isNot: string };
   };
   /** The cards are listed in time order (When), so tips can say "it happened before Lunch". */
   ordered?: boolean;
