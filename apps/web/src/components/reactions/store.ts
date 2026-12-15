@@ -38,6 +38,14 @@ export function takeReactToken(b: Bucket, now: number): boolean {
   return true;
 }
 
+/**
+ * This page's one allowance, shared by every react button (top bar, report, lobby) and kept across
+ * their remounts, as the server keeps one per player. With one per button, a button that had just
+ * appeared (the report closed onto the top bar, say) thought it had a full burst to spend, and
+ * its taps went out only to be dropped, the slip closing as if they'd landed.
+ */
+export const pageBucket: Bucket = { tokens: REACT_BURST, at: 0 };
+
 export interface ShownReaction {
   /** New for every reaction, so the same one sent twice still shows again. */
   key: number;

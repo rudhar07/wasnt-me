@@ -4,7 +4,7 @@ import type { ReactionId } from '@wasnt-me/server/protocol';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ReactionGlyph } from './ReactionGlyph';
-import { REACT_BURST, REACTION_ORDER, REACTION_WORDS, takeReactToken, type Bucket } from './store';
+import { pageBucket, REACTION_ORDER, REACTION_WORDS, takeReactToken } from './store';
 
 /** How long "one at a time" stays on the slip after a tap the allowance didn't cover. */
 const EASY_MS = 1_500;
@@ -25,8 +25,6 @@ export function ReactButton({ onReact, className, label }: { onReact: (r: Reacti
   const [at, setAt] = useState<{ top: number; right: number } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const slip = useRef<HTMLDivElement>(null);
-  // The server drops anything past this allowance anyway: don't send what it would only drop.
-  const bucket = useRef<Bucket>({ tokens: REACT_BURST, at: 0 });
   const id = useId();
 
   const close = useCallback((refocus: boolean) => {
@@ -101,7 +99,8 @@ export function ReactButton({ onReact, className, label }: { onReact: (r: Reacti
   }, [easy]);
 
   const send = (r: ReactionId) => {
-    if (!takeReactToken(bucket.current, Date.now())) {
+    // The server drops anything past this allowance anyway: don't send what it would only drop.
+    if (!takeReactToken(pageBucket, Date.now())) {
       setEasy(true);
       return;
     }
