@@ -412,10 +412,18 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   // a pick or two away, and the turn starts unlit. Left whole (nobody could disprove, none mine),
   // they stay as they are: that's the theory worth accusing, and Accuse opens with it filled in.
   // Picks changed since (made while waiting for my turn) are the player's plan, left alone.
+  // Once a turn, kept for this tab: a reload mid-turn must not take back a card picked again since.
+  const tidiedKey = `wm:picks-tidied:${code}`;
   const tidiedTurn = useRef<string | null>(null);
   useEffect(() => {
     if (!myTurnNow || !me || tidiedTurn.current === turnKey) return;
     tidiedTurn.current = turnKey;
+    try {
+      if (window.sessionStorage.getItem(tidiedKey) === turnKey) return;
+      window.sessionStorage.setItem(tidiedKey, turnKey);
+    } catch {
+      // Storage blocked: the picks don't survive a reload either.
+    }
     let last: Selection | null = null;
     // The card shown to me for it counts even in Detective mode, where the notebook leaves the
     // crossing out to me: I've seen it, and asking about it again tells me nothing.
@@ -433,7 +441,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       const kept = Object.fromEntries(Object.entries(prev).filter(([, card]) => !ruledOut.has(card) && !shown.has(card)));
       return Object.keys(kept).length === cats.length ? prev : kept;
     });
-  }, [myTurnNow, turnKey, me, game.log, ruledOut, setSelection]);
+  }, [myTurnNow, turnKey, tidiedKey, me, game.log, ruledOut, setSelection]);
   const notesSolved = game.phase !== 'GAME_OVER' && activeCategories(c, game.settings).every((cat) => leftIn(cat, ruledOut) === 1);
   // Accuse opens with the board's picks; a row with no pick (or a pick the notes have since
   // crossed out) takes the one card the notebook still has in play there, if it's down to one.
