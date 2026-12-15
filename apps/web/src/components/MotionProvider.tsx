@@ -3,6 +3,7 @@
 import { MotionConfig } from 'motion/react';
 import { useEffect } from 'react';
 import { buzz } from '@/lib/haptics';
+import { startLowPower } from '@/lib/lowPower';
 import { applyMotionPref, syncMotionLibrary, useMotionPref } from '@/lib/motionPref';
 
 /** Buttons that do something that matters get a tiny buzz when pressed. */
@@ -23,6 +24,8 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
     query?.addEventListener('change', resync);
     return () => query?.removeEventListener('change', resync);
   }, [pref]);
+  // A slow phone drops the costliest decoration (see lib/lowPower.ts).
+  useEffect(() => startLowPower(), []);
   useEffect(() => {
     // One listener for the whole app, so every primary or danger button gets it for free.
     const onDown = (e: PointerEvent) => {

@@ -1101,3 +1101,13 @@ html[data-motion='reduced'] .turn-ring::after {
   .text-\[15px\] { font-size: 0.9375rem; }
 }
 /* === end big screens ===================================================================== */
+
+/* --- Low-power mode (lib/lowPower.ts): a slow phone. The frosted blur behind the bars and the
+   dialog dim is redrawn on every frame that anything moves behind it (a scroll, Alibi, a clock),
+   the costliest thing the GPU does here, for a look the near-opaque bars barely show. Gone; the
+   tints stay. */
+html[data-power='low'] *,
+html[data-power='low'] *::before,
+html[data-power='low'] *::after {
+  backdrop-filter: none !important;
+}

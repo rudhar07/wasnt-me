@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Anton, Atkinson_Hyperlegible, Caveat, Special_Elite } from 'next/font/google';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { MotionProvider } from '@/components/MotionProvider';
+import { LOW_POWER_HEAD_SCRIPT } from '@/lib/lowPower';
 import './globals.css';
 
 // The evidence desk, in four faces: Anton for headlines and stamps, one typewriter (Special
@@ -51,10 +52,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`night ${fontVars}`} suppressHydrationWarning>
       <head>
-        {/* Apply "Fewer animations" before the first paint, so nothing flickers in on load. */}
+        {/* Apply "Fewer animations" (and low-power mode on a small phone) before the first paint,
+            so nothing flickers in on load. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{if(localStorage.getItem("wm:motion")==="fewer")document.documentElement.setAttribute("data-motion","reduced")}catch(e){}})()`,
+            __html: `(function(){try{if(localStorage.getItem("wm:motion")==="fewer")document.documentElement.setAttribute("data-motion","reduced")}catch(e){}${LOW_POWER_HEAD_SCRIPT}})()`,
           }}
         />
       </head>
