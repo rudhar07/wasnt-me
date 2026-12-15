@@ -264,7 +264,7 @@ function knownAbout(game: PlayerView, ruledOut: ReadonlySet<string> | undefined,
 const KNOWN_TAG: Record<Known, { text: string; spoken: string }> = {
   yours: { text: 'Yours', spoken: 'yours' },
   faceup: { text: 'Face-up', spoken: 'face-up' },
-  ruledout: { text: 'Ruled out', spoken: 'ruled out in your notebook' },
+  ruledout: { text: 'Crossed off', spoken: 'crossed off in your notebook' },
 };
 
 /** "A", "A and B", "A, B and C". */
@@ -312,7 +312,7 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, rule
     knownPicks.yours.length > 0 && `You hold ${andList(knownPicks.yours)}, so this can’t be the answer.`,
     knownPicks.faceup.length > 0 &&
       `${andList(knownPicks.faceup)} ${knownPicks.faceup.length > 1 ? 'are' : 'is'} face-up on the table, so this can’t be the answer.`,
-    knownPicks.ruledout.length > 0 && `Your notebook has ${andList(knownPicks.ruledout)} ruled out.`,
+    knownPicks.ruledout.length > 0 && `Your notebook has ${andList(knownPicks.ruledout)} crossed off.`,
   ].filter((l): l is string => !!l);
   const sticky = '-rotate-1 bg-sticky px-2 py-1 text-center font-hand text-base leading-tight text-ink shadow-[0_2px_3px_rgb(28_26_23/0.25)]';
   const warning = (knownWrong || knownLines.length > 0) && (
@@ -373,15 +373,26 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, rule
                             data-known={known ?? undefined}
                             aria-pressed={on}
                             onClick={() => setSel({ ...sel, [cat.id]: card.id })}
-                            className={`press flex min-h-11 items-center gap-1 rounded-md border px-2 py-1 text-left text-[11px] leading-tight ${
-                              on ? (known ? 'border-bad bg-bad/10' : 'border-accent bg-accent/15') : known ? 'border-dashed border-line' : 'border-line bg-panel-2'
+                            className={`press flex min-h-11 items-center gap-1 rounded-md px-2 py-1 text-left text-[11px] leading-tight ${
+                              known
+                                ? // Already out: sunk into the desk, dashed and muted, its icon crossed and its name struck,
+                                  // with a tag saying why. Still pickable (a notebook mark can be wrong).
+                                  on
+                                  ? 'border-2 border-bad bg-bad/10 text-ink'
+                                  : 'border border-dashed border-line bg-bg text-muted'
+                                : on
+                                  ? 'border border-accent bg-accent/15'
+                                  : 'border border-line bg-panel-2'
                             }`}
                           >
-                            <CardIcon cardId={card.id} size={14} />
-                            <span className="flex min-w-0 flex-col">
+                            <span className={`relative flex shrink-0 ${known ? 'p-0.5' : ''}`}>
+                              <CardIcon cardId={card.id} size={14} className={known ? 'opacity-60' : undefined} />
+                              {known && <span aria-hidden className="marker-x" />}
+                            </span>
+                            <span className="flex min-w-0 flex-col items-start gap-0.5">
                               <span className={known ? 'line-through decoration-accent-text decoration-2' : undefined}>{card.short}</span>
                               {known && (
-                                <span className="font-mono text-[10px] tracking-wider text-muted uppercase">
+                                <span className="rounded-sm border border-current px-1 font-mono text-[10px] leading-tight tracking-wide whitespace-nowrap uppercase">
                                   <span className="sr-only">, </span>
                                   <span aria-hidden>{KNOWN_TAG[known].text}</span>
                                   <span className="sr-only">{KNOWN_TAG[known].spoken}</span>
@@ -391,12 +402,13 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, rule
                             {on && (
                               <motion.span
                                 aria-hidden
-                                className="ml-auto text-accent-text"
+                                className="ml-auto flex text-accent-text"
                                 initial={{ scale: 0, rotate: -30 }}
                                 animate={{ scale: 1, rotate: 0 }}
                                 transition={{ type: 'spring', stiffness: 700, damping: 15 }}
                               >
-                                ✓
+                                {/* A known-out pick gets a warning sign, not a tick: the note below says why. */}
+                                {known ? <Ink name="warning" /> : '✓'}
                               </motion.span>
                             )}
                           </button>
@@ -406,8 +418,12 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, rule
                   </fieldset>
                 ))}
               </div>
-              <div role="status">{warning}</div>
               <div className={`flex flex-col gap-1.5 ${PINNED_FOOT}`}>
+                {/* In the pinned foot, so picking a card you know is out shows why at once, even on a
+                    phone scrolled up to the Who row. */}
+                <div role="status" className="empty:-mb-1.5">
+                  {warning}
+                </div>
                 {/* autoFocus here and on Back: switching steps swaps the buttons, so focus would drop to the page. */}
                 <button className="btn-danger" disabled={!complete} onClick={() => setStep('confirm')} autoFocus aria-describedby="accuse-left">
                   Next
