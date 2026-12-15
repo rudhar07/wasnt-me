@@ -37,7 +37,7 @@ export function FeedbackSheet({
   held?: boolean;
   onShowing?: (showing: boolean) => void;
 }) {
-  const { item, dismiss, said } = useFeedback(game, held);
+  const { item, dismiss } = useFeedback(game, held);
   const showing = !!item;
   // Taps go through the sheet, but it still hides whatever sits under it (on a phone, the
   // bottom rows of the notebook and its Answer? column). Once the player gets on with the game
@@ -74,12 +74,10 @@ export function FeedbackSheet({
   const bar = useBottomBarHeight();
   return (
     <>
-      {/* Screen readers hear each item once, as it arrives, from this always-mounted region. The
-          sheet itself is visual only: as the live region it was read out again when a held item
-          finally showed after a dialog closed, long after the moment it was about. */}
-      <span role="status" aria-live="polite" aria-atomic="true" className="sr-only">
-        {said ? `${said.headline} ${said.detail}` : ''}
-      </span>
+      {/* Visual only, and says nothing of its own to a screen reader: every sheet is about a log
+          line the incident log (or, on a phone's other tabs, its stand-in) has just read out, so
+          a spoken copy only repeated it ("Private: You showed Beep the Intern." then "Sent! You
+          showed Beep the Intern."). feedback.test.ts checks each sheet has its log line. */}
       {/* Taps go straight through to the board: a sheet that closed on tap ate the first tap or
           two on the cards under it. */}
       <div
