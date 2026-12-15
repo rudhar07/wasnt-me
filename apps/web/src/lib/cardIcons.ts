@@ -112,6 +112,7 @@ import {
   Medal,
   Brain,
   Couch,
+  Stamp,
   type Icon,
 } from '@/components/icons/Phosphor';
 
@@ -158,7 +159,9 @@ const ICONS: Record<string, Icon> = {
   phd: Flask,
   rival: Detective,
   head: Bank,
-  librarian: Books,
+  // The date stamp at the issue desk: Books is the Stacks' icon, and two cards in one case drawn
+  // alike read as the same card in the notebook and the hand.
+  librarian: Stamp,
   undergrad: Backpack,
   // Stolen proof: how
   photo: Camera,

@@ -174,6 +174,7 @@ export const Sparkle = /* @__PURE__ */ icon('Sparkle');
 export const SpeakerHigh = /* @__PURE__ */ icon('SpeakerHigh');
 export const SpeakerSlash = /* @__PURE__ */ icon('SpeakerSlash');
 export const Stop = /* @__PURE__ */ icon('Stop', ['fill']);
+export const Stamp = /* @__PURE__ */ icon('Stamp');
 export const Student = /* @__PURE__ */ icon('Student');
 export const Sun = /* @__PURE__ */ icon('Sun');
 export const SunHorizon = /* @__PURE__ */ icon('SunHorizon');
