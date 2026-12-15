@@ -461,7 +461,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   }, [selection, c, game.settings, ruledOut]);
 
   // Re-open the disprove sheet for every new request.
-  const pendingKey = game.pending ? `${game.turn.number}:${game.pending.theorist}` : null;
+  const pendingKey = game.pending ? `${game.gameId}:${game.turn.number}:${game.pending.theorist}` : null;
   useEffect(() => setDisproveHidden(false), [pendingKey]);
   // A bot can open the game with a theory a second in, while the tips briefing is still being
   // read: the briefing stays up and the disprove sheet comes straight after it, rather than
