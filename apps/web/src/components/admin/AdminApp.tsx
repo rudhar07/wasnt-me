@@ -215,13 +215,15 @@ function Dashboard({ password, onLogout, onRejected }: { password: string; onLog
           {error}
         </p>
       )}
+      {/* The row scrolls sideways on a phone, which cuts off anything drawn outside it: the tabs'
+          focus ring sits just inside each tab instead. */}
       <nav className="flex gap-1 overflow-x-auto border-b border-line sm:gap-2" aria-label="Admin sections">
         {tabs.map(([t, icon, label, badge]) => (
           <button
             key={t}
             onClick={() => setTab(t)}
             aria-current={tab === t ? 'page' : undefined}
-            className={`-mb-px flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-2 text-sm font-semibold whitespace-nowrap sm:px-3 ${
+            className={`-mb-px flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-2 text-sm font-semibold whitespace-nowrap -outline-offset-4! sm:px-3 ${
               tab === t ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'
             }`}
           >
