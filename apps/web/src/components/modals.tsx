@@ -281,7 +281,9 @@ export function AccuseModal(props: AccuseProps) {
 function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, ruledOut }: AccuseProps) {
   const [sel, setSel] = useState<Selection>(initial);
   const [step, setStep] = useState<'pick' | 'confirm'>('pick');
-  // The rubber stamp has landed on the folder (a held stamp waits a beat so you see it land).
+  // The rubber stamp has landed on the folder (a held stamp waits a beat so you see it land). It's
+  // final from then on: Escape or ✕ in that beat closed the dialog as if it had been called off,
+  // and the accusation went out all the same.
   const [stamped, setStamped] = useState(false);
   // Bumped when an accusation couldn't go out: a fresh stamp (a fired one never fires again).
   const [tries, setTries] = useState(0);
@@ -341,7 +343,7 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, rule
           <Ink name={step === 'pick' ? 'point' : 'warning'} className="mr-1.5" />
           {step === 'pick' ? 'Accuse' : 'This is final.'}
         </>
-      } labelledBy="accuse-title" onClose={onClose} wide>
+      } labelledBy="accuse-title" onClose={() => !stamped && onClose()} wide>
       {/* Clip sideways so the slide doesn't flash a horizontal scrollbar; padding keeps focus rings visible. */}
       <div data-testid="accuse-modal" className="-mx-4 overflow-x-clip px-4">
         {/* mode="wait": the old step leaves before the new one mounts, so its autoFocus button takes focus
