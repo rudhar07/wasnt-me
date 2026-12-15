@@ -28,7 +28,7 @@ describe('worker routes', () => {
   });
 
   it('answers a CORS preflight for every API route', async () => {
-    for (const p of ['/api/rooms', '/api/log', '/api/feedback', '/api/admin/errors', '/api/admin/feedback/3', '/api/health']) {
+    for (const p of ['/api/rooms', '/api/log', '/api/event', '/api/feedback', '/api/admin/errors', '/api/admin/feedback/3', '/api/health']) {
       const res = await call(p, { method: 'OPTIONS', headers: { 'Access-Control-Request-Method': 'POST' } }, { ALLOWED_ORIGINS: ORIGIN });
       expect(res.status, p).toBe(204);
       expect(res.headers.get('Access-Control-Allow-Origin'), p).toBe(ORIGIN);
@@ -78,6 +78,47 @@ describe('worker routes', () => {
     expect((await call('/api/rooms', { method: 'POST', headers: ip }, env)).status).toBe(429);
     expect((await call('/api/log', { method: 'POST', headers: ip, body: '{}' }, env)).status).toBe(204);
     expect((await call('/api/feedback', { method: 'POST', headers: ip, body: '{}' }, env)).status).toBe(429);
-    expect(keys).toEqual(['create:203.0.113.9', 'log:203.0.113.9', 'feedback:203.0.113.9']);
+    expect((await call('/api/event', { method: 'POST', headers: ip, body: '{}' }, env)).status).toBe(204);
+    expect(keys).toEqual(['create:203.0.113.9', 'log:203.0.113.9', 'feedback:203.0.113.9', 'event:203.0.113.9']);
+  });
+});
+
+describe('visit beacons', () => {
+  async function beacon(body: string, env: Partial<Env>, init: RequestInit = {}) {
+    const pending: Promise<unknown>[] = [];
+    const c = { waitUntil: (p: Promise<unknown>) => pending.push(p), passThroughOnException: () => undefined } as unknown as ExecutionContext;
+    const headers = new Headers(init.headers);
+    headers.set('Origin', ORIGIN);
+    // sendBeacon posts a string as text/plain, which needs no CORS preflight.
+    headers.set('Content-Type', 'text/plain;charset=UTF-8');
+    const res = await worker.fetch(new Request('https://api.example/api/event', { method: 'POST', body, ...init, headers }), env as Env, c);
+    await Promise.all(pending);
+    return res;
+  }
+  const visits = (db: ReturnType<typeof fakeD1>) => db.raw.prepare("SELECT type, page, source FROM events").all();
+
+  it('records a valid visit, with its source normalised', async () => {
+    const db = fakeD1();
+    const res = await beacon(JSON.stringify({ type: 'visit', page: 'landing', source: 'l.instagram.com' }), { DB: db });
+    expect(res.status).toBe(204);
+    expect(visits(db)).toEqual([{ type: 'visit', page: 'landing', source: 'instagram' }]);
+  });
+
+  it('quietly drops junk, other event types, oversized bodies and other methods', async () => {
+    const db = fakeD1();
+    for (const body of ['not json', '{}', JSON.stringify({ type: 'room_created', room: 'ABCD' }), JSON.stringify({ type: 'visit', page: 'nope' }), JSON.stringify({ type: 'visit', page: 'room', source: 'x'.repeat(600) })]) {
+      expect((await beacon(body, { DB: db })).status, body.slice(0, 30)).toBe(204);
+    }
+    expect(visits(db)).toEqual([]);
+    expect((await call('/api/event', {}, { DB: db })).status).toBe(405);
+  });
+
+  it('drops visits over the rate limit, and answers fine with no database', async () => {
+    const db = fakeD1();
+    const limiter = { limit: async () => ({ success: false }) } as unknown as RateLimit;
+    const body = JSON.stringify({ type: 'visit', page: 'room' });
+    expect((await beacon(body, { DB: db, LOG_LIMITER: limiter })).status).toBe(204);
+    expect(visits(db)).toEqual([]);
+    expect((await beacon(body, {})).status).toBe(204);
   });
 });

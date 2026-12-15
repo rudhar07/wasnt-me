@@ -8,6 +8,7 @@ import {
   tzOffsetParam,
   bearer,
   pageParams,
+  parseClientEvent,
   parseFeedback,
   recordError,
   recordEvent,
@@ -42,6 +43,8 @@ export interface Env {
 }
 
 const MAX_LOG_BYTES = 4096;
+/** A visit beacon is a few dozen bytes; anything much bigger isn't one. */
+const MAX_EVENT_BYTES = 512;
 
 const STORAGE_KEY = 'room';
 
@@ -380,6 +383,17 @@ async function handle(req: Request, env: Env, ctx: ExecutionContext): Promise<Re
       }
     }
     return new Response(null, { status: 204, headers: corsHeaders(req, env) });
+  }
+
+  if (url.pathname === '/api/event') {
+    // Page visits for the landing funnel: fire-and-forget beacons, so always a bare 204 (nothing to
+    // read, nothing to retry). Only known types and fields are kept; never an IP or a full URL.
+    if (req.method !== 'POST') return json(req, env, { error: 'Method not allowed' }, 405);
+    const done = new Response(null, { status: 204, headers: corsHeaders(req, env) });
+    if (!env.DB || (await overLimit(env.LOG_LIMITER, `event:${clientKey(req)}`))) return done;
+    const event = parseClientEvent(await readJson(req, MAX_EVENT_BYTES));
+    if (event) ctx.waitUntil(recordEvent(env.DB, event).catch((err) => log('warn', 'analytics.failed', errorFields(err))));
+    return done;
   }
 
   if (url.pathname === '/api/feedback') {
