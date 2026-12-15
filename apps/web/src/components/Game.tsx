@@ -517,7 +517,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     const fresh = game.log
       .filter((e) => e.seq > from)
       .map((e) => describe(game, e))
-      .filter((l): l is EventLine => !!l);
+      // Not the "Turn 6 · Beep" breaks: the turn note says whose turn it is, and my own was said
+      // twice ("Your turn. Turn 6." below, then "Turn 6 · You").
+      .filter((l): l is EventLine => !!l && l.icon !== 'turn');
     // Each line its own node, added to the end: a screen reader queues the additions in turn
     // rather than cutting one line off with the next. The last few only, so it never grows.
     if (fresh.length) setNews((n) => [...n, ...fresh].slice(-6));
