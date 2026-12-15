@@ -116,7 +116,7 @@ export interface CompanionState {
   sweating: boolean;
 }
 
-/** The accusation's hold-to-stamp button (a mouse click confirms at once, so only touch, pen and keys ink it). */
+/** The accusation's hold-to-stamp button (mouse, touch, pen and keys all ink it by holding). */
 const STAMP = '[data-testid="confirm-accuse"]';
 
 /** Whether the accusation stamp is being held down right now. Watched from outside, so the stamp itself needs no hook. */
@@ -129,7 +129,7 @@ function useStampInking(active: boolean): boolean {
     }
     const onStamp = (t: EventTarget | null) => t instanceof Element && !!t.closest(STAMP);
     const down = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse' && onStamp(e.target)) setInking(true);
+      if (onStamp(e.target)) setInking(true);
     };
     const key = (e: KeyboardEvent) => {
       if ((e.key === 'Enter' || e.key === ' ') && onStamp(e.target)) setInking(e.type === 'keydown');
