@@ -9,7 +9,10 @@ import { reportError } from '@/lib/report';
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => reportError('react', error, error.digest), [error]);
   // Already on the start page, Reload is the way back; anywhere else, a way out of a stuck room.
-  const away = usePathname() !== '/';
+  const path = usePathname();
+  const away = path !== '/';
+  // Only a room has a seat and a hand to keep: on the start page or the dashboard there's none.
+  const inRoom = /^\/[A-Z]{4}$/.test(path ?? '');
   return (
     <main className="desk flex min-h-dvh w-full items-center justify-center px-4 py-8">
     <div className="paper relative flex w-full max-w-sm flex-col items-center gap-4 px-5 pt-8 pb-6 text-center" style={{ rotate: '1deg' }}>
@@ -50,7 +53,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, delay: 0.25, ease: 'easeOut' }}
       >
-        We’ve logged it. Your seat and hand are safe on the server: try again and you’ll rejoin.
+        {inRoom ? 'We’ve logged it. Your seat and hand are safe on the server: try again and you’ll rejoin.' : 'We’ve logged it. Try again, or reload the page.'}
       </motion.p>
       <motion.div
         className="flex gap-2"
