@@ -4,8 +4,12 @@ import type { PlayerView } from '@wasnt-me/engine';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { momentsFrom, type Moment } from './moments';
 
-/** A queued moment older than this is dropped instead of played late. */
-const STALE_MS = 1500;
+/**
+ * A queued moment older than this is dropped instead of played late. Longer than any one moment
+ * runs: a theory nobody could answer arrives with its answer, which has to wait out the whole case
+ * file. At the case file's own 1.5s the "Nobody had one" stamp had always just gone stale.
+ */
+const STALE_MS = 2500;
 
 interface Queue {
   current: Moment | null;
