@@ -854,8 +854,11 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         ruledOut={ruledOut}
         onClose={() => setAccuseOpen(false)}
         onConfirm={(accusation) => {
-          send({ type: 'accuse', accusation });
+          // Socket down: keep the accusation open (its picks and all) so it can go once the
+          // connection is back, as Run the logs and Disprove do.
+          if (send({ type: 'accuse', accusation }) === false) return false;
           setAccuseOpen(false);
+          return true;
         }}
       />
 

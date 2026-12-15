@@ -246,7 +246,8 @@ type AccuseProps = {
   initial: Selection;
   accusationsLeft: number;
   onClose: () => void;
-  onConfirm: (s: Selection) => void;
+  /** Return false when the accusation couldn't be sent (socket down), so the dialog stays open to try again. */
+  onConfirm: (s: Selection) => boolean;
   /** Cards the player's notebook has crossed out of the answer (its Answer? column reads ✗). */
   ruledOut?: ReadonlySet<string>;
 };
@@ -283,6 +284,13 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, rule
   const [step, setStep] = useState<'pick' | 'confirm'>('pick');
   // The rubber stamp has landed on the folder (a held stamp waits a beat so you see it land).
   const [stamped, setStamped] = useState(false);
+  // Bumped when an accusation couldn't go out: a fresh stamp (a fired one never fires again).
+  const [tries, setTries] = useState(0);
+  const confirm = () => {
+    if (onConfirm(sel)) return;
+    setStamped(false);
+    setTries((n) => n + 1);
+  };
   const fewer = useFewerAnimations();
   const c = gameCase(game);
   const cats = activeCategories(c, game.settings);
@@ -480,17 +488,18 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, rule
                 </button>
                 {/* Hold to stamp (touch, pen, Enter/Space); a mouse click still confirms at once. */}
                 <HoldStamp
+                  key={tries}
                   label="Accuse"
                   hint="Hold to stamp"
                   testId="confirm-accuse"
                   onFire={(held) => {
-                    if (!held) return onConfirm(sel);
+                    if (!held) return confirm();
                     setStamped(true);
                     // Heard and felt as it lands: a game-ending accusation goes straight to the
                     // reveal, so this is the only stamp it gets.
                     playIfOn('stamp');
                     buzz('stamp');
-                    window.setTimeout(() => onConfirm(sel), fewer ? 250 : 480);
+                    window.setTimeout(confirm, fewer ? 250 : 480);
                   }}
                 />
               </div>
