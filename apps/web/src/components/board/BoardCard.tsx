@@ -203,7 +203,7 @@ export function BoardCard({
           }}
           // Pinned evidence: picked lifts it off the cork (bigger shadow) on a red pin. Pointed at
           // (or reached with Tab), it lifts a little too, as if about to be unpinned.
-          className={`@container/card relative flex min-h-11 w-full touch-manipulation flex-col items-stretch pt-1 text-center transition-[translate,filter] duration-200 select-none [-webkit-touch-callout:none] ${
+          className={`group/card @container/card relative flex min-h-11 w-full touch-manipulation flex-col items-stretch pt-1 text-center transition-[translate,filter] duration-200 select-none [-webkit-touch-callout:none] ${
             readOnly
               ? 'cursor-default'
               : selected
@@ -225,14 +225,20 @@ export function BoardCard({
             }
             transition={dim ? { duration: 0.5, ease: 'easeOut' } : { type: 'spring', stiffness: 500, damping: 12 }}
           >
-            <Pin red={selected} className="@[10rem]/card:size-4 @[16rem]/card:size-5" />
+            {/* Pointed at (or reached with Tab, or its notebook row pointed at): the pin glows. */}
+            <Pin
+              red={selected}
+              className={`transition-[filter] duration-200 @[10rem]/card:size-4 @[16rem]/card:size-5 ${readOnly || selected ? '' : PIN_GLOW}`}
+            />
             <EvidenceArt
               kind={kind}
               exhibit={exhibit}
               card={card}
               dim={out}
               // Its notebook row pointed at: a cream outline round the paper as well as the lift.
-              className={fromNotes ? 'outline-2 outline-offset-2 outline-cream' : ''}
+              // Ruled out: faded into the cork (duller and darker, lying flat with no shadow).
+              className={`transition-[filter,box-shadow] duration-200 ${fromNotes ? 'outline-2 outline-offset-2 outline-cream' : ''} ${dim ? 'brightness-[0.82] saturate-[0.4]' : ''}`}
+              style={selected ? { boxShadow: PICKED_FRAME } : dim ? { boxShadow: FLAT } : undefined}
               face={
                 <Hop count={hops} active={!out} className="block size-full">
                   <motion.span
@@ -331,3 +337,11 @@ export function BoardCard({
     </motion.div>
   );
 }
+
+/** Picked for my theory: a red frame round the paper, edged in cream so it reads on the cork too. */
+const PICKED_FRAME = '0 0 0 3px var(--color-red), 0 0 0 4.5px var(--color-cream), var(--shadow-paper)';
+/** Ruled out: pressed flat to the cork. */
+const FLAT = '0 1px 1px rgb(0 0 0 / 0.35)';
+/** A soft cream glow round the pin of the card pointed at. */
+const PIN_GLOW =
+  'group-hover/card:drop-shadow-[0_0_5px_var(--color-cream)] group-focus-visible/card:drop-shadow-[0_0_5px_var(--color-cream)] group-data-linked/card:drop-shadow-[0_0_5px_var(--color-cream)]';
