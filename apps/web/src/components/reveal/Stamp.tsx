@@ -48,11 +48,11 @@ export function Stamp({
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
       {/* The shockwave as it hits the paper, then a spray of ink. */}
-      {!instant && <Burst delay={0.1} color={stamp.ink} reach={3.2} />}
-      {!instant && <Sparkles delay={0.1} color={stamp.ink} reach={170} />}
+      {!instant && <Burst delay={0.1} color={stamp.ink} reach={4.2} />}
+      {!instant && <Sparkles delay={0.1} color={stamp.ink} reach={240} />}
       <motion.span
         layoutId="reveal-stamp"
-        className={`rounded-sm border-4 bg-panel/60 px-4 py-1 font-mono text-2xl font-black tracking-[0.18em] whitespace-nowrap mix-blend-multiply sm:text-3xl ${stamp.className}`}
+        className={`rounded-sm border-[5px] bg-panel/60 px-4 py-1.5 font-mono text-3xl font-black tracking-[0.18em] whitespace-nowrap mix-blend-multiply sm:border-[6px] sm:px-6 sm:py-2 sm:text-5xl ${stamp.className}`}
         // Comes down from way above the table and SLAMS: a squash on impact, then a jolt back.
         initial={instant ? false : { scale: 4.5, opacity: 0, rotate: 10 }}
         animate={{ scale: [4.5, 1, 1.12, 0.97, 1], opacity: 1, rotate: -12 }}
