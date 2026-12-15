@@ -124,6 +124,9 @@ export function normalizeSource(raw: unknown): string {
   // A URL (or an android-app:// referrer): its host only, never its path or query.
   const host = /^[a-z][a-z0-9+.-]*:\/\/([^/?#:@]+)/.exec(s)?.[1];
   if (host) s = host;
+  // An Android app's package name is its site backwards ("com.linkedin.android"): read it as the site.
+  const app = /^(com|org|net)\.([a-z0-9-]+)(\.|$)/.exec(s);
+  if (app) for (const [re, name] of KNOWN_SOURCES) if (re.test(`${app[2]}.${app[1]}`)) return name;
   if (s.includes('.')) {
     for (const [re, name] of KNOWN_SOURCES) if (re.test(s)) return name;
     s = s.replace(/^(www|m|l|lm|mobile)\./, '');

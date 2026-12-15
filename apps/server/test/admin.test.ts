@@ -256,6 +256,11 @@ describe('visit events from the browser', () => {
     expect(normalizeSource('lnkd.in')).toBe('linkedin');
     expect(normalizeSource('www.google.co.in')).toBe('google');
     expect(normalizeSource('android-app://com.google.android.gm')).toBe('google');
+    // Android apps give their package name (the page sends just that, without the android-app://).
+    expect(normalizeSource('com.linkedin.android')).toBe('linkedin');
+    expect(normalizeSource('android-app://com.whatsapp/')).toBe('whatsapp');
+    expect(normalizeSource('org.telegram.messenger')).toBe('telegram');
+    expect(normalizeSource('com.example.app')).toBe('com.example.app');
     expect(normalizeSource('t.co')).toBe('x');
     expect(normalizeSource('https://news.ycombinator.com/item?id=1')).toBe('news.ycombinator.com');
     expect(normalizeSource('www.example.org')).toBe('example.org');
