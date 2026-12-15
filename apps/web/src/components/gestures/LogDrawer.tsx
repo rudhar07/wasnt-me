@@ -2,7 +2,7 @@
 
 import type { PlayerView } from '@wasnt-me/engine';
 import { animate, AnimatePresence, motion, useDragControls, useMotionValue, type PanInfo } from 'motion/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { describe, type EventLine } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { Ink } from '@/components/icons/Ink';
@@ -26,7 +26,14 @@ const TONE: Record<EventLine['tone'], string> = {
  * drawer slides out with every event on its own ruled index card, newest in front; new ones drop
  * in on top. Flick it up, or let go above halfway, and it shuts. The Log tab is still there.
  */
-export function LogDrawer({ game, unread = 0, onSeen }: { game: PlayerView; unread?: number; onSeen?: () => void }) {
+export const LogDrawer = memo(LogDrawerImpl);
+
+/**
+ * Memoised: the drawer is draggable, and motion re-measures a draggable element (reading the
+ * page's layout and scroll, mid-commit) every time it renders. It only needs to when the game or
+ * its badge changes, not on every render of the game screen (each clock tick, banner, tab).
+ */
+function LogDrawerImpl({ game, unread = 0, onSeen }: { game: PlayerView; unread?: number; onSeen?: () => void }) {
   const fewer = useFewerAnimations();
   const drawer = useRef<HTMLDivElement>(null);
   const controls = useDragControls();
