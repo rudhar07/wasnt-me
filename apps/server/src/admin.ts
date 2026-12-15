@@ -319,6 +319,79 @@ function todaySummary(since: number, ev: Record<string, number | null>, err: Rec
   };
 }
 
+/**
+ * Is it working? The landing funnel, players (unique, new, returning, weekly), how full rooms get,
+ * how invites land and where visitors come from. Windows are rolling (the last 7 / 30 days up to
+ * now); the per-day chart uses the same calendar days as the games chart.
+ */
+export async function growthSummary(db: D1Database, now = Date.now(), tzOffset = 0) {
+  const shift = tzOffset * 60_000;
+  const since14 = localDayStart(now, tzOffset) - 13 * DAY;
+  const d7 = now - 7 * DAY;
+  const d14 = now - 14 * DAY;
+  const d30 = now - 30 * DAY;
+  const [funnel, perDay, weekly, retention, rooms, byVia, sources, allPlayers] = await db.batch([
+    db.prepare(
+      `SELECT
+         SUM(type = 'visit' AND at >= ?1) AS visits7, SUM(type = 'visit') AS visits30,
+         SUM(type = 'room_created' AND at >= ?1) AS rooms7, SUM(type = 'room_created') AS rooms30,
+         SUM(type = 'game_started' AND at >= ?1) AS started7, SUM(type = 'game_started') AS started30,
+         SUM(type = 'game_over' AND COALESCE(reason, '') != 'abandoned' AND at >= ?1) AS finished7,
+         SUM(type = 'game_over' AND COALESCE(reason, '') != 'abandoned') AS finished30
+       FROM events WHERE at >= ?2 AND type IN ('visit', 'room_created', 'game_started', 'game_over')`,
+    ).bind(d7, d30),
+    db.prepare(
+      `SELECT CAST((at - ?1) / ${DAY} AS INTEGER) AS day, COUNT(DISTINCT player) AS players, SUM(first_seen) AS fresh
+       FROM events WHERE type = 'player_joined' AND at >= ?1 GROUP BY day ORDER BY day`,
+    ).bind(since14),
+    db.prepare(
+      `SELECT COUNT(DISTINCT CASE WHEN at >= ?1 THEN player END) AS thisWeek, COUNT(DISTINCT CASE WHEN at < ?1 THEN player END) AS lastWeek
+       FROM events WHERE type = 'player_joined' AND at >= ?2`,
+    ).bind(d7, d14),
+    // Players first seen 8 to 30 days ago (so each has had a full week to come back), and how many
+    // of them played again a week or more after their first time.
+    db.prepare(
+      `SELECT COUNT(*) AS cohort, COALESCE(SUM(last_seen >= first_seen + ${7 * DAY}), 0) AS returned
+       FROM players WHERE first_seen >= ?1 AND first_seen < ?2`,
+    ).bind(d30, now - 8 * DAY),
+    db.prepare(
+      `SELECT COUNT(*) AS joins, COUNT(DISTINCT room) AS rooms, COALESCE(SUM(via = 'invite_link'), 0) AS invited
+       FROM events WHERE type = 'player_joined' AND at >= ?1`,
+    ).bind(d30),
+    db.prepare(`SELECT via AS key, COUNT(*) AS n FROM events WHERE type = 'player_joined' AND at >= ?1 GROUP BY via ORDER BY n DESC`).bind(d30),
+    db.prepare(`SELECT source AS key, COUNT(*) AS n FROM events WHERE type = 'visit' AND at >= ?1 GROUP BY source ORDER BY n DESC, source LIMIT 8`).bind(d30),
+    db.prepare(`SELECT COUNT(*) AS n FROM players`),
+  ]);
+  const one = <T>(r: D1Result<T> | undefined): T => (rows(r as D1Result<T>)[0] ?? {}) as T;
+  const n = (v: number | null | undefined) => Number(v ?? 0);
+  const f = one(funnel as D1Result<Record<string, number | null>>);
+  const days = Array.from({ length: 14 }, (_, i) => ({ day: i, date: new Date(since14 + i * DAY - shift).toISOString().slice(0, 10), players: 0, fresh: 0 }));
+  for (const r of rows(perDay as D1Result<{ day: number; players: number; fresh: number | null }>)) {
+    const d = days[r.day];
+    if (d) Object.assign(d, { players: n(r.players), fresh: n(r.fresh) });
+  }
+  const w = one(weekly as D1Result<{ thisWeek: number | null; lastWeek: number | null }>);
+  const ret = one(retention as D1Result<{ cohort: number | null; returned: number | null }>);
+  const r = one(rooms as D1Result<{ joins: number | null; rooms: number | null; invited: number | null }>);
+  const rooms30 = n(f.rooms30);
+  return {
+    funnel: {
+      d7: { visits: n(f.visits7), rooms: n(f.rooms7), started: n(f.started7), finished: n(f.finished7) },
+      d30: { visits: n(f.visits30), rooms: rooms30, started: n(f.started30), finished: n(f.finished30) },
+    },
+    playersPerDay: days,
+    weeklyActive: { thisWeek: n(w.thisWeek), lastWeek: n(w.lastWeek) },
+    retention: { cohort: n(ret.cohort), returned: n(ret.returned), rate: n(ret.cohort) ? n(ret.returned) / n(ret.cohort) : null },
+    /** Last 30 days: people per room that anyone joined (bots and older pages not counted). */
+    humansPerRoom: n(r.rooms) ? n(r.joins) / n(r.rooms) : null,
+    /** Last 30 days: players who came in on an invite link, per room created. */
+    invites: { joined: n(r.invited), rooms: rooms30, perRoom: rooms30 ? n(r.invited) / rooms30 : null },
+    byVia: rows(byVia as D1Result<{ key: string; n: number }>),
+    sources: rows(sources as D1Result<{ key: string; n: number }>),
+    totalPlayers: n(one(allPlayers as D1Result<{ n: number | null }>).n),
+  };
+}
+
 export async function adminSummary(db: D1Database, now = Date.now(), tzOffset = 0) {
   // The last 14 calendar days in the admin's timezone (UTC unless `tzOffset` says otherwise), today
   // (so far) included: each bar is one whole dated day, not a 24 h window that straddles two dates.
@@ -386,6 +459,7 @@ export async function adminSummary(db: D1Database, now = Date.now(), tzOffset = 
       one(todayErrors as D1Result<Record<string, number | null>>),
       one(todayFeedback as D1Result<{ n: number | null }>).n,
     ),
+    growth: await growthSummary(db, now, tzOffset),
   };
 }
 

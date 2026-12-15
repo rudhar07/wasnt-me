@@ -304,3 +304,94 @@ describe('player counts', () => {
     ]);
   });
 });
+
+describe('growth summary', () => {
+  const at = (iso: string) => Date.parse(iso);
+  const DAY = 86_400_000;
+  const now = at('2026-12-30T12:00:00Z');
+  const ago = (days: number) => now - days * DAY;
+  const dev = (name: string) => `device-${name}-0123456789abcdef`;
+  type Via = 'created' | 'invite_link' | 'code' | 'rematch' | 'unknown';
+  const join = (db: D1Database, name: string, room: string, via: Via, when: number) =>
+    recordEvent(db, { type: 'player_joined', room, device: dev(name), creator: via === 'created', via }, when);
+  const game = { caseId: 'manor', players: 3, bots: 0, leaker: false, includeOptional: false };
+  const over = { caseId: 'manor', players: 3, bots: 0, leaker: false, winnerBot: false, turns: 9, durationMs: 60_000 };
+
+  it('is all zeros (and no made-up rates) with no data', async () => {
+    const g = (await adminSummary(fakeD1(), now)).growth;
+    expect(g.funnel.d7).toEqual({ visits: 0, rooms: 0, started: 0, finished: 0 });
+    expect(g.playersPerDay).toHaveLength(14);
+    expect(g.retention).toEqual({ cohort: 0, returned: 0, rate: null });
+    expect(g.humansPerRoom).toBeNull();
+    expect(g.invites).toEqual({ joined: 0, rooms: 0, perRoom: null });
+    expect(g.sources).toEqual([]);
+  });
+
+  it('builds the funnel for the last 7 and 30 days', async () => {
+    const db = fakeD1();
+    for (const d of [1, 2, 3, 20, 40]) await recordEvent(db, { type: 'visit', page: 'landing', source: 'direct' }, ago(d));
+    for (const d of [1, 20, 40]) await recordEvent(db, { type: 'room_created', room: 'ABCD' }, ago(d));
+    await recordEvent(db, { type: 'game_started', room: 'ABCD', gameId: 'a', ...game }, ago(1));
+    await recordEvent(db, { type: 'game_started', room: 'ABCD', gameId: 'b', ...game }, ago(20));
+    await recordEvent(db, { type: 'game_over', room: 'ABCD', gameId: 'a', reason: 'solved', ...over }, ago(1));
+    await recordEvent(db, { type: 'game_over', room: 'ABCD', gameId: 'b', reason: 'abandoned', ...over }, ago(20));
+    const { funnel } = (await adminSummary(db, now)).growth;
+    expect(funnel.d7).toEqual({ visits: 3, rooms: 1, started: 1, finished: 1 });
+    expect(funnel.d30).toEqual({ visits: 4, rooms: 2, started: 2, finished: 1 });
+  });
+
+  it('counts unique and new players per day, and weekly actives', async () => {
+    const db = fakeD1();
+    await join(db, 'old', 'AAAA', 'created', ago(25));
+    await join(db, 'old', 'BBBB', 'created', at('2026-12-29T10:00:00Z'));
+    await join(db, 'old', 'CCCC', 'code', at('2026-12-29T11:00:00Z')); // same player, same day: once
+    await join(db, 'new', 'BBBB', 'invite_link', at('2026-12-29T10:05:00Z'));
+    await join(db, 'mid', 'DDDD', 'invite_link', ago(10));
+    const g = (await adminSummary(db, now)).growth;
+    expect(g.playersPerDay.at(-2)).toMatchObject({ date: '2026-12-29', players: 2, fresh: 1 });
+    expect(g.playersPerDay.at(-1)).toMatchObject({ date: '2026-12-30', players: 0, fresh: 0 });
+    expect(g.playersPerDay.reduce((n, d) => n + d.fresh, 0)).toBe(2); // 'new' and 'mid'
+    expect(g.weeklyActive).toEqual({ thisWeek: 2, lastWeek: 1 });
+    expect(g.totalPlayers).toBe(3);
+  });
+
+  it('measures 7-day retention over players first seen 8 to 30 days ago', async () => {
+    const db = fakeD1();
+    await join(db, 'back', 'AAAA', 'created', ago(20));
+    await join(db, 'back', 'BBBB', 'created', ago(5)); // 15 days later: returned
+    await join(db, 'soon', 'AAAA', 'invite_link', ago(20));
+    await join(db, 'soon', 'CCCC', 'code', ago(17)); // only 3 days later: not a week
+    await join(db, 'once', 'AAAA', 'invite_link', ago(12));
+    await join(db, 'fresh', 'DDDD', 'created', ago(3)); // too new to judge
+    await join(db, 'ancient', 'EEEE', 'created', ago(45)); // too old
+    const { retention } = (await adminSummary(db, now)).growth;
+    expect(retention).toEqual({ cohort: 3, returned: 1, rate: 1 / 3 });
+  });
+
+  it('works out people per room, invite conversion, arrivals and top sources', async () => {
+    const db = fakeD1();
+    await recordEvent(db, { type: 'room_created', room: 'AAAA' }, ago(2));
+    await recordEvent(db, { type: 'room_created', room: 'BBBB' }, ago(2));
+    await join(db, 'a', 'AAAA', 'created', ago(2));
+    await join(db, 'b', 'AAAA', 'invite_link', ago(2));
+    await join(db, 'c', 'AAAA', 'invite_link', ago(2));
+    await join(db, 'd', 'BBBB', 'created', ago(2));
+    await join(db, 'e', 'BBBB', 'code', ago(2));
+    await join(db, 'f', 'BBBB', 'invite_link', ago(2));
+    for (const s of ['whatsapp', 'whatsapp', 'whatsapp', 'google', 'direct', 'direct']) await recordEvent(db, { type: 'visit', page: 'room', source: s }, ago(3));
+    await recordEvent(db, { type: 'visit', page: 'room', source: 'linkedin' }, ago(31)); // outside 30 days
+    const g = (await adminSummary(db, now)).growth;
+    expect(g.humansPerRoom).toBe(3);
+    expect(g.invites).toEqual({ joined: 3, rooms: 2, perRoom: 1.5 });
+    expect(g.byVia).toEqual([
+      { key: 'invite_link', n: 3 },
+      { key: 'created', n: 2 },
+      { key: 'code', n: 1 },
+    ]);
+    expect(g.sources).toEqual([
+      { key: 'whatsapp', n: 3 },
+      { key: 'direct', n: 2 },
+      { key: 'google', n: 1 },
+    ]);
+  });
+});
