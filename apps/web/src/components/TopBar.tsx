@@ -18,6 +18,33 @@ import { AvatarGlyph, avatarTint } from './avatar/AvatarGlyph';
 import { ReactButton } from './reactions/ReactButton';
 import type { ReactionId } from '@wasnt-me/server/protocol';
 
+/** The two the table reaches for most (the rules, the sound): framed, so they stand out. */
+const MAIN =
+  '-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-md bg-ink/[0.06] text-lg text-ink ring-1 ring-ink/25 ring-inset hover:bg-panel-2';
+/** Reactions and feedback: the same 44px target, unframed until a pointer is on it. */
+const QUIET = '-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-md text-lg text-ink/80 hover:bg-panel-2 hover:text-ink';
+
+/**
+ * A name tag under a top-bar control: shown while a mouse rests on it or the keyboard is on it
+ * (not after a tap on a phone, where it would just sit over the players strip). Drawn only: the
+ * control already has its accessible name, and saying it twice helps nobody. Hidden while the
+ * control's own menu is open (the reactions slip hangs in the same spot).
+ */
+function Tip({ label, children }: { label: string; children: React.ReactNode }) {
+  const fewer = useFewerAnimations();
+  return (
+    <span className="group/tip relative flex shrink-0">
+      {children}
+      <span
+        aria-hidden
+        className={`pointer-events-none absolute top-full right-0 z-50 mt-2 rounded-sm border border-line bg-panel-2 px-2 py-1 font-mono text-xs whitespace-nowrap text-ink opacity-0 shadow-[0_3px_8px_rgb(0_0_0/0.4)] group-hover/tip:opacity-100 group-has-[:focus-visible]/tip:opacity-100 group-has-[[aria-expanded=true]]/tip:hidden ${fewer ? '' : 'transition-opacity duration-150 group-hover/tip:delay-300'}`}
+      >
+        {label}
+      </span>
+    </span>
+  );
+}
+
 export function TopBar({
   code,
   game,
@@ -113,62 +140,68 @@ export function TopBar({
           {/* On my own clock the turn note (or the disprove sheet) counts down, and so does my
               chip's ring in the players strip: one clock is enough. The bar keeps its line. */}
           {!ownClock && (
-            <span
-              ref={chip}
-              className={`watch relative inline-flex min-h-8 min-w-12 shrink-0 items-center justify-center rounded-full border-[3px] px-2 py-0.5 font-mono text-sm font-bold tabular-nums shadow-[inset_0_0_0_2px_var(--color-panel),0_2px_3px_rgb(28_26_23/0.3)] transition-colors duration-500 before:absolute before:-top-[7px] before:left-1/2 before:h-[5px] before:w-2 before:-translate-x-1/2 before:rounded-t-sm before:bg-current ${urgent ? 'border-bad bg-bad/15 text-bad' : hurry ? 'border-warn bg-warn/10 text-warn' : 'border-ink bg-panel-2 text-ink'}`}
-              // A named timer, so it reads as "42 seconds left" (a plain span's label is ignored and
-              // the rolling digits came out as "4 2 s"). Timers aren't live: no spoken tick.
-              role="timer"
-              aria-label={secs === null ? 'No timer' : `${secs} seconds left`}
-            >
-              {secs === null ? (
-                game.phase === 'GAME_OVER' ? (
-                  <Stop aria-hidden weight="fill" className="size-4" />
+            <Tip label={secs === null ? (game.phase === 'GAME_OVER' ? 'Game over' : 'No turn timer') : 'Turn timer'}>
+              <span
+                ref={chip}
+                className={`watch relative inline-flex min-h-8 min-w-12 shrink-0 items-center justify-center rounded-full border-[3px] px-2 py-0.5 font-mono text-sm font-bold tabular-nums shadow-[inset_0_0_0_2px_var(--color-panel),0_2px_3px_rgb(28_26_23/0.3)] transition-colors duration-500 before:absolute before:-top-[7px] before:left-1/2 before:h-[5px] before:w-2 before:-translate-x-1/2 before:rounded-t-sm before:bg-current ${urgent ? 'border-bad bg-bad/15 text-bad' : hurry ? 'border-warn bg-warn/10 text-warn' : 'border-ink bg-panel-2 text-ink'}`}
+                // A named timer, so it reads as "42 seconds left" (a plain span's label is ignored and
+                // the rolling digits came out as "4 2 s"). Timers aren't live: no spoken tick.
+                role="timer"
+                aria-label={secs === null ? 'No timer' : `${secs} seconds left`}
+              >
+                {secs === null ? (
+                  game.phase === 'GAME_OVER' ? (
+                    <Stop aria-hidden weight="fill" className="size-4" />
+                  ) : (
+                    <InfinityIcon aria-hidden weight="bold" className="size-5" />
+                  )
                 ) : (
-                  <InfinityIcon aria-hidden weight="bold" className="size-5" />
-                )
-              ) : (
-                <>
-                  {urgent && (
-                    <>
-                      <AlarmClock secs={secs} />{' '}
-                    </>
-                  )}
-                  {/* The last ten seconds tick over like a flip counter. */}
-                  <RollingNumber value={secs} roll={urgent} />s
-                </>
-              )}
-            </span>
+                  <>
+                    {urgent && (
+                      <>
+                        <AlarmClock secs={secs} />{' '}
+                      </>
+                    )}
+                    {/* The last ten seconds tick over like a flip counter. */}
+                    <RollingNumber value={secs} roll={urgent} />s
+                  </>
+                )}
+              </span>
+            </Tip>
           )}
           {onReact && (
-            <ReactButton
-              onReact={onReact}
-              className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-md bg-ink/[0.06] text-lg text-ink ring-1 ring-ink/25 ring-inset hover:bg-panel-2 aria-expanded:bg-panel-2"
-            />
+            <Tip label="React">
+              <ReactButton onReact={onReact} className={`${QUIET} aria-expanded:bg-panel-2`} />
+            </Tip>
           )}
           {/* The rules cover this bar too, and get read mid-turn: same clock inside them. */}
-          <HowToPlayButton
-            className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-md bg-ink/[0.06] text-lg text-ink ring-1 ring-ink/25 ring-inset hover:bg-panel-2"
-            label={<Question aria-hidden weight="bold" className="size-6" />}
-            notice={clockNotice('rules-clock')}
-            groups={groups}
-          />
-          <FeedbackButton
-            room={code}
-            className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-md bg-ink/[0.06] text-lg text-ink ring-1 ring-ink/25 ring-inset hover:bg-panel-2"
-            label={<ChatCircleDots aria-hidden weight="bold" className="size-6" />}
-            // The form covers this bar: keep my own clock in view inside it, or the turn runs out unseen.
-            notice={clockNotice('feedback-clock')}
-          />
-          <button
-            className="-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-md bg-ink/[0.06] text-lg text-ink ring-1 ring-ink/25 ring-inset hover:bg-panel-2"
-            onClick={onToggleSound}
-            aria-pressed={soundOn}
-            aria-label={soundOn ? 'Sound on. Tap to mute.' : 'Sound off. Tap to turn on.'}
-            title={soundOn ? 'Mute' : 'Sound on'}
-          >
-            {soundOn ? <SpeakerHigh aria-hidden weight="bold" className="size-6" /> : <SpeakerSlash aria-hidden weight="bold" className="size-6" />}
-          </button>
+          <Tip label="How to play">
+            <HowToPlayButton
+              className={MAIN}
+              label={<Question aria-hidden weight="bold" className="size-6" />}
+              notice={clockNotice('rules-clock')}
+              groups={groups}
+            />
+          </Tip>
+          <Tip label="Send feedback">
+            <FeedbackButton
+              room={code}
+              className={QUIET}
+              label={<ChatCircleDots aria-hidden weight="bold" className="size-6" />}
+              // The form covers this bar: keep my own clock in view inside it, or the turn runs out unseen.
+              notice={clockNotice('feedback-clock')}
+            />
+          </Tip>
+          <Tip label={soundOn ? 'Mute sound' : 'Turn sound on'}>
+            <button
+              className={MAIN}
+              onClick={onToggleSound}
+              aria-pressed={soundOn}
+              aria-label={soundOn ? 'Sound on. Tap to mute.' : 'Sound off. Tap to turn on.'}
+            >
+              {soundOn ? <SpeakerHigh aria-hidden weight="bold" className="size-6" /> : <SpeakerSlash aria-hidden weight="bold" className="size-6" />}
+            </button>
+          </Tip>
         </div>
       </div>
       <TimerBar pct={pct} secs={secs} />
