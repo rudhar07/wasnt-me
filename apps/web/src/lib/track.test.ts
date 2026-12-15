@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivalFor, setArrival, visitSource } from './track';
+import { arrivalFor, scrubRoomUrl, setArrival, visitSource } from './track';
 
 describe('visit source', () => {
   it('prefers a utm_source or ref tag on the link', () => {
@@ -27,5 +27,16 @@ describe('how a player reached the room', () => {
     expect(arrivalFor('MNPQ', '/MNPQ')).toBe('invite_link');
     expect(arrivalFor('MNPQ', '/')).toBe('unknown');
     expect(arrivalFor('MNPQ', null)).toBe('unknown');
+  });
+});
+
+describe('Vercel analytics page addresses', () => {
+  it('hide the room code', () => {
+    expect(scrubRoomUrl('https://wasnt-me-game.vercel.app/KXRT')).toBe('https://wasnt-me-game.vercel.app/[room]');
+    expect(scrubRoomUrl('https://wasnt-me-game.vercel.app/KXRT?utm_source=whatsapp')).toBe('https://wasnt-me-game.vercel.app/[room]?utm_source=whatsapp');
+  });
+  it('leave other pages alone', () => {
+    expect(scrubRoomUrl('https://wasnt-me-game.vercel.app/')).toBe('https://wasnt-me-game.vercel.app/');
+    expect(scrubRoomUrl('https://wasnt-me-game.vercel.app/admin')).toBe('https://wasnt-me-game.vercel.app/admin');
   });
 });

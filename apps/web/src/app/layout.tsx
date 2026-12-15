@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Anton, Atkinson_Hyperlegible, Caveat, Special_Elite } from 'next/font/google';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { MotionProvider } from '@/components/MotionProvider';
+import { WebAnalytics } from '@/components/WebAnalytics';
 import { LOW_POWER_HEAD_SCRIPT } from '@/lib/lowPower';
 import './globals.css';
 
@@ -63,6 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="desk min-h-dvh font-sans antialiased">
         <ErrorReporter />
         <MotionProvider>{children}</MotionProvider>
+        <WebAnalytics />
       </body>
     </html>
   );

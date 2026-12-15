@@ -74,3 +74,17 @@ function initialPath(): string | null {
     return null;
   }
 }
+
+/**
+ * A page address for Vercel Web Analytics with the room code taken out: every room page counts as
+ * "/[room]", so the dashboard never lists live room codes (anyone holding one could walk in).
+ */
+export function scrubRoomUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    u.pathname = u.pathname.replace(/^\/[A-Za-z]{4}(?=\/|$)/, '/[room]');
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
