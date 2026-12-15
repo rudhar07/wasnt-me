@@ -3,9 +3,9 @@
 import { Blob, BodyGradient, Clothes, Glint, INK, Mitten, OUT, RED, RED_LO, WHITE, tone, url, type Suspect } from './kit';
 
 // ---- The Founder: an avocado in a quarter-zip vest with an oversized smartwatch. Visionary, slippery.
-const AVO_SKIN = tone('#7f9a4e', '#56702f', '#34471c');
-const AVO_FLESH = tone('#e6e2a0', '#c8c977', '#98a052');
-const VEST = tone('#77828c', '#525d68', '#363f48');
+const AVO_SKIN = tone('#6e9e2c', '#4c7a19', '#2d4d0c');
+const AVO_FLESH = tone('#f2e47c', '#d9c94a', '#a89a26');
+const VEST = tone('#45629a', '#2e4a7a', '#1d3157');
 const SHIRT = tone('#dfe3df', '#c3cbc8', '#98a19e');
 
 const founder: Suspect = {
