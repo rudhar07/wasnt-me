@@ -6,7 +6,7 @@ import { findCard, gameCase, revealSentence, selectionText, type PlayerView, typ
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { hindsightLine, nameOf } from '@/lib/events';
 import type { TrackedType } from '@/lib/optimistic';
-import { useSoundSetting } from '@/lib/sound';
+import { playIfOn, useSoundSetting } from '@/lib/sound';
 import { FeedbackButton } from './Feedback';
 import { Ink, type InkName } from './icons/Ink';
 import { Scoreboard } from './Scoreboard';
@@ -22,7 +22,8 @@ import { SkipHint } from './reveal/SkipHint';
 import { SlideIn } from './reveal/SlideIn';
 import { Stamp } from './reveal/Stamp';
 import { StatCards } from './reveal/StatCards';
-import { DEAL_GAP, useRevealSequence } from './reveal/useRevealSequence';
+import { DEAL_AT, DEAL_GAP, FLIP_TIME, revealTimeline, useRevealSequence } from './reveal/useRevealSequence';
+import { CardBack } from './moments/CardBack';
 import { passText, showText, tableRecords, unansweredWin } from './reveal/evidence';
 import { AvatarBadge, isTopDialog, trapTab, useCountdown } from './ui';
 import { artFor, CardThumb } from './evidence/EvidenceArt';
@@ -114,6 +115,17 @@ export function Reveal({
   // just "Solved it on turn 2".
   const knew = winner ? unansweredWin(game) : null;
   const route = winner && knew ? knewLine(nameOf(game, winner.id), knew, winner.id === meId) : winner && solvedOn ? routeLine(game, winner.id, solvedOn, winner.id === meId) : null;
+
+  // The opening's own sounds: each answer card turning over, then the verdict stamp hitting the
+  // paper. Once, as it opens; a skip (or a replay, or Fewer animations) plays none of them.
+  const flips = revealTimeline(game.categories.length);
+  useEffect(() => {
+    if (instant) return;
+    const t = [...flips.flips.map((at) => at + FLIP_TIME * 0.5), flips.verdict + 0.12].map((at, i, all) =>
+      window.setTimeout(() => playIfOn(i === all.length - 1 ? 'stamp' : 'flip'), at * 1000),
+    );
+    return () => t.forEach((id) => window.clearTimeout(id));
+  }, [instant]);
 
   // The sealed file opens over the answer cards, below Alibi and the headlines. On a short screen
   // (a phone turned sideways, a small phone) that is below the fold: the whole opening would play
@@ -251,29 +263,46 @@ export function Reveal({
               return (
                 <motion.div
                   key={catId}
-                  className="polaroid flex flex-col items-center gap-2 rounded-sm bg-panel p-4 text-center shadow-[0_4px_10px_rgb(28_26_23/0.3)]"
-                  style={{ transformPerspective: 600 }}
-                  // Flung out of the file: from low down, small and spinning, landing with a big bounce.
-                  initial={replay ? false : { rotateY: 180, rotate: i % 2 ? 18 : -18, scale: 0.3, y: 110, opacity: 0 }}
-                  animate={reached('dealing') ? { rotateY: 0, rotate: 0, scale: 1, y: 0, opacity: 1 } : undefined}
+                  className="relative"
+                  // Flung out of the file face-down: from low down, small and spinning, landing with a big bounce.
+                  initial={replay ? false : { rotate: i % 2 ? 18 : -18, scale: 0.3, y: 110, opacity: 0 }}
+                  animate={reached('dealing') ? { rotate: 0, scale: 1, y: 0, opacity: 1 } : undefined}
                   transition={snap ?? { type: 'spring', stiffness: 300, damping: 11, delay: i * DEAL_GAP, opacity: { duration: 0.12, delay: i * DEAL_GAP } }}
                   data-testid={`reveal-${catId}`}
                 >
-                  <span className="font-mono text-[10px] tracking-widest text-muted uppercase">{label}</span>
-                  {card && artFor(catId) === 'polaroid' && hasPortrait(card.id) ? (
-                    // The culprit's mugshot reacts to the verdict: caught when the case is cracked,
-                    // grinning when they got away with it.
-                    <span aria-hidden className="block size-16 overflow-hidden rounded-sm shadow-[inset_0_0_0_1px_rgb(28_26_23/0.16)]">
-                      <SuspectPortrait
-                        cardId={card.id}
-                        mood={!reached('verdict') ? 'neutral' : result?.reason === 'solved' ? 'caught' : 'celebrating'}
-                        className="block size-full"
-                      />
-                    </span>
-                  ) : (
-                    card && <CardThumb card={card} kind={artFor(catId)} className="size-16" />
-                  )}
-                  <span className="font-hand text-xl leading-tight">{card?.name}</span>
+                  {/* …then turned face-up, one after another, each swelling toward you as it goes over. */}
+                  <motion.div
+                    className="relative h-full [transform-style:preserve-3d]"
+                    style={{ transformPerspective: 700 }}
+                    initial={replay ? false : { rotateY: 180 }}
+                    animate={reached('dealing') ? { rotateY: 0, scale: [1, 1.14, 1] } : undefined}
+                    transition={
+                      snap ?? {
+                        rotateY: { delay: flips.flips[i]! - DEAL_AT, duration: FLIP_TIME, ease: [0.3, 0.7, 0.2, 1] },
+                        scale: { delay: flips.flips[i]! - DEAL_AT, duration: FLIP_TIME, times: [0, 0.45, 1], ease: 'easeOut' },
+                      }
+                    }
+                  >
+                    <div className="polaroid flex h-full flex-col items-center gap-2 rounded-sm bg-panel p-4 text-center shadow-[0_4px_10px_rgb(28_26_23/0.3)] [backface-visibility:hidden]">
+                      <span className="font-mono text-[10px] tracking-widest text-muted uppercase">{label}</span>
+                      {card && artFor(catId) === 'polaroid' && hasPortrait(card.id) ? (
+                        // The culprit's mugshot reacts to the verdict: caught when the case is cracked,
+                        // grinning when they got away with it.
+                        <span aria-hidden className="block size-16 overflow-hidden rounded-sm shadow-[inset_0_0_0_1px_rgb(28_26_23/0.16)]">
+                          <SuspectPortrait
+                            cardId={card.id}
+                            mood={!reached('verdict') ? 'neutral' : result?.reason === 'solved' ? 'caught' : 'celebrating'}
+                            className="block size-full"
+                          />
+                        </span>
+                      ) : (
+                        card && <CardThumb card={card} kind={artFor(catId)} className="size-16" />
+                      )}
+                      <span className="font-hand text-xl leading-tight">{card?.name}</span>
+                    </div>
+                    {/* The back it comes out of the file showing. Never there on a replay (it starts face-up). */}
+                    {!replay && <CardBack className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]" />}
+                  </motion.div>
                 </motion.div>
               );
             })}

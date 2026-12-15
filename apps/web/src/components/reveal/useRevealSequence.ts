@@ -11,12 +11,21 @@ const ORDER: RevealStage[] = ['sealed', 'opening', 'dealing', 'verdict', 'done']
 /** When each beat starts, in seconds from the reveal opening. */
 export const OPEN_AT = 0.55;
 export const DEAL_AT = 0.85;
-/** Gap between one answer card coming out and the next. */
-export const DEAL_GAP = 0.2;
+/** Gap between one answer card coming out of the file (face-down) and the next. */
+export const DEAL_GAP = 0.12;
+/** Gap between one answer card turning face-up and the next, and how long a turn takes. */
+export const FLIP_GAP = 0.26;
+export const FLIP_TIME = 0.4;
 
+/**
+ * The reveal's beats: the file opens, the answer cards come out face-down, turn face-up one by
+ * one, then the verdict stamp slams down and holds a moment before the report settles.
+ */
 export function revealTimeline(cards: number) {
-  const verdict = DEAL_AT + cards * DEAL_GAP + 0.3;
-  return { opening: OPEN_AT, dealing: DEAL_AT, verdict, done: verdict + 0.25 };
+  const firstFlip = DEAL_AT + cards * DEAL_GAP + 0.15;
+  const flips = Array.from({ length: cards }, (_, i) => firstFlip + i * FLIP_GAP);
+  const verdict = (flips.at(-1) ?? DEAL_AT) + FLIP_TIME;
+  return { opening: OPEN_AT, dealing: DEAL_AT, flips, verdict, done: verdict + 0.9 };
 }
 
 const playedKey = (gameId: string) => `wasnt-me:reveal-played:${gameId}`;
