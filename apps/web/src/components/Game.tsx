@@ -616,6 +616,12 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   );
 
   const panel = (t: Tab, extra = '') => `${tab === t ? 'flex' : 'hidden'} lg:flex flex-col min-h-0 min-w-0 ${extra}`;
+  // The page's one main landmark, headed with the case's name: the board, except on a phone,
+  // where the section on screen is it. Kept on the board there, the Notebook, Log and Hand tabs had
+  // no main landmark and no heading at all (the board was hidden, and its heading with it).
+  const mainTab: Tab = phoneBar !== null ? tab : 'board';
+  const mainOf = (t: Tab) => (mainTab === t ? ({ role: 'main' } as const) : {});
+  const heading = (t: Tab) => mainTab === t && <h1 className="sr-only">{c.title}</h1>;
 
   return (
     <div className="desk flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
@@ -727,7 +733,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         ref={gridRef}
         style={gridStyle}
         className={`grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 short:px-2 short:pt-2 ${phoneBar ? 'pb-[calc(var(--bar-h)+88px)] short:pb-[calc(var(--bar-h)+4px)]' : 'pb-44'} lg:grid-cols-[var(--hand-w)_minmax(0,1fr)_var(--nb-w)] lg:grid-rows-[minmax(0,1fr)_var(--log-h)] lg:pb-3 lg:[--log-h:200px] lg:[@media(max-height:900px)]:[--log-h:132px] lg:[@media(max-height:900px)]:gap-2 lg:[@media(max-height:900px)]:py-2 ${logDrag ? 'cursor-row-resize select-none' : fewer ? '' : 'lg:transition-[grid-template-rows] lg:duration-300 lg:ease-out'}`}>
-        <aside aria-label="Hand and tips" className={panel('hand', 'lg:row-span-1 lg:overflow-y-auto min-[87.5rem]:row-span-2')}>
+        <aside aria-label="Hand and tips" {...mainOf('hand')} className={panel('hand', 'lg:row-span-1 lg:overflow-y-auto min-[87.5rem]:row-span-2')}>
+          {heading('hand')}
           <HandPanel game={game} />
           {/* The landing and lobby have this too, but a game can't be left to reach them. On wide
               screens they sit at the column's foot, not hard under the last card. */}
@@ -745,8 +752,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
 
         {/* The game's one main landmark, with the case's name as the page heading, so a screen
             reader can jump straight to the cards past the top bar, players and tabs. */}
-        <main ref={boardRef} className={panel('board', `gap-3 lg:overflow-y-auto lg:[@media(max-height:900px)]:gap-2 ${myMove ? 'turn-glow' : ''}`)}>
-          <h1 className="sr-only">{c.title}</h1>
+        <section ref={boardRef} aria-label="Case board" {...mainOf('board')} className={panel('board', `gap-3 lg:overflow-y-auto lg:[@media(max-height:900px)]:gap-2 ${myMove ? 'turn-glow' : ''}`)}>
+          {heading('board')}
           {phoneBar === null && !over && !lowDesk && turnNote('sticky top-0 z-10 shrink-0 shadow-[0_4px_10px_rgb(0_0_0/0.35)]')}
           <Board game={game} selection={selection} onSelect={setSelection} ruledOut={ruledOut} onCrossOut={crossOut} />
           {/* A short laptop window (1280x800, 1366x768) has no height for the turn note on a line
@@ -775,9 +782,10 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             />
             </div>
           </div>
-        </main>
+        </section>
 
-        <aside aria-label="Notebook" className={panel('notebook', 'lg:row-span-2 lg:overflow-hidden')}>
+        <aside aria-label="Notebook" {...mainOf('notebook')} className={panel('notebook', 'lg:row-span-2 lg:overflow-hidden')}>
+          {heading('notebook')}
           <Notebook game={game} auto={auto} data={notebook} onChange={updateNotebook} picks={selection} />
         </aside>
 
@@ -786,7 +794,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             1400px it sits under the board alone: the hand column runs the full height beside it,
             so the last cards, Fewer animations and Leave room aren't cut off above the log, and
             the log lines up with the board instead of starting under the hand. */}
-        <section ref={logRef} aria-label="Incident log" className={panel('log', 'lg:relative lg:col-span-2 lg:overflow-visible lg:pr-[76px] min-[87.5rem]:col-span-1 min-[87.5rem]:col-start-2')}>
+        <section ref={logRef} aria-label="Incident log" {...mainOf('log')} className={panel('log', 'lg:relative lg:col-span-2 lg:overflow-visible lg:pr-[76px] min-[87.5rem]:col-span-1 min-[87.5rem]:col-start-2')}>
+          {heading('log')}
           <LogGrip height={logH} current={logNow} onResize={setLogH} onDragging={setLogDrag} />
           <EventLog
             game={game}
