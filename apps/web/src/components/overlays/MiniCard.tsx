@@ -17,12 +17,30 @@ export function MiniCard({ caseId, extras, id }: { caseId: string; /** Spare car
         kind={artFor(cat)}
         exhibit={index >= 0 ? String.fromCharCode(65 + index) : undefined}
         card={card}
-        caption={card.short}
+        caption={<Caption text={card.short} />}
         size="mini"
         fixing="tape"
         style={{ rotate: `${tiltFor(id)}deg` }}
       />
     </div>
+  );
+}
+
+/** How wide one typed letter is, as a share of its font size (the typewriter face is monospaced). */
+const LETTER = 0.6;
+
+/**
+ * The card's name, sized so its longest word fits the card on one line: at full size a phone's
+ * small card broke it in the middle ("Rehears/al", "Boardroo/m").
+ */
+function Caption({ text }: { text: string }) {
+  const longest = Math.max(...text.split(/[\s-]+/).map((w) => w.length));
+  return (
+    <span className="block [container-type:inline-size]">
+      <span className="block" style={{ fontSize: `min(1em, ${(100 / (longest * LETTER)).toFixed(2)}cqw)` }}>
+        {text}
+      </span>
+    </span>
   );
 }
 
