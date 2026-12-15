@@ -17,6 +17,30 @@ const FIELD: Variants = {
   show: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 420, damping: 30 } },
 };
 
+/**
+ * Arrow keys, Home and End inside a pick-one grid: move to the next option and pick it, like any
+ * radio group. The grid is one Tab stop (the picked option), not sixteen.
+ */
+function onRadioKeys(e: React.KeyboardEvent<HTMLElement>, count: number, current: number, choose: (i: number) => void) {
+  const radios = e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]');
+  const focused = Array.prototype.indexOf.call(radios, document.activeElement);
+  const from = focused >= 0 ? focused : current;
+  const next =
+    e.key === 'ArrowRight' || e.key === 'ArrowDown'
+      ? (from + 1) % count
+      : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+        ? (from - 1 + count) % count
+        : e.key === 'Home'
+          ? 0
+          : e.key === 'End'
+            ? count - 1
+            : null;
+  if (next === null) return;
+  e.preventDefault();
+  radios[next]?.focus();
+  if (next !== from) choose(next);
+}
+
 export function ProfileForm({
   code,
   initial,
@@ -67,6 +91,9 @@ export function ProfileForm({
     const tilt = Math.random() < 0.5 ? -6 : 6;
     hop(hopper.current, { y: [0, -9, 0], rotate: [0, tilt * 1.6, 0], scaleY: [1, 1.08, 1] }, { duration: 0.26, ease: 'easeOut' });
   };
+  // Where each grid's one Tab stop is: the picked option (the first, if a saved one is no longer offered).
+  const emojiAt = Math.max(0, (AVATAR_EMOJIS as readonly string[]).indexOf(avatar.emoji));
+  const colorAt = Math.max(0, (AVATAR_COLORS as readonly string[]).indexOf(avatar.color));
   const pick = (next: Partial<Avatar>) => {
     setFirst(false);
     setAvatar((a) => ({ ...a, ...next }));
@@ -208,13 +235,20 @@ export function ProfileForm({
           <legend className="mb-2 font-mono text-xs tracking-widest text-muted uppercase">Mugshot</legend>
           {/* Eight across leaves each one under 44px wide on a phone: six across there, with the
               last four centred under them, the tiles touching (the ring marks the pick). */}
-          <div className="grid grid-cols-6 max-sm:[&>:nth-child(13)]:col-start-2 sm:grid-cols-8 sm:gap-1">
-            {AVATAR_EMOJIS.map((emoji) => (
+          <div
+            role="radiogroup"
+            aria-label="Mugshot"
+            className="grid grid-cols-6 max-sm:[&>:nth-child(13)]:col-start-2 sm:grid-cols-8 sm:gap-1"
+            onKeyDown={(e) => onRadioKeys(e, AVATAR_EMOJIS.length, emojiAt, (i) => pick({ emoji: AVATAR_EMOJIS[i]! }))}
+          >
+            {AVATAR_EMOJIS.map((emoji, i) => (
               <button
                 type="button"
                 key={emoji}
+                role="radio"
                 aria-label={`Avatar: ${avatarLabel(emoji)}`}
-                aria-pressed={avatar.emoji === emoji}
+                aria-checked={avatar.emoji === emoji}
+                tabIndex={i === emojiAt ? 0 : -1}
                 onClick={() => pick({ emoji })}
                 className={`press flex h-11 min-w-0 items-center justify-center rounded-full text-xl ${
                   avatar.emoji === emoji ? 'ring-2 ring-pen' : ''
@@ -236,13 +270,20 @@ export function ProfileForm({
 
         <motion.fieldset variants={FIELD}>
           <legend className="mb-2 font-mono text-xs tracking-widest text-muted uppercase">Backdrop</legend>
-          <div className="grid grid-cols-4 gap-1 sm:grid-cols-8 sm:gap-1">
-            {AVATAR_COLORS.map((color) => (
+          <div
+            role="radiogroup"
+            aria-label="Backdrop"
+            className="grid grid-cols-4 gap-1 sm:grid-cols-8 sm:gap-1"
+            onKeyDown={(e) => onRadioKeys(e, AVATAR_COLORS.length, colorAt, (i) => pick({ color: AVATAR_COLORS[i]! }))}
+          >
+            {AVATAR_COLORS.map((color, i) => (
               <button
                 type="button"
                 key={color}
+                role="radio"
                 aria-label={`Colour: ${avatarColorName(color)}`}
-                aria-pressed={avatar.color === color}
+                aria-checked={avatar.color === color}
+                tabIndex={i === colorAt ? 0 : -1}
                 onClick={() => pick({ color })}
                 className="press flex h-11 min-w-0 items-center justify-center"
               >
