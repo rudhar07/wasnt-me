@@ -625,7 +625,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         clockOffset={clockOffset}
         soundOn={soundOn}
         onToggleSound={() => setSoundOn(!soundOn)}
-        onReact={meP && !meP.left ? (reaction) => send({ type: 'react', reaction }) : undefined}
+        // The incident report covers this bar and has its own React button: one at a time, or the
+        // page had two (the hidden one under the report answering to the same name and test id).
+        onReact={meP && !meP.left && !(over && revealOpen) ? (reaction) => send({ type: 'react', reaction }) : undefined}
       />
       <AnimatePresence>
         {banner !== null && !inboxOpen && <YourTurnBanner key={banner} />}
