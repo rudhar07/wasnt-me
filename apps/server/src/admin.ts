@@ -357,8 +357,10 @@ export async function growthSummary(db: D1Database, now = Date.now(), tzOffset =
       `SELECT COUNT(*) AS cohort, COALESCE(SUM(last_seen >= first_seen + ${7 * DAY}), 0) AS returned
        FROM players WHERE first_seen >= ?1 AND first_seen < ?2`,
     ).bind(d30, now - 8 * DAY),
+    // Each person once per room, however many joins were recorded for them there.
     db.prepare(
-      `SELECT COUNT(*) AS joins, COUNT(DISTINCT room) AS rooms, COALESCE(SUM(via = 'invite_link'), 0) AS invited
+      `SELECT COUNT(DISTINCT room || ':' || player) AS joins, COUNT(DISTINCT room) AS rooms,
+         COUNT(DISTINCT CASE WHEN via = 'invite_link' THEN room || ':' || player END) AS invited
        FROM events WHERE type = 'player_joined' AND at >= ?1`,
     ).bind(d30),
     db.prepare(`SELECT via AS key, COUNT(*) AS n FROM events WHERE type = 'player_joined' AND at >= ?1 GROUP BY via ORDER BY n DESC`).bind(d30),

@@ -380,6 +380,7 @@ describe('growth summary', () => {
     await join(db, 'a', 'AAAA', 'created', ago(2));
     await join(db, 'b', 'AAAA', 'invite_link', ago(2));
     await join(db, 'c', 'AAAA', 'invite_link', ago(2));
+    await join(db, 'c', 'AAAA', 'invite_link', ago(1.9)); // counted twice by an older server: still one person
     await join(db, 'd', 'BBBB', 'created', ago(2));
     await join(db, 'e', 'BBBB', 'code', ago(2));
     await join(db, 'f', 'BBBB', 'invite_link', ago(2));
@@ -389,7 +390,7 @@ describe('growth summary', () => {
     expect(g.humansPerRoom).toBe(3);
     expect(g.invites).toEqual({ joined: 3, rooms: 2, perRoom: 1.5 });
     expect(g.byVia).toEqual([
-      { key: 'invite_link', n: 3 },
+      { key: 'invite_link', n: 4 },
       { key: 'created', n: 2 },
       { key: 'code', n: 1 },
     ]);
