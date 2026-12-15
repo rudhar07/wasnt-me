@@ -486,7 +486,7 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, rule
                 <button className="btn-ghost flex-1" onClick={() => setStep('pick')} autoFocus disabled={stamped}>
                   Back
                 </button>
-                {/* Hold to stamp (touch, pen, Enter/Space); a mouse click still confirms at once. */}
+                {/* Hold to stamp (mouse, touch, pen, Enter/Space); a plain click sends nothing. */}
                 <HoldStamp
                   key={tries}
                   label="Accuse"

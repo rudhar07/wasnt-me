@@ -80,6 +80,20 @@ async function activePage(pages: Page[]): Promise<Page> {
   throw new Error('Nobody can act');
 }
 
+/** Press and hold the accusation stamp until it inks up and fires (a plain click sends nothing). */
+async function holdStamp(page: Page) {
+  const stamp = page.getByTestId('confirm-accuse');
+  await stamp.scrollIntoViewIfNeeded();
+  const box = await stamp.boundingBox();
+  if (!box) throw new Error('No accusation stamp on screen');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(1100);
+  await page.mouse.up();
+  // A held stamp lands on the folder for a beat before the accusation goes out.
+  await expect(page.getByTestId('accuse-modal')).toBeHidden();
+}
+
 /** Answer any disprove request and dismiss "shown" popups until the theory is resolved. */
 async function settleTheory(pages: Page[], theorist: Page) {
   for (let attempt = 0; attempt < 80; attempt++) {
@@ -188,7 +202,7 @@ test('three players create, join, play to the reveal, reconnect and rematch', as
     for (const id of [WHO[i % 6], HOW[(i + 1) % 6], WHERE[(i + 2) % 6], WHEN[i % 4]]) await modal.getByTestId(`accuse-${id}`).click();
     await modal.getByRole('button', { name: 'Next' }).click();
     await expect(p.getByRole('heading', { name: /This is final/ })).toBeVisible();
-    await p.getByTestId('confirm-accuse').click();
+    await holdStamp(p);
     await p.waitForTimeout(300);
   }
 
