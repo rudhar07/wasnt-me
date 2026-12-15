@@ -11,7 +11,7 @@ import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
 import { CodeSlots } from './join/CodeSlots';
 import { LoadingDots } from './join/LoadingDots';
-import { CoffeeRing, PaperClip, TagString } from './join/DeskProps';
+import { CoffeeRing, InkCoffeeRing, LooseClip, PaperClip, Pen, PhotoCorner, Stapler, TagString } from './join/DeskProps';
 import { Alibi } from './Mascot';
 import { setSoloFlag } from './lobby/useSoloBots';
 import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
@@ -145,6 +145,18 @@ export function Landing() {
       animate={leaving ? { opacity: 0.35, scale: 0.98 } : { opacity: 1, scale: 1 }}
       transition={{ duration: 0.25, ease: 'easeIn' }}
     >
+      {/* The rest of the desk, on a screen wide enough to leave room either side of the case: a
+          snapshot, a pen, a mug's ring, a clip and the stapler, in faint ink. They keep 2.5rem
+          clear of the case's column (64rem wide), so they never sit under any text, and slide
+          off the screen's edge rather than in when the desk is narrower. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 hidden overflow-hidden text-muted/30 xl:block">
+        <PhotoCorner className="absolute top-[13%] right-[calc(50%+34.5rem)] w-52 rotate-[11deg]" />
+        <Pen className="absolute right-[calc(50%+35rem)] bottom-[18%] hidden w-44 -rotate-[58deg] min-[1400px]:block" />
+        <InkCoffeeRing className="absolute top-[11%] left-[calc(50%+34.5rem)] size-40" />
+        <LooseClip className="absolute top-[42%] left-[calc(50%+38rem)] h-14 rotate-[38deg]" />
+        <Stapler className="absolute bottom-[13%] left-[calc(50%+34.5rem)] hidden w-56 -rotate-[14deg] 2xl:block" />
+      </div>
+
       {/* A typed strip along the top edge of the desk. The case manual lies with the other tag
           further down (one way to the rules, not two). */}
       <p className="mx-auto w-full max-w-md truncate px-4 pt-4 font-mono text-xs tracking-widest text-muted uppercase sm:max-w-xl lg:max-w-5xl lg:px-8 lg:pt-6 lg:[@media(max-height:860px)]:pt-5 short:max-w-4xl">
