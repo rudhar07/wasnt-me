@@ -2,8 +2,10 @@
 
 import type { CardId, PlayerId, PlayerView } from '@wasnt-me/engine';
 import { motion } from 'motion/react';
+import { useState } from 'react';
 import { nameOf } from '@/lib/events';
 import { TextEffect } from '../fx/TextEffect';
+import { boardShift } from './anchors';
 import { MiniCard } from './MiniCard';
 
 export const NOBODY_MS = 1600;
@@ -26,8 +28,9 @@ export function nobodyLine(game: PlayerView, player: PlayerId): string {
  */
 export function NobodyMoment({ game, player, cards }: { game: PlayerView; player: PlayerId; cards: CardId[] }) {
   const s = NOBODY_MS / 1000;
+  const [shift] = useState(boardShift);
   return (
-    <div className="relative flex flex-col items-center gap-5">
+    <div className="relative flex flex-col items-center gap-5" style={shift}>
       <div className="relative flex gap-2">
         {cards.map((id, i) => (
           <motion.div

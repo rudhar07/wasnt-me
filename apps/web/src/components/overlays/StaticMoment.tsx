@@ -1,6 +1,6 @@
 import type { PlayerView } from '@wasnt-me/engine';
 import { useState } from 'react';
-import { boardStage } from './anchors';
+import { boardShift, boardStage } from './anchors';
 import { AccusationStill } from './AccusationMoment';
 import { CardBack, MiniCard } from './MiniCard';
 import { nobodyLine } from './NobodyMoment';
@@ -20,6 +20,7 @@ export function StaticMoment({ game, moment }: { game: PlayerView; moment: Momen
   // A theory and a shown card sit over the middle of the case board, like their moving versions,
   // so they never cover the notebook beside it.
   const [at] = useState(() => boardStage().centre);
+  const [shift] = useState(boardShift);
   const onBoard = { transform: `translate(${at.x}px, ${at.y}px)` };
   if (moment.kind === 'shown') return <div style={onBoard}><CardBack /></div>;
   const cards = (
@@ -31,7 +32,7 @@ export function StaticMoment({ game, moment }: { game: PlayerView; moment: Momen
   );
   if (moment.kind === 'nobody') {
     return (
-      <div className="flex flex-col items-center gap-4">
+      <div className="flex flex-col items-center gap-4" style={shift}>
         <div className="relative">
           {cards}
           <div className="absolute inset-0 flex items-center justify-center">

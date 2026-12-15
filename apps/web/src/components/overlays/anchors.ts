@@ -66,3 +66,12 @@ export function clampX(x: number, stage: Stage, margin: number): number {
   const room = Math.max(0, stage.half - margin);
   return Math.min(Math.max(x, stage.centre.x - room), stage.centre.x + room);
 }
+
+/**
+ * How far sideways to nudge something centred on the screen so it's centred over the case board
+ * instead: on a laptop the notebook is wider than the hand, so the middle of the screen is off the
+ * board's. Sideways only: on a phone the board is the full width, and nothing moves.
+ */
+export function boardShift(): { transform: string } {
+  return { transform: `translateX(${Math.round(boardStage().centre.x)}px)` };
+}

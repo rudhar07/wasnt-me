@@ -2,11 +2,12 @@
 
 import type { CardId, PlayerId, PlayerView } from '@wasnt-me/engine';
 import { motion } from 'motion/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { puffFrom } from '@/lib/confetti';
 import { nameOf } from '@/lib/events';
 import { Alibi } from '../Mascot';
 import { Burst, Sparkles } from '../moments/Burst';
+import { boardShift } from './anchors';
 import { MiniCard } from './MiniCard';
 import { Ink } from '../icons/Ink';
 
@@ -117,6 +118,8 @@ export function AccusationMoment({
   const hit = stamp + STAMP_FALL;
   const stampRef = useRef<HTMLDivElement>(null);
   const mine = player === game.me?.id;
+  // Read once, as it starts. On a wrapper of its own: the overlay inside it has its own shake.
+  const [shift] = useState(boardShift);
   // A right accusation: a puff of confetti flies off the stamp as it lands.
   useEffect(() => {
     if (wrong) return;
@@ -128,74 +131,76 @@ export function AccusationMoment({
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
         <Scrim />
       </motion.div>
-      {/* The whole overlay quakes with each hit. Only this overlay moves, never the page. */}
-      <motion.div
-        className="flex flex-col items-center gap-10 sm:gap-14"
-        animate={{ x: shake.x, y: shake.y }}
-        transition={{ duration: beats.total, times: shake.times, ease: 'easeOut' }}
-      >
-        {/* Drumroll: who's accusing, trembling in anticipation. */}
+      <div style={shift}>
+        {/* The whole overlay quakes with each hit. Only this overlay moves, never the page. */}
         <motion.div
-          className="bg-manila px-4 py-1 font-display text-2xl tracking-[0.2em] text-ink uppercase shadow-[0_6px_16px_rgb(0_0_0/0.4)]"
-          initial={{ opacity: 0, scale: 0.6 }}
-          animate={{ opacity: [0, 1, 1, 0], scale: [0.6, 1.2, 1.1, 1], x: [0, -4, 4, -4, 4, 0] }}
-          transition={{ duration: roll + cards.length * gap + 0.25, ease: 'linear' }}
+          className="flex flex-col items-center gap-10 sm:gap-14"
+          animate={{ x: shake.x, y: shake.y }}
+          transition={{ duration: beats.total, times: shake.times, ease: 'easeOut' }}
         >
-          <Ink name="gavel" size={22} weight="bold" className="mr-2" />
-          {mine ? 'Your accusation' : `${nameOf(game, player)} accuses`}
-        </motion.div>
-        <div className={ROW}>
-          {cards.map((id, i) => (
-            <motion.div
-              key={id}
-              initial={{ opacity: 0, scale: 3, y: -160, rotate: i % 2 ? 24 : -24 }}
-              animate={{ opacity: 1, scale: 1, y: 0, rotate: (i - (cards.length - 1) / 2) * 2 }}
-              transition={{ delay: roll + i * gap, duration: CARD_FALL, ease: [0.5, 0, 0.75, 0] }}
-            >
-              {/* A wrong one: each card turns its back once the stamp is down. */}
+          {/* Drumroll: who's accusing, trembling in anticipation. */}
+          <motion.div
+            className="bg-manila px-4 py-1 font-display text-2xl tracking-[0.2em] text-ink uppercase shadow-[0_6px_16px_rgb(0_0_0/0.4)]"
+            initial={{ opacity: 0, scale: 0.6 }}
+            animate={{ opacity: [0, 1, 1, 0], scale: [0.6, 1.2, 1.1, 1], x: [0, -4, 4, -4, 4, 0] }}
+            transition={{ duration: roll + cards.length * gap + 0.25, ease: 'linear' }}
+          >
+            <Ink name="gavel" size={22} weight="bold" className="mr-2" />
+            {mine ? 'Your accusation' : `${nameOf(game, player)} accuses`}
+          </motion.div>
+          <div className={ROW}>
+            {cards.map((id, i) => (
               <motion.div
-                className="relative [transform-style:preserve-3d]"
-                style={{ transformPerspective: 600 }}
-                animate={wrong ? { rotateY: 180, y: 6 } : undefined}
-                transition={{ delay: beats.turn + i * TURN_GAP, duration: TURN_TIME, ease: [0.3, 0.7, 0.2, 1] }}
+                key={id}
+                initial={{ opacity: 0, scale: 3, y: -160, rotate: i % 2 ? 24 : -24 }}
+                animate={{ opacity: 1, scale: 1, y: 0, rotate: (i - (cards.length - 1) / 2) * 2 }}
+                transition={{ delay: roll + i * gap, duration: CARD_FALL, ease: [0.5, 0, 0.75, 0] }}
               >
-                <div className="[backface-visibility:hidden]">
-                  <MiniCard caseId={game.caseId} extras={game.extras} id={id} />
-                </div>
-                <div aria-hidden className="card-back absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]" />
+                {/* A wrong one: each card turns its back once the stamp is down. */}
+                <motion.div
+                  className="relative [transform-style:preserve-3d]"
+                  style={{ transformPerspective: 600 }}
+                  animate={wrong ? { rotateY: 180, y: 6 } : undefined}
+                  transition={{ delay: beats.turn + i * TURN_GAP, duration: TURN_TIME, ease: [0.3, 0.7, 0.2, 1] }}
+                >
+                  <div className="[backface-visibility:hidden]">
+                    <MiniCard caseId={game.caseId} extras={game.extras} id={id} />
+                  </div>
+                  <div aria-hidden className="card-back absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]" />
+                </motion.div>
               </motion.div>
-            </motion.div>
-          ))}
-          {/* The verdict, stamped across the cards: a shockwave and a spray of ink as it hits. */}
-          <div className="absolute inset-0 z-10 flex items-center justify-center">
-            <Burst delay={hit - 0.02} color={verdict.ink} reach={3.4} />
-            <Sparkles delay={hit - 0.02} color={verdict.ink} reach={180} />
-            <motion.div
-              ref={stampRef}
-              className={`stamp whitespace-nowrap ${verdict.tone}`}
-              initial={{ opacity: 0, scale: 4, rotate: 8 }}
-              // Down hard, squashes flat on the table, then a little rebound.
-              animate={{ opacity: 1, scale: [4, 1, 1.15, 0.96, 1], rotate: -12 }}
-              transition={{
-                delay: stamp,
-                scale: { delay: stamp, duration: STAMP_FALL + 0.24, times: [0, 0.4, 0.6, 0.8, 1], ease: ['easeIn', 'easeOut', 'easeInOut', 'easeOut'] },
-                rotate: { delay: stamp, duration: STAMP_FALL, ease: 'easeIn' },
-                opacity: { delay: stamp, duration: 0.05 },
-              }}
-            >
-              {verdict.text}
-            </motion.div>
+            ))}
+            {/* The verdict, stamped across the cards: a shockwave and a spray of ink as it hits. */}
+            <div className="absolute inset-0 z-10 flex items-center justify-center">
+              <Burst delay={hit - 0.02} color={verdict.ink} reach={3.4} />
+              <Sparkles delay={hit - 0.02} color={verdict.ink} reach={180} />
+              <motion.div
+                ref={stampRef}
+                className={`stamp whitespace-nowrap ${verdict.tone}`}
+                initial={{ opacity: 0, scale: 4, rotate: 8 }}
+                // Down hard, squashes flat on the table, then a little rebound.
+                animate={{ opacity: 1, scale: [4, 1, 1.15, 0.96, 1], rotate: -12 }}
+                transition={{
+                  delay: stamp,
+                  scale: { delay: stamp, duration: STAMP_FALL + 0.24, times: [0, 0.4, 0.6, 0.8, 1], ease: ['easeIn', 'easeOut', 'easeInOut', 'easeOut'] },
+                  rotate: { delay: stamp, duration: STAMP_FALL, ease: 'easeIn' },
+                  opacity: { delay: stamp, duration: 0.05 },
+                }}
+              >
+                {verdict.text}
+              </motion.div>
+            </div>
           </div>
-        </div>
-        {/* What it costs, popped up just after the stamp. */}
-        <motion.div
-          initial={{ opacity: 0, y: 24, scale: 0.8 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ type: 'spring', stiffness: 420, damping: 16, delay: hit + 0.12 }}
-        >
-          <VerdictSlip game={game} player={player} outcome={outcome} turns={turns} />
+          {/* What it costs, popped up just after the stamp. */}
+          <motion.div
+            initial={{ opacity: 0, y: 24, scale: 0.8 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 16, delay: hit + 0.12 }}
+          >
+            <VerdictSlip game={game} player={player} outcome={outcome} turns={turns} />
+          </motion.div>
         </motion.div>
-      </motion.div>
+      </div>
     </>
   );
 }
@@ -203,10 +208,11 @@ export function AccusationMoment({
 /** The same beat held still (Fewer animations): dark table, the cards, the stamp and Alibi's line. No shake. */
 export function AccusationStill({ game, player, cards, outcome, turns }: { game: PlayerView; player: PlayerId; cards: CardId[]; outcome: Outcome; turns: number }) {
   const verdict = STAMP[outcome];
+  const [shift] = useState(boardShift);
   return (
     <>
       <Scrim />
-      <div className="flex flex-col items-center gap-10 sm:gap-14">
+      <div className="flex flex-col items-center gap-10 sm:gap-14" style={shift}>
         <div className={ROW}>
           {cards.map((id) => (
             <MiniCard key={id} caseId={game.caseId} extras={game.extras} id={id} />
