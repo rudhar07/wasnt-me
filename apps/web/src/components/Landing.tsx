@@ -66,6 +66,8 @@ export function Landing() {
   // than grows: a full-width page scaled up would spill past the edge of a narrow phone.)
   const [leaving, setLeaving] = useState(false);
   const [codeFocused, setCodeFocused] = useState(false);
+  // The whole code selected (Ctrl/Cmd+A, a double tap): the next key replaces all four letters.
+  const [codeAll, setCodeAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Bumped on every failed attempt so the same message shakes again.
   const [tries, setTries] = useState(0);
@@ -272,7 +274,7 @@ export function Landing() {
                     NO.
                   </span>
                   <div ref={codeBox} className="relative h-14 min-w-0 flex-1">
-                    <CodeSlots value={code} focused={codeFocused} invalid={error === CODE_ERROR} />
+                    <CodeSlots value={code} focused={codeFocused} selected={codeAll && codeFocused} invalid={error === CODE_ERROR} />
                     {/* The real input lies over the blanks; its own text is see-through. */}
                     <input
                       id="code"
@@ -292,11 +294,15 @@ export function Landing() {
                       onBlur={() => setCodeFocused(false)}
                       // The text is invisible and the boxes always show the next letter going at the
                       // end, so keep the caret there: a tap on the first box would otherwise put it at
-                      // the start, and the next letter typed would land in front of the others.
+                      // the start, and the next letter typed would land in front of the others. Only
+                      // the whole code may be selected (the boxes light up), so Ctrl/Cmd+A then a key
+                      // or Backspace replaces it all, as in any other box.
                       onSelect={(e) => {
                         const el = e.currentTarget;
                         const end = el.value.length;
-                        if (el.selectionStart !== end || el.selectionEnd !== end) el.setSelectionRange(end, end);
+                        const all = end > 0 && el.selectionStart === 0 && el.selectionEnd === end;
+                        setCodeAll(all);
+                        if (!all && (el.selectionStart !== end || el.selectionEnd !== end)) el.setSelectionRange(end, end);
                       }}
                       // Join stays disabled until all four letters are in, and a form whose submit button
                       // is disabled ignores Enter. Run the check here so a short code still says why.
@@ -310,10 +316,12 @@ export function Landing() {
                         if (!pasted) return;
                         e.preventDefault();
                         setError(null);
+                        setCodeAll(false);
                         setCode(pasted);
                       }}
                       onChange={(e) => {
                         setError(null);
+                        setCodeAll(false);
                         setCode(
                           e.target.value
                             .toUpperCase()
@@ -322,7 +330,7 @@ export function Landing() {
                             .join(''),
                         );
                       }}
-                      className="absolute inset-0 size-full bg-transparent text-center font-mono text-xl text-transparent caret-transparent uppercase outline-offset-4 selection:bg-transparent placeholder:text-transparent"
+                      className="absolute inset-0 size-full bg-transparent text-center font-mono text-xl text-transparent caret-transparent uppercase outline-offset-4 selection:bg-transparent! selection:text-transparent! placeholder:text-transparent"
                     />
                   </div>
                   <button
