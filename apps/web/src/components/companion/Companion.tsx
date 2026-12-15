@@ -42,6 +42,8 @@ const MOVES: Record<CompanionMove, { keyframes: DOMKeyframesDefinition; duration
 const GAP = 10;
 /** Ducked out of the way, this much of his hat still shows over the bar's edge. */
 const PEEK = 14;
+/** How often (ms) a scroll checks again whether he's in the way. */
+const SCROLL_GAP = 120;
 
 /**
  * Alibi, always on the game screen: a little companion floating bottom-right on phones (just
@@ -213,8 +215,11 @@ function useClearSpot(root: RefObject<HTMLDivElement | null>, active: boolean): 
       return;
     }
     let frame = 0;
+    let trailing = 0;
+    let last = -Infinity;
     const check = () => {
       frame = 0;
+      last = performance.now();
       const el = root.current;
       if (!el) return;
       const r = el.getBoundingClientRect();
@@ -228,8 +233,18 @@ function useClearSpot(root: RefObject<HTMLDivElement | null>, active: boolean): 
       const notebook = !!nb && nb.width > 0 && nb.height > 0;
       setState((s) => (s.blocked === blocked && s.drop === drop && s.notebook === notebook ? s : { blocked, drop, notebook }));
     };
+    // A scroll asks again at most every SCROLL_GAP ms, with one last look once it settles. Each
+    // look probes a few dozen points under him, which the browser answers by hit-testing the whole
+    // page: run on every frame of a scroll it took a fifth of a phone's time while scrolling.
     const soon = () => {
-      if (!frame) frame = requestAnimationFrame(check);
+      if (frame || trailing) return;
+      const wait = last + SCROLL_GAP - performance.now();
+      if (wait <= 0) frame = requestAnimationFrame(check);
+      else
+        trailing = window.setTimeout(() => {
+          trailing = 0;
+          frame = requestAnimationFrame(check);
+        }, wait);
     };
     check();
     const id = window.setInterval(check, 300);
@@ -237,6 +252,7 @@ function useClearSpot(root: RefObject<HTMLDivElement | null>, active: boolean): 
     window.addEventListener('resize', soon);
     return () => {
       cancelAnimationFrame(frame);
+      window.clearTimeout(trailing);
       window.clearInterval(id);
       window.removeEventListener('scroll', soon, { capture: true });
       window.removeEventListener('resize', soon);
