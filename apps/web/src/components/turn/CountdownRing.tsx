@@ -1,8 +1,8 @@
 'use client';
 
 import { useFewerAnimations } from '@/lib/motionPref';
-import { useState } from 'react';
-import { useTurnClock } from './useTurnClock';
+import { useEffect, useRef, useState } from 'react';
+import { subscribe, useTurnClock } from './useTurnClock';
 
 /** Calm, then amber for the last ten seconds, then coral for the last five. */
 function ringColor(secs: number | null): string {
@@ -13,9 +13,11 @@ function ringColor(secs: number | null): string {
 
 /**
  * A thin ring around a chip's avatar that drains as the turn clock runs down, drawn like a
- * circular progress gauge: a faint track with a rounded arc sweeping round it. The sweep is one
- * CSS animation of the arc's dash offset from "how much is left right now" to empty (keyframes
- * in globals.css), so no script runs per frame while it drains. The arc turns amber at ten
+ * circular progress gauge: a faint track with a rounded arc sweeping round it. The arc is moved
+ * on the clocks' shared quarter-second tick, written straight to the element (no re-render):
+ * a step is well under a pixel, so it still reads as a smooth sweep. A CSS animation of the dash
+ * offset can't run on the compositor, so it made the browser redraw a frame 60 times a second for
+ * the whole turn, which kept a phone busy. The arc turns amber at ten
  * seconds and coral at five, when it also starts to glow in time with the clock (an opacity
  * pulse on a copy of the arc, never a scale loop). With fewer animations the arc steps once a
  * second and nothing pulses.
@@ -59,9 +61,8 @@ export function CountdownRing({ deadline, totalSeconds, clockOffset }: { deadlin
 }
 
 /**
- * One arc of the ring. It works out where its sweep starts (as a dash offset over a path length
- * of 1: 0 is full, 1 is empty) and how long it runs once, when it mounts, so the glow copy that
- * appears at five seconds starts from where the clock is by then and lines up with the main arc.
+ * One arc of the ring. Both arcs read the time on the same tick, so the glow copy that appears at
+ * five seconds starts from where the clock is by then and lines up with the main arc.
  */
 function Arc({
   deadline,
@@ -82,19 +83,25 @@ function Arc({
   className?: string | undefined;
   style: React.CSSProperties;
 }) {
-  const [sweep] = useState(() => {
-    const ms = Math.max(0, deadline - (Date.now() + clockOffset));
-    return { from: 1 - Math.min(1, ms / (totalSeconds * 1000)), ms };
-  });
+  const ref = useRef<SVGCircleElement>(null);
+  // How much of the ring is burnt (as a dash offset over a path length of 1: 0 is full, 1 is
+  // empty) right now. The first value is drawn with the element; the tick moves it after that.
+  const burnt = () => 1 - Math.min(1, Math.max(0, deadline - (Date.now() + clockOffset)) / (totalSeconds * 1000));
+  const [from] = useState(burnt);
+  useEffect(() => {
+    if (stepped !== null) return;
+    const draw = () => ref.current?.style.setProperty('stroke-dashoffset', String(burnt()));
+    draw();
+    return subscribe(draw);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- burnt reads only these
+  }, [deadline, totalSeconds, clockOffset, stepped]);
   const motionStyle: React.CSSProperties =
     stepped !== null
       ? { strokeDashoffset: stepped }
-      : {
-          ['--cd-from' as string]: sweep.from,
-          animation: `countdown-drain ${sweep.ms}ms linear both${glow ? ', countdown-glow 1s ease-in-out infinite' : ''}`,
-        };
+      : { strokeDashoffset: from, ...(glow ? { animation: 'countdown-glow 1s ease-in-out infinite' } : {}) };
   return (
     <circle
+      ref={ref}
       cx="18"
       cy="18"
       r="16.5"

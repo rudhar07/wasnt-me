@@ -11,7 +11,8 @@ import { useEffect, useState } from 'react';
 const listeners = new Set<() => void>();
 let timer: number | undefined;
 
-function subscribe(fn: () => void): () => void {
+/** Run `fn` on the shared tick (four times a second) until the returned function is called. */
+export function subscribe(fn: () => void): () => void {
   listeners.add(fn);
   if (timer === undefined) timer = window.setInterval(() => listeners.forEach((l) => l()), 250);
   return () => {

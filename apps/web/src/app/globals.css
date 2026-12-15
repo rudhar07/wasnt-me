@@ -1015,13 +1015,7 @@ html[data-motion='reduced'] .typing-dots {
   to { clip-path: inset(0 0 0 0); }
 }
 
-/* --- Turn countdown ring (turn/CountdownRing.tsx): the arc drains as one CSS animation of its
-   dash offset (pathLength 1, so 0 is full and 1 is empty) instead of a script tween every frame.
-   --cd-from is where it starts; the duration, set inline, is the time left. */
-@keyframes countdown-drain {
-  from { stroke-dashoffset: var(--cd-from); }
-  to { stroke-dashoffset: 1; }
-}
+/* --- Turn countdown ring (turn/CountdownRing.tsx). The arc itself moves on the clocks' tick. */
 /* The last five seconds: the glowing copy of the arc breathes once a second. */
 @keyframes countdown-glow {
   0%, 100% { opacity: 0.2; }
