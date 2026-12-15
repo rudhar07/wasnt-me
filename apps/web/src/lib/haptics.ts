@@ -11,7 +11,9 @@ export const HAPTICS = {
   mustShow: [35, 60, 35],
   /** A card was shown to you: a soft double knock. */
   shown: [20, 40, 20],
-  /** The rubber stamp lands on an accusation. */
+  /** The accusation stamp starts inking under a held finger: a light tick. */
+  inking: 12,
+  /** The rubber stamp lands on an accusation: a firm thud. */
   stamp: 70,
   /** A wrong accusation: three short shakes. */
   wrong: [30, 50, 30, 50, 30],

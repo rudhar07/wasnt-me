@@ -2,6 +2,7 @@
 
 import { animate, motion, useMotionValue, useTransform, type AnimationPlaybackControls } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import { buzz, HAPTICS } from '@/lib/haptics';
 import { useFewerAnimations } from '@/lib/motionPref';
 
 /** How long the stamp takes to ink up under a held finger, mouse button or key. */
@@ -74,6 +75,7 @@ export function HoldStamp({
   const fire = (held: boolean) => {
     if (fired.current) return;
     fired.current = true;
+    buzz(HAPTICS.stamp);
     onFire(held);
   };
 
@@ -85,6 +87,7 @@ export function HoldStamp({
     disarm();
     setInking(true);
     onProgress?.(true);
+    buzz(HAPTICS.inking);
     drain.current?.stop();
     const from = ink.get();
     const t0 = performance.now();

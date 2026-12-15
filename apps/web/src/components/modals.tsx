@@ -5,7 +5,6 @@ import { AnimatePresence, motion, type Variants } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { chatTime, clueMessage, logQuestions, senderIcon, type LogQuestion, type LogResult } from '@/lib/clues';
 import { nameOf } from '@/lib/events';
-import { buzz } from '@/lib/haptics';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { playIfOn } from '@/lib/sound';
 import { HoldStamp } from './gestures/HoldStamp';
@@ -486,7 +485,8 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, rule
                 <button className="btn-ghost flex-1" onClick={() => setStep('pick')} autoFocus disabled={stamped}>
                   Back
                 </button>
-                {/* Hold to stamp (mouse, touch, pen, Enter/Space); a plain click sends nothing. */}
+                {/* Hold to stamp (mouse, touch, pen, Enter/Space); a plain click sends nothing. The stamp
+                    buzzes itself as it starts inking and as it fires. */}
                 <HoldStamp
                   key={tries}
                   label="Accuse"
@@ -495,10 +495,9 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, rule
                   onFire={(held) => {
                     if (!held) return confirm();
                     setStamped(true);
-                    // Heard and felt as it lands: a game-ending accusation goes straight to the
-                    // reveal, so this is the only stamp it gets.
+                    // Heard as it lands: a game-ending accusation goes straight to the reveal, so
+                    // this is the only stamp it gets.
                     playIfOn('stamp');
-                    buzz('stamp');
                     window.setTimeout(confirm, fewer ? 250 : 480);
                   }}
                 />
