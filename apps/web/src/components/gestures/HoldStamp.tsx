@@ -13,6 +13,30 @@ export const ARM_MS = 8000;
 /** A click this soon after a press went down or up is that press's own click. */
 const PRESS_CLICK_MS = 1000;
 
+/**
+ * The key that inked the stamp is usually still down as the dialog closes, and it goes on repeating
+ * into whatever is there next: it pressed the Accuse button behind the dialog, and skipped the
+ * winner's own reveal before it had played. Swallow that one key until it comes up.
+ */
+function ignoreUntilKeyUp(key: string): void {
+  const eat = (e: KeyboardEvent) => {
+    if (e.key !== key) return;
+    // A fresh press (its release went to another window): not ours any more.
+    if (e.type === 'keydown' && !e.repeat) return stop();
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.type === 'keyup') stop();
+  };
+  const stop = () => {
+    window.removeEventListener('keydown', eat, true);
+    window.removeEventListener('keyup', eat, true);
+    window.removeEventListener('blur', stop);
+  };
+  window.addEventListener('keydown', eat, true);
+  window.addEventListener('keyup', eat, true);
+  window.addEventListener('blur', stop);
+}
+
 const R = 46;
 const RING = 2 * Math.PI * R;
 
@@ -80,7 +104,7 @@ export function HoldStamp({
   };
 
   // Timed by the clock, not by an animation: it can't be skipped or sped up by motion settings.
-  const start = (how: 'pointer' | 'key') => {
+  const start = (how: 'pointer' | 'key', key?: string) => {
     if (fired.current || holding.current) return;
     holding.current = how;
     // A real hold takes over from a screen reader's half-done press.
@@ -102,6 +126,7 @@ export function HoldStamp({
       frame.current = null;
       holding.current = null;
       setInking(false);
+      if (key) ignoreUntilKeyUp(key);
       fire(true);
     };
     frame.current = requestAnimationFrame(tick);
@@ -167,7 +192,7 @@ export function HoldStamp({
         onKeyDown={(e) => {
           if (e.key !== 'Enter' && e.key !== ' ') return;
           e.preventDefault();
-          if (!e.repeat) start('key');
+          if (!e.repeat) start('key', e.key);
         }}
         onKeyUp={(e) => {
           if (e.key !== 'Enter' && e.key !== ' ') return;
