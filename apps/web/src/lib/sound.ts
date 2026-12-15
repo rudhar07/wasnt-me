@@ -323,8 +323,9 @@ export function useGameSounds(game: PlayerView, enabled: boolean): void {
     const later = sfx;
     const still = prefersFewerAnimations();
     if (sfx === 'win' || sfx === 'lose') {
-      // With the reveal's verdict (it doesn't play out with Fewer animations: straight away then).
-      window.setTimeout(() => playIfOn(later), still ? 0 : revealTimeline(game.categories.length).verdict * 1000);
+      // Just after the reveal's verdict stamp hits, so the thud and the tune don't land on top of
+      // each other (the reveal doesn't play out with Fewer animations: straight away then).
+      window.setTimeout(() => playIfOn(later), still ? 0 : (revealTimeline(game.categories.length).verdict + 0.3) * 1000);
       return;
     }
     if (sfx === 'wrong') {
