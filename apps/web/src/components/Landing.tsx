@@ -6,7 +6,7 @@ import { motion, useAnimate } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { serverConfig } from '@/lib/config';
 import { playIfOn } from '@/lib/sound';
-import { setArrival } from '@/lib/track';
+import { sendVisit, setArrival } from '@/lib/track';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
@@ -63,6 +63,8 @@ export function Landing() {
   // all. Keep the room buttons off until the page is live, so an early tap waits instead.
   const [live, setLive] = useState(false);
   useEffect(() => setLive(true), []);
+  // The landing funnel's first step (once per tab; see lib/track).
+  useEffect(() => sendVisit('landing'), []);
   // Set once the room is ready, so the page sinks back as the room loads in. (It shrinks rather
   // than grows: a full-width page scaled up would spill past the edge of a narrow phone.)
   const [leaving, setLeaving] = useState(false);

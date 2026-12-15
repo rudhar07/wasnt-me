@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { MAX_PLAYERS, MIN_PLAYERS } from '@wasnt-me/engine';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { loadProfile, saveProfile, type Profile } from '@/lib/identity';
+import { sendVisit } from '@/lib/track';
 import { useRoom } from '@/lib/useRoom';
 import type { Game as GameComponent } from './Game';
 import type { Lobby as LobbyComponent } from './Lobby';
@@ -100,6 +101,9 @@ export function RoomScreen({ code }: { code: string }) {
   const [mounted, setMounted] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [editing, setEditing] = useState(false);
+
+  // A room link opened is a visit too (once per tab; see lib/track).
+  useEffect(() => sendVisit('room'), []);
 
   useEffect(() => {
     setProfile(loadProfile());
