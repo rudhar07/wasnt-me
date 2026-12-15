@@ -42,6 +42,8 @@ export default function FeedbackForm({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ category, rating, message, room, path: window.location.pathname }),
+        // A hung server or a dead network must not leave "Sending…" stuck for ever.
+        signal: AbortSignal.timeout(10_000),
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
@@ -49,7 +51,10 @@ export default function FeedbackForm({
       }
       setState('sent');
     } catch (err) {
-      setError(err instanceof Error && err.message !== 'Failed to fetch' ? err.message : 'Can’t reach the server right now.');
+      // A failed network is a TypeError whatever the browser calls it ("Failed to fetch", Safari's
+      // "Load failed", Firefox's "NetworkError when…"): only the server's own words are shown as is.
+      const network = err instanceof TypeError || (err instanceof DOMException && (err.name === 'TimeoutError' || err.name === 'AbortError'));
+      setError(err instanceof Error && !network ? err.message : 'Can’t reach the server right now.');
       setState('error');
     }
   }
