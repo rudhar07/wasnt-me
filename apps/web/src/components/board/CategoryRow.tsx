@@ -86,13 +86,16 @@ export function CategoryRow({
           const out = ruledOut.has(card.id);
           const mark = hand.has(card.id) ? 'mine' : faceUp.has(card.id) ? 'table' : null;
           const tag = mark === 'mine' ? 'yours' : mark === 'table' ? 'face-up' : null;
+          // The full name in brackets after it, unless it already starts with what's typed on the
+          // card: then the name alone ("Haldi (11 AM)", not "Haldi (Haldi (11 AM))").
+          const named = card.name === card.short ? card.short : card.name.toLowerCase().startsWith(card.short.toLowerCase()) ? card.name : `${card.short} (${card.name})`;
           return (
             <BoardCard
               key={card.id}
               card={card}
               // Starts with the name typed on the card ("Force push"), so a voice command saying what
               // you see finds it; the full name and the row come after.
-              label={`${card.short}${card.name !== card.short ? ` (${card.name})` : ''}, ${cat.label}${tag ? `, ${tag}` : ''}${out ? ', ruled out in your notebook' : ''}${answer === card.id ? ', the answer' : ''}`}
+              label={`${named}, ${cat.label}${tag ? `, ${tag}` : ''}${out ? ', ruled out in your notebook' : ''}${answer === card.id ? ', the answer' : ''}`}
               category={cat.label}
               kind={kind}
               exhibit={String.fromCharCode(65 + i)}
