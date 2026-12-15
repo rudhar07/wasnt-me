@@ -8,6 +8,7 @@ import { serverConfig } from './config';
 import { getToken, loadProfile, type Profile } from './identity';
 import { applyIntents, confirmLate, count, expire, lapse, INTENT_TTL_MS, inFlight, isTracked, lateRefusal, makeIntent, nextExpiry, refuse, settle, settleReport, type Intent, type TrackedType } from './optimistic';
 import { readJson, readStorage, removeStorage, writeJson } from './storage';
+import { arrivalFor, trackingAllowed } from './track';
 import { receiveReaction } from '@/components/reactions/store';
 
 /**
@@ -120,8 +121,10 @@ export function useRoom(code: string, profile: Profile | null) {
     const p = profileRef.current ? (loadProfile() ?? profileRef.current) : null;
     if (!ws || ws.readyState !== WebSocket.OPEN || !p) return;
     const msg: ClientMessage = { type: 'join', token: getToken(), name: p.name, avatar: p.avatar };
+    // For the admin's player counts only (the server counts a device once per room, by a hash).
+    if (trackingAllowed()) msg.via = arrivalFor(code);
     ws.send(JSON.stringify(msg));
-  }, []);
+  }, [code]);
 
   useEffect(() => {
     const cfg = serverConfig();

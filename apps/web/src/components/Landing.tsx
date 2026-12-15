@@ -6,6 +6,7 @@ import { motion, useAnimate } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { serverConfig } from '@/lib/config';
 import { playIfOn } from '@/lib/sound';
+import { setArrival } from '@/lib/track';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
@@ -101,6 +102,7 @@ export function Landing() {
       const data = (await res.json().catch(() => ({}))) as { code?: string; error?: string };
       if (!res.ok || !data.code) throw new Error(data.error ?? 'Could not create a room.');
       if (solo) setSoloFlag(data.code);
+      setArrival(data.code, 'created');
       setLeaving(true);
       router.push(`/${data.code}`);
     } catch (e) {
@@ -115,6 +117,7 @@ export function Landing() {
   // Back into the room you left: the room page rejoins you as before.
   function backTo(room: string) {
     if (busy) return;
+    setArrival(room, 'unknown');
     setLeaving(true);
     router.push(`/${room}`);
   }
@@ -124,6 +127,7 @@ export function Landing() {
     // A room is already being made: joining now would get yanked into it when it's ready.
     if (busy) return;
     if (ROOM_CODE_RE.test(code)) {
+      setArrival(code, 'code');
       setLeaving(true);
       router.push(`/${code}`);
     } else {
