@@ -154,11 +154,12 @@ function LogDrawerImpl({ game, unread = 0, onSeen }: { game: PlayerView; unread?
             y.set(-height());
             controls.start(e);
           }}
-          onClick={() => {
-            if (dragged.current) {
-              dragged.current = false;
-              return;
-            }
+          onClick={(e) => {
+            // The click that ends a drag isn't a tap. A key press (no pointer, so no detail) always
+            // is: a drag let go off the tab has no click, and left the next Enter ignored.
+            const ended = dragged.current && e.detail > 0;
+            dragged.current = false;
+            if (ended) return;
             settle(true);
           }}
         >
