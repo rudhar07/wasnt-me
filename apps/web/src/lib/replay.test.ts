@@ -157,6 +157,23 @@ describe('buildReplay', () => {
     expect(text.lines).toContain('Nobody showed a card.');
   });
 
+  it('says a theory was cut short when its theorist left before it went round', () => {
+    let s = rigged();
+    s = act(s, 'p1', { type: 'makeTheory', theory: { who: 'pm', how: 'force_push', where: 'server_room' } });
+    s = act(s, SYSTEM, { type: 'playerLeft', playerId: 'p1' });
+    s = toTurnOf(s, 'p4');
+    s = act(s, 'p4', { type: 'accuse', accusation: ANSWER });
+    const view = viewFor(s, 'p2');
+    const r = buildReplay(view);
+    expect(r.steps.map((x) => x.kind)).toEqual(['open', 'theory', 'left', 'accusation', 'end']);
+    const theory = r.steps[1] as ReplayTheory;
+    expect(theory).toMatchObject({ unanswered: false, cut: 'left', answers: [{ player: 'p2', did: 'pass' }] });
+    expect(stepText(view, theory).lines).toContain('Arjun left before anyone else answered it.');
+    // An answered theory isn't cut short by its theorist leaving later.
+    const played = buildReplay(viewFor(playedGame(), 'p2'));
+    expect((played.steps[1] as ReplayTheory).cut).toBeNull();
+  });
+
   it('a game where everyone accused wrong ends cold, every accusation and lock-out in order', () => {
     let s = rigged();
     const wrong = { who: 'tenx', how: 'chai', where: 'pantry' };

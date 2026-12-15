@@ -41,6 +41,8 @@ export interface ReplayTheory extends StepBase {
   answers: ReplayAnswer[];
   /** Nobody showed a card (lies included). */
   unanswered: boolean;
+  /** Never finished going round: the theorist left, or the game ended, first. */
+  cut: 'left' | 'ended' | null;
   /** How many of its cards were the answer. */
   right: number;
   /** Answer cards that no theory or accusation had named before this one. */
@@ -162,6 +164,7 @@ export function buildReplay(game: PlayerView, hindsight: readonly HindsightResul
           theory: { ...e.theory },
           answers: [],
           unanswered: false,
+          cut: null,
           right: rightOf(e.theory),
           firstNamed: markNamed(e.theory, turn, e.player),
         };
@@ -223,9 +226,16 @@ export function buildReplay(game: PlayerView, hindsight: readonly HindsightResul
         break;
       }
       case 'playerLeft':
+        // The theorist walking out mid-question drops the question: nobody else is asked.
+        if (theory && theory.player === e.player) {
+          theory.cut = 'left';
+          theory = null;
+        }
         steps.push({ kind: 'left', turn, solvable: [], player: e.player, cards: [...e.cards] });
         break;
       case 'gameOver':
+        if (theory) theory.cut = 'ended';
+        theory = null;
         steps.push({
           kind: 'end',
           turn,
@@ -340,6 +350,9 @@ export function stepText(
         }
       }
       if (step.unanswered) lines.push(step.answers.some((a) => a.did === 'lie') ? 'Nobody showed a card.' : 'Nobody could disprove it.');
+      // Cut short: say so, or the round reads as if the rest of the table was never there.
+      else if (step.cut === 'left') lines.push(`${name(step.player)} left before anyone ${step.answers.length ? 'else ' : ''}answered it.`);
+      else if (step.cut === 'ended') lines.push('The game ended before anyone answered it.');
       lines.push(`${step.right} of ${total} right.`, ...where(step.theory));
       if (step.firstNamed.length) lines.push(`First time anyone named ${list(step.firstNamed.map(card))}, the answer.`);
       return { heading: `Turn ${step.turn} · ${whose(step.player)} theory`, lines: [...lines, ...solvableLines] };
