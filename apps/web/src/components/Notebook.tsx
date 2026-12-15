@@ -34,7 +34,6 @@ import { PlusOne } from './notebook/PlusOne';
 import { ProgressBar } from './notebook/ProgressBar';
 import { RollingNumber } from './notebook/RollingNumber';
 import { StarBurst } from './notebook/StarBurst';
-import { StrikeLine } from './notebook/StrikeLine';
 import { AvatarGlyph, avatarTint } from './avatar/AvatarGlyph';
 import { twinTags } from './PlayersStrip';
 
@@ -427,11 +426,21 @@ export function Notebook({
                             {/* Points-style feedback each time this card gets crossed off. */}
                             <PlusOne on={out} />
                             <div className={`flex items-center transition-colors duration-300 ${out ? 'text-muted' : lone || isAnswer ? 'text-ok' : 'text-ink'}`}>
-                              {/* Wraps just the name, so the strike is only as long as the words. */}
-                              <CardIcon cardId={card.id} size={18} className="mr-1.5 shrink-0 opacity-80" />
+                              {/* The icon only repeats the name: on a narrow phone it gives its room to the name. */}
+                              <CardIcon cardId={card.id} size={18} className="mr-1.5 hidden shrink-0 opacity-80 min-[400px]:block" />
                               <Knock on={out} className="relative min-w-0 items-center">
-                                <span className={`truncate text-[15px] leading-tight ${out ? 'font-normal' : 'font-bold'}`}>{card.short}</span>
-                                <StrikeLine out={out} />
+                                {/* Two lines rather than "10x Eng…" when the column is narrow (4+ players on a
+                                    360px phone). The strike is drawn per line, so a wrapped name is struck
+                                    through both lines, and only as long as the words. */}
+                                <span className={`line-clamp-2 text-[15px] leading-tight break-words ${out ? 'font-normal' : 'font-bold'}`}>
+                                  <span
+                                    className={`bg-[linear-gradient(var(--color-accent-text),var(--color-accent-text))] bg-[position:0_55%] bg-no-repeat transition-[background-size] [box-decoration-break:clone] [-webkit-box-decoration-break:clone] ${
+                                      out ? 'bg-[length:100%_3px] duration-300 ease-out' : 'bg-[length:0%_3px] duration-150'
+                                    }`}
+                                  >
+                                    {card.short}
+                                  </span>
+                                </span>
                               </Knock>
                             </div>
                             {(lone || isAnswer || isPick || inTheory) && <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${lone || isAnswer ? 'bg-ok' : isPick ? 'bg-pen' : 'bg-accent-text'}`} />}
