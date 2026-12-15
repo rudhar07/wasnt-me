@@ -234,7 +234,7 @@ export const postmortem: Case = {
         { id: 'lunch', name: 'Lunch (1 PM)', short: 'Lunch', emoji: '🍛', phrase: 'at Lunch', ref: 'Lunch', attrs: { after_hours: false, team_present: true, food_around: true, meeting: false } },
         { id: 'chai_break', name: 'Chai Break (4 PM)', short: 'Chai break', emoji: '🫖', phrase: 'during the Chai Break', ref: 'the Chai Break', attrs: { after_hours: false, team_present: false, food_around: true, meeting: false }, extra: true },
         { id: 'rehearsal', name: 'Demo Rehearsal (7 PM)', short: 'Rehearsal', emoji: '🎤', phrase: 'during Demo Rehearsal', ref: 'Demo Rehearsal', attrs: { after_hours: true, team_present: true, food_around: true, meeting: true } },
-        { id: 'deploy_2am', name: 'The 2 AM Deploy', short: '2 AM', emoji: '🌙', phrase: 'during the 2 AM Deploy', ref: 'the 2 AM Deploy', attrs: { after_hours: true, team_present: false, food_around: false, meeting: false } },
+        { id: 'deploy_2am', name: 'The 2 AM Deploy', short: '2 AM Deploy', emoji: '🌙', phrase: 'during the 2 AM Deploy', ref: 'the 2 AM Deploy', attrs: { after_hours: true, team_present: false, food_around: false, meeting: false } },
       ],
     },
   ],
