@@ -212,10 +212,13 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   // Log results: pop up only ones that arrive while this page is open.
   const logResults = myLogResults(game);
   const latestLog = logResults.at(-1) ?? null;
-  const [seenLogSeq, setSeenLogSeq] = useState<number | null>(null);
+  // Kept per game: log numbers start again in a new one, and a reconnect straight into it would
+  // otherwise keep its results quiet until they passed the old game's count.
+  const [seenLog, setSeenLog] = useState<{ gameId: string; seq: number } | null>(null);
+  const seenLogSeq = seenLog?.gameId === game.gameId ? seenLog.seq : null;
   useEffect(() => {
-    if (seenLogSeq === null) setSeenLogSeq(latestLog?.seq ?? 0);
-  }, [seenLogSeq, latestLog]);
+    if (seenLogSeq === null) setSeenLog({ gameId: game.gameId, seq: latestLog?.seq ?? 0 });
+  }, [seenLogSeq, latestLog, game.gameId]);
   const freshLogResult = latestLog && seenLogSeq !== null && latestLog.seq > seenLogSeq ? latestLog : null;
 
   // Tips inbox: once per game, remembered across refreshes.
@@ -919,7 +922,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           if (send({ type: 'runLogs', category, attr }) !== false) setLogsOpen(false);
         }}
       />
-      <LogResultModal result={freshLogResult} onClose={() => setSeenLogSeq(latestLog?.seq ?? 0)} />
+      <LogResultModal result={freshLogResult} onClose={() => setSeenLog({ gameId: game.gameId, seq: latestLog?.seq ?? 0 })} />
       {/* The tips wait while a shown card or a disprove request with little time left needs attention. */}
       <InboxModal open={inboxOpen && !disproveUp && !showShown} game={game} onClose={closeInbox} />
 
