@@ -260,6 +260,10 @@ describe('visit events from the browser', () => {
     expect(normalizeSource('com.linkedin.android')).toBe('linkedin');
     expect(normalizeSource('android-app://com.whatsapp/')).toBe('whatsapp');
     expect(normalizeSource('org.telegram.messenger')).toBe('telegram');
+    expect(normalizeSource('com.instagram.android')).toBe('instagram');
+    expect(normalizeSource('com.reddit.frontpage')).toBe('reddit');
+    expect(normalizeSource('com.twitter.android')).toBe('x');
+    expect(normalizeSource('com.facebook.katana')).toBe('facebook');
     expect(normalizeSource('com.example.app')).toBe('com.example.app');
     expect(normalizeSource('t.co')).toBe('x');
     expect(normalizeSource('https://news.ycombinator.com/item?id=1')).toBe('news.ycombinator.com');
