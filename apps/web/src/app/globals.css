@@ -315,6 +315,16 @@ body {
   outline: 2px dashed var(--color-ink);
   outline-offset: 3px;
 }
+/* On a laptop the game's desk and columns clip at their edges, so a ring 3px outside a button
+   up against one gets cut: the top bar's buttons, Accuse and Run the logs, and Leave room in the
+   hand column draw theirs just inside the button instead. */
+@media (width >= 64rem) {
+  .desk header :is(button, a):focus-visible,
+  [data-testid='action-bar'] button:focus-visible,
+  .desk aside[aria-label='Hand and tips'] button:focus-visible {
+    outline-offset: -4px;
+  }
+}
 /* A paper object that takes focus itself: its ring lands on the dark surface round it, not
    on the paper, so it stays chalk. */
 :where(.polaroid, .index-card, .sticky-note, .card-back, .paper-slip, .bg-manila, .bg-sticky, .bg-paper, .bg-paper-2, .paper-scope):focus-visible {
