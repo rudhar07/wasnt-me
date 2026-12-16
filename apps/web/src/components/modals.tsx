@@ -397,7 +397,7 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, rule
                             <span className="flex min-w-0 flex-col items-start gap-0.5">
                               <span className={known ? 'line-through decoration-accent-text decoration-2' : undefined}>{card.short}</span>
                               {known && (
-                                <span className="rounded-sm border border-current px-1 font-mono text-[10px] leading-tight tracking-wide whitespace-nowrap uppercase">
+                                <span className="rounded-sm border border-current px-1 font-mono text-[10px] leading-tight tracking-wide uppercase">
                                   <span className="sr-only">, </span>
                                   <span aria-hidden>{KNOWN_TAG[known].text}</span>
                                   <span className="sr-only">{KNOWN_TAG[known].spoken}</span>
