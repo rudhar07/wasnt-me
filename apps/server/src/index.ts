@@ -293,9 +293,38 @@ function json(req: Request, env: Env, body: unknown, status = 200): Response {
   });
 }
 
+/**
+ * The request's text, or null once it's longer than `max` characters. Reads no further than it has
+ * to: these routes are open to anyone, and reading a huge body whole could use up the Worker's memory.
+ */
+async function readText(req: Request, max: number): Promise<string | null> {
+  if (!req.body) return '';
+  const maxBytes = max * 3; // the most UTF-8 bytes `max` characters can take
+  const reader = req.body.getReader();
+  if (Number(req.headers.get('Content-Length')) > maxBytes) {
+    await reader.cancel().catch(() => undefined);
+    return null;
+  }
+  const decoder = new TextDecoder();
+  let text = '';
+  let bytes = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    bytes += value.byteLength;
+    if (bytes > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  text += decoder.decode();
+  return text.length > max ? null : text;
+}
+
 async function readJson(req: Request, max = 4096): Promise<unknown> {
-  const body = await req.text();
-  if (body.length > max) return null;
+  const body = await readText(req, max);
+  if (body === null) return null;
   try {
     return JSON.parse(body);
   } catch {
@@ -365,22 +394,14 @@ async function handle(req: Request, env: Env, ctx: ExecutionContext): Promise<Re
     // Browser error reports: small, rate-limited, logged as-is (no names, no tokens).
     if (req.method !== 'POST') return json(req, env, { error: 'Method not allowed' }, 405);
     if (await overLimit(env.LOG_LIMITER, `log:${clientKey(req)}`)) return new Response(null, { status: 204, headers: corsHeaders(req, env) });
-    const body = await req.text();
-    if (body.length <= MAX_LOG_BYTES) {
-      let report: Record<string, string> | null = null;
-      try {
-        report = parseClientReport(JSON.parse(body));
-      } catch {
-        report = null;
-      }
-      if (report) {
-        log('error', 'client.error', report);
-        ctx.waitUntil(
-          recordError(env.DB, { source: 'client', kind: report.kind ?? 'error', message: report.message!, stack: report.stack, path: report.path, ua: report.ua }).catch(
-            () => undefined,
-          ),
-        );
-      }
+    const report = parseClientReport(await readJson(req, MAX_LOG_BYTES));
+    if (report) {
+      log('error', 'client.error', report);
+      ctx.waitUntil(
+        recordError(env.DB, { source: 'client', kind: report.kind ?? 'error', message: report.message!, stack: report.stack, path: report.path, ua: report.ua }).catch(
+          () => undefined,
+        ),
+      );
     }
     return new Response(null, { status: 204, headers: corsHeaders(req, env) });
   }

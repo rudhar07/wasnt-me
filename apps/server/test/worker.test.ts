@@ -122,3 +122,42 @@ describe('visit beacons', () => {
     expect((await beacon(body, {})).status).toBe(204);
   });
 });
+
+describe('oversized requests', () => {
+  /** A body that keeps coming: counts how much of it the Worker asked for. */
+  function endless() {
+    const seen = { bytes: 0, cancelled: false };
+    const chunk = new TextEncoder().encode('x'.repeat(1024));
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) {
+        if (seen.bytes > 5_000_000) return c.close();
+        seen.bytes += chunk.byteLength;
+        c.enqueue(chunk);
+      },
+      cancel() {
+        seen.cancelled = true;
+      },
+    });
+    return { seen, init: { method: 'POST', body, duplex: 'half' } as RequestInit };
+  }
+
+  it.each([
+    ['/api/feedback', 400],
+    ['/api/log', 204],
+    ['/api/event', 204],
+  ])('%s stops reading a huge body early', async (path, status) => {
+    const { seen, init } = endless();
+    const res = await call(path, init, { DB: fakeD1() });
+    expect(res.status).toBe(status);
+    expect(seen.cancelled).toBe(true);
+    expect(seen.bytes).toBeLessThan(20_000);
+  });
+
+  it('still takes a long note in a script that needs three bytes a letter', async () => {
+    const db = fakeD1();
+    const message = 'क'.repeat(1900);
+    const res = await call('/api/feedback', { method: 'POST', body: JSON.stringify({ message }) }, { DB: db });
+    expect(res.status).toBe(200);
+    expect((db.raw.prepare('SELECT message FROM feedback').get() as { message: string }).message).toBe(message);
+  });
+});
