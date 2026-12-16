@@ -369,3 +369,21 @@ test('feedback reaches the admin dashboard', async ({ page }) => {
   await page.getByRole('button', { name: /Bugs/ }).click();
   await expect(page.getByTestId('admin-bugs')).toBeVisible();
 });
+
+test('the whole board fits a desktop screen', async ({ browser }) => {
+  // Every other test plays on a phone, where the board is laid out another way.
+  const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
+  contexts.push(ctx);
+  const me = await ctx.newPage();
+  await me.goto('/');
+  await createRoom(me);
+  await fillProfile(me, 'Meera');
+  for (const seats of [2, 3]) {
+    await me.getByRole('button', { name: /Easy bot/ }).click();
+    await expect(me.getByTestId('player-list').locator('li').filter({ hasText: /Meera|bot/ })).toHaveCount(seats);
+  }
+  await me.getByRole('button', { name: /Start the investigation/ }).click();
+  await me.getByRole('button', { name: 'Noted' }).click();
+  // In sight without scrolling: hidden by the board's own scroll area counts as out of sight too.
+  for (const id of [...WHO, ...HOW, ...WHERE, ...WHEN]) await expect(me.getByTestId(`board-${id}`)).toBeInViewport({ ratio: 0.9 });
+});
