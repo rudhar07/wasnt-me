@@ -42,7 +42,8 @@ function Scrim() {
 
 /** The accused cards, bigger than the board's so they hold the middle of the screen. */
 // Scaling doesn't make room for itself: the margins do, so the line under them never overlaps.
-const ROW = 'relative my-2 flex gap-2 scale-[1.15] min-[400px]:my-3 min-[400px]:scale-125 sm:my-8 sm:scale-150';
+// Their own size on a sideways phone: bigger, they pushed the verdict off the bottom of the screen.
+const ROW = 'relative my-2 flex gap-2 scale-[1.15] min-[400px]:my-3 min-[400px]:scale-125 sm:my-8 sm:scale-150 short:my-1 short:scale-100';
 
 /**
  * Under the cards once the verdict is in: Alibi reacting (caught out if it was you, a side-eye at
@@ -134,7 +135,7 @@ export function AccusationMoment({
       <div style={shift}>
         {/* The whole overlay quakes with each hit. Only this overlay moves, never the page. */}
         <motion.div
-          className="flex flex-col items-center gap-10 sm:gap-14"
+          className="flex flex-col items-center gap-10 sm:gap-14 short:gap-4"
           animate={{ x: shake.x, y: shake.y }}
           transition={{ duration: beats.total, times: shake.times, ease: 'easeOut' }}
         >
@@ -212,7 +213,7 @@ export function AccusationStill({ game, player, cards, outcome, turns }: { game:
   return (
     <>
       <Scrim />
-      <div className="flex flex-col items-center gap-10 sm:gap-14" style={shift}>
+      <div className="flex flex-col items-center gap-10 sm:gap-14 short:gap-4" style={shift}>
         <div className={ROW}>
           {cards.map((id) => (
             <MiniCard key={id} caseId={game.caseId} extras={game.extras} id={id} />
