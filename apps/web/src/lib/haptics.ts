@@ -1,5 +1,6 @@
 import { prefersFewerAnimations } from './motionPref';
 import { readStorage } from './storage';
+import { storedPref } from './storedPref';
 
 /** Named vibration patterns (ms on, off, on…). Android only: iOS Safari has no navigator.vibrate. */
 export const HAPTICS = {
@@ -23,9 +24,24 @@ export const HAPTICS = {
 
 export type HapticKind = keyof typeof HAPTICS;
 
+const vibrationPref = storedPref<boolean>({
+  key: 'wm:vibrate',
+  fallback: true,
+  parse: (raw) => raw !== '0',
+  format: (on) => (on ? '1' : '0'),
+});
+
+/** Vibration on/off, remembered per browser. On until the player turns it off. */
+export const useVibration = vibrationPref.use;
+
+/** A phone or tablet that can buzz. Desktop Chrome has navigator.vibrate too, with nothing to shake. */
+export function canVibrate(): boolean {
+  return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' && navigator.maxTouchPoints > 0;
+}
+
 function vibrate(pattern: number | readonly number[]): void {
   if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
-  if (prefersFewerAnimations()) return;
+  if (!vibrationPref.read() || prefersFewerAnimations()) return;
   try {
     navigator.vibrate(typeof pattern === 'number' ? pattern : [...pattern]);
   } catch {
@@ -41,7 +57,8 @@ function soundOn(): boolean {
 /**
  * A phone buzz. With a number: a short press tick of that many ms (taps on buttons).
  * With a named kind: that game moment's pattern, only while sound is on. Either way a no-op
- * where vibration isn't supported (iOS Safari, desktops) or with Fewer animations on.
+ * where vibration isn't supported (iOS Safari, desktops), with Vibration switched off in
+ * Settings, or with Fewer animations on.
  */
 export function buzz(kind: number | HapticKind = 8): void {
   if (typeof kind === 'number') return vibrate(kind);
