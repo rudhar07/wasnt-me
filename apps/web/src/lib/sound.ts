@@ -8,12 +8,43 @@ import { revealTimeline } from '@/components/reveal/useRevealSequence';
 import { buzz } from './haptics';
 import { prefersFewerAnimations } from './motionPref';
 import { readStorage, writeStorage } from './storage';
+import { storedPref } from './storedPref';
 
 export type Sfx = 'yourTurn' | 'mustShow' | 'shown' | 'wrong' | 'win' | 'lose' | 'tick' | 'whoosh' | 'slide' | 'drumroll' | 'stamp' | 'slam'
   | 'clack' | 'rustle' | 'flip' | 'string';
 
 const KEY = 'wm:sound';
 let ctx: AudioContext | null = null;
+/** Every sound goes through this one gain on its way out, so the volume has one place to act. */
+let master: GainNode | null = null;
+
+/** The slider's 0 to 100. 100 is each sound at its own level, as they were before there was a slider. */
+const MAX_VOLUME = 100;
+
+/** Loudness is heard on a curve: squared, so halfway along the slider sounds about half as loud. */
+export function volumeGain(volume: number): number {
+  return (volume / MAX_VOLUME) ** 2;
+}
+
+/** "wm:volume" as stored, or full volume when there's nothing usable there. */
+export function parseVolume(raw: string | null): number {
+  const n = raw === null || raw.trim() === '' ? NaN : Number(raw);
+  return Number.isFinite(n) ? Math.min(MAX_VOLUME, Math.max(0, Math.round(n))) : MAX_VOLUME;
+}
+
+const volumePref = storedPref<number>({
+  key: 'wm:volume',
+  fallback: MAX_VOLUME,
+  parse: parseVolume,
+  format: String,
+  // Sounds already playing follow the slider too.
+  onChange: (v) => {
+    if (master) master.gain.value = volumeGain(v);
+  },
+});
+
+/** The volume (0 to 100), remembered per browser. Separate from on/off: muting keeps it. */
+export const useVolume = volumePref.use;
 
 interface Activation {
   hasBeenActive: boolean;
@@ -36,6 +67,9 @@ function audio(): AudioContext | null {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = volumeGain(volumePref.read());
+    master.connect(ctx.destination);
   }
   if (ctx.state === 'closed') return null;
   if (ctx.state !== 'running') {
@@ -57,7 +91,7 @@ function unlock(): void {
   if (!a) return;
   const blip = a.createBufferSource();
   blip.buffer = a.createBuffer(1, 1, a.sampleRate);
-  blip.connect(a.destination);
+  blip.connect(master ?? a.destination);
   blip.start();
 }
 
@@ -78,7 +112,7 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = '
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.exponentialRampToValueAtTime(gain, t0 + 0.015);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  osc.connect(g).connect(a.destination);
+  osc.connect(g).connect(master ?? a.destination);
   osc.start(t0);
   osc.stop(t0 + dur + 0.05);
 }
@@ -103,7 +137,7 @@ function noise(start: number, dur: number, from: number, to: number, gain = 0.1,
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.exponentialRampToValueAtTime(gain, t0 + Math.max(0.002, dur * attack));
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  src.connect(filter).connect(g).connect(a.destination);
+  src.connect(filter).connect(g).connect(master ?? a.destination);
   src.start(t0);
   src.stop(t0 + dur + 0.05);
 }
@@ -121,7 +155,7 @@ function thud(freq: number, start: number, dur: number, gain = 0.25): void {
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.exponentialRampToValueAtTime(gain, t0 + 0.008);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  osc.connect(g).connect(a.destination);
+  osc.connect(g).connect(master ?? a.destination);
   osc.start(t0);
   osc.stop(t0 + dur + 0.05);
 }
@@ -144,7 +178,7 @@ function pluck(freq: number, start: number, dur: number, gain = 0.07): void {
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.exponentialRampToValueAtTime(gain, t0 + 0.005);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  osc.connect(filter).connect(g).connect(a.destination);
+  osc.connect(filter).connect(g).connect(master ?? a.destination);
   osc.start(t0);
   osc.stop(t0 + dur + 0.05);
 }
