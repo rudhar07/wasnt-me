@@ -16,6 +16,7 @@ import { useBottomBarHeight } from './useBottomBarHeight';
 import { YourTurnBanner } from './YourTurnBanner';
 import { Board } from './Board';
 import { leftIn } from './board/SuspectMeter';
+import { useHeldEnter } from './board/useHeldEnter';
 import { useLowDesk } from './board/useLowDesk';
 import { Companion } from './companion/Companion';
 import { FirstRunTour } from './onboarding/FirstRunTour';
@@ -122,6 +123,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const actions = availableActions(game);
   const phoneBar = useBottomBarHeight();
   const lowDesk = useLowDesk();
+  useHeldEnter();
   const me = game.me;
 
   const [tab, setTab] = useState<Tab>('board');
