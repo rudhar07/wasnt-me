@@ -234,7 +234,11 @@ export function Landing() {
                   <PathIcon d={BACK_ICON} className="size-[1.1em] shrink-0" />
                   Back to room <span className="font-mono tracking-widest">{returning.room.code}</span>
                 </button>
-                <p className="font-ui text-sm text-muted">You left {agoText(returning.room.leftAt)}. It may still be open.</p>
+                <p className="font-ui text-sm text-muted">
+                  {returning.room.how === 'held'
+                    ? 'You’re still in this one. Your seat is kept for 5 minutes after you go.'
+                    : `You left ${agoText(returning.room.at)}. It may still be open.`}
+                </p>
               </div>
             )}
 

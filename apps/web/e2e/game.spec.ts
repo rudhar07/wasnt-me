@@ -340,6 +340,28 @@ test('a dropped connection (phone asleep, bad Wi-Fi) recovers on its own', async
   expect(sockets.length).toBe(2);
 });
 
+test('swiping out of a room leaves a way back to it, and Leave says you left', async ({ browser }) => {
+  const page = await newPlayer(browser);
+  await page.goto('/');
+  await createRoom(page);
+  await fillProfile(page, 'Meera');
+  await expect(page.getByTestId('player-list')).toContainText('Meera (you)');
+  const room = page.url();
+  // The phone's back swipe, then a fresh visit (the tab closed and the site opened again).
+  await page.goBack();
+  const back = page.getByRole('button', { name: /^Back to room/ });
+  await expect(back).toBeVisible();
+  await expect(page.getByText('You’re still in this one.')).toBeVisible();
+  await page.goto('/');
+  await back.click();
+  await page.waitForURL(room);
+  await expect(page.getByTestId('player-list')).toContainText('Meera (you)');
+  await page.getByRole('button', { name: 'Leave room' }).click();
+  await page.getByRole('button', { name: 'Leave', exact: true }).click();
+  await expect(back).toBeVisible();
+  await expect(page.getByText('You left just now.')).toBeVisible();
+});
+
 test('feedback reaches the admin dashboard', async ({ page }) => {
   const password = process.env.E2E_ADMIN_PASSWORD ?? 'dev-admin';
   const note = `Timer froze after a refresh ${Date.now()}`;

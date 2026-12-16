@@ -6,18 +6,19 @@ import PartySocket from 'partysocket';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { serverConfig } from './config';
 import { getToken, loadProfile, type Profile } from './identity';
+import { clearInRoom, LEFT_KEY, noteInRoom } from './lastRoom';
 import { applyIntents, confirmLate, count, expire, lapse, INTENT_TTL_MS, inFlight, isTracked, lateRefusal, makeIntent, nextExpiry, refuse, settle, settleReport, shownAnyway, type Intent, type TrackedType } from './optimistic';
 import { readJson, readStorage, removeStorage, writeJson } from './storage';
 import { arrivalFor, trackingAllowed } from './track';
 import { receiveReaction } from '@/components/reactions/store';
 
 /**
- * The last room you left, and when. The server tells every tab of yours that is connected, but
+ * What LEFT_KEY holds. The server tells every tab of yours that is connected that you left, but
  * one whose socket was down at the time (a phone asleep, a blip) would rejoin on reconnect and
  * put you straight back in the room. This lets it see you left and go home instead.
+ *
+ * `id` is random, so each leave writes a mark no earlier page can have seen (clocks aside).
  */
-const LEFT_KEY = 'wm:left';
-/** `id` is random, so each leave writes a mark no earlier page can have seen (clocks aside). */
 type LeftMark = { code: string; at: number; id: string };
 
 /** A leave of this room written since the page opened (when the mark was `atOpen`). */
@@ -177,6 +178,7 @@ export function useRoom(code: string, profile: Profile | null) {
 
     const goneHome = () => {
       terminal = true;
+      clearInRoom(code);
       setStatus('left');
       ws.close();
     };
@@ -245,6 +247,7 @@ export function useRoom(code: string, profile: Profile | null) {
             if (markAtOpen !== null && readStorage(LEFT_KEY) === markAtOpen && readJson<LeftMark>(LEFT_KEY)?.code === code) {
               removeStorage(LEFT_KEY);
             }
+            noteInRoom(code);
           }
           joined = wasIn = true;
         } else if (wasIn) return;
@@ -273,6 +276,7 @@ export function useRoom(code: string, profile: Profile | null) {
           // The room is gone: the start page mustn't go on offering a way back to it.
           if (msg.code === 'ROOM_NOT_FOUND' && readJson<LeftMark>(LEFT_KEY)?.code === code) removeStorage(LEFT_KEY);
           if (msg.code === 'LEFT') writeJson(LEFT_KEY, { code, at: Date.now(), id: leftMarkId() } satisfies LeftMark);
+          clearInRoom(code);
           terminal = true;
           setStatus(msg.code === 'KICKED' ? 'kicked' : msg.code === 'LEFT' ? 'left' : msg.code === 'ROOM_FULL' ? 'full' : 'not-found');
           ws.close();
@@ -311,10 +315,23 @@ export function useRoom(code: string, profile: Profile | null) {
       // Still "open" after a sleep can mean dead without a close: make sure.
       else if (ws.readyState === WebSocket.OPEN) probe();
     };
+    // On the way out (swiped back, tab closed, phone locked): the start page offers the way back,
+    // and counts from now. Not after leaving for good: that has cleared the note already.
+    const stillIn = () => {
+      if (wasIn && !terminal) noteInRoom(code);
+    };
+    const hidden = () => {
+      if (document.visibilityState === 'hidden') stillIn();
+    };
+    document.addEventListener('visibilitychange', hidden);
+    window.addEventListener('pagehide', stillIn);
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('online', wake);
 
     return () => {
+      stillIn();
+      document.removeEventListener('visibilitychange', hidden);
+      window.removeEventListener('pagehide', stillIn);
       terminal = true;
       window.clearInterval(heartbeat);
       probeRef.current = () => {};
