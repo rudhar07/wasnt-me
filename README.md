@@ -2,7 +2,7 @@
 
 *Someone did it. Everyone says it wasn't them.*
 
-**Play it:** https://wasnt-me-game.vercel.app (room server: https://wasnt-me-server.wasnt-me-server.workers.dev)
+**Play it:** https://wasntme.cv (room server: https://wasnt-me-server.wasnt-me-server.workers.dev)
 
 An online party game for 3–6 players about working out whodunit. Open the site, create a room,
 share the 4-letter code, and play on your phones. No sign-in.
@@ -179,7 +179,7 @@ personal is logged: no names, no tokens, and page paths without query strings.
 
 ## Admin dashboard
 
-`/admin` on the website (e.g. https://wasnt-me-game.vercel.app/admin) shows:
+`/admin` on the website (e.g. https://wasntme.cv/admin) shows:
 
 - **Overview:** rooms created, games started and finished, completion rate, average game length,
   games per day, which cases and table sizes get played, how games end, bot and Leaker mode usage,
