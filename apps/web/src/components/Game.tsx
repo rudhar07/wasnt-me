@@ -263,7 +263,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     const t = window.setTimeout(() => setTurnLive(true), 400);
     return () => window.clearTimeout(t);
   }, []);
-  const [momentOn, setMomentOn] = useState(false);
+  const [moment, setMoment] = useState<'theory' | 'shown' | 'nobody' | 'accused' | null>(null);
+  const momentOn = moment !== null;
   // Keyed by game as well as turn: turn numbers start again in a new game, and a reconnect
   // straight into one would otherwise skip the splash on any turn number already done.
   const turnKey = `${game.gameId}:${game.turn.number}`;
@@ -757,10 +758,10 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           <p key={l.seq}>{l.tone === 'private' ? `Private: ${l.text}` : l.text}</p>
         ))}
       </div>
-      <TableMoments game={game} soundOn={soundOn} onPlaying={setMomentOn} />
+      <TableMoments game={game} soundOn={soundOn} onPlaying={setMoment} />
       {/* Held while the Your turn banner plays, so the two never show at once. */}
       <FeedbackSheet game={game} soundOn={soundOn} held={feedbackHeld || banner !== null} onShowing={setFeedbackUp} />
-      <Companion game={game} clockOffset={clockOffset} notesSolved={notesSolved} hush={momentOn || bannerPending} away={feedbackUp} accusing={accuseOpen && actions.accuse} />
+      <Companion game={game} clockOffset={clockOffset} notesSolved={notesSolved} hush={momentOn || bannerPending} away={feedbackUp || moment === 'accused'} accusing={accuseOpen && actions.accuse} />
       <FirstRunTour
         game={game}
         held={feedbackHeld || feedbackUp || bannerPending || banner !== null || momentOn || (over && revealOpen)}
@@ -823,7 +824,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
               onShowDisprove={() => setDisproveHidden(false)}
               clockOffset={clockOffset}
               sending={snapshot.sending}
-              alibiAway={feedbackUp}
+              alibiAway={feedbackUp || moment === 'accused'}
               notesSolved={notesSolved}
             />
             </div>
@@ -885,7 +886,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
           onShowDisprove={() => setDisproveHidden(false)}
           clockOffset={clockOffset}
           sending={snapshot.sending}
-          alibiAway={feedbackUp}
+          alibiAway={feedbackUp || moment === 'accused'}
           notesSolved={notesSolved}
         />
         </div>
