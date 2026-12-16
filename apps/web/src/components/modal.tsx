@@ -38,6 +38,7 @@ export function Modal({
   useEffect(() => {
     if (!open) return;
     const opener = openerRef.current;
+    let stopHolding: (() => void) | undefined;
     // Respect a child's autoFocus; otherwise focus the dialog itself.
     // preventScroll: the dialog floats over the page, so focusing it must never scroll what's
     // behind (in phone landscape that pushed the game's header and timer off screen).
@@ -46,7 +47,7 @@ export function Modal({
     // phone), so it opened on its last line with the title and the stakes out of sight. On a touch
     // screen open it at the top: nobody is tabbing there, and the button is still focused for a
     // screen reader.
-    else if (ref.current && window.matchMedia('(pointer: coarse)').matches) ref.current.scrollTop = 0;
+    else if (ref.current && window.matchMedia('(pointer: coarse)').matches) stopHolding = holdAtTop(ref.current);
     const onKey = (e: KeyboardEvent) => {
       // With two dialogs open, only the one on top handles keys.
       if (!ref.current || !isTopDialog(ref.current)) return;
@@ -55,6 +56,7 @@ export function Modal({
     };
     window.addEventListener('keydown', onKey);
     return () => {
+      stopHolding?.();
       window.removeEventListener('keydown', onKey);
       // Put focus back where it was when the dialog opened, or into a dialog still open.
       // Another dialog still on screen (one that opened as this one closed, or one underneath)
@@ -166,6 +168,28 @@ function panelMotion() {
         exit: { y: '100%', transition: { duration: 0.18, ease: 'easeIn' } },
         transition: { type: 'spring', bounce: 0.38, duration: 0.5 },
       } as const);
+}
+
+/**
+ * Start a sheet at its top and keep it there while it opens. iPhones scroll to a focused button a
+ * moment after it gets focus, not at once, so a sheet put back to the top just the once still
+ * slid down to its last line. The player's own first touch, wheel or key ends it.
+ */
+function holdAtTop(el: HTMLElement): () => void {
+  const top = () => {
+    if (el.scrollTop !== 0) el.scrollTop = 0;
+  };
+  top();
+  const inputs = ['pointerdown', 'touchstart', 'wheel', 'keydown'] as const;
+  const stop = () => {
+    window.clearTimeout(timer);
+    el.removeEventListener('scroll', top);
+    for (const type of inputs) window.removeEventListener(type, stop, true);
+  };
+  const timer = window.setTimeout(stop, 1000);
+  el.addEventListener('scroll', top);
+  for (const type of inputs) window.addEventListener(type, stop, { capture: true, passive: true });
+  return stop;
 }
 
 /**
