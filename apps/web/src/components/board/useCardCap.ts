@@ -128,7 +128,10 @@ function choose(section: HTMLElement, frame: HTMLElement, cork: HTMLElement, wra
   const above = wr.top - sr.top - section.clientTop + section.scrollTop;
   // Below the rows on the cork: My theories, counted folded (opened, the column scrolls).
   let below = 0;
-  const last = cork.lastElementChild as HTMLElement | null;
+  let last = cork.lastElementChild as HTMLElement | null;
+  // Not the line for screen readers after it: out of the flow, it sits at the cork's top, so the
+  // room below came out hugely negative and every card grew to fill the width.
+  while (last && getComputedStyle(last).position === 'absolute') last = last.previousElementSibling as HTMLElement | null;
   if (last && last !== wrap) {
     below = last.getBoundingClientRect().bottom - wr.bottom;
     if (last instanceof HTMLDetailsElement && last.open) {
