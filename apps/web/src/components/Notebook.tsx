@@ -305,8 +305,15 @@ export function Notebook({
       usedAt.current = performance.now();
     };
     // Dragging the scrollbar, or a flick still gliding: only the scrolling itself tells.
+    // Not a nudge from the browser keeping its place as the page itself changes height: a card shown
+    // to me adds a "shown by" line to its row, and that alone counted as the player reading here.
+    const size = () => `${box.scrollHeight}:${box.clientHeight}`;
+    let was = size();
     const scrolled = () => {
-      if (performance.now() > ownScrollUntil.current) used();
+      const now = size();
+      const resized = now !== was;
+      was = now;
+      if (!resized && performance.now() > ownScrollUntil.current) used();
     };
     const opts = { passive: true } as const;
     const acts = ['pointerdown', 'wheel', 'touchmove', 'keydown'] as const;
