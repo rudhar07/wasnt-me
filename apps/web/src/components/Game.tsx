@@ -26,6 +26,7 @@ import { HandPeek } from './gestures/HandPeek';
 import { LogDrawer } from './gestures/LogDrawer';
 import { AccuseModal, DisproveModal, InboxModal, LogResultModal, RunLogsModal, ShownModal } from './modals';
 import { Notebook } from './Notebook';
+import { useNotebookFollow } from './notebook/follow';
 import { PlayersStrip } from './PlayersStrip';
 import { TableMoments } from './overlays/TableMoments';
 import { Reveal } from './Reveal';
@@ -333,6 +334,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     setNotebook(merged);
     saveNotebook(code, game.gameId, merged);
   };
+  const follow = useNotebookFollow(game, snapshot.connection);
   // Right-click a card on the board: the notebook's ✗ in its Answer? column, on or off. A ✓ or ?
   // the player put there goes under the ✗, not away: a second right-click brings it back (kept
   // for this tab). A card the notebook crossed out by itself (yours, face-up, shown to you) stays
@@ -345,6 +347,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     if (displayMark(notebook.marks, auto, key) !== 'x') {
       under[key] = key in marks ? marks[key]! : null;
       marks[key] = 'x';
+      follow.point(card);
     } else if (key in under) {
       const was = under[key];
       if (was) marks[key] = was;
@@ -823,7 +826,17 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
 
         <aside aria-label="Notebook" {...mainOf('notebook')} className={panel('notebook', 'lg:row-span-2 lg:overflow-hidden')}>
           {heading('notebook')}
-          <Notebook game={game} auto={auto} data={notebook} onChange={editNotebook} picks={selection} />
+          <Notebook
+            game={game}
+            auto={auto}
+            data={notebook}
+            onChange={editNotebook}
+            picks={selection}
+            follow={follow.waiting}
+            // On a phone's other tab, or behind a dialog, the feedback sheet or a table moment: lit up once it's in sight.
+            followHeld={(phoneBar !== null && tab !== 'notebook') || feedbackHeld || feedbackUp || momentOn || over}
+            onFollowed={follow.seen}
+          />
         </aside>
 
         {/* On wide screens the log stops short of the notebook, leaving Alibi a strip of his own

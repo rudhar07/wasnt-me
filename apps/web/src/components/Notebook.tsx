@@ -23,6 +23,7 @@ import {
   type Marks,
   type NotebookData,
 } from '@/lib/notebook';
+import { FRESH_MS, FreshRow } from './notebook/FreshRow';
 import { CrackedBanner } from './notebook/CrackedBanner';
 import { Knock } from './notebook/Knock';
 import { CardIcon } from '@/lib/cardIcons';
@@ -45,6 +46,9 @@ export function Notebook({
   data,
   onChange,
   picks,
+  follow = NONE,
+  followHeld = false,
+  onFollowed,
 }: {
   game: PlayerView;
   auto: Marks;
@@ -52,6 +56,12 @@ export function Notebook({
   onChange: (d: NotebookData) => void;
   /** Cards picked on the board for a theory not yet made: their rows light up as you choose. */
   picks?: Partial<Selection>;
+  /** Cards with something new in their row (just shown to me, just crossed out on the board): light them up. */
+  follow?: readonly string[];
+  /** The notebook is out of sight (a phone's other tab, a dialog over it): keep them for when it's back. */
+  followHeld?: boolean;
+  /** They've been lit up. */
+  onFollowed?: () => void;
 }) {
   const c = gameCase(game);
   const cats = activeCategories(c, game.settings);
@@ -270,6 +280,69 @@ export function Notebook({
   const fewer = useFewerAnimations();
   const fewerRef = useRef(fewer);
   fewerRef.current = fewer;
+  // When the box last moved or was touched by the player (not by revealRow).
+  const usedAt = useRef(-Infinity);
+  const ownScrollUntil = useRef(0);
+  /** Brings a row into the notebook's own scroll box. Never scrolls the page, never moves focus. */
+  const revealRow = (row: HTMLElement) => {
+    const box = scroller.current;
+    // Not on screen (a phone's other tab): nothing to scroll.
+    if (!box?.clientHeight || !row.isConnected) return;
+    const b = box.getBoundingClientRect();
+    const r = row.getBoundingClientRect();
+    // The column heads stick over the top of the box.
+    const top = b.top + (table.current?.tHead?.offsetHeight ?? 0);
+    if (r.top >= top && r.bottom <= b.bottom) return;
+    // With a row's room either side, so it doesn't land flush against an edge.
+    const by = r.top < top ? r.top - top - r.height : r.bottom - b.bottom + r.height;
+    ownScrollUntil.current = performance.now() + OWN_SCROLL_MS;
+    box.scrollBy({ top: by, behavior: fewerRef.current ? 'auto' : 'smooth' });
+  };
+  useEffect(() => {
+    const box = scroller.current;
+    if (!box) return;
+    const used = () => {
+      usedAt.current = performance.now();
+    };
+    // Dragging the scrollbar, or a flick still gliding: only the scrolling itself tells.
+    const scrolled = () => {
+      if (performance.now() > ownScrollUntil.current) used();
+    };
+    const opts = { passive: true } as const;
+    const acts = ['pointerdown', 'wheel', 'touchmove', 'keydown'] as const;
+    acts.forEach((t) => box.addEventListener(t, used, opts));
+    box.addEventListener('scroll', scrolled, opts);
+    return () => {
+      acts.forEach((t) => box.removeEventListener(t, used));
+      box.removeEventListener('scroll', scrolled);
+    };
+  }, []);
+
+  // Something new in a row: light it up, and bring it into view unless the player is busy in here.
+  const [fresh, setFresh] = useState<{ cards: ReadonlySet<string>; n: number }>({ cards: new Set(), n: 0 });
+  const followedRef = useRef(onFollowed);
+  followedRef.current = onFollowed;
+  const menuOpen = useRef(false);
+  useEffect(() => {
+    if (followHeld || !follow.length) return;
+    // A beat later: the dialog that was over it is on its way out, the tab just opened is laid out.
+    const t = window.setTimeout(() => {
+      setFresh((f) => ({ cards: new Set(follow), n: f.n + 1 }));
+      const last = follow[follow.length - 1]!;
+      const row = table.current?.querySelector<HTMLElement>(`tr[data-testid="nb-row-${CSS.escape(last)}"]`);
+      const busy =
+        menuOpen.current || performance.now() - usedAt.current < IN_USE_MS || !!scroller.current?.querySelector('[data-cell]:focus-visible');
+      if (row && !busy) revealRow(row);
+      followedRef.current?.();
+    }, 200);
+    return () => window.clearTimeout(t);
+  }, [follow, followHeld]);
+  useEffect(() => {
+    if (!fresh.cards.size) return;
+    const t = window.setTimeout(() => setFresh((f) => ({ cards: new Set(), n: f.n })), FRESH_MS);
+    return () => window.clearTimeout(t);
+  }, [fresh]);
+
   useEffect(() => {
     let lit: HTMLElement | null = null;
     let timer = 0;
@@ -284,20 +357,7 @@ export function Notebook({
       if (!row) return;
       row.setAttribute('data-linked', '');
       lit = row;
-      if (link.from === 'board') timer = window.setTimeout(() => reveal(row), 250);
-    };
-    const reveal = (row: HTMLElement) => {
-      const box = scroller.current;
-      // Not on screen (a phone's other tab): nothing to scroll.
-      if (!box?.clientHeight || !row.isConnected) return;
-      const b = box.getBoundingClientRect();
-      const r = row.getBoundingClientRect();
-      // The column heads stick over the top of the box.
-      const top = b.top + (table.current?.tHead?.offsetHeight ?? 0);
-      if (r.top >= top && r.bottom <= b.bottom) return;
-      // With a row's room either side, so it doesn't land flush against an edge.
-      const by = r.top < top ? r.top - top - r.height : r.bottom - b.bottom + r.height;
-      box.scrollBy({ top: by, behavior: fewerRef.current ? 'auto' : 'smooth' });
+      if (link.from === 'board') timer = window.setTimeout(() => revealRow(row), 250);
     };
     show();
     const off = onLinkChange(show);
@@ -317,6 +377,7 @@ export function Notebook({
     },
   });
 
+  menuOpen.current = !!menu;
   const menuCell = menu ? splitKey(menu.key) : null;
   const menuCard = menuCell ? cats.flatMap((cat) => cat.cards).find((k) => k.id === menuCell[0]) : null;
   const menuCol = menuCell ? cols.find((col) => col.id === menuCell[1]) : null;
@@ -485,6 +546,7 @@ export function Notebook({
                           >
                             {/* Its card pointed at on the board (or this row pointed at): a pen line round the row. */}
                             <span aria-hidden className={`pointer-events-none absolute inset-0 z-[1] hidden ${LINK_EDGE} shadow-[inset_2px_0_0_var(--color-pen)] [tr[data-linked]_&]:block`} />
+                            {fresh.cards.has(card.id) && <FreshRow key={`fresh-${fresh.n}`} edge />}
                             {/* The th is sticky (so positioned): the flash sits inside it. */}
                             <OnceGlow on={lone} />
                             {/* Points-style feedback each time this card gets crossed off. */}
@@ -550,6 +612,7 @@ export function Notebook({
                             return (
                               <td key={col.id} className={`border-b border-l border-b-ink/25 border-l-ink/15 p-0 text-center ${answer ? STICKY_ANSWER_CELL : 'relative'} ${rowBg} ${LINK_BG}`}>
                                 <span aria-hidden className={`pointer-events-none absolute inset-0 z-[1] hidden ${LINK_EDGE} ${answer ? 'shadow-[inset_-2px_0_0_var(--color-pen)]' : ''} [tr[data-linked]_&]:block`} />
+                                {fresh.cards.has(card.id) && <FreshRow key={`fresh-${fresh.n}`} />}
                                 <button
                                   // Its focus ring drawn inside the cell: outside, the sticky card column and the cells beside
                                   // it covered its edges.
@@ -590,6 +653,12 @@ export function Notebook({
     </div>
   );
 }
+
+const NONE: readonly string[] = [];
+/** Touched or scrolled this recently (ms), the notebook is in use: it isn't scrolled for the player. */
+const IN_USE_MS = 2500;
+/** How long a smooth scroll of our own can take (ms): its scroll events aren't the player's. */
+const OWN_SCROLL_MS = 800;
 
 /** How long a press on a cell must last to open the mark menu (ms). */
 const HOLD_MS = 450;
