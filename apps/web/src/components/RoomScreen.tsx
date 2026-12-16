@@ -105,6 +105,14 @@ export function RoomScreen({ code }: { code: string }) {
   // A room link opened is a visit too (once per tab; see lib/track).
   useEffect(() => sendVisit('room'), []);
 
+  // A link typed in lowercase opens the same room: show its real address, keeping the rest of the link.
+  // The browser's own replaceState, not Next's wrapped one: that one tells the analytics it's a new
+  // page, and the visit would count twice.
+  useEffect(() => {
+    const { pathname, search, hash } = window.location;
+    if (pathname !== `/${code}`) History.prototype.replaceState.call(window.history, window.history.state, '', `/${code}${search}${hash}`);
+  }, [code]);
+
   useEffect(() => {
     setProfile(loadProfile());
     setMounted(true);

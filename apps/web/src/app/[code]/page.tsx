@@ -1,6 +1,6 @@
 import { ROOM_CODE_RE } from '@wasnt-me/server/protocol';
 import type { Metadata } from 'next';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { RoomScreen } from '@/components/RoomScreen';
 
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
@@ -24,6 +24,5 @@ export default async function RoomPage({ params }: { params: Promise<{ code: str
   const { code } = await params;
   const upper = code.toUpperCase();
   if (!ROOM_CODE_RE.test(upper)) notFound();
-  if (upper !== code) redirect(`/${upper}`);
   return <RoomScreen code={upper} />;
 }

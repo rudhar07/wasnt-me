@@ -26,6 +26,7 @@ describe('how a player reached the room', () => {
   });
   it("is an invite link when the room's URL is what the tab loaded, else unknown", () => {
     expect(arrivalFor('MNPQ', '/MNPQ')).toBe('invite_link');
+    expect(arrivalFor('MNPQ', '/mnpq')).toBe('invite_link');
     expect(arrivalFor('MNPQ', '/')).toBe('unknown');
     expect(arrivalFor('MNPQ', null)).toBe('unknown');
   });

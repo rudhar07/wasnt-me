@@ -86,7 +86,7 @@ function savedArrival(code: string): Arrival | undefined {
  * URL was the page the tab loaded (opened from a message, typed into the address bar), else unknown.
  */
 export function arrivalFor(code: string, loadedPath = initialPath()): Arrival {
-  return arrivals.get(code) ?? savedArrival(code) ?? (loadedPath === `/${code}` ? 'invite_link' : 'unknown');
+  return arrivals.get(code) ?? savedArrival(code) ?? (loadedPath?.toUpperCase() === `/${code}` ? 'invite_link' : 'unknown');
 }
 
 function initialPath(): string | null {
