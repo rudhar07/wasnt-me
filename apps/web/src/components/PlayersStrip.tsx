@@ -176,7 +176,7 @@ export function PlayersStrip({
               {/* On a wide screen the name sits left and the tally runs down the right, like an index card. */}
               <div className="flex min-w-0 flex-col leading-tight short:flex-row short:items-center short:gap-1.5 lg:flex-1 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
                 {/* Only the name gets cut short, so a long one never hides "(you)" or the bot mark. */}
-                <span className="flex max-w-28 min-w-0 self-start rounded-sm bg-paper px-1 py-px font-mono text-[11px] text-paper-ink lg:max-w-full lg:text-xs">
+                <span className="flex max-w-[10.18em] min-w-0 self-start rounded-sm bg-paper px-1 py-px font-mono text-[11px] text-paper-ink lg:max-w-full lg:text-xs">
                   {active && (
                     <span className="shrink-0 whitespace-pre" aria-label="Current turn">
                       ▶{' '}
