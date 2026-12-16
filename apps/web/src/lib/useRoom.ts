@@ -128,16 +128,19 @@ export function useRoom(code: string, profile: Profile | null) {
 
   useEffect(() => {
     const cfg = serverConfig();
-    const ws = new PartySocket({
-      host: cfg.host,
-      protocol: cfg.wsProtocol,
-      party: PARTY,
-      room: code,
-      // Retry quickly after a blip, back off if the server is really gone.
-      minReconnectionDelay: 400,
-      maxReconnectionDelay: 8000,
-      reconnectionDelayGrowFactor: 1.6,
-    });
+    const dial = (id?: string) =>
+      new PartySocket({
+        host: cfg.host,
+        protocol: cfg.wsProtocol,
+        party: PARTY,
+        room: code,
+        id,
+        // Retry quickly after a blip, back off if the server is really gone.
+        minReconnectionDelay: 400,
+        maxReconnectionDelay: 8000,
+        reconnectionDelayGrowFactor: 1.6,
+      });
+    let ws = dial();
     socketRef.current = ws;
     // Anything you left before this page opened (coming back by code) doesn't count. Compared by
     // the mark itself, not by time, so a clock change between tabs can't misjudge it.
@@ -178,7 +181,7 @@ export function useRoom(code: string, profile: Profile | null) {
       ws.close();
     };
 
-    ws.addEventListener('open', () => {
+    const onOpen = () => {
       // You left from another tab while this one was offline: don't rejoin.
       if (leftSince(code, markAtOpen)) return goneHome();
       connection++;
@@ -188,8 +191,8 @@ export function useRoom(code: string, profile: Profile | null) {
       joined = false;
       setStatus('open');
       sendJoin();
-    });
-    ws.addEventListener('close', () => {
+    };
+    const onClose = () => {
       // Whatever was in flight may never have arrived: show only what the server last said.
       lapsedRef.current = [...lapsedRef.current, ...lapse(intentsRef.current)];
       updateIntents(() => []);
@@ -199,8 +202,8 @@ export function useRoom(code: string, profile: Profile | null) {
         unackedRef.current = false;
         pushToast('The connection dropped just after your move. Once you’re back, check it went through.', 'warn');
       }
-    });
-    ws.addEventListener('message', (e: MessageEvent) => {
+    };
+    const onMessage = (e: MessageEvent) => {
       // Anything at all from the server proves the socket is alive.
       const waiting = pingAt !== null;
       heardAt = Date.now();
@@ -283,13 +286,27 @@ export function useRoom(code: string, profile: Profile | null) {
         }
         pushToast(msg.message, 'error');
       }
-    });
+    };
+    const listen = () => {
+      ws.addEventListener('open', onOpen);
+      ws.addEventListener('close', onClose);
+      ws.addEventListener('message', onMessage);
+    };
+    listen();
 
     // Phones drop sockets when the screen locks; reconnect the moment the page is back
     // instead of waiting for the backoff timer.
     const wake = () => {
       if (terminal || document.visibilityState !== 'visible') return;
-      if (ws.readyState !== WebSocket.OPEN && ws.readyState !== WebSocket.CONNECTING) ws.reconnect();
+      if (ws.readyState === WebSocket.CLOSING) ws.reconnect();
+      else if (ws.readyState === WebSocket.CLOSED) {
+        // A new socket, not ws.reconnect(): between tries that one only sits out the wait it's
+        // already in (up to 8 s). Same id, so the server swaps it in for the one that dropped.
+        ws.close();
+        ws = dial(ws.id);
+        socketRef.current = ws;
+        listen();
+      }
       // Still "open" after a sleep can mean dead without a close: make sure.
       else if (ws.readyState === WebSocket.OPEN) probe();
     };
