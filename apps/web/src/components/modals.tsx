@@ -752,7 +752,8 @@ export function LogResultModal({ result, onClose }: { result: LogResult | null; 
 }
 
 export function InboxModal({ open, game, onClose }: { open: boolean; game: PlayerView; onClose: () => void }) {
-  if (!open || !game.me || (game.me.clues.length === 0 && !game.leakerMode)) return null;
+  // The game can end with the briefing still up (players left): the report takes over, not stale tips on top of it.
+  if (!open || game.phase === 'GAME_OVER' || !game.me || (game.me.clues.length === 0 && !game.leakerMode)) return null;
   const n = game.me.clues.length;
   // The briefing can be up while a card is owed (it holds the disprove sheet off while there's
   // time): say who's waiting, so the clock running on them isn't a surprise.
