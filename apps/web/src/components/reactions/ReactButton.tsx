@@ -61,9 +61,15 @@ export function ReactButton({
     setAt({ ...at, right: Math.max(8, at.right - (8 - left)) });
   }, [open, at]);
 
+  // Into the slip once it's on the page: the first time it opens, it's drawn only after the button
+  // has been measured, and focus left on the button meant Escape and the arrows did nothing.
+  const placed = open && at !== null;
+  useEffect(() => {
+    if (placed) slip.current?.querySelector<HTMLButtonElement>('button')?.focus();
+  }, [placed]);
+
   useEffect(() => {
     if (!open) return;
-    slip.current?.querySelector<HTMLButtonElement>('button')?.focus();
     const outside = (e: PointerEvent) => {
       const t = e.target as Node;
       if (!slip.current?.contains(t) && !button.current?.contains(t)) close(false);
