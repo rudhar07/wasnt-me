@@ -222,7 +222,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   useEffect(() => {
     if (seenLogSeq === null) setSeenLog({ gameId: game.gameId, seq: latestLog?.seq ?? 0 });
   }, [seenLogSeq, latestLog, game.gameId]);
-  const freshLogResult = latestLog && seenLogSeq !== null && latestLog.seq > seenLogSeq ? latestLog : null;
+  // Not once the case is closed: the report takes over, not an old answer on top of its opening.
+  const freshLogResult = game.phase !== 'GAME_OVER' && latestLog && seenLogSeq !== null && latestLog.seq > seenLogSeq ? latestLog : null;
 
   // Tips inbox: once per game, remembered across refreshes.
   useEffect(() => {
