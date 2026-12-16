@@ -1102,6 +1102,13 @@ html[data-motion='reduced'] .turn-ring::after {
 }
 /* === end big screens ===================================================================== */
 
+/* A board card's name at its smallest type (8px) with a word still a hair too long for the card
+   ("Backbencher", in a seven-card row on a 360px phone): its letters close up just enough to keep
+   it on one line. 4.9px is a capital's width at 8px; with room to spare the usual spacing wins. */
+[class*='text-[length:clamp(8px'] {
+  letter-spacing: min(-0.02em, calc((100cqi - 4px - var(--word, 0) * 4.9px) / max(1, var(--word, 0))));
+}
+
 /* === Text size (Settings, components/settings/textSize.ts) ==================================
    <html data-text="large"> or "larger". Only type grows, never spacing, so a 360px phone keeps
    its layout; and small type grows most (11px to 12.5px and 14px), while headlines, already easy
