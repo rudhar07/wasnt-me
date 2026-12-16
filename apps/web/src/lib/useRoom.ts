@@ -6,7 +6,7 @@ import PartySocket from 'partysocket';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { serverConfig } from './config';
 import { getToken, loadProfile, type Profile } from './identity';
-import { applyIntents, confirmLate, count, expire, lapse, INTENT_TTL_MS, inFlight, isTracked, lateRefusal, makeIntent, nextExpiry, refuse, settle, settleReport, type Intent, type TrackedType } from './optimistic';
+import { applyIntents, confirmLate, count, expire, lapse, INTENT_TTL_MS, inFlight, isTracked, lateRefusal, makeIntent, nextExpiry, refuse, settle, settleReport, shownAnyway, type Intent, type TrackedType } from './optimistic';
 import { readJson, readStorage, removeStorage, writeJson } from './storage';
 import { arrivalFor, trackingAllowed } from './track';
 import { receiveReaction } from '@/components/reactions/store';
@@ -281,6 +281,7 @@ export function useRoom(code: string, profile: Profile | null) {
         if (late) {
           // Not "It's not your turn": the move was fine, the clock just beat it there.
           overtakenRef.current = overtakenRef.current.filter((i) => i !== late);
+          if (last && shownAnyway(late, last)) return;
           pushToast('Too late: time ran out just before your move got there.', 'warn');
           return;
         }

@@ -15,7 +15,7 @@ import {
 } from '@wasnt-me/engine';
 import type { RoomMember, RoomView } from '@wasnt-me/server/protocol';
 import { describe, expect, it } from 'vitest';
-import { applyIntents, confirmLate, count, expire, lapse, LATE_CONFIRM_MS, inFlight, INTENT_TTL_MS, isTracked, lateRefusal, makeIntent, nextExpiry, refuse, settle, settleReport, type Intent, type ServerState, type TrackedMessage } from './optimistic';
+import { applyIntents, confirmLate, count, expire, lapse, LATE_CONFIRM_MS, inFlight, INTENT_TTL_MS, isTracked, lateRefusal, makeIntent, nextExpiry, refuse, settle, settleReport, shownAnyway, type Intent, type ServerState, type TrackedMessage } from './optimistic';
 
 const ids = ['p1', 'p2', 'p3', 'p4'];
 
@@ -363,6 +363,33 @@ describe('a move that loses to the clock', () => {
     const base = lobby();
     const i = intent({ type: 'updateSettings', settings: { turnSeconds: 30 } }, base);
     expect(settleReport([i], lobby({ settings: { ...DEFAULT_SETTINGS, turnSeconds: 30 } })).overtaken).toEqual([]);
+  });
+});
+
+describe('tapping my only card just as it shows itself', () => {
+  const s0 = newGame();
+  const { theory, disprover, card } = askNext(s0);
+  const asked = act(s0, s0.turn.playerId, { type: 'makeTheory', theory });
+  const view = seen(asked, disprover);
+  const due = applyAction(asked, SYSTEM, { type: 'timeout' }, { now: asked.pending!.deadline, rng: seededRng(9) });
+  if ('error' in due) throw new Error(due.error.message);
+  const after = seen(due.state, disprover);
+  const tap = intent({ type: 'disprove', card }, view, 1000);
+
+  it('is refused, but the card I tapped is the one everyone saw me show', () => {
+    expect(asked.pending!.auto).toBe(true);
+    expect(settleReport([tap], after).overtaken).toEqual([tap]);
+    expect(shownAnyway(tap, after)).toBe(true);
+    // Still so once the theorist has moved on.
+    expect(shownAnyway(tap, seen(act(due.state, s0.turn.playerId, { type: 'endTurn' }), disprover))).toBe(true);
+  });
+
+  it('is worth a word when another card went, or my time ran out', () => {
+    expect(shownAnyway(intent({ type: 'disprove', card: 'other' }, view), after)).toBe(false);
+    const late = structuredClone(after);
+    for (const l of late.game!.log) if (l.event.type === 'disproved') l.event.timedOut = true;
+    expect(shownAnyway(tap, late)).toBe(false);
+    expect(shownAnyway(intent({ type: 'endTurn' }, view), after)).toBe(false);
   });
 });
 

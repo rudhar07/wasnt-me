@@ -191,6 +191,18 @@ export function lateRefusal(
 }
 
 /**
+ * A late refusal that changes nothing: the card I tapped is the very one the server had just shown
+ * for me (my only match shows itself after a moment, and I was quicker to tap than to wait). Not
+ * when the log says I ran out of time: then it's worth telling me so.
+ */
+export function shownAnyway(i: Intent, view: ServerState): boolean {
+  const m = i.msg;
+  const g = view.game;
+  if (m.type !== 'disprove' || !g || g.gameId !== i.base.gameId) return false;
+  return g.log.some(({ turn, event: e }) => turn === i.base.turn && e.type === 'disproved' && e.by === g.me?.id && e.card === m.card && !e.timedOut);
+}
+
+/**
  * The server refused a message: take that one move back and leave the rest on screen.
  *
  * `forType` is the kind of message refused (servers that say so). Refusals come back in the order
