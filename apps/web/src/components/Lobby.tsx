@@ -20,7 +20,7 @@ import { LobbyAlibi } from './lobby/LobbyAlibi';
 import { SoloCrew } from './lobby/SoloCrew';
 import { isSoloRoom, useSoloBots } from './lobby/useSoloBots';
 import { Scoreboard } from './Scoreboard';
-import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
+import { SettingsButton } from './settings/SettingsButton';
 import { LeaveButton, nextHostAfter } from './LeaveButton';
 import { Ink } from './icons/Ink';
 import { AvatarGlyph, avatarTint } from './avatar/AvatarGlyph';
@@ -504,7 +504,7 @@ export function Lobby({
 
         <div className="flex flex-wrap justify-center gap-2">
           <FeedbackButton room={room.code} className="btn-ghost px-3 text-xs" label="Send feedback" />
-          <FewerAnimationsButton />
+          <SettingsButton label="Settings" />
           <LeaveButton send={send} isHost={isHost} inGame={false} nextHost={nextHostAfter(room)} />
         </div>
       </div>

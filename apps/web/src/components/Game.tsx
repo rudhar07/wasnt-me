@@ -30,7 +30,6 @@ import { useNotebookFollow } from './notebook/follow';
 import { PlayersStrip } from './PlayersStrip';
 import { TableMoments } from './overlays/TableMoments';
 import { Reveal } from './Reveal';
-import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
 import { LeaveButton, nextHostAfter } from './LeaveButton';
 import { LogGrip } from './log/LogGrip';
 import { logDefault, logExpanded, logMax, STRIP_H, useLogSize } from './log/useLogSize';
@@ -784,10 +783,9 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         <aside aria-label="Hand and tips" {...mainOf('hand')} className={panel('hand', 'lg:row-span-1 lg:overflow-y-auto min-[87.5rem]:row-span-2')}>
           {heading('hand')}
           <HandPanel game={game} />
-          {/* The landing and lobby have this too, but a game can't be left to reach them. On wide
-              screens they sit at the column's foot, not hard under the last card. */}
+          {/* On wide screens it sits at the column's foot, not hard under the last card. (Fewer
+              animations is in Settings, behind the top bar's gear.) */}
           <div className="mt-3 flex flex-wrap justify-center gap-2 lg:mt-auto lg:pt-3">
-            <FewerAnimationsButton />
             <LeaveButton
               send={send}
               isHost={!!snapshot.room.you?.isHost}

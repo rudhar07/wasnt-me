@@ -3,10 +3,11 @@
 import { gameCase, type PlayerView } from '@wasnt-me/engine';
 import { Alarm, ChatCircleDots, Infinity as InfinityIcon, Question, SpeakerHigh, SpeakerSlash, Stop } from '@/components/icons/Phosphor';
 import { motion, useAnimate } from 'motion/react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { FeedbackButton } from './Feedback';
 import { HowToPlayButton } from './HowToPlay';
+import { SettingsButton } from './settings/SettingsButton';
 import { useTurnClock } from './turn/useTurnClock';
 import { AlarmClock } from './urgency/AlarmClock';
 import { RollingNumber } from './urgency/RollingNumber';
@@ -21,7 +22,7 @@ import type { ReactionId } from '@wasnt-me/server/protocol';
 /** The two the table reaches for most (the rules, the sound): framed, so they stand out. */
 const MAIN =
   '-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-md bg-ink/[0.06] text-lg text-ink ring-1 ring-ink/25 ring-inset hover:bg-panel-2';
-/** Reactions and feedback: the same 44px target, unframed until a pointer is on it. */
+/** Reactions, feedback and settings: the same 44px target, unframed until a pointer is on it. */
 const QUIET = '-my-1 flex size-11 shrink-0 short:-my-1.5 items-center justify-center rounded-md text-lg text-ink/80 hover:bg-panel-2 hover:text-ink';
 
 /**
@@ -90,6 +91,9 @@ export function TopBar({
   useEffect(() => {
     if (urgent && chip.current) animateChip(chip.current, { scale: [1, 1.18, 1] }, { duration: 0.3, ease: 'easeOut' });
   }, [secs, urgent, chip, animateChip]);
+
+  // Settings opens the feedback form on a phone, where this bar has no room for its button.
+  const feedback = useRef<HTMLSpanElement>(null);
 
   // My own clock, for a dialog that covers this bar.
   const clockNotice = (testId: string) =>
@@ -183,15 +187,19 @@ export function TopBar({
               groups={groups}
             />
           </Tip>
-          <Tip label="Send feedback">
-            <FeedbackButton
-              room={code}
-              className={QUIET}
-              label={<ChatCircleDots aria-hidden weight="bold" className="size-6" />}
-              // The form covers this bar: keep my own clock in view inside it, or the turn runs out unseen.
-              notice={clockNotice('feedback-clock')}
-            />
-          </Tip>
+          {/* An upright phone has no room for this one beside the gear: there it's in Settings, which
+              presses it from in there (one form, and one draft, either way). */}
+          <span ref={feedback} className="hidden sm:contents">
+            <Tip label="Send feedback">
+              <FeedbackButton
+                room={code}
+                className={QUIET}
+                label={<ChatCircleDots aria-hidden weight="bold" className="size-6" />}
+                // The form covers this bar: keep my own clock in view inside it, or the turn runs out unseen.
+                notice={clockNotice('feedback-clock')}
+              />
+            </Tip>
+          </span>
           <Tip label={soundOn ? 'Mute sound' : 'Turn sound on'}>
             <button
               className={MAIN}
@@ -201,6 +209,13 @@ export function TopBar({
             >
               {soundOn ? <SpeakerHigh aria-hidden weight="bold" className="size-6" /> : <SpeakerSlash aria-hidden weight="bold" className="size-6" />}
             </button>
+          </Tip>
+          <Tip label="Settings">
+            <SettingsButton
+              className={QUIET}
+              notice={clockNotice('settings-clock')}
+              onFeedback={() => feedback.current?.querySelector('button')?.click()}
+            />
           </Tip>
         </div>
       </div>

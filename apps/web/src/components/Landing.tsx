@@ -16,7 +16,7 @@ import { codeFromInput, codeFromPaste } from './join/roomCode';
 import { CoffeeRing, InkCoffeeRing, LooseClip, PaperClip, Pen, PhotoCorner, Stapler, TagString } from './join/DeskProps';
 import { Alibi } from './Mascot';
 import { setSoloFlag } from './lobby/useSoloBots';
-import { FewerAnimationsButton } from './settings/FewerAnimationsButton';
+import { SettingsButton } from './settings/SettingsButton';
 import { RULES_CARD, RULES_CARD_TAB, RulesCardTitle, ShortRules } from './rules/ShortRules';
 import { agoText, useReturning } from './landing/useReturning';
 import { PathIcon } from './screens/PathIcon';
@@ -414,7 +414,7 @@ export function Landing() {
 
         <footer className="flex flex-wrap justify-center gap-2 lg:col-span-2 short:col-span-2 lg:[@media(max-height:860px)]:absolute lg:[@media(max-height:860px)]:top-2 lg:[@media(max-height:860px)]:right-[max(2rem,calc((100%-64rem)/2+2rem))]">
           <FeedbackButton className="btn-ghost px-3 text-xs" label="Send feedback" />
-          <FewerAnimationsButton />
+          <SettingsButton label="Settings" />
         </footer>
       </div>
     </motion.main>
