@@ -118,11 +118,20 @@ export function useBoardKeys({
     const onFocusIn = () => {
       focused.current = { walkedTo: performance.now() - walkedAt < 100, usedSince: false };
     };
+    // A card picked with the mouse is a pick like a typed one: Enter then makes the theory (or says
+    // what's missing), where the clicked card kept it and took that last pick back off. Only a real
+    // mouse: a screen reader's press is the player being at that card.
+    const onClick = (e: MouseEvent) => {
+      const card = e.target instanceof Element ? e.target.closest('[data-testid^="board-"]') : null;
+      if (card && card === document.activeElement && e.detail > 0 && (e as PointerEvent).pointerType === 'mouse') focused.current = { walkedTo: false, usedSince: true };
+    };
     window.addEventListener('keydown', onWalk, true);
     document.addEventListener('focusin', onFocusIn, true);
+    document.addEventListener('click', onClick, true);
     return () => {
       window.removeEventListener('keydown', onWalk, true);
       document.removeEventListener('focusin', onFocusIn, true);
+      document.removeEventListener('click', onClick, true);
     };
   }, []);
 
