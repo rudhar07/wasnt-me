@@ -114,6 +114,8 @@ async function settleTheory(pages: Page[], theorist: Page) {
 }
 
 test('three players create, join, play to the reveal, reconnect and rematch', async ({ browser }) => {
+  // Up to twelve accusations, as luck has it: on a slow CI machine a healthy run can take over 3 minutes.
+  test.setTimeout(300_000);
   const host = await newPlayer(browser);
   await host.goto('/');
   await createRoom(host);
