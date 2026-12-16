@@ -18,7 +18,9 @@ import {
 import { motion } from 'motion/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { nameOf } from '@/lib/events';
+import { buzz, HAPTICS } from '@/lib/haptics';
 import type { TrackedType } from '@/lib/optimistic';
+import { playIfOn } from '@/lib/sound';
 import { earlierTheory, outcomeText } from '@/lib/theories';
 import { Alibi } from './Mascot';
 import { TurnJump } from './turn/TurnJump';
@@ -26,6 +28,7 @@ import { useTurnClock } from './turn/useTurnClock';
 import { AlarmClock } from './urgency/AlarmClock';
 import { CaseFiledStamp } from './urgency/CaseFiledStamp';
 import { DoneSparkle } from './urgency/DoneSparkle';
+import { PickFill } from './urgency/PickFill';
 import { ReadyNudge } from './urgency/ReadyNudge';
 import { RollingNumber } from './urgency/RollingNumber';
 import { TurnClockAlarm } from './urgency/TurnClockAlarm';
@@ -49,7 +52,7 @@ type Props = {
 };
 
 /** My turn's moves: each one ends the step, so while one is in flight the whole bar waits. */
-const TURN_MOVES = ['makeTheory', 'runLogs', 'endTurn', 'accuse'] as const;
+export const TURN_MOVES: readonly (keyof typeof SENDING)[] = ['makeTheory', 'runLogs', 'endTurn', 'accuse'];
 
 export function ActionBar(props: Props) {
   const { game } = props;
@@ -202,13 +205,13 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
           )}
           <div className="flex gap-2 short:flex-1">
             {actions.makeTheory && (
-              // One hop and glow the moment the last row is picked: "you can go now".
-              <ReadyNudge ready={lit} className="flex-1">
+              // Fills a step with each row picked; the last one clamps it shut: "you can go now".
+              <ReadyNudge ready={lit} onReady={lockIn} className="flex-1">
                 {/* "Make theory" on every screen. A narrow bar (a small phone, or the board column of a
                     1024px tablet) drops the magnifier instead, so the label stays on one line and
                     Accuse stays on screen. */}
                 <button
-                  className={`${complete && !lit ? 'btn-ghost' : 'btn-primary'} flex-1 whitespace-nowrap px-3 ${SQUASH}`}
+                  className={`${complete && !lit ? 'btn-ghost' : 'btn-primary'} ${complete ? '' : UNFILLED} relative isolate flex-1 whitespace-nowrap px-3 ${SQUASH}`}
                   disabled={!complete}
                   aria-disabled={held}
                   aria-busy={busy === 'makeTheory' || undefined}
@@ -218,6 +221,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                   aria-describedby={complete ? undefined : theoryWhyId}
                   onClick={() => once({ type: 'makeTheory', theory: pick(selection, game.categories) })}
                 >
+                  {(!complete || lit) && <PickFill part={pickedRows / Math.max(1, game.categories.length)} />}
                   {/* One flex item, so the button's gap doesn't split the words apart. Once it's
                       ready, the label (never the button itself) breathes in and out. */}
                   <span className={`inline-block ${lit && !busy ? 'wm-bar-breathe' : ''}`}>
@@ -335,7 +339,7 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
   );
 }
 
-const SENDING: Record<(typeof TURN_MOVES)[number], string> = {
+const SENDING = {
   makeTheory: 'Filing your theory…',
   runLogs: 'Running the logs…',
   endTurn: 'Ending your turn…',
@@ -449,11 +453,25 @@ function Icon({
  */
 const SQUASH = 'enabled:active:scale-x-[1.08] enabled:active:scale-y-[0.8]';
 
+/**
+ * Make theory with rows still to pick: flat charcoal under its rising ink, not see-through like
+ * other greyed-out buttons, so its label keeps 4.5:1 however full it is (cream at 80% is 5.3:1
+ * on the dark red and over 8:1 on the charcoal).
+ */
+const UNFILLED = 'bg-panel-2! bg-none! text-cream/80! disabled:opacity-100!';
+
+/** The last row picked: a light tick under the thumb and, with sound on, one typewriter key. */
+function lockIn() {
+  buzz(HAPTICS.tap);
+  playIfOn('clack');
+}
+
 /** A paper luggage tag: a punched, reinforced hole near its left end. */
 const TAG =
   'relative pl-7 before:absolute before:top-1/2 before:left-2.5 before:size-2.5 before:-translate-y-1/2 before:rounded-full before:bg-bg before:shadow-[0_0_0_2px_var(--color-manila),inset_0_1px_1px_rgb(28_26_23/0.4)]';
 
-function pick(sel: Selection, cats: string[]): Selection {
+/** Just the picks of the rows in play, as a theory is sent. */
+export function pick(sel: Selection, cats: string[]): Selection {
   return Object.fromEntries(cats.map((c) => [c, sel[c]!]));
 }
 
