@@ -5,7 +5,7 @@ import { type RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncEx
 import { prefersFewerAnimations } from '@/lib/motionPref';
 import { readStorage } from '@/lib/storage';
 import { bringClear } from './clearView';
-import { currentRow, follow, moveFor, ownsKey, picksAfter, type BoardState, type KeyMove } from './keys';
+import { currentRow, follow, isField, moveFor, ownsKey, picksAfter, type BoardState, type KeyMove } from './keys';
 
 /** '0' turns the shortcuts off; anything else (or nothing) is on. The settings panel writes it. */
 const KEYS_KEY = 'wm:keys';
@@ -128,8 +128,11 @@ export function useBoardKeys({
 
   useEffect(() => {
     if (!active || !on) return;
-    /** Focus sits on a button the player isn't at: see `focused` above. */
-    const parked = () => document.activeElement instanceof HTMLButtonElement && !focused.current.walkedTo && focused.current.usedSince;
+    /** Focus sits on something (a button, the My theories fold) the player isn't at: see `focused` above. */
+    const parked = () => {
+      const el = document.activeElement;
+      return el instanceof HTMLElement && el !== document.body && !isField(focusInfo(el)) && !focused.current.walkedTo && focused.current.usedSince;
+    };
     const ours = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return false;
       // Digits may need Shift (a French keyboard); the rest with Shift are for selecting text.

@@ -107,9 +107,14 @@ const ARROW_ROLES = new Set(['slider', 'separator', 'scrollbar', 'radio', 'radio
 const PRESS_TAGS = new Set(['button', 'a', 'summary']);
 const PRESS_ROLES = new Set(['button', 'link', 'switch', 'checkbox', 'radio', 'tab', 'option', 'menuitem']);
 
+/** Somewhere to type or choose: every key is its own. */
+export function isField(f: FocusInfo): boolean {
+  return f.editable || TYPES.has(f.tag) || TYPE_ROLES.has(f.role ?? '');
+}
+
 /** Whether the focused element uses this key itself, so it's not ours to take. */
 export function ownsKey(f: FocusInfo, key: string): boolean {
-  if (f.editable || TYPES.has(f.tag) || TYPE_ROLES.has(f.role ?? '')) return true;
+  if (isField(f)) return true;
   if (key === 'Enter') return PRESS_TAGS.has(f.tag) || PRESS_ROLES.has(f.role ?? '');
   if (key === 'ArrowUp' || key === 'ArrowDown') return f.notebookCell || f.scrolls || ARROW_ROLES.has(f.role ?? '');
   if (key === 'Backspace') return f.notebookCell;
