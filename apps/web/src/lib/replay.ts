@@ -9,6 +9,7 @@ import {
   type PlayerView,
   type Selection,
 } from '@wasnt-me/engine';
+import { fenceName } from './events';
 
 // "How it was solved": the whole case, step by step, once every secret is out. Built only from the
 // end-of-game PlayerView, which (once the case is closed and any Leaker vote is in) carries every
@@ -301,7 +302,7 @@ export function stepText(
   const c = gameCase(game);
   const name = (id: PlayerId | null) => {
     if (id && id === meId) return 'You';
-    return game.players.find((p) => p.id === id)?.name ?? 'Someone';
+    return fenceName(game.players.find((p) => p.id === id)?.name ?? 'Someone');
   };
   const whose = (id: PlayerId) => (id === meId ? 'Your' : `${name(id)}’s`);
   const card = (id: CardId) => findCard(c, id)?.name ?? id;

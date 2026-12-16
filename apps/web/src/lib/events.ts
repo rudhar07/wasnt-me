@@ -14,10 +14,22 @@ export interface EventLine {
   tone: 'normal' | 'muted' | 'good' | 'bad' | 'private';
 }
 
+/** Letters written right to left (Arabic, Hebrew and their neighbours). */
+const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF\u{10800}-\u{10FFF}\u{1E800}-\u{1EFFF}]/u;
+
+/**
+ * A name ready to sit in one of our sentences. A right-to-left one is fenced off with Unicode's own
+ * isolate marks, or it drags the numbers and punctuation after it along: "NAME +3" printed as
+ * "3+ NAME", and "by NAME, 2 times" as "by 2 ,NAME times".
+ */
+export function fenceName(name: string): string {
+  return RTL.test(name) ? `\u2068${name}\u2069` : name;
+}
+
 export function nameOf(game: PlayerView, id: PlayerId | null | undefined, meId?: string | null): string {
   if (!id) return 'Someone';
   if (meId && id === meId) return 'You';
-  return game.players.find((p) => p.id === id)?.name ?? 'Someone';
+  return fenceName(game.players.find((p) => p.id === id)?.name ?? 'Someone');
 }
 
 export function cardLabel(caseId: string, id: CardId): string {
