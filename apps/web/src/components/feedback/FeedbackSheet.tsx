@@ -4,7 +4,7 @@
 // happens to you, says it big, then gets out of the way.
 import type { PlayerView } from '@wasnt-me/engine';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { haptic } from '@/lib/haptics';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { useBottomBarHeight } from '../useBottomBarHeight';
@@ -72,6 +72,9 @@ export function FeedbackSheet({
   // On phones it rests on top of the action bar, never over it, so End turn / Show card stay
   // tappable. The clip trims the panel's below-the-edge run-off there; Alibi still leaps out the top.
   const bar = useBottomBarHeight();
+  // On a laptop the buttons are at the foot of the board, with the log under them: from the bottom
+  // of the window the sheet covered both. It rests on top of them there too, as wide as the board.
+  const spot = useBoardSpot(showing && bar === null);
   return (
     <>
       {/* Visual only, and says nothing of its own to a screen reader: every sheet is about a log
@@ -85,12 +88,37 @@ export function FeedbackSheet({
         // A sideways phone has height for little more than a row of cards: there it's a small
         // note in the corner above the bar's right end instead of a band across the whole board.
         className="pointer-events-none fixed inset-x-0 bottom-0 z-[35] short:left-auto short:right-2 short:w-[min(24rem,calc(100vw-1rem))]"
-        style={bar ? { bottom: bar, clipPath: 'inset(-100vh 0 0 0)' } : undefined}
+        style={bar ? { bottom: bar, clipPath: 'inset(-100vh 0 0 0)' } : spot ? { ...spot, right: 'auto', clipPath: 'inset(-100vh -100vw 0 -100vw)' } : undefined}
       >
-        <AnimatePresence mode="wait">{item && <Sheet key={item.seq} item={item} soundOn={soundOn} fewer={fewer} compact={!!bar} />}</AnimatePresence>
+        <AnimatePresence mode="wait">{item && <Sheet key={item.seq} item={item} soundOn={soundOn} fewer={fewer} compact={!!bar || !!spot} />}</AnimatePresence>
       </div>
     </>
   );
+}
+
+/** Where the top of the board's own action bar (wide screens) is, for a sheet to rest on, while `on`. */
+function useBoardSpot(on: boolean): { left: number; width: number; bottom: number } | null {
+  const [spot, setSpot] = useState<{ left: number; width: number; bottom: number } | null>(null);
+  useLayoutEffect(() => {
+    // Kept once the sheet goes: it's still sliding away from there.
+    const bar = on ? document.querySelector<HTMLElement>('[data-board-actions]') : null;
+    if (!bar) return;
+    const measure = () => {
+      const r = bar.getBoundingClientRect();
+      setSpot(r.height > 0 ? { left: r.left, width: r.width, bottom: Math.round(window.innerHeight - r.top) } : null);
+    };
+    measure();
+    // The bar grows and shrinks with its buttons, and moves with the window and the log's height.
+    const ro = new ResizeObserver(measure);
+    ro.observe(bar);
+    if (bar.parentElement) ro.observe(bar.parentElement);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [on]);
+  return spot;
 }
 
 /** How long a sheet stays put before the player's next tap, scroll or key sends it away. */
