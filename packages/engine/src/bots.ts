@@ -59,7 +59,7 @@ export function botAction(view: PlayerView, level: BotLevel, rng: Rng): Action |
   // over before the newcomer has had a proper go.
   const mayAccuse = can.accuse && (level !== 'easy' || everyoneHasPlayed(view));
   if (mayAccuse && candidates.length === 1) return { type: 'accuse', accusation: candidates[0]! };
-  if (level === 'easy' && mayAccuse && candidates.length === 2 && noWrongGuessYet(view) && chance(view, `hunch:${view.turn.number}`) < EASY_HUNCH) {
+  if (level === 'easy' && mayAccuse && candidates.length === 2 && noWrongGuessYet(view) && !candidates.some((a) => namesShownCard(view, a)) && chance(view, `hunch:${view.turn.number}`) < EASY_HUNCH) {
     return { type: 'accuse', accusation: candidates[rng.int(2)]! };
   }
   if (level === 'sharp' && mayAccuse && candidates.length === 2 && noWrongGuessYet(view) && someoneLooksClose(view) && chance(view, `gamble:${view.turn.number}`) < SHARP_GAMBLE) {
@@ -107,6 +107,15 @@ export function everyoneHasPlayed(view: PlayerView): boolean {
   return view.players.every((p) => p.left || p.lockedOut || started.has(p.id));
 }
 
+/**
+ * It names a card this bot has been shown. One that hasn't sunk in yet (EASY_SLIP) is an honest
+ * slip in a theory, but accusing with it, in front of whoever showed it, is one nobody would make.
+ */
+function namesShownCard(view: PlayerView, s: Selection): boolean {
+  const cards = new Set(Object.values(s));
+  return view.log.some(({ event: e }) => e.type === 'disproved' && e.to === view.me?.id && !!e.card && cards.has(e.card));
+}
+
 function lastOwnTheory(view: PlayerView): Selection | null {
   const e = view.log.findLast((l) => l.event.type === 'theory' && l.event.player === view.me?.id)?.event;
   return e?.type === 'theory' ? e.theory : null;
@@ -143,8 +152,11 @@ export function easyCandidates(view: PlayerView, c: Case = gameCase(view)): Sele
   const fixed: Selection = {};
   const facts: Array<{ category: string; attr: string; value: boolean }> = [];
   const myTurns = view.log.filter((l) => l.event.type === 'turnStarted' && l.event.player === me).map((l) => l.seq);
+  // Accusations that turned out wrong, its own or anyone's: the whole table saw those.
+  const wrong = new Set<string>();
   let theory: Selection | null = null;
   for (const { seq, event: e } of view.log) {
+    if (e.type === 'accused' && !e.correct) wrong.add(theoryKey(e.accusation, view.categories));
     if (e.type === 'theory') theory = e.player === me ? e.theory : null;
     if (e.type === 'playerLeft') e.cards.forEach((id) => seen.add(id));
     if (e.type === 'disproved' && e.to === me && e.card) {
@@ -162,6 +174,7 @@ export function easyCandidates(view: PlayerView, c: Case = gameCase(view)): Sele
   return allAnswers(c, view.categories).filter(
     (s) =>
       view.categories.every((cat) => !seen.has(s[cat]!) && (fixed[cat] === undefined || fixed[cat] === s[cat])) &&
+      !wrong.has(theoryKey(s, view.categories)) &&
       clues.every((k) => holds(k, s, c)) &&
       facts.every((f) => c.categories.find((k) => k.id === f.category)?.cards.find((x) => x.id === s[f.category])?.attrs[f.attr] === f.value),
   );

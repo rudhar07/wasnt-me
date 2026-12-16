@@ -16,6 +16,10 @@ import {
   seededRng,
   SYSTEM,
   viewFor,
+  categoryOfCard,
+  gameCase,
+  type GameEvent,
+  type PlayerView,
   type BotLevel,
   type GameState,
   type PlayerId,
@@ -263,5 +267,61 @@ describe('bots', () => {
     const s = riggedFour();
     expect(botAction(viewFor(s, 'p2'), 'sharp', seededRng(1))).toBeNull();
     expect(botAction(viewFor(s, null), 'sharp', seededRng(1))).toBeNull();
+  });
+});
+
+describe('an easy bot down to two answers', () => {
+  /**
+   * An easy bot's own view with every card outside two answers (the real one, and the same with
+   * `decoy` in its first category) on its notes. The extra log lines are added at the end.
+   */
+  function twoLeft(gameId: string, turn: number, extra: (other: PlayerId, me: PlayerId, decoy: Record<string, string>) => GameEvent[]): { view: PlayerView; decoy: Record<string, string> } {
+    const s = createGame(
+      { ...DEFAULT_SETTINGS },
+      ['b0', 'b1', 'b2'].map((id) => ({ id, name: id, avatar: { emoji: '🤖', color: '#FF5A36' }, bot: 'easy' as const })),
+      seededRng(7),
+      0,
+    );
+    const me = s.players[0]!;
+    const other = s.players[1]!;
+    const cat = s.categories[0]!;
+    const decoyCard = other.hand.find((id) => categoryOfCard(gameCase(s), id) === cat)!;
+    const view = viewFor({ ...s, id: gameId, turn: { ...s.turn, playerId: me.id, number: turn } }, me.id);
+    view.me!.clues = [];
+    let seq = 1000;
+    const add = (event: GameEvent) => view.log.push({ seq: ++seq, turn: turn - 1, event });
+    for (const p of s.players) add({ type: 'turnStarted', player: p.id, turn: 1 });
+    view.faceUp = s.players.slice(1).flatMap((p) => p.hand).filter((id) => id !== decoyCard);
+    const decoy = { ...s.answer, [cat]: decoyCard };
+    for (const e of extra(other.id, me.id, decoy)) add(e);
+    return { view, decoy };
+  }
+
+  it('never accuses with a card it has been shown, even one that has not sunk in yet', () => {
+    let slips = 0;
+    for (let g = 0; g < 400; g++) {
+      const { view, decoy } = twoLeft(`g${g}`, 9, (by, to, d) => [{ type: 'disproved', by, to, card: Object.values(d)[0]! }]);
+      if (easyCandidates(view).length !== 2) continue;
+      slips++;
+      for (let seed = 1; seed <= 4; seed++) {
+        const a = botAction(view, 'easy', seededRng(seed))!;
+        if (a.type === 'accuse') expect(a.accusation).not.toEqual(decoy);
+      }
+    }
+    expect(slips).toBeGreaterThan(20);
+  });
+
+  it('still takes a hunch now and then when neither has been shown to it', () => {
+    let hunches = 0;
+    for (let g = 0; g < 100; g++) if (botAction(twoLeft(`g${g}`, 9, () => []).view, 'easy', seededRng(g + 1))!.type === 'accuse') hunches++;
+    expect(hunches).toBeGreaterThan(10);
+  });
+
+  it('rules out an answer somebody has already accused with and got wrong', () => {
+    const { view, decoy } = twoLeft('g', 9, (by, _, d) => [{ type: 'accused', player: by, accusation: d, correct: false }]);
+    const left = easyCandidates(view);
+    expect(left).toHaveLength(1);
+    expect(left[0]).not.toEqual(decoy);
+    expect(botAction(view, 'easy', seededRng(1))).toEqual({ type: 'accuse', accusation: left[0] });
   });
 });
