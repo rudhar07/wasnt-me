@@ -78,8 +78,8 @@ const RATE_STRIKE_DECAY_PER_SEC = 1;
 /** Quick reactions: a burst of this many, then one per REACT_REFILL_MS (per player, across their tabs). */
 export const REACT_BURST = 3;
 export const REACT_REFILL_MS = 1_500;
-/** A bot picks its card at least this long before its time to disprove runs out. */
-const BOT_DISPROVE_SPARE_MS = 1_000;
+/** A bot moves at least this long before its own clock (turn, disprove or vote) runs out. */
+const BOT_SPARE_MS = 1_000;
 const BOT_NAMES = ['Beep', 'Boop', 'Sprocket', 'Nibble', 'Pixel', 'Bolt'];
 
 export interface Transport {
@@ -976,7 +976,11 @@ export class RoomCore {
     if (action?.type === 'disprove' && next.kind === 'disprove' && p?.auto && !p.canLie) at = Math.max(now, p.deadline);
     // Planned afresh after a restart, a bot may have little of its 30 s left: it still picks a card
     // itself, rather than the log telling everyone it ran out of time.
-    if (action?.type === 'disprove' && next.kind === 'disprove' && p && !p.auto) at = Math.max(now, Math.min(at, p.deadline - BOT_DISPROVE_SPARE_MS));
+    if (action?.type === 'disprove' && next.kind === 'disprove' && p && !p.auto) at = Math.max(now, Math.min(at, p.deadline - BOT_SPARE_MS));
+    // Likewise its turn (or vote): with a few seconds left on the clock it thinks faster, instead of
+    // the log saying a bot ran out of time.
+    const due = next.kind === 'disprove' ? null : nextDeadline(g);
+    if (action && due !== null) at = Math.max(now, Math.min(at, due - BOT_SPARE_MS));
     this.botPlan = { key, bot: next.bot.id, at, action };
   }
 

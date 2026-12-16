@@ -53,3 +53,42 @@ describe('a bot asked to disprove while the room was restarting', () => {
     }
   });
 });
+
+/** A timed room saved just as a bot's turn started. */
+function botTurnSnapshot(): { snap: RoomSnapshot; at: number } {
+  for (let seed = 1; seed < 100; seed++) {
+    const room = RoomCore.create('KXRT', 0, quiet, seededRng(seed));
+    const send = (msg: object, at = 0) => room.receive('c1', JSON.stringify(msg), at);
+    room.connect('c1', 0);
+    send({ type: 'join', token: 'token-arjun-0123456789abcdef', name: 'Arjun', avatar: { emoji: '🦊', color: '#FF5A36' } });
+    for (let i = 0; i < 2; i++) send({ type: 'addBot', level: 'sharp' });
+    send({ type: 'updateSettings', settings: { turnSeconds: 30 } });
+    send({ type: 'start' });
+    const g = room.snapshot().game!;
+    const human = g.players.find((p) => !p.bot)!;
+    if (g.turn.playerId !== human.id) continue;
+    send({ type: 'runLogs', category: 'who', attr: 'technical' }, 1_000);
+    return { snap: room.snapshot(), at: 1_000 };
+  }
+  throw new Error('no such deal');
+}
+
+describe("a bot's turn while the room was restarting", () => {
+  it.each([20_000, 26_000, 28_500])('is played, not lost to the 30 s timer (back after %i ms)', (downMs) => {
+    const { snap, at } = botTurnSnapshot();
+    const bot = snap.game!.turn.playerId;
+    expect(snap.game!.players.find((p) => p.id === bot)!.bot).toBe('sharp');
+    for (let seed = 1; seed <= 40; seed++) {
+      let now = at + downMs;
+      const room = RoomCore.restore(snap, now, quiet, seededRng(seed));
+      room.tick(now);
+      const from = snap.game!.log.length;
+      const first = () => room.snapshot().game!.log.slice(from)[0]?.event;
+      for (let i = 0; i < 20 && !first(); i++) {
+        now = Math.max(now + 5, room.nextWakeAt()! + 5);
+        room.tick(now);
+      }
+      expect(first()!.type, `seed ${seed}`).not.toBe('turnSkipped');
+    }
+  });
+});
