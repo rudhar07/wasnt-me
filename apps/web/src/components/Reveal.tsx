@@ -527,7 +527,7 @@ function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room:
                         }`}
                       >
                         <AvatarBadge avatar={p.avatar} />
-                        <span className="max-w-full truncate font-hand text-xl leading-tight">{p.name}</span>
+                        <span className="max-w-full truncate px-[0.2em] font-hand text-xl leading-tight">{p.name}</span>
                         <span className="flex flex-col font-mono text-xs leading-snug text-muted [&>*:nth-child(2)]:mb-0.5" data-testid="suspect-record">
                           {lines.length > 0 ? lines.map((l) => <span key={l}>{l}</span>) : <span>Never had to answer</span>}
                         </span>
