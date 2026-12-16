@@ -143,16 +143,17 @@ export function Landing() {
 
       {/* A typed strip along the top edge of the desk. The case manual lies with the other tag
           further down (one way to the rules, not two). */}
-      <p className="mx-auto w-full max-w-md truncate px-4 pt-4 font-mono text-xs tracking-widest text-muted uppercase sm:max-w-xl lg:max-w-5xl lg:px-8 lg:pt-6 lg:[@media(max-height:860px)]:pt-5 short:max-w-4xl">
+      <p className="mx-auto w-full max-w-md truncate px-4 pt-4 font-mono text-xs tracking-widest text-muted uppercase sm:max-w-xl lg:max-w-5xl lg:px-8 lg:pt-6 lg:[@media(max-height:860px)]:pt-5 short:max-w-4xl short:pr-[max(1rem,env(safe-area-inset-right))] short:pl-[max(1rem,env(safe-area-inset-left))]">
         Desk 4 · night shift
       </p>
 
+      {/* Sideways, a phone's notch sits over one side of the page: both blocks keep clear of it. */}
       {/* The case on the desk: the folder and the form to open or join one take the first screen;
           on a wide desk they lie side by side, with the rules in short and the tags below. A laptop
           screen is short (often ~650px once the browser's bars are in): there everything tightens up,
           each side stacks on its own instead of row by row, and the footer moves up beside the strip
           at the top, so the rules in short are in the first screen too. */}
-      <div className="mx-auto my-auto grid w-full max-w-md grid-cols-1 gap-y-6 px-4 pt-4 pb-10 sm:max-w-xl lg:max-w-5xl lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-x-12 lg:gap-y-8 lg:px-8 lg:pt-6 lg:[@media(max-height:860px)]:gap-y-5 lg:[@media(max-height:860px)]:pt-0 lg:[@media(max-height:860px)]:pb-4 short:max-w-4xl short:grid-cols-2 short:gap-x-6 short:gap-y-5 short:pt-0">
+      <div className="mx-auto my-auto grid w-full max-w-md grid-cols-1 gap-y-6 px-4 pt-4 pb-10 sm:max-w-xl lg:max-w-5xl lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-x-12 lg:gap-y-8 lg:px-8 lg:pt-6 lg:[@media(max-height:860px)]:gap-y-5 lg:[@media(max-height:860px)]:pt-0 lg:[@media(max-height:860px)]:pb-4 short:max-w-4xl short:grid-cols-2 short:gap-x-6 short:gap-y-5 short:pt-0 short:pr-[max(1rem,env(safe-area-inset-right))] short:pl-[max(1rem,env(safe-area-inset-left))]">
         {/* The case folder, closed, with Alibi peeking over its top edge from behind. */}
         <div className="relative mt-20 min-w-0 lg:col-start-1 lg:row-start-1 lg:mt-24 lg:[@media(max-height:860px)]:mt-16 short:col-start-1 short:row-start-1 short:mt-16">
           <motion.div
