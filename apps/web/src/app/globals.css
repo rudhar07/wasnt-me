@@ -388,7 +388,7 @@ html[data-motion='reduced'] *::after {
 }
 /* A typed label on a form: typewriter caps, a little letter-spaced. */
 @utility panel-title {
-  @apply font-mono text-[12px] tracking-[0.1em] text-muted uppercase;
+  @apply font-mono text-[length:var(--t-12)] tracking-[0.1em] text-muted uppercase;
 }
 /* One type rule for every button: the primary action (.btn-primary, the red stamp pad) is set
    like a stamp, in Anton capitals, and so is the danger action (.btn-danger, Accuse), its
@@ -488,7 +488,7 @@ html[data-motion='reduced'] *::after {
   }
 }
 @utility chip {
-  @apply inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-[11px];
+  @apply inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-[length:var(--t-11)];
 }
 /* A handwritten kicker above a heading, slightly tilted, like a note on a case file. */
 @utility marker {
@@ -731,7 +731,7 @@ html[data-motion='reduced'] *::after {
     var(--shadow-paper);
 }
 @utility folder-tab {
-  @apply rounded-t-lg font-mono text-[11px] tracking-[0.08em] text-ink uppercase;
+  @apply rounded-t-lg font-mono text-[length:var(--t-11)] tracking-[0.08em] text-ink uppercase;
   position: absolute;
   bottom: 100%;
   left: 12px;
@@ -1101,6 +1101,94 @@ html[data-motion='reduced'] .turn-ring::after {
   .text-\[15px\] { font-size: 0.9375rem; }
 }
 /* === end big screens ===================================================================== */
+
+/* === Text size (Settings, components/settings/textSize.ts) ==================================
+   <html data-text="large"> or "larger". Only type grows, never spacing, so a 360px phone keeps
+   its layout; and small type grows most (11px to 12.5px and 14px), while headlines, already easy
+   to read, stay put. The named sizes are Tailwind's own variables; the fixed-pixel labels
+   (text-[11px]...) read the --t-* ones. All in rem, so they still grow with the root on a big
+   screen. Normal sets nothing at all. */
+:root {
+  --t-11: 11px;
+  --t-12: 12px;
+}
+/* The densest parts of the game stop at Large: the board and notebook columns, the row of tabs
+   and the turn buttons have no width left for the last step (names cut off, Accuse pushed off a
+   360px screen). Everything else goes on to Larger. */
+html[data-text='large'],
+html[data-text='larger'] :is([aria-label='Case board'], [aria-label='Notebook'], [aria-label='Game sections'], [data-testid='action-bar']) {
+  --t-9: 0.65625rem;
+  --t-10: 0.71875rem;
+  --t-11: 0.78125rem;
+  --t-12: 0.84375rem;
+  --t-13: 0.90625rem;
+  --t-15: 1.03125rem;
+  --text-xs: 0.84375rem;
+  --text-sm: 1rem;
+  --text-base: 1.09375rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.3125rem;
+}
+html[data-text='larger'] {
+  --t-9: 0.75rem;
+  --t-10: 0.8125rem;
+  --t-11: 0.875rem;
+  --t-12: 0.96875rem;
+  --t-13: 1.03125rem;
+  --t-15: 1.125rem;
+  --text-xs: 0.96875rem;
+  --text-sm: 1.09375rem;
+  --text-base: 1.1875rem;
+  --text-lg: 1.28125rem;
+  --text-xl: 1.375rem;
+}
+/* Three turn buttons share one line: on the narrowest phones, and in the board column of a
+   1024px tablet, their labels keep the normal size or Accuse slides off the end. */
+@media (max-width: 389px), (min-width: 1024px) and (max-width: 1199px) {
+  html[data-text] [data-testid='action-bar'] {
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+  }
+}
+/* The notebook's card column is only as wide as its longest word ("Observatory") on a phone or a
+   1024px tablet: the names there stay at 15px, the notebook's largest type, rather than break
+   mid-word or push the last player under Answer?. */
+@media (max-width: 639px), (min-width: 1024px) and (max-width: 1199px) {
+  html[data-text] [aria-label='Notebook'] { --t-15: 0.9375rem; }
+}
+@media (min-width: 1024px) and (max-width: 1199px) {
+  html[data-text] [aria-label='Notebook'] { --t-12: 0.75rem; }
+}
+/* The case report is one line on a narrow or short laptop, and 18px tall. */
+@media (min-width: 1024px) and (max-width: 1199px), (min-width: 1024px) and (max-height: 900px) {
+  html[data-text] [data-testid='suspect-meter'] {
+    --t-11: 0.6875rem;
+    --text-xs: 0.75rem;
+  }
+}
+/* On a card, names grow as far as the card's width lets its longest word. Its corner tags and
+   the strip printed across its picture are fixed in height, so they barely grow. */
+html[data-text] .\@container\/card {
+  --t-9: 0.59375rem;
+  --t-10: 0.65625rem;
+}
+html[data-text] [class*='text-[length:clamp(8px'] {
+  font-size: clamp(8px, min(max(12px, (100cqi - 4px) / 5.6), (100cqi - 4px) / max(0.1, var(--word, 0) * 0.63)), 14px);
+}
+@container face (min-width: 10rem) {
+  html[data-text] [class*='text-[length:clamp(8px'] { font-size: clamp(14px, calc(100cqi / 12), 20px); }
+}
+html[data-text] [class*='text-[length:clamp(9px'] {
+  font-size: clamp(9px, calc((100cqi - 4px) / max(0.1, var(--word, 0) * 0.6)), 14px);
+}
+/* Not the labels that size themselves to a card (an @.../face or @.../card variant): see below. */
+html[data-text] .text-\[9px\] { font-size: var(--t-9); }
+html[data-text] .text-\[10px\]:not([class*='/face:'], [class*='/card:']) { font-size: var(--t-10); }
+html[data-text] .text-\[11px\] { font-size: var(--t-11); }
+html[data-text] .text-\[12px\] { font-size: var(--t-12); }
+html[data-text] .text-\[13px\] { font-size: var(--t-13); }
+html[data-text] .text-\[15px\] { font-size: var(--t-15); }
+/* === end text size ======================================================================= */
 
 /* --- Low-power mode (lib/lowPower.ts): a slow phone. The frosted blur behind the bars and the
    dialog dim is redrawn on every frame that anything moves behind it (a scroll, Alibi, a clock),

@@ -53,11 +53,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`night ${fontVars}`} suppressHydrationWarning>
       <head>
-        {/* Apply "Fewer animations" (and low-power mode on a small phone) before the first paint,
-            so nothing flickers in on load. */}
+        {/* Apply "Fewer animations" and the text size (and low-power mode on a small phone) before
+            the first paint, so nothing flickers in or jumps on load. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{if(localStorage.getItem("wm:motion")==="fewer")document.documentElement.setAttribute("data-motion","reduced")}catch(e){}${LOW_POWER_HEAD_SCRIPT}})()`,
+            __html: `(function(){try{if(localStorage.getItem("wm:motion")==="fewer")document.documentElement.setAttribute("data-motion","reduced");var t=localStorage.getItem("wm:text");if(t==="large"||t==="larger")document.documentElement.setAttribute("data-text",t)}catch(e){}${LOW_POWER_HEAD_SCRIPT}})()`,
           }}
         />
       </head>
