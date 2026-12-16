@@ -32,6 +32,7 @@ const LINE: Record<number, string> = { 4: 'var(--four)', 5: 'var(--five)', 7: 'v
 export function CategoryRow({
   cat,
   picked,
+  current = false,
   ruledOut,
   hand,
   faceUp,
@@ -46,6 +47,8 @@ export function CategoryRow({
   cat: Category;
   /** The card picked in this category for the theory, if any. */
   picked: CardId | undefined;
+  /** The row the number keys pick from (only once they've been used): marked, its cards numbered. */
+  current?: boolean;
   ruledOut: Set<string>;
   hand: Set<string>;
   faceUp: Set<string>;
@@ -73,13 +76,13 @@ export function CategoryRow({
       {/* The row's divider: its label on a strip of paper pinned to the cork, and a rule running
           on across the row, so the board reads in groups. */}
       <legend className="mb-2 flex w-full items-center gap-2 short:mb-1 lg:[@media(max-height:900px)]:mb-1">
-        <span className="relative ml-1 inline-flex min-w-0 -rotate-1 flex-wrap items-baseline bg-panel px-2 py-1 font-mono text-xs tracking-wider text-ink uppercase shadow-[0_1px_3px_rgb(0_0_0/0.3)] short:py-0.5 lg:[@media(max-height:900px)]:py-0.5">
+        <span className={`relative ml-1 inline-flex min-w-0 -rotate-1 flex-wrap items-baseline bg-panel px-2 py-1 font-mono text-xs tracking-wider text-ink uppercase shadow-[0_1px_3px_rgb(0_0_0/0.3)] short:py-0.5 lg:[@media(max-height:900px)]:py-0.5 ${current ? 'ring-2 ring-cream' : ''}`} data-current-row={current ? '' : undefined}>
           <span className="font-display text-sm leading-none tracking-[0.12em]">{cat.label}</span>
           <LeftCount left={left} />
           <SolvedBadge on={left === 1} />
           {pickedCard && <span className="font-hand ml-2 text-sm leading-none text-accent-text normal-case">· {pickedCard.short}</span>}
         </span>
-        <span aria-hidden className="h-0.5 min-w-3 flex-1 rounded-full bg-panel/60 shadow-[0_1px_0_rgb(0_0_0/0.25)]" />
+        <span aria-hidden className={`h-0.5 min-w-3 flex-1 rounded-full shadow-[0_1px_0_rgb(0_0_0/0.25)] ${current ? 'bg-cream' : 'bg-panel/60'}`} />
       </legend>
       {/* Columns follow the room the row actually has (the board is a narrow column on a laptop): see COLS. */}
       <div className="@container">
@@ -104,6 +107,7 @@ export function CategoryRow({
               kind={kind}
               exhibit={String.fromCharCode(65 + i)}
               mark={mark}
+              digit={current && i < 9 ? i + 1 : undefined}
               selected={picked === card.id}
               answer={answer === card.id}
               out={out}

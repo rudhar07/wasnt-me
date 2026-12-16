@@ -11,7 +11,7 @@ import { useGameSounds, useSoundSetting } from '@/lib/sound';
 import { readJson, readStorage, removeStorage, writeJson, writeStorage } from '@/lib/storage';
 import { ANSWER_COL, autoMarks, cellKey, displayMark, loadNotebook, notebookKey, saveNotebook, type Mark, type NotebookData } from '@/lib/notebook';
 import type { Snapshot } from '@/lib/useRoom';
-import { ActionBar } from './ActionBar';
+import { ActionBar, pick, TURN_MOVES } from './ActionBar';
 import { useBottomBarHeight } from './useBottomBarHeight';
 import { YourTurnBanner } from './YourTurnBanner';
 import { Board } from './Board';
@@ -655,6 +655,14 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     </button>
   );
 
+  // Keyboard play: live while Make theory is mine to press. Enter does just what the button does;
+  // accusing has no shortcut, its stamp is always held down.
+  const picking = actions.makeTheory && !over && !TURN_MOVES.some((t) => snapshot.sending.includes(t));
+  const theoryByKey = () => {
+    if (!picking || !game.categories.every((cat) => selection[cat])) return;
+    send({ type: 'makeTheory', theory: pick(selection, game.categories) });
+  };
+
   const panel = (t: Tab, extra = '') => `${tab === t ? 'flex' : 'hidden'} lg:flex flex-col min-h-0 min-w-0 ${extra}`;
   // The page's one main landmark, headed with the case's name: the board, except on a phone,
   // where the section on screen is it. Kept on the board there, the Notebook, Log and Hand tabs had
@@ -795,7 +803,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         <section ref={boardRef} aria-label="Case board" {...mainOf('board')} className={panel('board', `gap-3 lg:overflow-y-auto lg:[@media(max-height:900px)]:gap-2 ${myMove ? 'turn-glow' : ''}`)}>
           {heading('board')}
           {phoneBar === null && !over && !lowDesk && turnNote('sticky top-0 z-10 shrink-0 [&>[data-pin]]:top-0 shadow-[0_4px_10px_rgb(0_0_0/0.35)]')}
-          <Board game={game} selection={selection} onSelect={setSelection} ruledOut={ruledOut} onCrossOut={crossOut} />
+          <Board game={game} selection={selection} onSelect={setSelection} ruledOut={ruledOut} onCrossOut={crossOut} picking={picking} onTheory={theoryByKey} />
           {/* A short laptop window (1280x800, 1366x768) has no height for the turn note on a line
               of its own above the board: it moves into the action bar, as on a phone. Waiting on
               someone else it's the bar's one line (the bar has nothing of mine to add then); asked

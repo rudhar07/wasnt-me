@@ -11,6 +11,7 @@ import { Pin } from './evidence/EvidenceArt';
 import { ReadyPill } from './board/ReadyPill';
 import { leftIn, SuspectMeter } from './board/SuspectMeter';
 import { bringClear } from './board/clearView';
+import { useBoardKeys } from './board/useBoardKeys';
 import { useCardCap } from './board/useCardCap';
 import { useSolvedHop } from './board/useSolvedHop';
 import { TheoryCard } from './board/TheoryCard';
@@ -21,6 +22,8 @@ export function Board({
   onSelect,
   ruledOut,
   onCrossOut,
+  picking,
+  onTheory,
 }: {
   game: PlayerView;
   selection: Selection;
@@ -29,6 +32,10 @@ export function Board({
   ruledOut: Set<string>;
   /** Right-click on a card: cross it out in the notebook, or bring it back. */
   onCrossOut?: (card: string) => void;
+  /** It's my turn to build a theory (and none is on its way): the keyboard shortcuts are live. */
+  picking: boolean;
+  /** Enter with every row picked: make the theory. */
+  onTheory: () => void;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -45,6 +52,7 @@ export function Board({
   const ready = cats.length > 0 && cats.every((cat) => !!selection[cat.id]);
   const wave = useSolvedHop(ready);
   useCardCap(frameRef, rowsRef);
+  const keys = useBoardKeys({ cats, selection, onSelect, active: picking, onTheory, rowsRef });
   const fewer = useFewerAnimations();
   /** Brings the first row after row `i` (else before it) with nothing picked into the clear part of the screen. */
   const showNextRow = (i: number) => {
@@ -150,6 +158,7 @@ export function Board({
           index={i}
           cat={cat}
           picked={selection[cat.id]}
+          current={keys.row === cat.id}
           ruledOut={ruledOut}
           hand={hand}
           faceUp={faceUp}
@@ -176,6 +185,13 @@ export function Board({
       </div>
 
       <MyTheories game={game} />
+      <style href="wm-board-keys" precedence="default">
+        {'@media (hover: hover) and (pointer: fine) { [data-parked]:focus-visible { outline-color: transparent !important; } }'}
+      </style>
+      {/* Filled only by the keyboard shortcuts, which move no focus: silent for everyone else. */}
+      <span className="sr-only" aria-live="polite" data-testid="keys-said">
+        {keys.said}
+      </span>
     </div>
     </div>
   );

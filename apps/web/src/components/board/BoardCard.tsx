@@ -22,6 +22,7 @@ export function BoardCard({
   kind,
   exhibit,
   mark,
+  digit,
   selected,
   answer = false,
   out,
@@ -46,6 +47,8 @@ export function BoardCard({
   exhibit: string;
   /** In your hand (a MINE sticky note) or face up for everyone (an ON THE TABLE tag). */
   mark: 'mine' | 'table' | null;
+  /** The number key that picks it, while its row is the keyboard's current one. */
+  digit?: number;
   selected: boolean;
   /** The case is closed and this is what it really was: an ANSWER stamp goes on it. */
   answer?: boolean;
@@ -328,6 +331,16 @@ export function BoardCard({
         {/* While picked, a red ring keeps pulsing out from the card's edge (scale and fade only, in CSS). */}
         {selected && !fewer && (
           <span aria-hidden className={`pointer-events-none absolute inset-0 top-1 rounded-sm ring-2 ring-accent-text/70 ${rings.pick}`} />
+        )}
+        {/* Its number key, on a little keycap (drawn only: the button's name stays the card's). */}
+        {digit !== undefined && (
+          <span
+            aria-hidden
+            data-digit={digit}
+            className="pointer-events-none absolute top-0 -left-1 z-[4] grid size-5 place-items-center rounded-sm border border-cream bg-panel font-ui text-xs leading-none font-bold text-cream shadow-[0_2px_0_rgb(0_0_0/0.5)]"
+          >
+            {digit}
+          </span>
         )}
         {burst > 0 && <Sparkles key={burst} />}
         {poofs > 0 && <Poof key={`poof-${poofs}`} />}
