@@ -848,7 +848,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         {/* On wide screens the log stops short of the notebook, leaving Alibi a strip of his own
             (he used to float over the bottom of the hand column and hide its last card). From
             1400px it sits under the board alone: the hand column runs the full height beside it,
-            so the last cards, Fewer animations and Leave room aren't cut off above the log, and
+            so the last cards and Leave room aren't cut off above the log, and
             the log lines up with the board instead of starting under the hand. */}
         <section ref={logRef} aria-label="Incident log" {...mainOf('log')} className={panel('log', 'lg:relative lg:col-span-2 lg:overflow-visible lg:pr-[76px] min-[87.5rem]:col-span-1 min-[87.5rem]:col-start-2')}>
           {heading('log')}
