@@ -35,6 +35,7 @@ import { LeaveButton, nextHostAfter } from './LeaveButton';
 import { LogGrip } from './log/LogGrip';
 import { logDefault, logExpanded, logMax, STRIP_H, useLogSize } from './log/useLogSize';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { useTextSize } from './settings/textSize';
 import { TopBar } from './TopBar';
 import { TurnNote } from './turn/TurnNote';
 import { focusActionArea } from './ui';
@@ -577,6 +578,13 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const [squeezed, setSqueezed] = useState<{ gameId: string; w: number; h: number } | null>(null);
   const logSlim = logH === null && squeezed?.gameId === game.gameId;
   const gameId = game.gameId;
+  // Bigger type makes the same board taller: measure it again, from the log at its own height.
+  const [textSize] = useTextSize();
+  const [fittedFor, setFittedFor] = useState(textSize);
+  if (fittedFor !== textSize) {
+    setFittedFor(textSize);
+    setSqueezed(null);
+  }
   useEffect(() => {
     const section = boardRef.current;
     if (!section || logH !== null || logSlim) return;
@@ -604,7 +612,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [logH, logSlim, gameId]);
+  }, [logH, logSlim, gameId, textSize]);
   // A bigger window may have room for the whole log again: try it at its own height once the
   // resize settles (the check above folds it straight back if not).
   useEffect(() => {
