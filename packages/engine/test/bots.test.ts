@@ -324,4 +324,17 @@ describe('an easy bot down to two answers', () => {
     expect(left[0]).not.toEqual(decoy);
     expect(botAction(view, 'easy', seededRng(1))).toEqual({ type: 'accuse', accusation: left[0] });
   });
+
+  it('asks something new rather than a theory it made a few turns ago', () => {
+    for (let g = 0; g < 60; g++) {
+      const { view, decoy } = twoLeft(`g${g}`, 9, (_, me, d) => [
+        { type: 'theory', player: me, theory: d },
+        { type: 'theory', player: me, theory: { ...d, [Object.keys(d)[1]!]: 'something_else' } },
+      ]);
+      view.players.find((p) => p.id === view.me!.id)!.wrongAccusations = 1; // no more hunches
+      const a = botAction(view, 'easy', seededRng(g + 1))!;
+      expect(a.type).toBe('makeTheory');
+      if (a.type === 'makeTheory') expect(a.theory).not.toEqual(decoy);
+    }
+  });
 });

@@ -73,11 +73,15 @@ export function botAction(view: PlayerView, level: BotLevel, rng: Rng): Action |
       const cat = cats[rng.int(cats.length)];
       if (cat) return { type: 'runLogs', category: cat.id, attr: cat.attributes[rng.int(cat.attributes.length)]!.id };
     }
-    // Even a casual player doesn't ask the very same thing twice in a row (if anything else is left to ask).
-    const last = lastOwnTheory(view);
+    // Even a casual player doesn't ask something it has asked before (the same people would answer
+    // the same way), and never twice in a row, as long as there's anything else left to ask.
+    const asked = ownTheories(view);
+    const last = asked.at(-1);
+    const askedBefore = new Set(asked);
     let theory = randomTheory(candidates, view.categories, rng);
-    for (let tries = 0; tries < 4 && last && theoryKey(theory, view.categories) === theoryKey(last, view.categories); tries++) {
-      theory = randomTheory(candidates, view.categories, rng);
+    for (let tries = 0; tries < 12 && askedBefore.has(theoryKey(theory, view.categories)); tries++) {
+      const other = randomTheory(candidates, view.categories, rng);
+      if (theoryKey(other, view.categories) !== last) theory = other;
     }
     return { type: 'makeTheory', theory };
   }
@@ -116,9 +120,9 @@ function namesShownCard(view: PlayerView, s: Selection): boolean {
   return view.log.some(({ event: e }) => e.type === 'disproved' && e.to === view.me?.id && !!e.card && cards.has(e.card));
 }
 
-function lastOwnTheory(view: PlayerView): Selection | null {
-  const e = view.log.findLast((l) => l.event.type === 'theory' && l.event.player === view.me?.id)?.event;
-  return e?.type === 'theory' ? e.theory : null;
+/** The theories this bot has made so far, oldest first (as `theoryKey`s). */
+function ownTheories(view: PlayerView): string[] {
+  return view.log.flatMap(({ event: e }) => (e.type === 'theory' && e.player === view.me?.id ? [theoryKey(e.theory, view.categories)] : []));
 }
 
 function noWrongGuessYet(view: PlayerView): boolean {
@@ -248,9 +252,7 @@ function sharpTurn(view: PlayerView, c: Case, candidates: Selection[], canRunLog
 
   // A repeated theory gets the same answers as last time, so don't waste a turn on it
   // (unless every option has been tried).
-  const tried = new Set(
-    view.log.flatMap((l) => (l.event.type === 'theory' && l.event.player === view.me?.id ? [theoryKey(l.event.theory, view.categories)] : [])),
-  );
+  const tried = new Set(ownTheories(view));
   const fresh = (t: Selection) => !tried.has(theoryKey(t, view.categories));
   const all = [...product(view.categories, options)];
   const pool = all.some(fresh) ? all.filter(fresh) : all;
