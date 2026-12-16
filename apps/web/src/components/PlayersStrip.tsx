@@ -105,7 +105,7 @@ export function PlayersStrip({
       <ul
         ref={list}
         tabIndex={scrolls ? 0 : undefined}
-        className="relative flex gap-3 overflow-x-auto overflow-y-hidden px-3 pt-3 pb-2 -outline-offset-4! short:pt-1.5 short:pb-1 lg:gap-5 lg:px-5 lg:pt-2"
+        className="relative flex gap-3 overflow-x-auto overflow-y-hidden pl-[max(0.75rem,env(safe-area-inset-left))] pr-3 pt-3 pb-2 -outline-offset-4! short:pt-1.5 short:pb-1 lg:gap-5 lg:px-5 lg:pt-2"
         aria-label="Players"
       >
         {game.players.map((p, i) => {

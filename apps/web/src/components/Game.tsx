@@ -791,7 +791,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       <div
         ref={gridRef}
         style={gridStyle}
-        className={`grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 short:px-2 short:pt-2 ${phoneBar ? 'pb-[calc(var(--bar-h)+88px)] short:pb-[calc(var(--bar-h)+4px)]' : 'pb-44'} lg:grid-cols-[var(--hand-w)_minmax(0,1fr)_var(--nb-w)] lg:grid-rows-[minmax(0,1fr)_var(--log-h)] lg:pb-3 lg:[--log-h:200px] lg:[@media(max-height:900px)]:[--log-h:132px] lg:[@media(max-height:900px)]:gap-2 lg:[@media(max-height:900px)]:py-2 ${logDrag ? 'cursor-row-resize select-none' : fewer ? '' : 'lg:transition-[grid-template-rows] lg:duration-300 lg:ease-out'}`}>
+        className={`grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 short:pt-2 short:pr-[max(0.5rem,env(safe-area-inset-right))] short:pl-[max(0.5rem,env(safe-area-inset-left))] ${phoneBar ? 'pb-[calc(var(--bar-h)+88px)] short:pb-[calc(var(--bar-h)+4px)]' : 'pb-44'} lg:grid-cols-[var(--hand-w)_minmax(0,1fr)_var(--nb-w)] lg:grid-rows-[minmax(0,1fr)_var(--log-h)] lg:pb-3 lg:[--log-h:200px] lg:[@media(max-height:900px)]:[--log-h:132px] lg:[@media(max-height:900px)]:gap-2 lg:[@media(max-height:900px)]:py-2 ${logDrag ? 'cursor-row-resize select-none' : fewer ? '' : 'lg:transition-[grid-template-rows] lg:duration-300 lg:ease-out'}`}>
         <aside aria-label="Hand and tips" {...mainOf('hand')} className={panel('hand', 'lg:row-span-1 lg:overflow-y-auto min-[87.5rem]:row-span-2')}>
           {heading('hand')}
           <HandPanel game={game} />
@@ -875,7 +875,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       </div>
 
       {/* Mobile: action bar pinned to the bottom */}
-      <div data-phone-action-bar className="fixed inset-x-0 bottom-0 z-30 border-t-4 border-frame bg-panel-2/95 shadow-[0_-4px_12px_rgb(28_26_23/0.18)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden short:min-[760px]:flex short:min-[760px]:items-center short:min-[760px]:gap-3 short:py-2 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div data-phone-action-bar className="fixed inset-x-0 bottom-0 z-30 border-t-4 border-frame bg-panel-2/95 shadow-[0_-4px_12px_rgb(28_26_23/0.18)] p-3 pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] backdrop-blur lg:hidden short:min-[760px]:flex short:min-[760px]:items-center short:min-[760px]:gap-3 short:py-2 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         {/* A sideways phone has height for little more than a row of cards: when it's wide enough
             the turn note sits beside the buttons instead of on a line of its own above them
             (narrower, it would wrap to four lines and take back what it saved). */}

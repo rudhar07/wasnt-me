@@ -110,7 +110,7 @@ export function TopBar({
   return (
     <header className="paper relative z-10 pt-[env(safe-area-inset-top)] shadow-[0_3px_8px_rgb(28_26_23/0.18)]">
       <TimeUpFlash secs={secs} />
-      <div className="flex items-center gap-2 px-3 py-2 sm:gap-3 short:py-1">
+      <div className="flex items-center gap-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] py-2 sm:gap-3 short:py-1">
         <span className="flex min-w-0 items-center gap-1.5 font-mono text-xs text-muted" title="Room code">
           <span className="hidden sm:inline-flex">
             <SweatingAlibi size={24} mood={myClockPanic ? 'panic' : 'shrug'} sweating={myClockPanic && secs !== null && secs > 0 && secs <= 5} />
