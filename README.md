@@ -15,7 +15,7 @@ plus CI, rate limits, error logging and phone fixes. The game also has:
   chat message, e.g. *"@cleaning-crew: if it was the Intern, it wasn't on the Rooftop."*
 - **Run the logs**: twice per game, spend your turn on a private yes/no question about the answer.
 - **Hindsight**: the reveal screen shows when each player could first have known the answer
-  (*"Arjun could have solved it on turn 7 and accused on turn 12."*).
+  (*"Rohan could have solved it on turn 7 and accused on turn 12."*).
 - **Sound and animations**: synthesized sound effects (muted by default, 🔇 in the top bar), card
   flips, a "your turn" banner, a shake on wrong accusations, and confetti for a win.
 
