@@ -442,6 +442,9 @@ async function handle(req: Request, env: Env, ctx: ExecutionContext): Promise<Re
         return new Response('Too many connections. Slow down.', { status: 429 });
       }
     },
+    // Rooms only speak websocket. A plain request would still wake (and leave a stored key in)
+    // a room for any name at all, with no code check and no rate limit.
+    onBeforeRequest: () => new Response('Not found', { status: 404 }),
   });
   return routed ?? new Response('Not found', { status: 404 });
 }

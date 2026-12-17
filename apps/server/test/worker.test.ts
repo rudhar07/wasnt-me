@@ -21,6 +21,13 @@ function call(path: string, init: RequestInit = {}, env: Partial<Env> = {}) {
 }
 
 describe('worker routes', () => {
+  it('turns away plain requests to a room before they reach it: rooms only speak websocket', async () => {
+    const { routePartykitRequest } = await import('partyserver');
+    await call('/parties/room/anything-at-all');
+    const opts = vi.mocked(routePartykitRequest).mock.calls.at(-1)![2] as { onBeforeRequest: (r: Request) => Response };
+    expect(opts.onBeforeRequest(new Request('https://api.example/parties/room/anything-at-all')).status).toBe(404);
+  });
+
   it('answers the health check', async () => {
     const res = await call('/api/health');
     expect(res.status).toBe(200);
