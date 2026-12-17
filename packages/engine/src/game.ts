@@ -722,7 +722,10 @@ function endGame(s: GameState, out: LogEntry[], reason: GameOverReason, winner: 
   s.turn.deadline = null;
   s.result = { reason, winner };
   log(s, out, { type: 'gameOver', reason, winner, answer: { ...s.answer } });
-  if (s.leaker && reason !== 'abandoned') {
+  // A Leaker who left mid-game had their hand put face-up, which gives them away (it holds a card
+  // from a theory they "couldn't disprove"): a vote then would be decided before it opened.
+  const leakerGone = s.players.some((p) => p.id === s.leaker && p.left);
+  if (s.leaker && reason !== 'abandoned' && !leakerGone) {
     // Leaker mode: everyone votes before the Leaker (and their lies) are revealed.
     s.vote = { open: true, deadline: now + VOTE_SECONDS * 1000, votes: {} };
   } else {

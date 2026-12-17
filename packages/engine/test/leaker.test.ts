@@ -321,6 +321,17 @@ describe('the vote and scoring', () => {
     expect(t.vote?.open).toBe(false);
   });
 
+  it('a Leaker who left mid-game is out in the open (their hand went face-up), so no vote is held', () => {
+    let s = leakerFour();
+    s = act(s, SYSTEM, { type: 'playerLeft', playerId: 'p3' }, 5_000);
+    s = endSolvedBy(s, 'p1');
+    expect(s.phase).toBe('GAME_OVER');
+    expect(s.vote?.open).toBe(false);
+    expect(s.scores).toEqual({ p1: POINTS.solved, p2: 0, p3: 0, p4: 0 });
+    expect(viewFor(s, 'p2').leaker).toBe('p3');
+    expect(availableActions(viewFor(s, 'p2')).vote).toBe(false);
+  });
+
   it('without Leaker mode the score is just +3 for solving', () => {
     const s = endSolvedBy(riggedFour(), 'p2');
     expect(s.vote).toBeNull();
