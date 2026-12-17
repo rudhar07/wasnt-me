@@ -29,6 +29,13 @@ export function InvitePanel({
   // browser). Say so, and select the link under the code so it can be copied by hand.
   const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');
   const linkRef = useRef<HTMLSpanElement>(null);
+  // One reset at a time: a second copy restarts the wait instead of the first one's ending it early.
+  const copiedTimer = useRef<number | undefined>(undefined);
+  const showCopied = (state: 'yes' | 'failed', ms: number) => {
+    setCopied(state);
+    window.clearTimeout(copiedTimer.current);
+    copiedTimer.current = window.setTimeout(() => setCopied('no'), ms);
+  };
   const [copies, setCopies] = useState(0);
   const [canShare, setCanShare] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
@@ -130,17 +137,15 @@ export function InvitePanel({
               try {
                 if (!navigator.clipboard) throw new Error('no clipboard');
                 await navigator.clipboard.writeText(link);
-                setCopied('yes');
+                showCopied('yes', 1500);
                 setCopies((n) => n + 1);
-                window.setTimeout(() => setCopied('no'), 1500);
               } catch {
-                setCopied('failed');
+                showCopied('failed', 4000);
                 const el = linkRef.current;
                 const sel = window.getSelection();
                 if (el && sel) {
                   sel.selectAllChildren(el);
                 }
-                window.setTimeout(() => setCopied('no'), 4000);
               }
             }}
           >
