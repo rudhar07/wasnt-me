@@ -955,11 +955,30 @@ describe('expiry, limits and validation', () => {
     // Not ROOM_FULL: the page takes that as "your seat is gone" and stops reconnecting, but a
     // seated player refused here still has their seat and should keep trying.
     expect(t.errors(refused[0]!)).toEqual(['TOO_MANY_CONNECTIONS']);
-    // The refused sockets get no updates afterwards; a known socket can still reconnect.
+    // The dropped sockets get no updates afterwards; a known socket can still reconnect.
+    const views = (id: string) => (t.sent.get(id) ?? []).filter((m) => m.type === 'view').length;
+    const before = views(refused[0]!);
     room.receive('c1', JSON.stringify({ type: 'updateSettings', settings: { turnSeconds: 0 } }), 2);
-    expect(t.sent.get(refused[0]!)!.some((m) => m.type === 'view')).toBe(false);
+    expect(views(refused[0]!)).toBe(before);
     room.connect('c1', 3);
     expect(t.closed.has('c1')).toBe(false);
+  });
+
+  it('a pile of sockets that never join cannot keep a seated player from getting back in', () => {
+    const { t, room, send, id } = setup(['Arjun', 'Priya', 'Rahul'], 0);
+    send('c1', { type: 'start' }, 0);
+    const priya = id('c2');
+    room.disconnect('c2', 1);
+    for (let i = 0; i < 100; i++) room.connect(`idle${i}`, 2);
+    // Priya reloads: a new socket, her seat still hers. The longest-idle anonymous one makes way.
+    room.connect('c2b', 5_000);
+    send('c2b', { type: 'join', token: tok('Priya'), name: 'Priya', avatar: AV }, 5_000);
+    expect(t.errors('c2b')).toEqual([]);
+    expect(t.last('c2b').room.you!.id).toBe(priya);
+    expect(t.closed.get('idle0')).toBe(4009);
+    // Joined players are never the ones dropped.
+    expect(t.closed.has('c1')).toBe(false);
+    expect(t.closed.has('c3')).toBe(false);
   });
 
   it('answers every frame it drops for going too fast, so no move is lost without a word', () => {

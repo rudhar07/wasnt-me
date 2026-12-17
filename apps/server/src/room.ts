@@ -255,6 +255,17 @@ export class RoomCore {
       return;
     }
     if (!this.conns.has(connId) && this.conns.size >= MAX_CONNECTIONS) {
+      // Make room by dropping the longest-open socket that never joined: otherwise a pile of idle
+      // ones (anyone with the link can open them) keeps a seated player from getting back in.
+      for (const [id, c] of this.conns) {
+        if (c.memberId) continue;
+        this.conns.delete(id);
+        this.sendError(id, 'TOO_MANY_CONNECTIONS', 'Too many open connections to this room. Retrying…');
+        this.transport.close(id, 4009, 'Too many connections');
+        break;
+      }
+    }
+    if (!this.conns.has(connId) && this.conns.size >= MAX_CONNECTIONS) {
       // Every update is rendered and sent once per socket; a flood of idle ones would multiply that.
       // Not ROOM_FULL: the page treats that as final, and a seated player refused here still has their seat.
       this.sendError(connId, 'TOO_MANY_CONNECTIONS', 'Too many open connections to this room. Retrying…');
