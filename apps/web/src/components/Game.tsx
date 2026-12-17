@@ -930,6 +930,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         game={game}
         initial={accuseInitial}
         accusationsLeft={actions.accusationsLeft}
+        clockOffset={clockOffset}
         ruledOut={ruledOut}
         onClose={() => setAccuseOpen(false)}
         onConfirm={(accusation) => {

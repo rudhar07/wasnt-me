@@ -244,6 +244,8 @@ type AccuseProps = {
   game: PlayerView;
   initial: Selection;
   accusationsLeft: number;
+  /** Server time minus this device's clock, as the turn deadline is in server time. */
+  clockOffset: number;
   onClose: () => void;
   /** Return false when the accusation couldn't be sent (socket down), so the dialog stays open to try again. */
   onConfirm: (s: Selection) => boolean;
@@ -281,7 +283,7 @@ export function AccuseModal(props: AccuseProps) {
   return props.open ? <AccuseDialog {...props} /> : null;
 }
 
-function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, ruledOut }: AccuseProps) {
+function AccuseDialog({ game, initial, accusationsLeft, clockOffset, onClose, onConfirm, ruledOut }: AccuseProps) {
   const [sel, setSel] = useState<Selection>(initial);
   const [step, setStep] = useState<'pick' | 'confirm'>('pick');
   // The rubber stamp has landed on the folder (a held stamp waits a beat so you see it land). It's
@@ -523,7 +525,7 @@ function AccuseDialog({ game, initial, accusationsLeft, onClose, onConfirm, rule
                     playIfOn('stamp');
                     // With the turn clock about to run out there's no beat to spare: send it now, or
                     // a stamp that landed in time reaches the server too late to count.
-                    const left = game.turn.deadline === null ? Infinity : game.turn.deadline - Date.now();
+                    const left = game.turn.deadline === null ? Infinity : game.turn.deadline - (Date.now() + clockOffset);
                     if (left < LAST_MOMENT_MS) confirm();
                     else window.setTimeout(confirm, fewer ? 250 : 480);
                   }}
