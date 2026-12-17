@@ -2,7 +2,7 @@
 
 import { activeCategories, availableActions, categoryOfCard, findCard, gameCase, PIP_TURNS, selectionText, type PlayerView, type Selection } from '@wasnt-me/engine';
 import { AnimatePresence, motion, type Variants } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { chatTime, clueMessage, logQuestions, senderIcon, type LogQuestion, type LogResult } from '@/lib/clues';
 import { nameOf } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
@@ -292,6 +292,10 @@ function AccuseDialog({ game, initial, accusationsLeft, clockOffset, onClose, on
   const [stamped, setStamped] = useState(false);
   // Bumped when an accusation couldn't go out: a fresh stamp (a fired one never fires again).
   const [tries, setTries] = useState(0);
+  // The beat between the stamp landing and the accusation going out: called off if the dialog
+  // closes first (the turn ran out, or the game ended), so nothing goes out after it.
+  const stampTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(stampTimer.current), []);
   const confirm = () => {
     if (onConfirm(sel)) return;
     setStamped(false);
@@ -527,7 +531,7 @@ function AccuseDialog({ game, initial, accusationsLeft, clockOffset, onClose, on
                     // a stamp that landed in time reaches the server too late to count.
                     const left = game.turn.deadline === null ? Infinity : game.turn.deadline - (Date.now() + clockOffset);
                     if (left < LAST_MOMENT_MS) confirm();
-                    else window.setTimeout(confirm, fewer ? 250 : 480);
+                    else stampTimer.current = window.setTimeout(confirm, fewer ? 250 : 480);
                   }}
                 />
               </div>
