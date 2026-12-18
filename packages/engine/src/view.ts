@@ -149,7 +149,7 @@ export function availableActions(view: PlayerView): AvailableActions {
     // (A Leaker-mode "pass" step has no valid cards: there's nothing to do but wait.)
     disprove: !!me && view.phase === 'AWAITING_DISPROVE' && view.pending?.disprover === me.id && !!view.pending.validCards?.length && !view.pending.lied,
     lie: !!me && view.phase === 'AWAITING_DISPROVE' && view.pending?.disprover === me.id && !!view.pending.canLie,
-    vote: !!me && !!p && !p.left && view.phase === 'GAME_OVER' && !!view.vote?.open && !view.vote.gone.includes(me.id),
+    vote: !!me && !!p && !p.left && view.phase === 'GAME_OVER' && !!view.vote?.open && !view.vote.gone?.includes(me.id),
     runLogs: myTurn && view.phase === 'TURN' && !!p && p.logsUsed < LOGS_PER_GAME,
     logsLeft: p ? Math.max(0, LOGS_PER_GAME - p.logsUsed) : 0,
     accusationsLeft: p ? Math.max(0, MAX_WRONG_ACCUSATIONS - p.wrongAccusations) : 0,

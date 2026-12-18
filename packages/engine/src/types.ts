@@ -467,8 +467,11 @@ export interface ViewVote {
   mine: PlayerId | null;
   /** Everyone's votes, once voting has closed. */
   votes: Record<PlayerId, PlayerId> | null;
-  /** Who left while the vote was open (no longer waited for, and can't vote now). */
-  gone: PlayerId[];
+  /**
+   * Who left while the vote was open (no longer waited for, and can't vote now). Optional: a page
+   * can be newer than the server it talks to.
+   */
+  gone?: PlayerId[];
 }
 
 export interface PlayerView {
