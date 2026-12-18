@@ -217,6 +217,26 @@ describe('game flow through the room', () => {
     }
   });
 
+  it('renaming in the lobby between games renames their scoreboard row too', () => {
+    const { t, send } = setup();
+    send('c1', { type: 'start' });
+    for (let i = 0; i < 50 && t.last('c1').game!.phase !== 'GAME_OVER'; i++) {
+      const g = t.last('c1').game!;
+      const conn = ['c1', 'c2', 'c3'].find((c) => t.last(c).room.you!.id === g.turn.playerId)!;
+      // Any accusation will do: right ends it, wrong ones soon run everyone out of tries (a cold case).
+      const c = getCase(g.caseId);
+      send(conn, { type: 'accuse', accusation: Object.fromEntries(g.categories.map((cat) => [cat, c.categories.find((x) => x.id === cat)!.cards[0]!.id])) });
+    }
+    expect(t.last('c1').game!.phase).toBe('GAME_OVER');
+    send('c1', { type: 'rematch' });
+    const panda = { emoji: '🐼', color: '#38BDF8' };
+    send('c2', { type: 'join', token: tok('Priya'), name: 'Pree', avatar: panda });
+    const room = t.last('c1').room;
+    expect(room.members.map((m) => m.name)).toContain('Pree');
+    const row = room.scoreboard.find((e) => e.id === room.members.find((m) => m.name === 'Pree')!.id)!;
+    expect(row).toMatchObject({ name: 'Pree', avatar: panda });
+  });
+
   it('spectators who join mid-game see only the public view and get a seat at the rematch', () => {
     const { t, send, join, room } = setup();
     send('c1', { type: 'start' });

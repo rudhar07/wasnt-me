@@ -682,6 +682,12 @@ export class RoomCore {
         if (renamed !== m.name || avatar.emoji !== m.avatar.emoji || avatar.color !== m.avatar.color) this.touch(now);
         m.name = renamed;
         m.avatar = { ...avatar };
+        // Their row on the room's scoreboard goes by the new name too, not the old one till the next game ends.
+        const entry = this.s.scoreboard.find((e) => e.id === m!.id);
+        if (entry) {
+          entry.name = renamed;
+          entry.avatar = { ...avatar };
+        }
       }
       m.disconnectedAt = null;
       conn.memberId = m.id;
