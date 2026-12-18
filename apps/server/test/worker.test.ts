@@ -77,6 +77,14 @@ describe('worker routes', () => {
     expect((await call('/api/admin/feedback', { headers: { Authorization: 'Bearer nope' } }, env)).status).toBe(401);
   });
 
+  it('refuses a bug update with no resolved flag instead of reopening the bug', async () => {
+    const env = { DB: fakeD1(), ADMIN_PASSWORD: 'pw' };
+    const auth = { Authorization: 'Bearer pw' };
+    for (const body of ['', 'garbage', '{}', '{"resolved":"yes"}']) {
+      expect((await call('/api/admin/errors/1', { method: 'PATCH', headers: auth, body }, env)).status).toBe(400);
+    }
+  });
+
   it('keys rate limits per client IP and per route', async () => {
     const keys: string[] = [];
     const limiter = { limit: async ({ key }: { key: string }) => (keys.push(key), { success: false }) } as RateLimit;

@@ -353,7 +353,9 @@ async function handleAdmin(req: Request, env: Env, url: URL): Promise<Response> 
   const id = Number(parts[1]);
   if (req.method === 'PATCH' && parts[0] === 'errors' && Number.isInteger(id)) {
     const body = (await readJson(req)) as { resolved?: unknown } | null;
-    await setErrorResolved(db, id, body?.resolved === true);
+    // A missing or garbled body isn't "unresolve": say so rather than quietly reopen the bug.
+    if (typeof body?.resolved !== 'boolean') return json(req, env, { error: 'Send { resolved: true | false }.' }, 400);
+    await setErrorResolved(db, id, body.resolved);
     return json(req, env, { ok: true });
   }
   if (req.method === 'PATCH' && parts[0] === 'feedback' && Number.isInteger(id)) {
