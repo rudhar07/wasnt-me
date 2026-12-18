@@ -385,7 +385,9 @@ export function useRoom(code: string, profile: Profile | null) {
     const t = window.setTimeout(
       () =>
         updateIntents((prev) => {
-          const kept = expire(prev, Date.now());
+          // Never judged before `at`: a timer that fires a hair early (or a clock nudged back) would
+          // expire nothing, leave `intents` unchanged, and so never be set again.
+          const kept = expire(prev, Math.max(Date.now(), at));
           lapsedRef.current = [...lapsedRef.current, ...lapse(prev.filter((i) => !kept.includes(i)))];
           return kept;
         }),
