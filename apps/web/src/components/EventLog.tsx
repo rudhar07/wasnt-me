@@ -66,6 +66,12 @@ export function EventLog({
     if (atBottom.current) toBottom();
     else if (added > 0) setMissed((n) => n + added);
   }, [lines.length]);
+  // A rematch starts a new log: the old game's "new lines" count means nothing in it.
+  useEffect(() => {
+    seenCount.current = lines.length;
+    toBottom();
+    // Only on a new game; lines.length is just the count it starts from.
+  }, [game.gameId]);
   // Stay on the newest line when the log itself changes size: shrunk back from Expand, or
   // shown again (a hidden phone tab can't be scrolled, so lines that came in meanwhile would
   // open on the oldest page of the log instead).
