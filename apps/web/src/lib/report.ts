@@ -5,6 +5,8 @@
 import { serverConfig } from './config';
 
 const MAX_REPORTS = 8;
+/** Under the server's 4096-byte cap on an error report (MAX_LOG_BYTES), with room to spare. */
+const MAX_REPORT_BYTES = 4000;
 const sent = new Set<string>();
 
 /** The stack's frame lines (Chrome "    at …", Firefox/Safari "fn@url:line:col"), without the message line. */
@@ -54,14 +56,23 @@ export function reportError(kind: string, err: unknown, digest?: string, where?:
   const key = `${kind}:${message}`;
   if (sent.has(key)) return;
   sent.add(key);
-  const body = JSON.stringify({
-    kind,
-    message,
-    stack: stack?.slice(0, 2000),
-    path: window.location.pathname,
-    ua: navigator.userAgent.slice(0, 200),
-    digest,
-  });
+  // The server refuses a report over MAX_REPORT_BYTES outright (before it trims anything): cut the
+  // message to what it keeps, and the stack until the whole report fits.
+  const build = (stackChars: number) =>
+    JSON.stringify({
+      kind,
+      message: message.slice(0, 500),
+      stack: stack?.slice(0, stackChars),
+      path: window.location.pathname.slice(0, 120),
+      ua: navigator.userAgent.slice(0, 200),
+      digest,
+    });
+  let stackChars = 2000;
+  let body = build(stackChars);
+  while (new TextEncoder().encode(body).length > MAX_REPORT_BYTES && stackChars > 0) {
+    stackChars = Math.floor(stackChars / 2);
+    body = build(stackChars);
+  }
   try {
     void fetch(`${serverConfig().httpOrigin}/api/log`, {
       method: 'POST',
