@@ -476,7 +476,8 @@ function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room:
   const eligible = game.players.filter((p) => !p.left && (room.members.some((m) => m.id === p.id) || vote.voted.includes(p.id)));
 
   if (vote.open) {
-    const canVote = !!game.me && !game.me.left;
+    // Left during the vote and came back: no longer waited for, so there's no vote to cast.
+    const canVote = !!game.me && !game.me.left && !vote.gone.includes(game.me.id);
     return (
       <section className="paper p-4 shadow-[inset_0_4px_0_var(--color-warn)]" data-testid="leaker-vote">
         {/* Says plainly that the game isn't quite over: this vote comes before points and the rematch. */}

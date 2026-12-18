@@ -260,7 +260,7 @@ describe('vote and lie (Leaker mode)', () => {
   it('marks my vote as cast, and keeps a changed-back vote on screen', () => {
     const base = seen(newGame(), 'p1');
     const g = base.game!;
-    const open: ServerState = { ...base, game: { ...g, phase: 'GAME_OVER', vote: { open: true, deadline: null, voted: [], mine: null, votes: null } } };
+    const open: ServerState = { ...base, game: { ...g, phase: 'GAME_OVER', vote: { open: true, deadline: null, voted: [], mine: null, votes: null, gone: [] } } };
     const a = intent({ type: 'vote', playerId: 'p2' }, open);
     expect(applyIntents(open, [a], 0).game!.vote).toMatchObject({ mine: 'p2', voted: ['p1'] });
     const votedP2: ServerState = { ...open, game: { ...open.game!, vote: { ...open.game!.vote!, voted: ['p1'], mine: 'p2' } } };

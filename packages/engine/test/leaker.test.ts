@@ -315,6 +315,9 @@ describe('the vote and scoring', () => {
     expect(t.log.some((e) => e.event.type === 'playerLeft')).toBe(false);
     expectError(t, SYSTEM, { type: 'playerLeft', playerId: 'p3' }, 'NOT_ALLOWED');
     expectError(t, 'p3', { type: 'vote', playerId: 'p1' }, 'NOT_A_PLAYER');
+    // So a page they come back to doesn't offer them a vote that can only fail.
+    expect(availableActions(viewFor(t, 'p3')).vote).toBe(false);
+    expect(availableActions(viewFor(t, 'p1')).vote).toBe(true);
     t = act(t, 'p1', { type: 'vote', playerId: 'p3' });
     t = act(t, 'p2', { type: 'vote', playerId: 'p3' });
     t = act(t, 'p4', { type: 'vote', playerId: 'p3' });
