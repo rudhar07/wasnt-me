@@ -12,7 +12,8 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   const path = usePathname();
   const away = path !== '/';
   // Only a room has a seat and a hand to keep: on the start page or the dashboard there's none.
-  const inRoom = /^\/[A-Z]{4}$/.test(path ?? '');
+  // Either case: a lowercase room link puts its capitals in the address bar itself, behind Next's back.
+  const inRoom = /^\/[a-z]{4}$/i.test(path ?? '');
   return (
     <main className="desk flex min-h-dvh w-full items-center justify-center px-4 py-8">
     <div className="paper relative flex w-full max-w-sm flex-col items-center gap-4 px-5 pt-8 pb-6 text-center" style={{ rotate: '1deg' }}>
