@@ -694,6 +694,14 @@ export class RoomCore {
       return false;
     }
     if (this.s.members.length >= MAX_MEMBERS) {
+      // Full, but someone only watching has already gone (tab closed): they'd be let go once their
+      // grace ran out anyway, so make room now rather than turn a friend away for five minutes.
+      const gone = this.s.members
+        .filter((x) => x.role === 'spectator' && !x.bot && x.disconnectedAt !== null && !this.isConnected(x.id))
+        .sort((a, b) => a.disconnectedAt! - b.disconnectedAt!)[0];
+      if (gone) this.depart(gone, now);
+    }
+    if (this.s.members.length >= MAX_MEMBERS) {
       this.sendError(connId, 'ROOM_FULL', 'This room is full.');
       return false;
     }

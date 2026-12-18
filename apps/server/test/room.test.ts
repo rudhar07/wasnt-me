@@ -513,6 +513,23 @@ describe('a full table', () => {
     join('c17', 'Latecomer', 0);
     expect(t.errors('c17')).toEqual(['ROOM_FULL']);
   });
+
+  it('a full room makes way for a newcomer by letting go of a spectator who has already gone', () => {
+    const names = Array.from({ length: 16 }, (_, i) => `Player${i}`);
+    const { t, room, join } = setup(names, 0);
+    // Two watchers close their tabs; seated players who drop keep their places.
+    room.disconnect('c1', 1_000);
+    room.disconnect('c10', 2_000);
+    room.disconnect('c9', 3_000);
+    join('c17', 'Latecomer', 4_000);
+    expect(t.errors('c17')).toEqual([]);
+    const members = t.last('c17').room.members.map((m) => m.name);
+    expect(members).toContain('Latecomer');
+    expect(members).not.toContain('Player9'); // the one gone longest
+    expect(members).toContain('Player8');
+    expect(members).toContain('Player0'); // a seated player, away, is never the one let go
+    expect(members.length).toBe(16);
+  });
 });
 
 describe('bots', () => {
