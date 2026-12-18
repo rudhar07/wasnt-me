@@ -193,6 +193,10 @@ export class RoomServer extends Server<Env> {
       const msg: ServerMessage = { type: 'error', code: 'ROOM_NOT_FOUND', message: "That room doesn't exist (or it expired)." };
       conn.send(JSON.stringify(msg));
       conn.close(4004, 'Room not found');
+      // Waking this object stored its name (partyserver does that on start): a code nobody made,
+      // or an old link to an expired room, mustn't leave that behind for good.
+      if (this.core) await this.save();
+      else await this.ctx.storage.deleteAll();
       return;
     }
     const prev = this.live.get(conn.id);

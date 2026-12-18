@@ -64,6 +64,17 @@ async function server() {
 const AV = { emoji: '🦊', color: '#FF5A36' };
 
 describe('room server', () => {
+  it('a socket to a code nobody made is turned away and leaves nothing stored', async () => {
+    const storage = fakeStorage();
+    const s = new (RoomServer as unknown as new () => InstanceType<typeof RoomServer>)();
+    Object.assign(s, { ctx: { storage, waitUntil: () => undefined }, env: {} });
+    storage.data.set('__ps_name', 'ZZZZ');
+    const c = conn('a');
+    await s.onConnect(c as never);
+    expect(c.sent.map((m) => JSON.parse(m).code)).toEqual(['ROOM_NOT_FOUND']);
+    expect(storage.data.size).toBe(0);
+  });
+
   it('tells the sender when handling their message throws, and still answers the next one', async () => {
     const { s } = await server();
     const c = conn('a');
