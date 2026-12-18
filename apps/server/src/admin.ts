@@ -157,7 +157,8 @@ export async function playerHash(device: string, salt = PLAYER_SALT): Promise<st
 /** Errors that are "the same bug" share a fingerprint (numbers and ids are normalised away). */
 export function fingerprint(e: Pick<ErrorReport, 'source' | 'kind' | 'message' | 'path'>): string {
   const msg = e.message.replace(/\b[0-9a-f]{8,}\b/gi, '#').replace(/\d+/g, '#').slice(0, 200);
-  const path = (e.path ?? '').replace(/^\/[A-Z]{4}$/, '/:room');
+  // Room links work in any case (/abcd opens ABCD), and the page reports the path as typed.
+  const path = (e.path ?? '').replace(/^\/[a-z]{4}$/i, '/:room');
   const text = `${e.source}|${e.kind}|${msg}|${path}`;
   // FNV-1a, 2 rounds → 16 hex chars.
   let h1 = 0x811c9dc5;

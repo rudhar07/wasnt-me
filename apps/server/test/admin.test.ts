@@ -37,6 +37,7 @@ describe('error fingerprints', () => {
     const a = fingerprint({ source: 'client', kind: 'error', message: 'Cannot read 12 of game a1b2c3d4e5', path: '/KXRT' });
     const b = fingerprint({ source: 'client', kind: 'error', message: 'Cannot read 99 of game ffff00001111', path: '/ABCD' });
     expect(a).toBe(b);
+    expect(fingerprint({ source: 'client', kind: 'error', message: 'Cannot read 12 of game a1b2c3d4e5', path: '/qrst' })).toBe(a);
     expect(a).toMatch(/^[0-9a-f]{16}$/);
     expect(fingerprint({ source: 'server', kind: 'error', message: 'Cannot read 12 of game a1b2c3d4e5', path: '/KXRT' })).not.toBe(a);
   });
