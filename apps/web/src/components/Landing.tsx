@@ -36,7 +36,6 @@ export function Landing() {
   const [code, setCode] = useState('');
   // Which start button is on its way: the one tapped says so, not the other.
   const [opening, setOpening] = useState<'room' | 'solo' | null>(null);
-  const busy = opening !== null;
   // The buttons come from the server before the page's scripts run: a tap then does nothing at
   // all. Keep the room buttons off until the page is live, so an early tap waits instead.
   const [live, setLive] = useState(false);
@@ -46,6 +45,9 @@ export function Landing() {
   // Set once the room is ready, so the page sinks back as the room loads in. (It shrinks rather
   // than grows: a full-width page scaled up would spill past the edge of a narrow phone.)
   const [leaving, setLeaving] = useState(false);
+  // On its way into a room (being made, or joined): every other start button waits. A room made
+  // while a join was loading would pull them out of their friend's room into an empty one.
+  const busy = opening !== null || leaving;
   const [codeFocused, setCodeFocused] = useState(false);
   // The whole code selected (Ctrl/Cmd+A, a double tap): the next key replaces all four letters.
   const [codeAll, setCodeAll] = useState(false);
@@ -72,6 +74,7 @@ export function Landing() {
   // With `solo`, the lobby sees the flag and fills the table with bots straight away. Any other
   // room clears it, so a solo start that failed never leaks bots into the next normal room.
   async function createRoom(solo = false) {
+    if (busy) return;
     setSoloFlag(null);
     setOpening(solo ? 'solo' : 'room');
     setError(null);
