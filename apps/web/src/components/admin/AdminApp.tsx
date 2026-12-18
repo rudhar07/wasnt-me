@@ -754,7 +754,9 @@ function useList<T extends { id: number }>(api: Api, path: string, fits: (r: T) 
     [api, path],
   );
   const loadMore = async () => {
-    if (!next) return;
+    // `next` is still the old filter's cursor until the new filter's first page lands: paging from
+    // it would add the wrong rows and skip the ones in between.
+    if (!next || shownFor.current !== path) return;
     const n = seq.current;
     setLoadingMore(true);
     try {
