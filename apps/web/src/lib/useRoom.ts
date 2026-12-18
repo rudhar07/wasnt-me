@@ -103,6 +103,8 @@ export function useRoom(code: string, profile: Profile | null) {
   const probeRef = useRef<() => void>(() => {});
   /** A move went out and the server hasn't said anything since: if the socket drops now, it may be lost. */
   const unackedRef = useRef(false);
+  /** Leave was sent on this page: if the socket drops before LEFT comes back, go home, don't rejoin. */
+  const leavingRef = useRef(false);
   /** When this page last sent a reaction (see the error handler: an older server refuses them). */
   const reactedAtRef = useRef(0);
   const profileRef = useRef<Profile | null>(profile);
@@ -147,6 +149,7 @@ export function useRoom(code: string, profile: Profile | null) {
     // the mark itself, not by time, so a clock change between tabs can't misjudge it.
     const markAtOpen = readStorage(LEFT_KEY);
     let terminal = false;
+    leavingRef.current = false;
     // Once a view names us, we're in: a later ROOM_FULL can only be a refused bot, not our seat.
     let joined = false;
     // We've been seated on some socket before: the anonymous view a new socket gets before our
@@ -186,6 +189,8 @@ export function useRoom(code: string, profile: Profile | null) {
     const onOpen = () => {
       // You left from another tab while this one was offline: don't rejoin.
       if (leftSince(code, markAtOpen)) return goneHome();
+      // Redialled while our Leave was unanswered: we meant to go, so go.
+      if (leavingRef.current) return goneHome();
       connection++;
       heardAt = Date.now();
       pingAt = null;
@@ -199,6 +204,12 @@ export function useRoom(code: string, profile: Profile | null) {
       lapsedRef.current = [...lapsedRef.current, ...lapse(intentsRef.current)];
       updateIntents(() => []);
       if (terminal) return;
+      if (leavingRef.current) {
+        // The answer to our Leave got lost with the socket. Rejoining would put us back in the room
+        // we just left (as a new member if the leave did land), so take it as done.
+        writeJson(LEFT_KEY, { code, at: Date.now(), id: leftMarkId() } satisfies LeftMark);
+        return goneHome();
+      }
       setStatus('reconnecting');
       if (unackedRef.current) {
         unackedRef.current = false;
@@ -364,6 +375,7 @@ export function useRoom(code: string, profile: Profile | null) {
         return false;
       }
       ws.send(JSON.stringify(msg));
+      if (msg.type === 'leave') leavingRef.current = true;
       unackedRef.current = true;
       // Show it straight away; the server's next views confirm it or take it back.
       const base = serverRef.current;
