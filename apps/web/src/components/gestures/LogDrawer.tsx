@@ -122,11 +122,13 @@ function LogDrawerImpl({ game, unread = 0, onSeen }: { game: PlayerView; unread?
   const shown = open || dragging;
   const drawn = shown || closing;
   // Lines already there when the drawer opens just sit; ones that arrive while it's out drop in.
-  const [seenAt, setSeenAt] = useState(0);
+  // Kept with its game: log numbers start again in a rematch, so the last game's mark would hide them.
+  const [seen, setSeen] = useState({ gameId: game.gameId, seq: 0 });
+  const seenAt = seen.gameId === game.gameId ? seen.seq : 0;
   const lastSeq = game.log.at(-1)?.seq ?? 0;
   useEffect(() => {
-    if (!shown) setSeenAt(lastSeq);
-  }, [shown, lastSeq]);
+    if (!shown) setSeen({ gameId: game.gameId, seq: lastSeq });
+  }, [shown, lastSeq, game.gameId]);
   // Lines that drop in while it's out have been seen too: they mustn't come back as unread on shutting it.
   const seenRef = useRef(onSeen);
   seenRef.current = onSeen;
@@ -220,7 +222,7 @@ function LogDrawerImpl({ game, unread = 0, onSeen }: { game: PlayerView; unread?
         {/* Focusable, so a keyboard can scroll it with the arrow keys (Tab stays inside the drawer). */}
         <ol tabIndex={0} aria-label="Incident log, newest first" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
           {drawn &&
-            lines.map((l, i) =>
+            lines.map((l) =>
               l.icon === 'turn' ? (
                 <li key={`${game.gameId}:${l.seq}`} className="px-2 pt-3 pb-1 font-mono text-[10px] tracking-widest text-ink/75 uppercase">
                   {l.text}
@@ -229,7 +231,7 @@ function LogDrawerImpl({ game, unread = 0, onSeen }: { game: PlayerView; unread?
                 <motion.li
                   key={`${game.gameId}:${l.seq}`}
                   initial={fewer || l.seq <= seenAt ? false : { y: -40, opacity: 0, rotate: -3 }}
-                  animate={{ y: 0, opacity: 1, rotate: i % 2 ? 0.6 : -0.6 }}
+                  animate={{ y: 0, opacity: 1, rotate: l.seq % 2 ? 0.6 : -0.6 }}
                   transition={{ type: 'spring', stiffness: 520, damping: 30 }}
                   className={`index-card ruled relative mt-1.5 flex gap-2 rounded-sm bg-paper text-paper-ink px-3 py-2 font-ui text-[13px] leading-relaxed shadow-[0_2px_4px_rgba(0,0,0,0.2)] ${TONE[l.tone]}`}
                 >
