@@ -131,7 +131,7 @@ export function Board({
 
       {current && theoryStatus && game.phase !== 'GAME_OVER' && (
         // A new theory starts folded (or open, while it's being asked about) whatever the last one was.
-        <TheoryCard key={`${game.turn.number}:${current.theorist}`} game={game} status={theoryStatus} />
+        <TheoryCard key={`${game.gameId}:${game.turn.number}:${current.theorist}`} game={game} status={theoryStatus} />
       )}
       </div>
 
