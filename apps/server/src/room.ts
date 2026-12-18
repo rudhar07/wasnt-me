@@ -678,7 +678,7 @@ export class RoomCore {
     if (m) {
       // Reconnect (or a second tab): same member, same seat, same hand.
       if (!this.s.game && name) {
-        const renamed = this.uniqueName(name, m.id);
+        const renamed = this.uniqueName(name, m.id, this.boardNamesOfOthers(m.id));
         if (renamed !== m.name || avatar.emoji !== m.avatar.emoji || avatar.color !== m.avatar.color) this.touch(now);
         m.name = renamed;
         m.avatar = { ...avatar };
@@ -718,7 +718,7 @@ export class RoomCore {
     m = {
       id: back ?? this.newMemberId(),
       token,
-      name: this.uniqueName(name, null),
+      name: this.uniqueName(name, null, this.boardNamesOfOthers(back)),
       avatar: { ...avatar },
       role: seated ? 'player' : 'spectator',
       joinedAt: now,
@@ -1175,6 +1175,14 @@ export class RoomCore {
         free -= 1;
       }
     }
+  }
+
+  /**
+   * Names on the scoreboard of people no longer in the room (their rows stay): taken too, or the
+   * board would show two identical rows. `self` is the row that is theirs (someone coming back).
+   */
+  private boardNamesOfOthers(self: PlayerId | null): string[] {
+    return this.s.scoreboard.filter((e) => e.id !== self && !this.member(e.id)).map((e) => e.name);
   }
 
   private uniqueName(base: string, selfId: PlayerId | null, alsoTaken: readonly string[] = []): string {

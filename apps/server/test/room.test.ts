@@ -237,6 +237,23 @@ describe('game flow through the room', () => {
     expect(row).toMatchObject({ name: 'Pree', avatar: panda });
   });
 
+  it("a newcomer can't take the name of someone who left but still has a scoreboard row", () => {
+    const { t, send, join } = setup();
+    send('c1', { type: 'start' });
+    for (let i = 0; i < 50 && t.last('c1').game!.phase !== 'GAME_OVER'; i++) {
+      const g = t.last('c1').game!;
+      const conn = ['c1', 'c2', 'c3'].find((c) => t.last(c).room.you!.id === g.turn.playerId)!;
+      const c = getCase(g.caseId);
+      send(conn, { type: 'accuse', accusation: Object.fromEntries(g.categories.map((cat) => [cat, c.categories.find((x) => x.id === cat)!.cards[0]!.id])) });
+    }
+    send('c1', { type: 'rematch' });
+    send('c2', { type: 'leave' });
+    join('c4', 'Priya', 1_000, tok('another-priya'));
+    const room = t.last('c1').room;
+    expect(room.members.map((m) => m.name)).toEqual(['Arjun', 'Rahul', 'Priya 2']);
+    expect(room.scoreboard.filter((e) => e.name === 'Priya')).toHaveLength(1);
+  });
+
   it('spectators who join mid-game see only the public view and get a seat at the rematch', () => {
     const { t, send, join, room } = setup();
     send('c1', { type: 'start' });
