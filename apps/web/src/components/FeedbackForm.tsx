@@ -49,6 +49,9 @@ export default function FeedbackForm({
         const data = (await res.json().catch(() => ({}))) as { error?: string };
         throw new Error(data.error ?? 'Could not send feedback.');
       }
+      // Cleared here as well as by the effect: closed while it was sending, the form is gone and
+      // its effect won't run, so the sent text would come back as an unsent draft.
+      draft.current = EMPTY_DRAFT;
       setState('sent');
     } catch (err) {
       // A failed network is a TypeError whatever the browser calls it ("Failed to fetch", Safari's
