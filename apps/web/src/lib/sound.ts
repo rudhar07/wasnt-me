@@ -346,7 +346,8 @@ export function useGameSounds(game: PlayerView, enabled: boolean): void {
       if (e.type === 'nobodyDisproved' && e.player === me) sfx = 'stamp';
       if (e.type === 'ranLogs' && e.player === me) sfx = 'shown';
       if (e.type === 'accused' && !e.correct && e.player === me) sfx = 'wrong';
-      if (e.type === 'gameOver') sfx = e.winner && e.winner === me ? 'win' : 'lose';
+      // A spectator didn't lose: the win tune if someone cracked it (with the confetti), else nothing.
+      if (e.type === 'gameOver') sfx = !me ? (e.winner ? 'win' : null) : e.winner === me ? 'win' : 'lose';
     }
     table.forEach((t) => play(t));
     if (!sfx) return;
