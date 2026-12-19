@@ -678,7 +678,7 @@ export class RoomCore {
     if (m) {
       // Reconnect (or a second tab): same member, same seat, same hand.
       if (!this.s.game && name) {
-        const renamed = this.uniqueName(name, m.id, this.boardNamesOfOthers(m.id));
+        const renamed = this.uniqueName(name, m.id, this.boardNamesOfOthers(m.id, token));
         if (renamed !== m.name || avatar.emoji !== m.avatar.emoji || avatar.color !== m.avatar.color) this.touch(now);
         m.name = renamed;
         m.avatar = { ...avatar };
@@ -718,7 +718,7 @@ export class RoomCore {
     m = {
       id: back ?? this.newMemberId(),
       token,
-      name: this.uniqueName(name, null, this.boardNamesOfOthers(back)),
+      name: this.uniqueName(name, null, this.boardNamesOfOthers(back, token)),
       avatar: { ...avatar },
       role: seated ? 'player' : 'spectator',
       joinedAt: now,
@@ -1178,11 +1178,18 @@ export class RoomCore {
   }
 
   /**
-   * Names on the scoreboard of people no longer in the room (their rows stay): taken too, or the
-   * board would show two identical rows. `self` is the row that is theirs (someone coming back).
+   * Names of people no longer in the room who have (or will have) a scoreboard row: taken too, or
+   * the board would show two identical rows. That's rows that stay after someone goes, and players
+   * who left the game on now (their row is only written when it ends). `self` and the id this
+   * `token` left behind are theirs: someone coming back doesn't clash with their own old name.
    */
-  private boardNamesOfOthers(self: PlayerId | null): string[] {
-    return this.s.scoreboard.filter((e) => e.id !== self && !this.member(e.id)).map((e) => e.name);
+  private boardNamesOfOthers(self: PlayerId | null, token: string): string[] {
+    const past = this.s.departed?.find((d) => d.token === token)?.id;
+    const others = (id: PlayerId) => id !== self && id !== past && !this.member(id);
+    return [
+      ...this.s.scoreboard.filter((e) => others(e.id)).map((e) => e.name),
+      ...(this.s.game?.players ?? []).filter((p) => others(p.id)).map((p) => p.name),
+    ];
   }
 
   private uniqueName(base: string, selfId: PlayerId | null, alsoTaken: readonly string[] = []): string {
@@ -1227,6 +1234,12 @@ export class RoomCore {
       for (const c of this.conns.values()) if (c.memberId === old) c.memberId = back.id;
       // They only watched under the new id, so it has no scoreboard row worth keeping.
       this.s.scoreboard = this.s.scoreboard.filter((e) => e.id !== old);
+      // Their old row goes by the name they came back with, as a rename would.
+      const entry = this.s.scoreboard.find((e) => e.id === back.id);
+      if (entry) {
+        entry.name = m.name;
+        entry.avatar = { ...m.avatar };
+      }
     }
   }
 

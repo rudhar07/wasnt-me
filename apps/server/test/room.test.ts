@@ -254,6 +254,46 @@ describe('game flow through the room', () => {
     expect(room.scoreboard.filter((e) => e.name === 'Priya')).toHaveLength(1);
   });
 
+  const nameOf = (t: ReturnType<typeof setup>['t'], conn: string) => {
+    const r = t.last(conn).room;
+    return r.members.find((m) => m.id === r.you!.id)?.name;
+  };
+  /** Everyone whose turn it is accuses the first card of each category until the game ends. */
+  const playOut = (t: ReturnType<typeof setup>['t'], send: ReturnType<typeof setup>['send'], conns: string[]) => {
+    for (let i = 0; i < 50 && t.last(conns[0]!).game!.phase !== 'GAME_OVER'; i++) {
+      const g = t.last(conns[0]!).game!;
+      const conn = conns.find((c) => t.last(c).room.you!.id === g.turn.playerId)!;
+      const c = getCase(g.caseId);
+      send(conn, { type: 'accuse', accusation: Object.fromEntries(g.categories.map((cat) => [cat, c.categories.find((x) => x.id === cat)!.cards[0]!.id])) });
+    }
+  };
+
+  it("mid-game, a newcomer can't take the name of a player who left that game (their row comes when it ends)", () => {
+    const { t, send, join } = setup();
+    send('c1', { type: 'start' });
+    send('c3', { type: 'leave' });
+    join('c4', 'Rahul', 1_000, tok('another-rahul'));
+    expect(nameOf(t, 'c4')).toBe('Rahul 2');
+    playOut(t, send, ['c1', 'c2']);
+    expect(t.last('c1').room.scoreboard.filter((e) => e.name === 'Rahul')).toHaveLength(1);
+  });
+
+  it('someone who left a game and comes back keeps their name, and their row goes by it at the rematch', () => {
+    const { t, send, join } = setup();
+    send('c1', { type: 'start' });
+    send('c3', { type: 'leave' });
+    playOut(t, send, ['c1', 'c2']);
+    join('c5', 'Rahul J', 1_000, tok('Rahul'));
+    expect(nameOf(t, 'c5')).toBe('Rahul J');
+    send('c1', { type: 'rematch' });
+    const room = t.last('c1').room;
+    const me = t.last('c5').room.you!.id;
+    expect(room.scoreboard.find((e) => e.id === me)?.name).toBe('Rahul J');
+    // And nobody else can now take their old name and make a second "Rahul J" row.
+    join('c2', 'Rahul J', 1_000, tok('Priya'));
+    expect(nameOf(t, 'c2')).toBe('Rahul J 2');
+  });
+
   it('spectators who join mid-game see only the public view and get a seat at the rematch', () => {
     const { t, send, join, room } = setup();
     send('c1', { type: 'start' });
