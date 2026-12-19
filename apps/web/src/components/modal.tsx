@@ -209,6 +209,11 @@ function topDialog(): HTMLElement | null {
   return all[all.length - 1] ?? null;
 }
 
+/** A modal dialog is open: Escape and the like are its to handle. */
+export function anyDialogOpen(): boolean {
+  return topDialog() !== null;
+}
+
 /** True if `el` is the last-rendered (so top-most) open modal dialog. */
 export function isTopDialog(el: HTMLElement): boolean {
   return topDialog() === el;

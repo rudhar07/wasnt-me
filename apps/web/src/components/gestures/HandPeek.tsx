@@ -8,6 +8,7 @@ import { useFewerAnimations } from '@/lib/motionPref';
 import { readStorage, writeStorage } from '@/lib/storage';
 import { artFor, CardThumb } from '../evidence/EvidenceArt';
 import { TOUR_DONE_KEY } from '../onboarding/FirstRunTour';
+import { anyDialogOpen } from '../modal';
 
 /** Up this far (px) and the handle counts as dragged, not tapped. */
 const PULL = 18;
@@ -78,7 +79,9 @@ export function HandPeek({ game, bottom, hidden }: { game: PlayerView; bottom: n
   };
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    // A dialog over the cards (the Disprove sheet opening on its own) takes its own Escape: one
+    // press shouldn't also drop the hand.
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !anyDialogOpen() && close();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
