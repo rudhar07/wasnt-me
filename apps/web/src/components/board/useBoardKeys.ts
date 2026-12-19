@@ -31,10 +31,10 @@ function subscribeMouse(onChange: () => void): () => void {
   return () => q.removeEventListener('change', onChange);
 }
 
-/** A dialog, menu, tour or the reactions slip is open: the keys are its own. */
+/** A dialog, menu, tour, the reactions slip or the pinned hand is open: the keys are its own. */
 function somethingOpen(): boolean {
   const open = document.querySelectorAll<HTMLElement>(
-    '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], dialog[open], [aria-haspopup][aria-expanded="true"], header [aria-expanded="true"]',
+    '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], dialog[open], [aria-haspopup][aria-expanded="true"], header [aria-expanded="true"], [data-owns-keys][aria-expanded="true"]',
   );
   return Array.from(open).some((el) => el.getClientRects().length > 0 && !el.closest('[inert], [aria-hidden="true"]'));
 }

@@ -175,6 +175,8 @@ export function HandPeek({ game, bottom, hidden }: { game: PlayerView; bottom: n
         type="button"
         aria-label="Peek at your hand"
         aria-expanded={open}
+        // While the hand covers the board, the board's number keys mustn't pick cards behind it.
+        data-owns-keys
         className="press fixed left-1/2 z-[31] flex h-11 w-28 -translate-x-1/2 touch-none justify-center select-none lg:hidden short:hidden"
         style={{ bottom: bottom - 18 }}
         onPointerDown={(e) => {
