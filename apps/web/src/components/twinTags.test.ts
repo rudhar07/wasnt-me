@@ -46,4 +46,9 @@ describe('twinTags', () => {
     const tags = twinTags([p('a', 'Priya'), p('b', 'Pooja'), p('c', 'Priyanka', cat), p('d', 'Neha', cat)]);
     expect(tags).toEqual({ a: 'PR', b: 'PO', c: 'P', d: 'N' });
   });
+
+  it('never cuts an emoji in a name in half', () => {
+    const tags = twinTags([p('a', 'Ana🦊'), p('b', 'Ana🐼'), p('c', 'Rahul🦊🦊x'), p('d', 'Rahul🦊🦊y')]);
+    expect(tags).toEqual({ a: 'ANA🦊', b: 'ANA🐼', c: 'RAHUX', d: 'RAHUY' });
+  });
 });

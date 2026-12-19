@@ -416,6 +416,11 @@ function useActed(log: LogEntry[]): Record<string, number> {
  * its first four and the letter that tells it apart (Priyanka's PRIYAN is PRIYN), so it still fits
  * on the mugshot. Any tags still alike (two players with the same name) get a number.
  */
+const segmenter = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter() : null;
+function graphemes(s: string): string[] {
+  return segmenter ? Array.from(segmenter.segment(s), (x) => x.segment) : Array.from(s);
+}
+
 export function twinTags(players: { id: string; name: string; avatar: { emoji: string; glyph?: string } }[]): Record<string, string> {
   const tags: Record<string, string> = {};
   const look = (p: (typeof players)[number]) => `${p.avatar.emoji}\u0000${p.avatar.glyph ?? ''}`;
@@ -427,15 +432,17 @@ export function twinTags(players: { id: string; name: string; avatar: { emoji: s
     const short = names.map((name, i) => {
       // Players with this very name can't be told apart by letters: the numbers below do it.
       const others = names.filter((o, j) => j !== i && o !== name);
+      // Cut by what's seen as one character, so an emoji in a name is never split in half.
+      const chars = graphemes(name);
       let len = 1;
-      while (len < name.length && others.some((o) => o.startsWith(name.slice(0, len)))) len++;
-      const tag = name.slice(0, len) || '?';
-      return tag.length > 5 ? tag.slice(0, 4) + tag.slice(-1) : tag;
+      while (len < chars.length && others.some((o) => o.startsWith(chars.slice(0, len).join('')))) len++;
+      const tag = chars.slice(0, len);
+      return (tag.length > 5 ? [...tag.slice(0, 4), tag.at(-1)!] : tag).join('') || '?';
     });
     group.forEach((p, i) => {
       const same = short.filter((t) => t === short[i]).length;
       const nth = short.slice(0, i).filter((t) => t === short[i]).length + 1;
-      tags[p.id] = same > 1 ? `${short[i]!.slice(0, 3)}${nth}` : short[i]!;
+      tags[p.id] = same > 1 ? `${graphemes(short[i]!).slice(0, 3).join('')}${nth}` : short[i]!;
     });
   }
   return tags;
