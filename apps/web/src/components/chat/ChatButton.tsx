@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChatsCircle, PaperPlaneRight, X } from '@/components/icons/Phosphor';
 import { readStorage, writeStorage } from '@/lib/storage';
+import { anyDialogOpen } from '../modal';
 import { AvatarGlyph, avatarTint } from '../avatar/AvatarGlyph';
 import { useChat } from './store';
 
@@ -91,7 +92,8 @@ function ChatPanel({ meId, send, onClose }: { meId: string | null | undefined; s
   }, [lines.length]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      // A dialog that opened over the chat (the Disprove sheet) takes its own Escape.
+      if (e.key === 'Escape' && !anyDialogOpen()) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
