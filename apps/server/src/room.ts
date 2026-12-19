@@ -703,7 +703,8 @@ export class RoomCore {
     const line: ChatLine = { id, from: me.id, name: me.name, avatar: { ...me.avatar }, text, at: now };
     this.s.chat = [...(this.s.chat ?? []), line].slice(-CHAT_KEEP);
     this.touch(now);
-    for (const cid of this.conns.keys()) this.transport.send(cid, { type: 'chat', lines: [line] });
+    // Only to pages in the room: a socket that never joined could read along unseen (and unkickable).
+    for (const [cid, c] of this.conns) if (c.memberId) this.transport.send(cid, { type: 'chat', lines: [line] });
   }
 
   private join(connId: string, conn: Conn, token: string, rawName: string, avatar: Avatar, now: number, via?: Arrival): boolean {

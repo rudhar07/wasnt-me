@@ -57,6 +57,14 @@ describe('room chat', () => {
     }
   });
 
+  it("never reaches a socket that hasn't joined the room", () => {
+    const { t, room, send } = setup();
+    room.connect('lurker', 1_000);
+    send('c2', { type: 'chat', text: 'secret plan' });
+    expect(t.chat('lurker')).toEqual([]);
+    expect(t.chat('c1').at(-1)!.lines[0]!.text).toBe('secret plan');
+  });
+
   it('gives someone who joins later the chat so far', () => {
     const { t, send, join } = setup(['Arjun', 'Priya']);
     send('c1', { type: 'chat', text: 'first' });
