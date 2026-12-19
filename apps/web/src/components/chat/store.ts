@@ -21,9 +21,49 @@ export function receiveChat(incoming: ChatLine[], reset = false): void {
 
 /** A new room page starts with an empty chat (until the server sends this room's history). */
 export function clearChat(): void {
+  lastSent = refusedText = null;
   if (!lines.length) return;
   lines = [];
   listeners.forEach((l) => l());
+}
+
+/** The last message this page sent, and one the server turned down (too fast) to offer again. */
+let lastSent: string | null = null;
+let refusedText: string | null = null;
+let refusals = 0;
+const refusalListeners = new Set<() => void>();
+
+export function noteChatSent(text: string): void {
+  lastSent = text;
+}
+
+/** The server refused this page's latest message: keep it to put back rather than lose it. */
+export function chatRefused(): void {
+  if (lastSent === null) return;
+  refusedText = lastSent;
+  lastSent = null;
+  refusals += 1;
+  refusalListeners.forEach((l) => l());
+}
+
+/** The refused text to put back (once), or null. A message that went through is never in here. */
+export function takeRefusedText(): string | null {
+  const t = refusedText;
+  refusedText = null;
+  return t;
+}
+
+export function useChatRefusals(): number {
+  return useSyncExternalStore(
+    (l) => {
+      refusalListeners.add(l);
+      return () => {
+        refusalListeners.delete(l);
+      };
+    },
+    () => refusals,
+    () => 0,
+  );
 }
 
 function subscribe(l: () => void): () => void {

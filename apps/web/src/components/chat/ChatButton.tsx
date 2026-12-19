@@ -7,7 +7,7 @@ import { ChatsCircle, PaperPlaneRight, X } from '@/components/icons/Phosphor';
 import { readStorage, writeStorage } from '@/lib/storage';
 import { anyDialogOpen } from '../modal';
 import { AvatarGlyph, avatarTint } from '../avatar/AvatarGlyph';
-import { useChat } from './store';
+import { noteChatSent, takeRefusedText, useChat, useChatRefusals } from './store';
 
 const seenKey = (code: string) => `wm:chat-seen:${code}`;
 
@@ -98,11 +98,21 @@ function ChatPanel({ meId, send, onClose }: { meId: string | null | undefined; s
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+  // Turned down (sent too fast): the message comes back into an empty box to send again.
+  const refusals = useChatRefusals();
+  useEffect(() => {
+    if (!refusals) return;
+    const back = takeRefusedText();
+    if (back) setText((now) => now || back);
+  }, [refusals]);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const t = text.trim();
     if (!t) return;
-    if (send({ type: 'chat', text: t }) !== false) setText('');
+    if (send({ type: 'chat', text: t }) !== false) {
+      noteChatSent(t);
+      setText('');
+    }
   };
   // On the page itself, not inside the bar that opened it: the top bar is a layer of its own, and
   // the panel drew under the phone's action bar. Above that bar, but under any dialog (a card to

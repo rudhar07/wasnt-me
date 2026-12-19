@@ -11,7 +11,7 @@ import { applyIntents, confirmLate, count, expire, lapse, INTENT_TTL_MS, inFligh
 import { readJson, readStorage, removeStorage, writeJson } from './storage';
 import { arrivalFor, trackingAllowed } from './track';
 import { receiveReaction } from '@/components/reactions/store';
-import { clearChat, receiveChat } from '@/components/chat/store';
+import { chatRefused, clearChat, receiveChat } from '@/components/chat/store';
 
 /**
  * What LEFT_KEY holds. The server tells every tab of yours that is connected that you left, but
@@ -290,6 +290,7 @@ export function useRoom(code: string, profile: Profile | null) {
         const pending = last ? settle(intentsRef.current, last) : intentsRef.current;
         const late = lateRefusal(pending, overtakenRef.current, msg.for, msg.code, Date.now());
         updateIntents(() => (late ? pending : refuse(pending, msg.for)));
+        if (msg.for === 'chat') chatRefused();
         if (msg.code === 'ROOM_NOT_FOUND' || msg.code === 'KICKED' || msg.code === 'LEFT' || (msg.code === 'ROOM_FULL' && !joined)) {
           // The room is gone: the start page mustn't go on offering a way back to it.
           if (msg.code === 'ROOM_NOT_FOUND' && readJson<LeftMark>(LEFT_KEY)?.code === code) removeStorage(LEFT_KEY);
