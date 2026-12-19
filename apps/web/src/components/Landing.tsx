@@ -421,7 +421,7 @@ export function Landing() {
         </motion.div>
 
         <footer className="flex flex-wrap justify-center gap-2 lg:col-span-2 short:col-span-2 lg:[@media(max-height:860px)]:absolute lg:[@media(max-height:860px)]:top-2 lg:[@media(max-height:860px)]:right-[max(2rem,calc((100%-64rem)/2+2rem))]">
-          <FeedbackButton className="btn-ghost px-3 text-xs" label="Send feedback" />
+          <FeedbackButton className="btn-ghost px-3 text-xs" />
           <SettingsButton label="Settings" />
         </footer>
       </div>

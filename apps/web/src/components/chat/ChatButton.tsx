@@ -1,0 +1,165 @@
+'use client';
+
+import { CHAT_MAX_CHARS, type ClientMessage } from '@wasnt-me/server/protocol';
+import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { ChatsCircle, PaperPlaneRight, X } from '@/components/icons/Phosphor';
+import { readStorage, writeStorage } from '@/lib/storage';
+import { AvatarGlyph, avatarTint } from '../avatar/AvatarGlyph';
+import { useChat } from './store';
+
+const seenKey = (code: string) => `wm:chat-seen:${code}`;
+
+/**
+ * The room chat: a button with a count of unread messages, and a panel that slides in from the
+ * side (from the bottom on a phone). The panel doesn't block the table, so you can keep playing
+ * while it's open. Everyone in the room can read and write, players and spectators alike.
+ */
+export function ChatButton({
+  code,
+  meId,
+  send,
+  className,
+  label,
+}: {
+  code: string;
+  meId: string | null | undefined;
+  send: (m: ClientMessage) => boolean | void;
+  className: string;
+  /** Text beside the icon (lobby); none in the game's top bar. */
+  label?: string;
+}) {
+  const lines = useChat();
+  const [open, setOpen] = useState(false);
+  const [seen, setSeen] = useState(() => Number(readStorage(seenKey(code)) ?? 0) || 0);
+  const latest = lines.at(-1)?.id ?? 0;
+  // Read while open: everything that arrives counts as seen.
+  useEffect(() => {
+    if (!open || latest <= seen) return;
+    setSeen(latest);
+    writeStorage(seenKey(code), String(latest));
+  }, [open, latest, seen, code]);
+  const unread = lines.filter((l) => l.id > seen && l.from !== meId).length;
+  const button = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className={`relative ${className}`}
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-label={unread ? `Room chat, ${unread} unread` : 'Room chat'}
+        data-testid="chat-button"
+      >
+        <ChatsCircle aria-hidden weight="bold" className={label ? 'size-[1.3em] shrink-0' : 'size-6'} />
+        {label}
+        {unread > 0 && (
+          <span
+            aria-hidden
+            className="absolute -top-1 -right-1 grid min-w-5 place-items-center rounded-full bg-accent px-1 font-ui text-[11px] leading-5 font-bold text-accent-ink"
+          >
+            {unread > 9 ? '9+' : unread}
+          </span>
+        )}
+      </button>
+      {open && (
+        <ChatPanel
+          meId={meId}
+          send={send}
+          onClose={() => {
+            setOpen(false);
+            button.current?.focus();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function ChatPanel({ meId, send, onClose }: { meId: string | null | undefined; send: (m: ClientMessage) => boolean | void; onClose: () => void }) {
+  const lines = useChat();
+  const [text, setText] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLOListElement>(null);
+  const titleId = useId();
+  useEffect(() => input.current?.focus(), []);
+  // Keep the newest message in view.
+  useEffect(() => {
+    const el = list.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [lines.length]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const t = text.trim();
+    if (!t) return;
+    if (send({ type: 'chat', text: t }) !== false) setText('');
+  };
+  // On the page itself, not inside the bar that opened it: the top bar is a layer of its own, and
+  // the panel drew under the phone's action bar. Above that bar, but under any dialog (a card to
+  // show comes first).
+  return createPortal(
+    <section
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby={titleId}
+      data-testid="chat-panel"
+      className="paper fixed inset-x-0 bottom-0 z-40 flex h-[min(70dvh,32rem)] flex-col shadow-[0_-6px_20px_rgb(0_0_0/0.45)] sm:inset-x-auto sm:right-3 sm:bottom-3 sm:h-[min(26rem,60dvh)] sm:w-80 sm:rounded-md"
+    >
+      <header className="flex items-center justify-between border-b-2 border-ink/30 px-3 py-1.5">
+        <h2 id={titleId} className="font-display text-lg tracking-wide text-ink uppercase">
+          Room chat
+        </h2>
+        <button type="button" className="flex size-11 items-center justify-center rounded-md text-ink hover:bg-ink/10" onClick={onClose} aria-label="Close chat">
+          <X aria-hidden weight="bold" className="size-5" />
+        </button>
+      </header>
+      <ol ref={list} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 py-2 font-ui text-[15px] text-ink" aria-live="polite" aria-relevant="additions">
+        {lines.length === 0 && <li className="m-auto text-center text-sm text-muted">No messages yet. Say hi, or argue about who did it.</li>}
+        {lines.map((l) => {
+          const mine = l.from === meId;
+          return (
+            <li key={l.id} className={`flex max-w-[85%] items-start gap-2 ${mine ? 'self-end flex-row-reverse' : ''}`}>
+              <span
+                aria-hidden
+                className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full"
+                style={{ background: avatarTint(l.avatar.color), color: '#1B1612' }}
+              >
+                <AvatarGlyph emoji={l.avatar.emoji} glyph={l.avatar.glyph} className="size-4" />
+              </span>
+              <span className={`min-w-0 rounded-md px-2.5 py-1.5 ${mine ? 'bg-accent/20' : 'bg-ink/[0.07]'}`}>
+                <span className="block text-[12px] font-bold text-muted">{mine ? 'You' : l.name}</span>
+                <span className="block break-words whitespace-pre-wrap">{l.text}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <form onSubmit={submit} className="flex items-center gap-2 border-t-2 border-ink/30 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <input
+          ref={input}
+          className="field min-w-0 flex-1 font-ui"
+          value={text}
+          maxLength={CHAT_MAX_CHARS}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Message the room…"
+          aria-label="Message"
+          enterKeyHint="send"
+          autoComplete="off"
+          data-testid="chat-input"
+        />
+        <button type="submit" className="btn-primary min-w-11 px-3" disabled={!text.trim()} aria-label="Send message">
+          <PaperPlaneRight aria-hidden weight="bold" className="size-5" />
+        </button>
+      </form>
+    </section>,
+    document.body,
+  );
+}

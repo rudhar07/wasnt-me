@@ -1,7 +1,7 @@
 'use client';
 
 import { gameCase, type PlayerView } from '@wasnt-me/engine';
-import { Alarm, ChatCircleDots, Infinity as InfinityIcon, Question, SpeakerHigh, SpeakerSlash, Stop } from '@/components/icons/Phosphor';
+import { Alarm, Megaphone, Infinity as InfinityIcon, Question, SpeakerHigh, SpeakerSlash, Stop } from '@/components/icons/Phosphor';
 import { motion, useAnimate } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
@@ -17,7 +17,8 @@ import { TimeUpFlash } from './urgency/TimeUpFlash';
 import { turnStatus } from './turn/turnStatus';
 import { AvatarGlyph, avatarTint } from './avatar/AvatarGlyph';
 import { ReactButton } from './reactions/ReactButton';
-import type { ReactionId } from '@wasnt-me/server/protocol';
+import type { ClientMessage, ReactionId } from '@wasnt-me/server/protocol';
+import { ChatButton } from './chat/ChatButton';
 
 /** The two the table reaches for most (the rules, the sound): framed, so they stand out. */
 const MAIN =
@@ -53,7 +54,13 @@ export function TopBar({
   soundOn,
   onToggleSound,
   onReact,
+  send,
+  youId,
 }: {
+  /** For the room chat. */
+  send: (m: ClientMessage) => boolean | void;
+  /** Your id in the room (spectators too), to tell your own chat messages apart. */
+  youId?: string | null;
   code: string;
   game: PlayerView;
   clockOffset: number;
@@ -178,6 +185,9 @@ export function TopBar({
               <ReactButton onReact={onReact} className={`${QUIET} aria-expanded:bg-panel-2`} />
             </Tip>
           )}
+          <Tip label="Room chat">
+            <ChatButton code={code} meId={youId} send={send} className={MAIN} />
+          </Tip>
           {/* The rules cover this bar too, and get read mid-turn: same clock inside them. */}
           <Tip label="How to play">
             <HowToPlayButton
@@ -194,7 +204,7 @@ export function TopBar({
               <FeedbackButton
                 room={code}
                 className={QUIET}
-                label={<ChatCircleDots aria-hidden weight="bold" className="size-6" />}
+                label={<Megaphone aria-hidden weight="bold" className="size-6" />}
                 // The form covers this bar: keep my own clock in view inside it, or the turn runs out unseen.
                 notice={clockNotice('feedback-clock')}
               />

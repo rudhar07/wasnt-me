@@ -323,3 +323,36 @@ Each entry gives the rule as built and, briefly, why.
 65. **Stats come from three events:** room created, game started and game over (reason, turns,
     length, whether a bot won). "Games per day" uses rolling 24-hour buckets over the last 14 days.
 
+
+## Learning aids
+
+66. **Guided notebook** (a third Notebook mode, for first games). Built only from the player's own
+    view with the engine's solver, so it never knows more than they could. It marks every card a
+    player is known to hold or not hold (passes, cards shown, a showing that only one card can
+    explain, a card nobody else can hold, a hand that's fully known) and rules cards in or out of
+    Answer? from everything known (tips and log answers included), with a short reason under each
+    row. Each player can switch it off from the notebook (remembered per browser), which falls back
+    to Rookie. In Leaker mode passes prove nothing, as for the solver.
+
+67. **Ticking who holds a card crosses it out of Answer?** in every mode, unless the player marked
+    that Answer? box themselves. Unticking takes the cross back; a cross the player has since set
+    by hand stays.
+
+68. **Tip level** (Easy, Medium, Hard), a lobby setting. Hard is the deal as it was (tips to work out,
+    cards named by riddles). Medium names cards outright (`plain` on the clue). Easy also leads with
+    direct cross-offs and lets a tip rule out 15–40% of answers. Every level keeps the same guards: a
+    tip is true, never pins the answer down and never gives a category away. New rooms default to
+    Medium; older rooms without the field deal Hard.
+
+69. **Room chat.** Anyone in the room (players and spectators, not bots) can post. Messages are
+    cleaned like names (no control characters or angle brackets, whitespace collapsed), at most 280
+    characters, 5 at once then one per 1.2 s. The room keeps the last 80 in its snapshot and sends
+    them to anyone who joins; new ones go out as their own `chat` message, not in the room view.
+
+70. **Handing over host.** The host can make any other person in the room host (`makeHost`), in the
+    lobby or mid-game. Bots can't host.
+
+71. **Fonts.** The typewriter face is Courier Prime (it was Special Elite, whose distressed strokes
+    smudged at small sizes) and the handwriting is Kalam (it was Caveat, thin and narrow). The link
+    preview image still uses Special Elite. Feedback buttons use a megaphone, since the chat bubble
+    is now the room chat's.

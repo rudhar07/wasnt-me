@@ -1,7 +1,7 @@
 // In-world chat clues: true statements about the answer, dealt privately at setup.
 import { activeCategories, findCard } from './case';
 import { shuffle } from './rng';
-import type { AttributeDef, Case, CardId, CardRef, Category, CategoryId, Clue, ClueLogic, ClueType, GameState, Rng, Selection, TraitRef } from './types';
+import type { AttributeDef, Case, CardId, CardRef, Category, CategoryId, Clue, ClueLogic, ClueType, GameState, Rng, Selection, TipLevel, TraitRef } from './types';
 
 export const CLUE_TYPES: readonly ClueType[] = ['ATTRIBUTE', 'DOUBLE_NO', 'PAIR_NOT', 'IF_THEN', 'ONE_OF', 'TIME_ORDER', 'EITHER'];
 /**
@@ -17,6 +17,15 @@ export const CLUE_BAND = { min: 0.08, max: 0.25 } as const;
 export const WORK_IT_OUT_TYPES: readonly ClueType[] = ['IF_THEN', 'PAIR_NOT', 'EITHER', 'TIME_ORDER'];
 /** Roughly how often a direct cross-off type is tried first. */
 export const DIRECT_TIP_SHARE = 0.1;
+/**
+ * Per tip level: the share of answers a tip should rule out, and how often a direct cross-off is
+ * tried first. Hard is the original deal; easy leads with direct tips and lets them do more.
+ */
+export const TIP_LEVEL_RULES: Record<TipLevel, { band: { min: number; max: number }; directShare: number; plain: boolean }> = {
+  easy: { band: { min: 0.15, max: 0.4 }, directShare: 1, plain: true },
+  medium: { band: CLUE_BAND, directShare: 0.4, plain: true },
+  hard: { band: CLUE_BAND, directShare: DIRECT_TIP_SHARE, plain: false },
+};
 /** Longest "it was one of these" shortlist. */
 const ONE_OF_MAX = 4;
 
@@ -207,7 +216,7 @@ export function clueText(c: Case, clue: ClueLogic | Clue): string {
   const v = 'v' in clue && typeof clue.v === 'number' ? clue.v : null;
   // A dealt tip names cards by their riddles ("the one on a three-month stipend"): working out
   // which card it means is part of the puzzle. Plain logic names them outright.
-  const riddle = v !== null;
+  const riddle = v !== null && !('plain' in clue && clue.plain);
   const voice = v !== null && 'sender' in clue ? c.senderVoices?.[clue.sender] : undefined;
   if (!voice) return clueBody(c, clue, v ?? 0, false, riddle);
   const open = voice.open.length ? pickOf(voice.open, v!, 8) : '';
@@ -383,6 +392,8 @@ export function dealClues(state: GameState, c: Case, rng: Rng): void {
   const cats = activeCategories(c, state.settings);
   const everything = allAnswers(c, state.categories);
   const perPlayer = cluesPerPlayer(state.players.length);
+  const rules = TIP_LEVEL_RULES[state.settings.tipLevel ?? 'hard'];
+  const band = rules.band;
   const typeUse = new Map<ClueType, number>(CLUE_TYPES.map((t) => [t, 0]));
   const senders = shuffle([...c.clueSenders], rng);
   let senderIdx = 0;
@@ -404,7 +415,7 @@ export function dealClues(state: GameState, c: Case, rng: Rng): void {
         ).sort((a, b) => typeUse.get(a)! - typeUse.get(b)!);
       const workItOut = byUse(CLUE_TYPES.filter((t) => WORK_IT_OUT_TYPES.includes(t)));
       const direct = byUse(CLUE_TYPES.filter((t) => !WORK_IT_OUT_TYPES.includes(t)));
-      const order = rng.int(1000) < DIRECT_TIP_SHARE * 1000 ? [...direct, ...workItOut] : [...workItOut, ...direct];
+      const order = rng.int(1000) < rules.directShare * 1000 ? [...direct, ...workItOut] : [...workItOut, ...direct];
 
       const before = spread(remaining, state.categories);
       // A clue only reads its own categories, so it's judged on answers grouped by those cards.
@@ -434,9 +445,9 @@ export function dealClues(state: GameState, c: Case, rng: Rng): void {
             const after = spread(remaining.filter((s) => holds(clue, s, c)), state.categories);
             if (state.categories.some((cat) => before.get(cat)! >= 2 && after.get(cat)! < 2)) continue;
           }
-          if (share >= CLUE_BAND.min && share <= CLUE_BAND.max) good.push(clue);
+          if (share >= band.min && share <= band.max) good.push(clue);
           else {
-            const distance = share < CLUE_BAND.min ? CLUE_BAND.min - share : share - CLUE_BAND.max;
+            const distance = share < band.min ? band.min - share : share - band.max;
             if (!fallback || distance < fallback.distance) fallback = { clue, distance };
           }
         }
@@ -450,7 +461,12 @@ export function dealClues(state: GameState, c: Case, rng: Rng): void {
       usedTypes.add(picked.type);
       typeUse.set(picked.type, typeUse.get(picked.type)! + 1);
       const sender = senders[senderIdx++ % senders.length] ?? '@ops-bot';
-      p.clues.push({ ...picked, sender, v: wordingFor(`${state.id}|${p.id}|${k}|${JSON.stringify(picked)}`) } as Clue);
+      p.clues.push({
+        ...picked,
+        sender,
+        v: wordingFor(`${state.id}|${p.id}|${k}|${JSON.stringify(picked)}`),
+        ...(rules.plain ? { plain: true } : {}),
+      } as Clue);
       remaining = remaining.filter((s) => holds(picked, s, c));
     }
   }

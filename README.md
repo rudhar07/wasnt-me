@@ -24,6 +24,9 @@ plus CI, rate limits, error logging and phone fixes. The game also has:
 - **Leaker mode** (4+ players): one secret player may falsely claim they can't disprove, twice.
   After the reveal everyone votes on who it was. Points: solve +3, right vote +1, a Leaker who
   fools most of the table +2.
+- **Learning aids**: a **Guided** notebook that works out what it can and says why (switch it off
+  any time), and **Easy / Medium / Hard** tips.
+- **Room chat** for everyone in the room, and the host can hand hosting to someone else.
 - **Three cases**: *Postmortem* (startup outage), *Who Ate My Maggi?* (hostel), *The Stolen Proof*
   (maths department).
 

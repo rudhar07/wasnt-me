@@ -77,7 +77,7 @@
 
   /* Body text (anything that doesn't pick a face) is Atkinson; the one typewriter is font-mono. */
   --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-special-elite), 'Courier New', ui-monospace, monospace;
+  --font-mono: var(--font-typewriter), 'Courier New', ui-monospace, monospace;
   /* Two radii and no others: small things (chips, tags, buttons, fields, the little paper slips
      and cards) and big ones (sheets, folders, dialogs, the cork frame). The other Tailwind
      sizes fold into these two, so a stray rounded-md or rounded-xl lands on one of them. */
@@ -89,7 +89,7 @@
   --radius-2xl: var(--radius-lg);
 
   --font-display: var(--font-anton), Impact, 'Arial Narrow', sans-serif;
-  --font-hand: var(--font-caveat), 'Bradley Hand', cursive;
+  --font-hand: var(--font-hand-face), 'Bradley Hand', cursive;
 
   --animate-pulse-ring: pulse-ring 1.6s ease-out infinite;
   --animate-shake: shake 0.5s ease-in-out both;

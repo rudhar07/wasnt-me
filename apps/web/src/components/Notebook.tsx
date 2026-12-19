@@ -16,6 +16,7 @@ import {
   rememberNotebookGame,
   saveAutoSeen,
   allNarrowed,
+  applyMark,
   rowSource,
   stillInPlay,
   theoryOnTable,
@@ -49,9 +50,15 @@ export function Notebook({
   follow = NONE,
   followHeld = false,
   onFollowed,
+  why,
+  guide,
 }: {
   game: PlayerView;
   auto: Marks;
+  /** Guided mode: why each worked-out row reads as it does. */
+  why?: Record<string, string>;
+  /** Guided mode: the guide's switch (off = the player marks deductions themselves). */
+  guide?: { on: boolean; set: (on: boolean) => void };
   data: NotebookData;
   onChange: (d: NotebookData) => void;
   /** Cards picked on the board for a theory not yet made: their rows light up as you choose. */
@@ -101,7 +108,8 @@ export function Notebook({
   // At the reveal the notebook shows the answer against your notes: its rows marked "the answer"
   // (the last card you had left in a category is no longer singled out).
   const answer = new Set(over && game.answer ? Object.values(game.answer) : []);
-  const rookie = game.settings.notebookMode === 'rookie';
+  const rookie = game.settings.notebookMode !== 'detective';
+  const guided = !!guide?.on;
   const cardName = (id: string) => cats.flatMap((cat) => cat.cards).find((k) => k.id === id)?.short ?? id;
   const progressDone = cats.reduce((n, cat) => n + Math.min(cat.cards.filter((k) => isOut(k.id)).length, Math.max(0, cat.cards.length - 1)), 0);
 
@@ -222,12 +230,8 @@ export function Notebook({
     const key = cellKey(card, col);
     if (next === mark(card, col)) return;
     if (col === ANSWER_COL && next === 'check') setBurst((b) => ({ key, n: (b?.n ?? 0) + 1 }));
-    // Back to blank on a cell with no automatic mark: forget the cell rather than store a blank,
-    // or that blank would hide an automatic mark that arrives later (a card shown to you).
-    const marks = { ...data.marks };
-    if (next === '' && !auto[key]) delete marks[key];
-    else marks[key] = next;
-    onChange({ ...data, marks });
+    // Ticking who holds a card crosses it out of Answer? too (see applyMark).
+    onChange(applyMark(data, auto, card, col, next, game.players.map((p) => p.id)));
   };
 
   // Hold a cell (or right-click it) for every mark at once: no tapping round the cycle on a phone.
@@ -403,7 +407,11 @@ export function Notebook({
             Detective notebook
           </h2>
           <p className="col-span-2 mt-0.5 font-hand text-[15px] leading-snug text-pen short:hidden">
-            {rookie ? 'Your hand and cards shown to you mark themselves; the rest is your call.' : 'Only your hand marks itself.'}{' '}
+            {guided
+              ? 'Guided: everything you can work out marks itself, with the reason under the card. Watch how each theory changes it.'
+              : rookie
+                ? 'Your hand and cards shown to you mark themselves; the rest is your call.'
+                : 'Only your hand marks itself.'}{' '}
             {/* The column new players miss: it's where a card gets ruled out of the answer. */}
             <span className="whitespace-nowrap">
               <span className="sr-only">A cross</span>
@@ -436,6 +444,22 @@ export function Notebook({
       </div>
 
       <ProgressBar done={progressDone} total={outMax} solved={solved} />
+      {guide && (
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 border-b border-dashed border-ink/30 px-3 py-1 font-ui text-[13px] text-ink">
+          <span>
+            <b>Guided notes</b>{' '}
+            <span className="text-muted">{guide.on ? '· the notebook works things out for you' : '· off: work it out yourself'}</span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            className="size-5 shrink-0 cursor-pointer accent-accent"
+            checked={guide.on}
+            onChange={(e) => guide.set(e.target.checked)}
+            data-testid="guide-switch"
+          />
+        </label>
+      )}
 
       {/* On phones the box gets its own height so it scrolls itself and the sticky
           column headers stay in view (on desktop the grid row bounds it). A phone on its side
@@ -577,6 +601,11 @@ export function Notebook({
                               </Knock>
                             </div>
                             {(lone || isAnswer || isPick || inTheory) && <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${lone || isAnswer ? 'bg-ok' : isPick ? 'bg-pen' : 'bg-accent-text'}`} />}
+                            {guided && why?.[card.id] && !srcText && (
+                              <div className="mt-0.5 font-ui text-[12px] leading-snug text-pen" data-testid={`nb-why-${card.id}`}>
+                                {why[card.id]}
+                              </div>
+                            )}
                             {(srcText || inTheory || isPick || isAnswer) && (
                               <div className="mt-0.5 text-[12px] leading-none text-pen">
                                 {[

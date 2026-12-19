@@ -65,7 +65,7 @@ export default function FeedbackForm({
   return (
     <Modal open title={
         <>
-          <Ink name="chat" className="mr-1.5" /> Send feedback
+          <Ink name="megaphone" className="mr-1.5" /> Send feedback
         </>
       } labelledBy="feedback-title" onClose={onClose}>
       {notice}

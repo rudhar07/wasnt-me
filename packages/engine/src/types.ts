@@ -112,7 +112,20 @@ export interface Case {
 // Settings
 // ---------------------------------------------------------------------------
 
-export type NotebookMode = 'rookie' | 'detective';
+/**
+ * How much the notebook fills in by itself. `guided` (for first games) also writes in everything
+ * that follows from what you've seen, with the reason beside it; `rookie` marks your hand and the
+ * cards shown to you; `detective` only your hand.
+ */
+export type NotebookMode = 'guided' | 'rookie' | 'detective';
+export const NOTEBOOK_MODES: readonly NotebookMode[] = ['guided', 'rookie', 'detective'];
+/**
+ * How hard the dealt tips are to read. `easy`: direct cross-offs (a trait, two cards, a shortlist)
+ * that name the cards outright and rule out a bit more. `medium`: tips to work out, but naming the
+ * cards outright. `hard`: tips to work out, naming cards by riddles.
+ */
+export type TipLevel = 'easy' | 'medium' | 'hard';
+export const TIP_LEVELS: readonly TipLevel[] = ['easy', 'medium', 'hard'];
 export const TURN_SECONDS_OPTIONS = [30, 45, 60, 0] as const;
 export type TurnSeconds = (typeof TURN_SECONDS_OPTIONS)[number];
 
@@ -130,6 +143,8 @@ export interface Settings {
    * left face-up. Older rooms without the field are treated as on.
    */
   evenDeal: boolean;
+  /** How hard the tips are to read. Older rooms without the field deal hard tips (as they always did). */
+  tipLevel?: TipLevel;
 }
 
 // ---------------------------------------------------------------------------
@@ -188,7 +203,12 @@ export type ClueLogic =
   | { type: 'EITHER'; a: TraitRef; b: TraitRef };
 
 /** `v` picks the wording (see clueText); clues without it read the plain way. */
-export type Clue = ClueLogic & { sender: string; v?: number };
+export type Clue = ClueLogic & {
+  sender: string;
+  v?: number;
+  /** Names its cards outright rather than by their riddles (easy and medium tips). */
+  plain?: boolean;
+};
 
 export interface GamePlayer extends PlayerInit {
   bot: BotLevel | null;

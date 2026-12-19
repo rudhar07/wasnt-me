@@ -222,7 +222,7 @@ export function ShownModal({ open, game, onClose }: { open: boolean; game: Playe
             </p>
           </NobodyMoment>
         )}
-        {card && game.settings.notebookMode === 'rookie' && <p className="font-ui text-xs text-muted">Marked in your notebook.</p>}
+        {card && game.settings.notebookMode !== 'detective' && <p className="font-ui text-xs text-muted">Marked in your notebook.</p>}
         {card && game.settings.notebookMode === 'detective' && <p className="font-ui text-xs text-muted">Detective mode: write it down in your notebook!</p>}
         {/* Focus lands here, so the card (or the nobody note) is read out as its description. */}
         <button className="btn-primary" onClick={onClose} autoFocus aria-describedby="shown-what">
@@ -804,7 +804,12 @@ export function InboxModal({ open, game, onClose }: { open: boolean; game: Playe
             </div>
           )
         )}
-        {n > 0 && <p className="font-ui text-sm text-muted">Private tips. They’re true, only you can see them, and they talk in riddles: work out which card each one means.</p>}
+        {n > 0 && (
+          <p className="font-ui text-sm text-muted">
+            Private tips. They’re true and only you can see them.{' '}
+            {(game.settings.tipLevel ?? 'hard') === 'hard' ? 'They talk in riddles: work out which card each one means.' : 'Work out which cards each one rules out.'}
+          </p>
+        )}
         <ul className={`flex flex-col gap-3 rounded-lg border border-line bg-panel-2/50 p-3 ${n === 0 ? 'hidden' : ''}`}>
           {game.me.clues.map((clue, i) => (
             <motion.li
@@ -828,12 +833,20 @@ export function InboxModal({ open, game, onClose }: { open: boolean; game: Playe
             </motion.li>
           ))}
         </ul>
-        {/* Tips are for the player to read and mark: the notebook never crosses anything out for them. */}
+        {/* Tips are for the player to read and mark; only a Guided notebook crosses out what they rule out. */}
         {n > 0 && (
           <p className="font-ui flex gap-1.5 text-xs text-muted" data-testid="inbox-notebook">
             <Ink name="search" className="mt-0.5 shrink-0" />
             <span>
-              Anything they rule out is yours to cross out in your <b className="text-ink">Notebook</b>. They stay under <b className="text-ink">Hand &amp; tips</b>.
+              {game.settings.notebookMode === 'guided' ? (
+                <>
+                  Your guided <b className="text-ink">Notebook</b> crosses out what they rule out, and says so. They stay under <b className="text-ink">Hand &amp; tips</b>.
+                </>
+              ) : (
+                <>
+                  Anything they rule out is yours to cross out in your <b className="text-ink">Notebook</b>. They stay under <b className="text-ink">Hand &amp; tips</b>.
+                </>
+              )}
             </span>
           </p>
         )}

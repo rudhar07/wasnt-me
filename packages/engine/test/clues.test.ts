@@ -335,13 +335,13 @@ describe('clue generation, every case', () => {
     expect(inBand / tips).toBeGreaterThan(0.9);
   });
 
-  it('mostly deals tips you have to work out; direct cross-offs are a small share', () => {
+  it('hard tips: mostly ones you have to work out; direct cross-offs are a small share', () => {
     const count = new Map<ClueType, number>();
     let total = 0;
     for (const kase of listCases())
       for (let n = 3; n <= 6; n++)
         for (let seed = 1; seed <= 30; seed++) {
-          const g = newGame(n, { caseId: kase.id, includeOptional: seed % 2 === 0, evenDeal: seed % 3 !== 0 }, seed);
+          const g = newGame(n, { caseId: kase.id, includeOptional: seed % 2 === 0, evenDeal: seed % 3 !== 0, tipLevel: 'hard' }, seed);
           for (const p of g.players)
             for (const clue of p.clues) {
               count.set(clue.type, (count.get(clue.type) ?? 0) + 1);
@@ -353,6 +353,41 @@ describe('clue generation, every case', () => {
     expect(share(['DOUBLE_NO', 'ONE_OF', 'ATTRIBUTE'])).toBeLessThan(0.2);
     // Still some variety: every work-it-out kind turns up.
     for (const t of WORK_IT_OUT_TYPES) expect(count.get(t) ?? 0).toBeGreaterThan(10);
+  });
+
+  it('easy tips: mostly direct cross-offs, named outright, and every one still true and never a giveaway', () => {
+    let direct = 0;
+    let total = 0;
+    for (const kase of listCases())
+      for (let n = 3; n <= 6; n++)
+        for (let seed = 1; seed <= 15; seed++) {
+          const g = newGame(n, { caseId: kase.id, includeOptional: seed % 2 === 0, tipLevel: 'easy' }, seed);
+          const c = getCase(g.caseId);
+          for (const p of g.players)
+            for (const clue of p.clues) {
+              total++;
+              if (!WORK_IT_OUT_TYPES.includes(clue.type)) direct++;
+              expect(clue.plain).toBe(true);
+              expect(holds(clue, g.answer, c)).toBe(true);
+            }
+        }
+    expect(direct / total).toBeGreaterThan(0.8);
+  });
+
+  it('medium and easy tips name cards outright; hard tips use riddles', () => {
+    const riddled = (tipLevel: 'easy' | 'medium' | 'hard') => {
+      let withRiddle = 0;
+      for (let seed = 1; seed <= 40; seed++) {
+        const g = newGame(4, { tipLevel }, seed);
+        const c = getCase(g.caseId);
+        const riddles = c.categories.flatMap((cat) => cat.cards.map((k) => k.riddle)).filter((r): r is string => !!r);
+        for (const p of g.players) for (const clue of p.clues) if (riddles.some((r) => clueText(c, clue).includes(r))) withRiddle++;
+      }
+      return withRiddle;
+    };
+    expect(riddled('easy')).toBe(0);
+    expect(riddled('medium')).toBe(0);
+    expect(riddled('hard')).toBeGreaterThan(0);
   });
 });
 
