@@ -50,5 +50,6 @@ export function pickLine(situation: Situation, name?: string): string {
   const pool = options.length > 1 ? options.filter((l) => l !== prev) : options;
   const line = pool[Math.floor(Math.random() * pool.length)]!;
   last.set(situation, line);
-  return line.replace('{name}', name ?? 'Someone');
+  // A function, so a name with $& or $' in it goes in as typed, not as a replace pattern.
+  return line.replace('{name}', () => name ?? 'Someone');
 }
