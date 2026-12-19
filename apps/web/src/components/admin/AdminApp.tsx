@@ -208,7 +208,7 @@ function Dashboard({ password, onLogout, onRejected }: { password: string; onLog
   const tabs: Array<[Tab, InkName, string, number | null]> = [
     ['overview', 'chart', 'Overview', null],
     ['bugs', 'bug', 'Bugs', summary?.openErrors.n ?? null],
-    ['feedback', 'chat', 'Feedback', summary?.newFeedback ?? null],
+    ['feedback', 'megaphone', 'Feedback', summary?.newFeedback ?? null],
   ];
 
   return (

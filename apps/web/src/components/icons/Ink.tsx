@@ -43,6 +43,7 @@ const ICONS = {
   lightning: 'Lightning',
   lock: 'Lock',
   logs: 'Desktop',
+  megaphone: 'Megaphone',
   nobody: 'SpeakerSimpleX',
   noDisprove: 'Prohibit',
   pip: 'Paperclip',

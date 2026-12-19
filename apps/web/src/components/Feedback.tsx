@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { CATEGORIES } from './FeedbackForm';
 import { PathIcon } from './screens/PathIcon';
 
-/** Phosphor's ChatCircle, bold. */
-const CHAT_ICON = 'M128,20A108,108,0,0,0,31.85,177.23L21,209.66A20,20,0,0,0,46.34,235l32.43-10.81A108,108,0,1,0,128,20Zm0,192a84,84,0,0,1-42.06-11.27,12,12,0,0,0-6-1.62,12.1,12.1,0,0,0-3.8.62l-29.79,9.93,9.93-29.79a12,12,0,0,0-1-9.81A84,84,0,1,1,128,212Z';
+/** Phosphor's Megaphone, bold (the chat bubble is the room chat's). */
+const FEEDBACK_ICON = 'M252,120a52.06,52.06,0,0,0-52-52H160.32c-3.44-.21-52.6-4-99.46-43.3A20,20,0,0,0,28,40V200a19.8,19.8,0,0,0,11.54,18.12,19.86,19.86,0,0,0,21.32-2.81A192.92,192.92,0,0,1,144,174.47v26.2a20,20,0,0,0,8.9,16.64,11.35,11.35,0,0,0,1.39.8l14.44,7.06A20,20,0,0,0,198.37,213l11.09-41.82A52.07,52.07,0,0,0,252,120ZM52,191.63V48.4c36.17,28.07,72.17,38.1,92,41.66V150C124.17,153.52,88.17,163.55,52,191.63ZM176.39,202.2,168,198.1V172h16.4ZM200,148H168V92h32a28,28,0,1,1,0,56Z';
 
 // The form (and its icons) only download when it's first opened, or once the page is idle.
 const loadForm = () => import('./FeedbackForm');
@@ -21,7 +21,7 @@ export function FeedbackButton({
   className = 'btn-ghost',
   label = (
     <>
-      <PathIcon d={CHAT_ICON} className="inline-block size-[1.15em] shrink-0 align-[-0.18em]" /> Feedback
+      <PathIcon d={FEEDBACK_ICON} className="inline-block size-[1.15em] shrink-0 align-[-0.18em]" /> Send feedback
     </>
   ),
   notice,

@@ -1,6 +1,8 @@
 // Wire protocol between the web client and the room server.
 // Pure types + validators: safe to import from the browser.
 import {
+  NOTEBOOK_MODES,
+  TIP_LEVELS,
   TURN_SECONDS_OPTIONS,
   type Avatar,
   type BotLevel,
@@ -11,6 +13,7 @@ import {
   type PlayerView,
   type Selection,
   type Settings,
+  type TipLevel,
 } from '@wasnt-me/engine';
 
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -18,6 +21,10 @@ export const ROOM_CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ]{4}$/;
 export const NAME_MIN = 2;
 export const NAME_MAX = 16;
 export const MAX_MESSAGE_BYTES = 4096;
+/** Longest room chat message, in characters. */
+export const CHAT_MAX_CHARS = 280;
+/** Chat messages a room keeps (and sends to someone joining). */
+export const CHAT_KEEP = 80;
 /** Party name used in the websocket URL (/parties/room/<CODE>), derived from the `Room` binding. */
 export const PARTY = 'room';
 
@@ -78,7 +85,11 @@ export type ClientMessage =
   /** A quick reaction (seated players only): shown to the table for a moment, never stored. */
   | { type: 'react'; reaction: ReactionId }
   /** "Are you still there?": answered with a pong, so a page can tell a silently dead socket. */
-  | { type: 'ping' };
+  | { type: 'ping' }
+  /** A message in the room's chat (anyone in the room, players and spectators). */
+  | { type: 'chat'; text: string }
+  /** Host only: hand the host role to someone else in the room. */
+  | { type: 'makeHost'; playerId: PlayerId };
 
 export type ClientMessageType = ClientMessage['type'];
 
@@ -123,6 +134,16 @@ export interface ScoreEntry {
   bot: BotLevel | null;
 }
 
+/** One message in the room chat. The name and avatar are as they were when it was sent. */
+export interface ChatLine {
+  id: number;
+  from: PlayerId;
+  name: string;
+  avatar: Avatar;
+  text: string;
+  at: number;
+}
+
 export interface RoomView {
   code: string;
   stage: 'lobby' | 'game';
@@ -148,6 +169,8 @@ export type ServerMessage =
   | { type: 'toast'; message: string; tone: 'info' | 'warn' | 'good' }
   /** Someone at the table reacted (passed straight on, not part of the room or game). */
   | { type: 'react'; from: PlayerId; reaction: ReactionId }
+  /** Room chat: new lines, or (`reset`) the whole history, sent on joining. */
+  | { type: 'chat'; lines: ChatLine[]; reset?: boolean }
   | { type: 'pong' };
 
 // ---------------------------------------------------------------------------
@@ -187,8 +210,8 @@ function parseSettings(v: unknown): Partial<Settings> | null {
         out.includeOptional = val;
         break;
       case 'notebookMode':
-        if (val !== 'rookie' && val !== 'detective') return null;
-        out.notebookMode = val;
+        if (!(NOTEBOOK_MODES as readonly unknown[]).includes(val)) return null;
+        out.notebookMode = val as Settings['notebookMode'];
         break;
       case 'turnSeconds':
         if (!(TURN_SECONDS_OPTIONS as readonly unknown[]).includes(val)) return null;
@@ -201,6 +224,10 @@ function parseSettings(v: unknown): Partial<Settings> | null {
       case 'evenDeal':
         if (typeof val !== 'boolean') return null;
         out.evenDeal = val;
+        break;
+      case 'tipLevel':
+        if (!(TIP_LEVELS as readonly unknown[]).includes(val)) return null;
+        out.tipLevel = val as TipLevel;
         break;
       default:
         return null;
@@ -233,8 +260,11 @@ export function parseClientMessage(raw: unknown): Parsed {
       const settings = parseSettings(raw.settings);
       return settings ? { ok: true, msg: { type: 'updateSettings', settings } } : bad('Bad settings.');
     }
+    case 'chat':
+      return typeof raw.text === 'string' && raw.text.length <= CHAT_MAX_CHARS * 4 ? { ok: true, msg: { type: 'chat', text: raw.text } } : bad('Bad chat message.');
     case 'kick':
     case 'vote':
+    case 'makeHost':
       return isStr(raw.playerId, 32) ? { ok: true, msg: { type: raw.type, playerId: raw.playerId } } : bad();
     case 'start':
     case 'endTurn':
@@ -294,6 +324,27 @@ export function sanitizeName(raw: string): string | null {
 
 export function normalizeRoomCode(input: string): string {
   return input.trim().toUpperCase();
+}
+
+/**
+ * Tidy a chat message: control and invisible characters and angle brackets out, runs of spaces
+ * and line breaks made one space, at most CHAT_MAX_CHARS. Null if nothing visible is left.
+ */
+export function sanitizeChat(raw: string): string | null {
+  const cleaned = trimGraphemes(
+    raw
+      .normalize('NFC')
+      // Line breaks and tabs become spaces before control characters go, so words stay apart.
+      .replace(/\s+/g, ' ')
+      .replace(CONTROL_OR_INVISIBLE, (_, flag: string | undefined) => flag ?? '')
+      .replace(STRAY_ZWJ, '')
+      .replace(BLANK_LOOKING, '')
+      .replace(/[<>]/g, '')
+      .replace(/ {2,}/g, ' ')
+      .trim(),
+    CHAT_MAX_CHARS,
+  ).trim();
+  return cleaned && VISIBLE.test(cleaned) ? cleaned : null;
 }
 
 /** Cut to at most `max` code points without splitting a flag or emoji in half. */

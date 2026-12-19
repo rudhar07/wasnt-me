@@ -1,20 +1,21 @@
 import type { Metadata, Viewport } from 'next';
-import { Anton, Atkinson_Hyperlegible, Caveat, Special_Elite } from 'next/font/google';
+import { Anton, Atkinson_Hyperlegible, Courier_Prime, Kalam } from 'next/font/google';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { MotionProvider } from '@/components/MotionProvider';
 import { WebAnalytics } from '@/components/WebAnalytics';
 import { LOW_POWER_HEAD_SCRIPT } from '@/lib/lowPower';
 import './globals.css';
 
-// The evidence desk, in four faces: Anton for headlines and stamps, one typewriter (Special
-// Elite) for labels, chrome, card names and tags, Atkinson Hyperlegible for body text and dense
-// data, Caveat for handwriting.
-const typewriter = Special_Elite({ subsets: ['latin'], weight: '400', variable: '--font-special-elite' });
+// The evidence desk, in four faces: Anton for headlines and stamps, one typewriter (Courier
+// Prime: clean strokes and a real bold, where the old distressed typewriter smudged at small
+// sizes) for labels, chrome, card names and tags, Atkinson Hyperlegible for body text and dense
+// data, Kalam for handwriting (rounder and easier to read than a thin, narrow script).
+const typewriter = Courier_Prime({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-typewriter' });
 const anton = Anton({ subsets: ['latin'], weight: '400', variable: '--font-anton' });
-const caveat = Caveat({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-caveat' });
+const hand = Kalam({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-hand-face' });
 // A clean, very legible sans for body text and dense UI: prose, the notebook grid, card lists.
 const ui = Atkinson_Hyperlegible({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-atkinson' });
-const fontVars = [typewriter, anton, caveat, ui].map((f) => f.variable).join(' ');
+const fontVars = [typewriter, anton, hand, ui].map((f) => f.variable).join(' ');
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
   ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000');

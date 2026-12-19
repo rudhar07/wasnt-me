@@ -11,6 +11,7 @@ import { applyIntents, confirmLate, count, expire, lapse, INTENT_TTL_MS, inFligh
 import { readJson, readStorage, removeStorage, writeJson } from './storage';
 import { arrivalFor, trackingAllowed } from './track';
 import { receiveReaction } from '@/components/reactions/store';
+import { clearChat, receiveChat } from '@/components/chat/store';
 
 /**
  * What LEFT_KEY holds. The server tells every tab of yours that is connected that you left, but
@@ -75,6 +76,8 @@ const PONG_WAIT_MS = 6_000;
  */
 export function useRoom(code: string, profile: Profile | null) {
   const [server, setServer] = useState<ServerSnapshot | null>(null);
+  // Another room's chat never shows here, even for a moment.
+  useEffect(() => clearChat(), [code]);
   /** The latest server snapshot, for the base of a move sent before React re-renders. */
   const serverRef = useRef<ServerSnapshot | null>(null);
   const [intents, setIntents] = useState<Intent[]>([]);
@@ -232,6 +235,10 @@ export function useRoom(code: string, profile: Profile | null) {
       // Someone's quick reaction: shown for a moment, never part of the room or the game.
       if (msg.type === 'react') {
         receiveReaction(msg.from, msg.reaction);
+        return;
+      }
+      if (msg.type === 'chat') {
+        receiveChat(msg.lines, msg.reset);
         return;
       }
       // A reaction refused as unknown (a server from before reactions, or a newer page's one): it's

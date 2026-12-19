@@ -42,6 +42,9 @@ import {
   type RoomView,
   type ScoreEntry,
   type ServerMessage,
+  CHAT_KEEP,
+  sanitizeChat,
+  type ChatLine,
 } from './protocol';
 import type { AnalyticsEvent } from './admin';
 
@@ -78,6 +81,9 @@ const RATE_STRIKE_DECAY_PER_SEC = 1;
 /** Quick reactions: a burst of this many, then one per REACT_REFILL_MS (per player, across their tabs). */
 export const REACT_BURST = 3;
 export const REACT_REFILL_MS = 1_500;
+/** Room chat: a burst of this many messages, then one per CHAT_REFILL_MS (per member, across their tabs). */
+export const CHAT_BURST = 5;
+export const CHAT_REFILL_MS = 1_200;
 /** A bot moves at least this long before its own clock (turn, disprove or vote) runs out. */
 const BOT_SPARE_MS = 1_000;
 const BOT_NAMES = ['Beep', 'Boop', 'Sprocket', 'Nibble', 'Pixel', 'Bolt'];
@@ -126,6 +132,9 @@ export interface RoomSnapshot {
   gameStartedAt?: number | null;
   /** Humans removed after the reconnect grace, so coming back later keeps their id (and scoreboard row). */
   departed?: Array<{ token: string; id: PlayerId }>;
+  /** The room chat's latest messages (at most CHAT_KEEP), and the id the next one gets. */
+  chat?: ChatLine[];
+  chatSeq?: number;
 }
 
 /** Kicked tokens remembered per room. */
@@ -167,6 +176,8 @@ export class RoomCore {
   private readonly awayShown = new Map<PlayerId, number>();
   /** Each player's reaction allowance (in memory only: reactions are never saved). */
   private readonly reactTokens = new Map<PlayerId, { tokens: number; at: number }>();
+  /** Each member's chat allowance (in memory only). */
+  private readonly chatTokens = new Map<PlayerId, { tokens: number; at: number }>();
 
   private constructor(
     snapshot: RoomSnapshot,
@@ -350,6 +361,16 @@ export class RoomCore {
     // Passed straight on to the table: not room state, so nothing to save and no view to send.
     if (msg.type === 'react') {
       this.react(conn.memberId!, msg.reaction, now);
+      return;
+    }
+    // Chat goes out as its own message, not in the room view: no view to send everyone.
+    if (msg.type === 'chat') {
+      this.answering = { connId, type: msg.type };
+      try {
+        this.chat(connId, conn.memberId!, msg.text, now);
+      } finally {
+        this.answering = null;
+      }
       return;
     }
 
@@ -608,8 +629,20 @@ export class RoomCore {
       }
       case 'ping':
       case 'react':
+      case 'chat':
         // Answered in receive() before it gets here.
         return false;
+      case 'makeHost': {
+        if (!hostOnly()) return false;
+        const target = this.member(msg.playerId);
+        if (!target || target.id === me.id || target.bot) {
+          this.sendError(connId, 'BAD_MESSAGE', 'Only another person in the room can be host.');
+          return false;
+        }
+        this.s.hostId = target.id;
+        this.announceHost(target);
+        return true;
+      }
       case 'makeTheory':
         return this.gameAction(connId, me.id, { type: 'makeTheory', theory: msg.theory }, now);
       case 'disprove':
@@ -642,6 +675,32 @@ export class RoomCore {
     for (const id of this.conns.keys()) this.transport.send(id, { type: 'react', from: me.id, reaction });
   }
 
+  /** Post a chat message from `memberId` to everyone in the room (and keep it for latecomers). */
+  private chat(connId: string, memberId: PlayerId, raw: string, now: number): void {
+    const me = this.member(memberId);
+    if (!me || me.bot) return;
+    const text = sanitizeChat(raw);
+    if (!text) {
+      this.sendError(connId, 'BAD_MESSAGE', 'Type something to send.');
+      return;
+    }
+    const bucket = this.chatTokens.get(me.id) ?? { tokens: CHAT_BURST, at: now };
+    bucket.tokens = Math.min(CHAT_BURST, bucket.tokens + Math.max(0, now - bucket.at) / CHAT_REFILL_MS);
+    bucket.at = now;
+    this.chatTokens.set(me.id, bucket);
+    if (bucket.tokens < 1) {
+      this.sendError(connId, 'RATE_LIMITED', 'Slow down a little.');
+      return;
+    }
+    bucket.tokens -= 1;
+    const id = this.s.chatSeq ?? 1;
+    this.s.chatSeq = id + 1;
+    const line: ChatLine = { id, from: me.id, name: me.name, avatar: { ...me.avatar }, text, at: now };
+    this.s.chat = [...(this.s.chat ?? []), line].slice(-CHAT_KEEP);
+    this.touch(now);
+    for (const cid of this.conns.keys()) this.transport.send(cid, { type: 'chat', lines: [line] });
+  }
+
   private join(connId: string, conn: Conn, token: string, rawName: string, avatar: Avatar, now: number, via?: Arrival): boolean {
     const prev = conn.memberId;
     // One socket, many tokens: each new identity is a new member, so a script could fill every
@@ -663,6 +722,8 @@ export class RoomCore {
         this.dirty = true;
       }
     }
+    // The chat so far, for a page that's just arrived (or come back).
+    if (ok && conn.memberId) this.transport.send(connId, { type: 'chat', lines: (this.s.chat ?? []).map((l) => ({ ...l, avatar: { ...l.avatar } })), reset: true });
     return ok;
   }
 
@@ -1155,6 +1216,7 @@ export class RoomCore {
     this.s.members = this.s.members.filter((m) => m.id !== id);
     this.awayShown.delete(id);
     this.reactTokens.delete(id);
+    this.chatTokens.delete(id);
     if (this.s.hostId === id) {
       this.s.hostId = null;
       // Only someone who's here can take over. With nobody here, whoever arrives next becomes host on join.

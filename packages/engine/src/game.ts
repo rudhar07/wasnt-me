@@ -77,6 +77,7 @@ export const DEFAULT_SETTINGS: Settings = {
   turnSeconds: 45,
   leakerMode: false,
   evenDeal: true,
+  tipLevel: 'medium',
 };
 
 // ---------------------------------------------------------------------------

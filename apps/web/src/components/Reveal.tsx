@@ -191,7 +191,7 @@ export function Reveal({
           {game.me && !game.me.left && (
             <ReactButton onReact={(reaction) => send({ type: 'react', reaction })} className="btn-ghost min-w-11 shrink-0 px-3 text-xs" testId="report-react-button" />
           )}
-          <FeedbackButton room={code} className="btn-ghost min-w-11 shrink-0 px-3 text-xs" label={<Ink name="chat" size={18} weight="bold" />} />
+          <FeedbackButton room={code} className="btn-ghost min-w-11 shrink-0 px-3 text-xs" label={<Ink name="megaphone" size={18} weight="bold" />} />
           <button className="btn-ghost shrink-0 px-3 text-xs" onClick={onClose}>
             View board
           </button>

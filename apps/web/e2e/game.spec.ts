@@ -409,3 +409,83 @@ test('the whole board fits a desktop screen', async ({ browser }) => {
   // In sight without scrolling: hidden by the board's own scroll area counts as out of sight too.
   for (const id of [...WHO, ...HOW, ...WHERE, ...WHEN]) await expect(me.getByTestId(`board-${id}`)).toBeInViewport({ ratio: 0.9 });
 });
+
+test('learning aids: room chat, handing over host, easy tips and guided notes', async ({ browser }) => {
+  test.setTimeout(180_000);
+  const host = await newPlayer(browser);
+  await host.goto('/');
+  await createRoom(host);
+  const code = new URL(host.url()).pathname.slice(1);
+  await fillProfile(host, 'Arjun');
+  const p2 = await newPlayer(browser);
+  await p2.goto(`/${code}`);
+  await fillProfile(p2, 'Priya');
+  await expect(host.getByTestId('player-list').locator('li')).toHaveCount(2);
+
+  // Chat in the lobby: Priya writes, Arjun sees it waiting (unread) and reads it.
+  await p2.getByTestId('chat-button').click();
+  await p2.getByTestId('chat-input').fill('who brings the chai?');
+  await p2.getByTestId('chat-input').press('Enter');
+  await expect(p2.getByTestId('chat-panel')).toContainText('who brings the chai?');
+  await expect(host.getByTestId('chat-button')).toHaveAccessibleName(/1 unread/);
+  await host.getByTestId('chat-button').click();
+  await expect(host.getByTestId('chat-panel')).toContainText('Priya');
+  await expect(host.getByTestId('chat-panel')).toContainText('who brings the chai?');
+  await host.getByRole('button', { name: 'Close chat' }).click();
+  await p2.getByRole('button', { name: 'Close chat' }).click();
+
+  // Arjun hands host to Priya, who now fills in the case.
+  await host.getByRole('button', { name: 'Make Priya the host' }).click();
+  await expect(p2.getByRole('button', { name: /Easy bot/ })).toBeVisible();
+  await p2.getByRole('button', { name: /Easy bot/ }).click();
+  await expect(p2.getByTestId('player-list').locator('li')).toHaveCount(3);
+  const guided = p2.getByRole('radiogroup', { name: 'Notebook' }).getByRole('radio', { name: 'Guided' });
+  await tapUntil(guided, () => expect(guided).toHaveAttribute('aria-checked', 'true', { timeout: 2000 }));
+  const easy = p2.getByRole('radiogroup', { name: 'Tips' }).getByRole('radio', { name: 'Easy' });
+  await tapUntil(easy, () => expect(easy).toHaveAttribute('aria-checked', 'true', { timeout: 2000 }));
+  const timerOff = p2.getByRole('radiogroup', { name: 'Turn timer' }).getByRole('radio', { name: 'Off' });
+  await tapUntil(timerOff, () => expect(timerOff).toHaveAttribute('aria-checked', 'true', { timeout: 2000 }));
+  await expect(host.getByRole('radiogroup', { name: 'Tips' }).getByRole('radio', { name: 'Easy' })).toHaveAttribute('aria-checked', 'true');
+  await p2.getByRole('button', { name: /Start the investigation/ }).click();
+
+  // The tips first.
+  for (const p of [host, p2]) {
+    // Wait for the tips to open (a bot's disprove request can come first), then close them.
+    let noted = false;
+    await expect(async () => {
+      const disprove = p.getByTestId('disprove-modal');
+      if (await disprove.isVisible()) await disprove.locator('button[data-testid^="disprove-"]:enabled').first().click({ timeout: 3000 }).catch(() => undefined);
+      if (!noted && (await p.getByTestId('inbox').isVisible())) {
+        await p.getByRole('button', { name: 'Noted' }).click({ timeout: 3000 });
+        noted = true;
+      }
+      expect(noted).toBe(true);
+      await expect(p.getByTestId('inbox')).toBeHidden({ timeout: 1000 });
+    }).toPass({ timeout: 30_000 });
+  }
+
+  // Guided notes: on by default, with a switch to work it out yourself.
+  await host.getByRole('button', { name: /Notebook/ }).first().click();
+  const sw = host.getByTestId('guide-switch');
+  await expect(sw).toBeChecked();
+  await sw.uncheck();
+  await expect(sw).not.toBeChecked();
+  await sw.check();
+
+  // Chat works mid-game too, from the top bar. (The bot may ask for a card meanwhile: that comes first.)
+  const answerAsked = async (p: Page) => {
+    const disprove = p.getByTestId('disprove-modal');
+    if (await disprove.isVisible()) await disprove.locator('button[data-testid^="disprove-"]:enabled').first().click({ timeout: 3000 }).catch(() => undefined);
+    if (await p.getByTestId('shown-modal').isVisible()) await p.getByRole('button', { name: 'Got it' }).click({ timeout: 3000 }).catch(() => undefined);
+  };
+  await expect(async () => {
+    await answerAsked(host);
+    if (!(await host.getByTestId('chat-panel').isVisible())) await host.getByTestId('chat-button').click({ timeout: 3000 });
+    await host.getByTestId('chat-input').fill('it was the dog', { timeout: 3000 });
+    await host.getByRole('button', { name: 'Send message' }).click({ timeout: 3000 });
+    await expect(host.getByTestId('chat-panel')).toContainText('it was the dog', { timeout: 3000 });
+  }).toPass({ timeout: 45_000 });
+  await expect(p2.getByTestId('chat-button')).toHaveAccessibleName(/unread/);
+  await host.getByRole('button', { name: 'Close chat' }).click();
+  await answerAsked(host);
+});

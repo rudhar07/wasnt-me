@@ -11,6 +11,8 @@ import { useGameSounds, useSoundSetting } from '@/lib/sound';
 import { readJson, readStorage, removeStorage, writeJson, writeStorage } from '@/lib/storage';
 import { ANSWER_COL, autoMarks, cellKey, displayMark, loadNotebook, notebookKey, saveNotebook, type Mark, type NotebookData } from '@/lib/notebook';
 import type { Snapshot } from '@/lib/useRoom';
+import { guidedNotebook } from '@/lib/guided';
+import { guidePref } from '@/lib/guidePref';
 import { ActionBar, pick, TURN_MOVES } from './ActionBar';
 import { useBottomBarHeight } from './useBottomBarHeight';
 import { YourTurnBanner } from './YourTurnBanner';
@@ -334,7 +336,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       if (key in next.marks) marks[key] = next.marks[key]!;
       else delete marks[key];
     }
-    const merged = { marks, hideRuledOut: next.hideRuledOut };
+    const merged = { marks, hideRuledOut: next.hideRuledOut, linkedOut: next.linkedOut ?? [] };
     setNotebook(merged);
     saveNotebook(code, game.gameId, merged);
   };
@@ -396,7 +398,11 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
     return () => window.removeEventListener('storage', onStorage);
   }, [code, game.gameId]);
 
-  const auto = useMemo(() => autoMarks(game, game.settings.notebookMode), [game]);
+  // Guided games: the notebook works out everything that follows, unless this player switched it off.
+  const [guideOn, setGuideOn] = guidePref.use();
+  const guidedGame = game.settings.notebookMode === 'guided' && !!game.me;
+  const guided = useMemo(() => (guidedGame && guideOn ? guidedNotebook(game) : null), [game, guidedGame, guideOn]);
+  const auto = useMemo(() => (guided ? { ...autoMarks(game, 'rookie'), ...guided.marks } : autoMarks(game, game.settings.notebookMode)), [game, guided]);
   const ruledOut = useMemo(() => {
     const set = new Set<string>();
     for (const cat of c.categories) {
@@ -690,6 +696,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         clockOffset={clockOffset}
         soundOn={soundOn}
         onToggleSound={() => setSoundOn(!soundOn)}
+        send={send}
+        youId={snapshot.room.you?.id}
         // The incident report covers this bar and has its own React button: one at a time, or the
         // page had two (the hidden one under the report answering to the same name and test id).
         onReact={meP && !meP.left && !(over && revealOpen) ? (reaction) => send({ type: 'react', reaction }) : undefined}
@@ -854,6 +862,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
             // On a phone's other tab, or behind a dialog, the feedback sheet or a table moment: lit up once it's in sight.
             followHeld={(phoneBar !== null && tab !== 'notebook') || feedbackHeld || feedbackUp || momentOn || over}
             onFollowed={follow.seen}
+            why={guided?.why}
+            guide={guidedGame ? { on: guideOn, set: setGuideOn } : undefined}
           />
         </aside>
 

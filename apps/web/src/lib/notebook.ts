@@ -20,9 +20,10 @@ export const MARK_LABEL: Record<Mark, string> = { '': 'blank', x: "doesn't have 
 
 /**
  * Marks filled in automatically, and only two kinds, because working the rest out is the game:
- * - both modes: your own hand
- * - Rookie also: every card another player shows you.
- * Tips, log runs, passes and what follows from them are left to the player to mark.
+ * - every mode: your own hand
+ * - Rookie (and Guided) also: every card another player shows you.
+ * Tips, log runs, passes and what follows from them are left to the player to mark, except in
+ * Guided mode, which adds its deductions on top (see lib/guided.ts).
  */
 export function autoMarks(game: PlayerView, mode: NotebookMode): Marks {
   const marks: Marks = {};
@@ -74,11 +75,47 @@ export function notebookKey(code: string, gameId: string): string {
 export interface NotebookData {
   marks: Marks;
   hideRuledOut: boolean;
+  /**
+   * Cards whose Answer? ✗ the notebook put in for you when you ticked a player as holding them.
+   * Untick them and that ✗ goes again; change the Answer? box yourself and it's yours to keep.
+   */
+  linkedOut?: CardId[];
 }
 
 export function loadNotebook(code: string, gameId: string): NotebookData {
   const data = readJson<NotebookData>(notebookKey(code, gameId));
-  return { marks: data?.marks ?? {}, hideRuledOut: data?.hideRuledOut ?? false };
+  return {
+    marks: data?.marks ?? {},
+    hideRuledOut: data?.hideRuledOut ?? false,
+    linkedOut: Array.isArray(data?.linkedOut) ? data.linkedOut : [],
+  };
+}
+
+/**
+ * Put `next` in one cell, as the player. Ticking a player as holding a card also crosses it out of
+ * Answer? (a card in someone's hand can't be the answer), unless the player has marked that box
+ * themselves. Unticking it takes that cross back out, as long as nobody else is ticked for it.
+ */
+export function applyMark(data: NotebookData, auto: Marks, card: CardId, col: string, next: Mark, players: readonly PlayerId[]): NotebookData {
+  const key = cellKey(card, col);
+  const marks = { ...data.marks };
+  let linked = (data.linkedOut ?? []).filter((c) => c !== card || col !== ANSWER_COL);
+  // Back to blank on a cell with no automatic mark: forget the cell rather than store a blank,
+  // or that blank would hide an automatic mark that arrives later (a card shown to you).
+  if (next === '' && !auto[key]) delete marks[key];
+  else marks[key] = next;
+  if (col !== ANSWER_COL) {
+    const answerKey = cellKey(card, ANSWER_COL);
+    const ticked = players.some((p) => displayMark(marks, auto, cellKey(card, p)) === 'check');
+    if (ticked && !(answerKey in data.marks) && displayMark(marks, auto, answerKey) !== 'x') {
+      marks[answerKey] = 'x';
+      linked = [...linked.filter((c) => c !== card), card];
+    } else if (!ticked && linked.includes(card)) {
+      if (marks[answerKey] === 'x') delete marks[answerKey];
+      linked = linked.filter((c) => c !== card);
+    }
+  }
+  return { ...data, marks, linkedOut: linked };
 }
 
 export function saveNotebook(code: string, gameId: string, data: NotebookData): void {

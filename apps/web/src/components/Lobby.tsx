@@ -1,12 +1,13 @@
 'use client';
 
-import { activeCategories, findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Settings } from '@wasnt-me/engine';
+import { activeCategories, findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Case, type NotebookMode, type Settings, type TipLevel } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
 import type { TrackedType } from '@/lib/optimistic';
 import { FeedbackButton } from './Feedback';
+import { ChatButton } from './chat/ChatButton';
 import { HowToPlayButton } from './HowToPlay';
 import { CaseSheet } from './lobby/CaseSheet';
 import { evenDealNote } from './lobby/evenDeal';
@@ -37,6 +38,21 @@ function startStatus(here: number, away = 0): string {
       : `Needs ${MIN_PLAYERS}+ players: invite friends or add a bot`;
   }
   return away > 0 ? `${here} ready · ${away} away sits out` : `${here} ready · ${MIN_PLAYERS}–${MAX_PLAYERS} players`;
+}
+
+const NOTEBOOK_HINTS: Record<NotebookMode, string> = {
+  guided: 'For first games: the notebook marks everything you can work out, and says why under each card. Anyone can switch it off in their notebook.',
+  rookie: 'Auto-marks your hand and the cards other players show you. Everything else is yours to mark.',
+  detective: 'Auto-marks only your own hand.',
+};
+
+/** What each tip level reads like, with the picked case's own cards as the example. */
+function tipHint(level: TipLevel, c: Case): string {
+  const [a, b] = c.categories[0]?.cards ?? [];
+  if (!a || !b) return '';
+  if (level === 'easy') return `Plain facts that name the cards, like “it wasn’t ${a.ref} or ${b.ref}.” A gentle start.`;
+  if (level === 'medium') return `Tips to think through, naming the cards, like “if it was ${a.ref}, then …”`;
+  return `Tips to think through, with cards hidden behind riddles: “${a.riddle ?? a.ref}” means ${a.ref}.`;
 }
 
 // Each polaroid lies at its own slight angle, the same one every time.
@@ -219,6 +235,7 @@ export function Lobby({
             {solo ? 'You vs the bots' : `Room ${room.code}`} · briefing
           </span>
           <span className="flex shrink-0 gap-2">
+            <ChatButton code={room.code} meId={room.you?.id} send={send} className="btn-ghost px-3 text-xs" label="Chat" />
             <button className="btn-ghost px-3 text-xs" onClick={onEditProfile}>
               Edit me
             </button>
@@ -315,17 +332,31 @@ export function Lobby({
                     {...flashRow}
                     watch={room.settings.notebookMode}
                     label="Notebook"
-                    hint={room.settings.notebookMode === 'rookie' ? 'Auto-marks your hand and the cards other players show you. Everything else is yours to mark.' : 'Auto-marks only your own hand.'}
+                    hint={NOTEBOOK_HINTS[room.settings.notebookMode]}
                   >
                     <CircleOne
                       label="Notebook"
                       value={room.settings.notebookMode}
                       disabled={!isHost}
                       options={[
+                        ['guided', 'Guided'],
                         ['rookie', 'Rookie'],
                         ['detective', 'Detective'],
                       ]}
                       onChange={(v) => update({ notebookMode: v })}
+                    />
+                  </FormRow>
+                  <FormRow {...flashRow} watch={room.settings.tipLevel ?? 'hard'} label="Tips" hint={tipHint(room.settings.tipLevel ?? 'hard', shown)}>
+                    <CircleOne
+                      label="Tips"
+                      value={room.settings.tipLevel ?? 'hard'}
+                      disabled={!isHost}
+                      options={[
+                        ['easy', 'Easy'],
+                        ['medium', 'Medium'],
+                        ['hard', 'Hard'],
+                      ]}
+                      onChange={(v) => update({ tipLevel: v })}
                     />
                   </FormRow>
                   <FormRow {...flashRow} watch={room.settings.turnSeconds} label="Turn timer">
@@ -427,6 +458,15 @@ export function Lobby({
                             {m.bot ? 'Remove' : armedKick === m.id ? 'Tap again to kick' : 'Kick'}
                           </button>
                         )}
+                        {isHost && m.id !== room.you?.id && !m.bot && (
+                          <button
+                            className="-mx-1 -mb-1 min-h-11 min-w-11 self-start px-1 text-left font-mono text-xs text-ink underline decoration-dotted underline-offset-4 hover:decoration-solid"
+                            onClick={() => send({ type: 'makeHost', playerId: m.id })}
+                            aria-label={`Make ${m.name} the host`}
+                          >
+                            Make host
+                          </button>
+                        )}
                       </motion.li>
                     );
                   })}
@@ -503,7 +543,7 @@ export function Lobby({
         {room.gamesPlayed > 0 && <Scoreboard room={room} />}
 
         <div className="flex flex-wrap justify-center gap-2">
-          <FeedbackButton room={room.code} className="btn-ghost px-3 text-xs" label="Send feedback" />
+          <FeedbackButton room={room.code} className="btn-ghost px-3 text-xs" />
           <SettingsButton label="Settings" />
           <LeaveButton send={send} isHost={isHost} inGame={false} nextHost={nextHostAfter(room)} />
         </div>
