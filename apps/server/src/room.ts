@@ -639,6 +639,11 @@ export class RoomCore {
           this.sendError(connId, 'BAD_MESSAGE', 'Only another person in the room can be host.');
           return false;
         }
+        // Someone away can't run the room: hosting would sit with them until the handover passes it on.
+        if (target.disconnectedAt !== null) {
+          this.sendError(connId, 'BAD_MESSAGE', `${target.name} is away right now.`);
+          return false;
+        }
         this.s.hostId = target.id;
         this.announceHost(target);
         return true;

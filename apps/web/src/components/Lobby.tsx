@@ -458,7 +458,7 @@ export function Lobby({
                             {m.bot ? 'Remove' : armedKick === m.id ? 'Tap again to kick' : 'Kick'}
                           </button>
                         )}
-                        {isHost && m.id !== room.you?.id && !m.bot && (
+                        {isHost && m.id !== room.you?.id && !m.bot && m.connected && (
                           <button
                             className="-mx-1 -mb-1 min-h-11 min-w-11 self-start px-1 text-left font-mono text-xs text-ink underline decoration-dotted underline-offset-4 hover:decoration-solid"
                             onClick={() => send({ type: 'makeHost', playerId: m.id })}

@@ -116,6 +116,15 @@ describe('handing over host', () => {
     expect(t.room('c1').hostId).toBe(id('c1'));
   });
 
+  it('never to someone who is away', () => {
+    const { t, room, send, id } = setup();
+    const priya = id('c2');
+    room.disconnect('c2', 2_000);
+    send('c1', { type: 'makeHost', playerId: priya }, 2_000);
+    expect(t.room('c1').hostId).toBe(id('c1'));
+    expect(t.errors('c1')).toContain('BAD_MESSAGE');
+  });
+
   it('validates the new messages', () => {
     expect(parseClientMessage({ type: 'makeHost', playerId: 'abc' }).ok).toBe(true);
     expect(parseClientMessage({ type: 'makeHost' }).ok).toBe(false);
