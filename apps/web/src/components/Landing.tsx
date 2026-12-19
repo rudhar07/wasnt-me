@@ -48,6 +48,16 @@ export function Landing() {
   // On its way into a room (being made, or joined): every other start button waits. A room made
   // while a join was loading would pull them out of their friend's room into an empty one.
   const busy = opening !== null || leaving;
+  // Back from a room this page left with a full load comes back as it was: dimmed, buttons off.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      setLeaving(false);
+      setOpening(null);
+    };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
   const [codeFocused, setCodeFocused] = useState(false);
   // The whole code selected (Ctrl/Cmd+A, a double tap): the next key replaces all four letters.
   const [codeAll, setCodeAll] = useState(false);
