@@ -473,7 +473,10 @@ function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room:
   // Whoever left the room while the vote was open isn't waited for (nor marked as left, so their
   // hand stays hidden): count them only if they voted before going, or "3/4 voted" closes at 3.
   const records = useMemo(() => tableRecords(game), [game]);
-  const eligible = game.players.filter((p) => !p.left && (room.members.some((m) => m.id === p.id) || vote.voted.includes(p.id)));
+  // Left during the vote and came back (`gone`): still not waited for, so not counted either.
+  const eligible = game.players.filter(
+    (p) => !p.left && (vote.voted.includes(p.id) || (!vote.gone?.includes(p.id) && room.members.some((m) => m.id === p.id))),
+  );
 
   if (vote.open) {
     // Left during the vote and came back: no longer waited for, so there's no vote to cast.
