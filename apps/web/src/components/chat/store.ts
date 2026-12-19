@@ -2,7 +2,7 @@
 
 // The room chat as this page has it: the server sends the history on joining (`reset`) and each
 // new message after that. Kept outside React so the socket hook can hand lines straight in.
-import type { ChatLine } from '@wasnt-me/server/protocol';
+import { CHAT_KEEP, type ChatLine } from '@wasnt-me/server/protocol';
 import { useSyncExternalStore } from 'react';
 
 let lines: ChatLine[] = [];
@@ -13,7 +13,8 @@ export function receiveChat(incoming: ChatLine[], reset = false): void {
   if (reset) lines = [...incoming];
   else {
     const seen = new Set(lines.map((l) => l.id));
-    lines = [...lines, ...incoming.filter((l) => !seen.has(l.id))];
+    // As many as the server keeps: a long evening's chat doesn't pile up in the page.
+    lines = [...lines, ...incoming.filter((l) => !seen.has(l.id))].slice(-CHAT_KEEP);
   }
   listeners.forEach((l) => l());
 }
