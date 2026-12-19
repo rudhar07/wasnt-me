@@ -338,7 +338,8 @@ export function useGameSounds(game: PlayerView, enabled: boolean): void {
         // The theorist turns the card over.
         if (e.to === me) table.add('flip');
       }
-      if (e.type === 'theory' && game.pending?.disprover === me) sfx = 'mustShow';
+      // `me &&`: a spectator's undefined id matched an empty pending (nobody could disprove).
+      if (e.type === 'theory' && me && game.pending?.disprover === me) sfx = 'mustShow';
       if (e.type === 'disproved' && e.to === me) sfx = 'shown';
       // Your own theory and nobody could answer it: the table's stamp for that is skipped for you
       // (you get the dialog instead), so the dialog gets it.
