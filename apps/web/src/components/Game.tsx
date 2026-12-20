@@ -354,13 +354,17 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       under[key] = key in marks ? marks[key]! : null;
       marks[key] = 'x';
       follow.point(card);
+    } else if (auto[key] === 'x') {
+      // Crossed out by a fact since (shown to you, face-up): what was kept under it is stale.
+      if (!(key in under) && !(key in marks)) return;
+      delete under[key];
+      delete marks[key];
     } else if (key in under) {
       const was = under[key];
       if (was) marks[key] = was;
       else delete marks[key];
       delete under[key];
-    } else if (auto[key] === 'x') return;
-    else delete marks[key];
+    } else delete marks[key];
     writeSession(underKey, under);
     updateNotebook({ ...notebook, marks });
   };
