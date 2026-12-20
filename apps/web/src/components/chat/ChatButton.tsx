@@ -7,7 +7,7 @@ import { ChatsCircle, PaperPlaneRight, X } from '@/components/icons/Phosphor';
 import { readStorage, writeStorage } from '@/lib/storage';
 import { anyDialogOpen } from '../modal';
 import { AvatarGlyph, avatarTint } from '../avatar/AvatarGlyph';
-import { noteChatSent, takeRefusedText, useChat, useChatRefusals } from './store';
+import { chatDraft, chatPanelOpen, noteChatSent, setChatDraft, setChatPanelOpen, takeRefusedText, useChat, useChatRefusals } from './store';
 
 const seenKey = (code: string) => `wm:chat-seen:${code}`;
 
@@ -31,7 +31,14 @@ export function ChatButton({
   label?: string;
 }) {
   const lines = useChat();
-  const [open, setOpen] = useState(false);
+  // From the store: the other screen's button may have had it open (see store.ts).
+  const [open, setOpenState] = useState(chatPanelOpen);
+  const setOpen = (next: boolean | ((o: boolean) => boolean)) =>
+    setOpenState((o) => {
+      const v = typeof next === 'function' ? next(o) : next;
+      setChatPanelOpen(v);
+      return v;
+    });
   const [seen, setSeen] = useState(() => Number(readStorage(seenKey(code)) ?? 0) || 0);
   const latest = lines.at(-1)?.id ?? 0;
   // Read while open: everything that arrives counts as seen.
@@ -80,7 +87,13 @@ export function ChatButton({
 
 function ChatPanel({ meId, send, onClose }: { meId: string | null | undefined; send: (m: ClientMessage) => boolean | void; onClose: () => void }) {
   const lines = useChat();
-  const [text, setText] = useState('');
+  const [text, setTextState] = useState(chatDraft);
+  const setText = (next: string | ((now: string) => string)) =>
+    setTextState((now) => {
+      const v = typeof next === 'function' ? next(now) : next;
+      setChatDraft(v);
+      return v;
+    });
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const titleId = useId();

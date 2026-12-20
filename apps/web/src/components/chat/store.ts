@@ -20,8 +20,26 @@ export function receiveChat(incoming: ChatLine[], reset = false): void {
 }
 
 /** A new room page starts with an empty chat (until the server sends this room's history). */
+/**
+ * Whether the panel is open and what's typed in it, kept here rather than in the button: the lobby
+ * and the game each have their own chat button, and the switch between them (Start, back to the
+ * lobby) mustn't shut the panel or lose a half-typed message.
+ */
+let panelOpen = false;
+let draft = '';
+export const chatPanelOpen = () => panelOpen;
+export const setChatPanelOpen = (open: boolean) => {
+  panelOpen = open;
+};
+export const chatDraft = () => draft;
+export const setChatDraft = (text: string) => {
+  draft = text;
+};
+
 export function clearChat(): void {
   lastSent = refusedText = null;
+  panelOpen = false;
+  draft = '';
   if (!lines.length) return;
   lines = [];
   listeners.forEach((l) => l());
