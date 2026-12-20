@@ -118,21 +118,24 @@ export function Notebook({
   // or a "?" in the Answer? column would keep a card in play that you've just seen.
   // What was seen before survives a reload (stored per game), so a card shown while the tab was
   // closed still counts as new when the page comes back.
-  const prevAuto = useRef<{ gameId: string; auto: Marks } | null>(null);
+  // Switching Guided notes on or off changes the automatic marks too, but nothing new was learnt:
+  // that only moves the baseline, or switching the guide on wiped the player's own marks for good.
+  const prevAuto = useRef<{ gameId: string; auto: Marks; guided: boolean } | null>(null);
   useEffect(() => {
     const prev = prevAuto.current;
     const fresh = !prev || prev.gameId !== game.gameId;
     if (fresh) rememberNotebookGame(game.gameId);
     const before = fresh ? (loadAutoSeen(game.gameId) ?? auto) : prev.auto;
-    prevAuto.current = { gameId: game.gameId, auto };
+    prevAuto.current = { gameId: game.gameId, auto, guided };
     if (fresh || JSON.stringify(before) !== JSON.stringify(auto)) saveAutoSeen(game.gameId, auto);
+    if (!fresh && prev.guided !== guided) return;
     const stale = Object.keys(auto).filter((k) => auto[k] !== before[k] && k in data.marks && data.marks[k] !== auto[k]);
     if (!stale.length) return;
     const marks = { ...data.marks };
     for (const k of stale) delete marks[k];
     onChange({ ...data, marks });
     // Only a change in the automatic marks matters here, not every edit of your own.
-  }, [auto]);
+  }, [auto, guided]);
 
   // Marks present when the notebook opens just sit there; only later ones stamp in.
   const headingId = useId();
