@@ -96,6 +96,42 @@ export function ChatButton({
   );
 }
 
+/**
+ * How far up the chat must sit to leave the bar pinned along the bottom (the phone's action bar in
+ * a game, Start in the lobby) in sight: over it, the chat hid Make theory and Accuse on your turn.
+ */
+function useClearOfBars(): number {
+  const [lift, setLift] = useState(0);
+  useEffect(() => {
+    const ro = new ResizeObserver(() => measure());
+    const watched = new Set<Element>();
+    function measure() {
+      let most = 0;
+      for (const el of document.querySelectorAll<HTMLElement>('[data-chat-clears]')) {
+        if (!watched.has(el)) {
+          ro.observe(el);
+          watched.add(el);
+        }
+        const r = el.getBoundingClientRect();
+        // Only a bar that's actually resting on the bottom edge (and showing) is in the way.
+        if (r.height > 0 && r.bottom >= window.innerHeight - 1) most = Math.max(most, Math.round(window.innerHeight - r.top));
+      }
+      setLift(most);
+    }
+    measure();
+    const tick = window.setInterval(measure, 1000);
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    return () => {
+      window.clearInterval(tick);
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+      ro.disconnect();
+    };
+  }, []);
+  return lift;
+}
+
 function ChatPanel({ meId, send, onClose }: { meId: string | null | undefined; send: (m: ClientMessage) => boolean | void; onClose: () => void }) {
   const lines = useChat();
   const [text, setTextState] = useState(chatDraft);
@@ -145,12 +181,14 @@ function ChatPanel({ meId, send, onClose }: { meId: string | null | undefined; s
   // On the page itself, not inside the bar that opened it: the top bar is a layer of its own, and
   // the panel drew under the phone's action bar. Above that bar (z-30), but under the log drawer
   // and hand (z-40) and any dialog (a card to show comes first).
+  const lift = useClearOfBars();
   return createPortal(
     <section
       role="dialog"
       aria-modal="false"
       aria-labelledby={titleId}
       data-testid="chat-panel"
+      style={lift ? { bottom: lift, maxHeight: `calc(100dvh - ${lift}px - 3.5rem)` } : undefined}
       className="paper fixed inset-x-0 bottom-0 z-[35] flex h-[min(70dvh,32rem)] flex-col shadow-[0_-6px_20px_rgb(0_0_0/0.45)] sm:inset-x-auto sm:right-3 sm:bottom-3 sm:h-[min(26rem,60dvh)] sm:w-80 sm:rounded-md"
     >
       <header className="flex items-center justify-between border-b-2 border-ink/30 px-3 py-1.5">

@@ -563,7 +563,7 @@ export function Lobby({
       </div>
 
       {/* The sign-off strip, held along the bottom edge so Start is always in reach. */}
-      <div ref={signOff} className="sticky bottom-0 z-30 mt-auto">
+      <div ref={signOff} data-chat-clears className="sticky bottom-0 z-30 mt-auto">
         <div className="paper torn px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         {/* Side by side when the status gets a fair width next to Start; on a narrow phone it
             goes on its own line above a full-width Start instead of a column a word wide. */}

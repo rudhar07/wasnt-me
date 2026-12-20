@@ -890,7 +890,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       </div>
 
       {/* Mobile: action bar pinned to the bottom */}
-      <div data-phone-action-bar className="fixed inset-x-0 bottom-0 z-30 border-t-4 border-frame bg-panel-2/95 shadow-[0_-4px_12px_rgb(28_26_23/0.18)] p-3 pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] backdrop-blur lg:hidden short:min-[760px]:flex short:min-[760px]:items-center short:min-[760px]:gap-3 short:py-2 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div data-phone-action-bar data-chat-clears className="fixed inset-x-0 bottom-0 z-30 border-t-4 border-frame bg-panel-2/95 shadow-[0_-4px_12px_rgb(28_26_23/0.18)] p-3 pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] backdrop-blur lg:hidden short:min-[760px]:flex short:min-[760px]:items-center short:min-[760px]:gap-3 short:py-2 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         {/* A sideways phone has height for little more than a row of cards: when it's wide enough
             the turn note sits beside the buttons instead of on a line of its own above them
             (narrower, it would wrap to four lines and take back what it saved). */}
