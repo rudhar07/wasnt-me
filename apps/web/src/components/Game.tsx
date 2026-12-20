@@ -366,7 +366,8 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       delete under[key];
     } else delete marks[key];
     writeSession(underKey, under);
-    updateNotebook({ ...notebook, marks });
+    // The Answer? cell is now the player's own doing: unticking a holder later mustn't take it away.
+    updateNotebook({ ...notebook, marks, linkedOut: (notebook.linkedOut ?? []).filter((c) => c !== card) });
   };
   // A change made in the notebook itself: any mark the board's cross was keeping under a cell
   // that changed is forgotten, or a later right-click brought back a stale ✓ or ? over the
