@@ -114,14 +114,18 @@ function ChatPanel({ meId, send, onClose }: { meId: string | null | undefined; s
     const el = list.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [lines.length]);
+  // Listening once, from the panel's start: re-added on every render (onClose is new each time),
+  // it ran after a dialog's own Escape had already shut that dialog, and closed the chat too.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // A dialog that opened over the chat (the Disprove sheet) takes its own Escape.
-      if (e.key === 'Escape' && !anyDialogOpen()) onClose();
+      if (e.key === 'Escape' && !anyDialogOpen()) closeRef.current();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
   // Turned down (sent too fast): the message comes back into an empty box to send again.
   const refusals = useChatRefusals();
   useEffect(() => {
