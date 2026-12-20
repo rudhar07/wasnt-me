@@ -57,9 +57,14 @@ export function DisproveModal({
   // A pick closes the sheet straight away (the shown card is on screen before the server
   // answers). It only comes back if the pick didn't take: refused ("Too late to pretend now"),
   // lost with a dropped socket, or never answered. Then it's a fresh pick.
-  useEffect(() => {
+  // Reset while rendering, not in an effect after it: the sheet stays mounted while shut, and an
+  // effect let the first frame of the next request show last time's card flying off as "sending…".
+  const request = `${open}:${p?.theorist}:${game.turn.number}`;
+  const [seenRequest, setSeenRequest] = useState(request);
+  if (request !== seenRequest) {
+    setSeenRequest(request);
     if (open) setSent(null);
-  }, [open, p?.theorist, game.turn.number]);
+  }
   if (!open || !p || !game.me) return null;
   const c = gameCase(game);
   const valid = new Set(p.validCards ?? []);
@@ -580,9 +585,12 @@ export function RunLogsModal({
   provenOut?: ReadonlySet<string>;
 }) {
   const [pick, setPick] = useState<LogQuestion | null>(null);
-  useEffect(() => {
+  // Reset while rendering (see DisproveModal): no frame of last time's question picked.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) setPick(null);
-  }, [open]);
+  }
   if (!open) return null;
   const questions = logQuestions(game);
   const c = gameCase(game);
