@@ -436,6 +436,8 @@ test('learning aids: room chat, handing over host, easy tips and guided notes', 
 
   // Arjun hands host to Priya, who now fills in the case.
   await host.getByRole('button', { name: 'Make Priya the host' }).click();
+  // Two taps, like Kick: it can't be taken back.
+  await host.getByRole('button', { name: 'Tap again to make Priya the host' }).click();
   await expect(p2.getByRole('button', { name: /Easy bot/ })).toBeVisible();
   await p2.getByRole('button', { name: /Easy bot/ }).click();
   await expect(p2.getByTestId('player-list').locator('li')).toHaveCount(3);

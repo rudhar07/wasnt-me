@@ -181,6 +181,19 @@ export function Lobby({
       send({ type: 'kick', playerId: id });
     } else setArmedKick(id);
   };
+  // Handing over host can't be taken back, so it takes two taps as well.
+  const [armedHost, setArmedHost] = useState<string | null>(null);
+  useEffect(() => {
+    if (!armedHost) return;
+    const t = window.setTimeout(() => setArmedHost(null), 3000);
+    return () => window.clearTimeout(t);
+  }, [armedHost]);
+  const makeHost = (id: string) => {
+    if (armedHost === id) {
+      setArmedHost(null);
+      send({ type: 'makeHost', playerId: id });
+    } else setArmedHost(id);
+  };
   // Bots asked for that haven't shown up yet (from useRoom): each holds a seat (drawn as on its
   // way), so quick taps can't ask for more than the free seats and get "All 6 seats are taken" back.
   const botsAsked = addingBots;
@@ -461,10 +474,10 @@ export function Lobby({
                         {isHost && m.id !== room.you?.id && !m.bot && m.connected && (
                           <button
                             className="-mx-1 -mb-1 min-h-11 min-w-11 self-start px-1 text-left font-mono text-xs text-ink underline decoration-dotted underline-offset-4 hover:decoration-solid"
-                            onClick={() => send({ type: 'makeHost', playerId: m.id })}
-                            aria-label={`Make ${m.name} the host`}
+                            onClick={() => makeHost(m.id)}
+                            aria-label={armedHost === m.id ? `Tap again to make ${m.name} the host` : `Make ${m.name} the host`}
                           >
-                            Make host
+                            {armedHost === m.id ? 'Tap again to make host' : 'Make host'}
                           </button>
                         )}
                       </motion.li>
