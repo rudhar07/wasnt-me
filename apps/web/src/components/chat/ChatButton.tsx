@@ -115,15 +115,15 @@ function ChatPanel({ meId, send, onClose }: { meId: string | null | undefined; s
     }
   };
   // On the page itself, not inside the bar that opened it: the top bar is a layer of its own, and
-  // the panel drew under the phone's action bar. Above that bar, but under any dialog (a card to
-  // show comes first).
+  // the panel drew under the phone's action bar. Above that bar (z-30), but under the log drawer
+  // and hand (z-40) and any dialog (a card to show comes first).
   return createPortal(
     <section
       role="dialog"
       aria-modal="false"
       aria-labelledby={titleId}
       data-testid="chat-panel"
-      className="paper fixed inset-x-0 bottom-0 z-40 flex h-[min(70dvh,32rem)] flex-col shadow-[0_-6px_20px_rgb(0_0_0/0.45)] sm:inset-x-auto sm:right-3 sm:bottom-3 sm:h-[min(26rem,60dvh)] sm:w-80 sm:rounded-md"
+      className="paper fixed inset-x-0 bottom-0 z-[35] flex h-[min(70dvh,32rem)] flex-col shadow-[0_-6px_20px_rgb(0_0_0/0.45)] sm:inset-x-auto sm:right-3 sm:bottom-3 sm:h-[min(26rem,60dvh)] sm:w-80 sm:rounded-md"
     >
       <header className="flex items-center justify-between border-b-2 border-ink/30 px-3 py-1.5">
         <h2 id={titleId} className="font-display text-lg tracking-wide text-ink uppercase">
