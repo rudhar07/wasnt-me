@@ -39,8 +39,11 @@ export function ChatButton({
       setChatPanelOpen(v);
       return v;
     });
-  const [seen, setSeen] = useState(() => Number(readStorage(seenKey(code)) ?? 0) || 0);
+  const [stored, setSeen] = useState(() => Number(readStorage(seenKey(code)) ?? 0) || 0);
   const latest = lines.at(-1)?.id ?? 0;
+  // Ids only grow within a room, so a mark past the newest message is from an older room that had
+  // this code (codes are handed out again once a room expires): nothing here has been read yet.
+  const seen = lines.length && latest < stored ? 0 : stored;
   // Read while open: everything that arrives counts as seen.
   useEffect(() => {
     if (!open || latest <= seen) return;
