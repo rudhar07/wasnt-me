@@ -392,6 +392,11 @@ export function Notebook({
   });
 
   menuOpen.current = !!menu;
+  // Its cell went away under it (the row hid once ruled out): the menu is shut, so say so, or the
+  // notebook goes on thinking it's in use and stops bringing new rows into view.
+  useEffect(() => {
+    if (menu && !menu.anchor.isConnected) setMenu(null);
+  });
   const menuCell = menu ? splitKey(menu.key) : null;
   const menuCard = menuCell ? cats.flatMap((cat) => cat.cards).find((k) => k.id === menuCell[0]) : null;
   const menuCol = menuCell ? cols.find((col) => col.id === menuCell[1]) : null;
