@@ -56,7 +56,8 @@ export function unansweredWin(game: PlayerView): { theoryTurn: number; accusedTu
   for (const { event: e, turn } of game.log) {
     if (e.type === 'theory' && e.player === winner) last = { turn, cards: key(e.theory) };
     else if (e.type === 'theory') last = null;
-    else if (e.type === 'nobodyDisproved' && e.player === winner && last) unanswered = last;
+    // The same theory left unanswered again later: they knew from the first time.
+    else if (e.type === 'nobodyDisproved' && e.player === winner && last) unanswered = unanswered?.cards === last.cards ? unanswered : last;
     else if (e.type === 'accused' && e.player === winner && e.correct) {
       return unanswered && unanswered.cards === key(e.accusation) ? { theoryTurn: unanswered.turn, accusedTurn: turn } : null;
     }

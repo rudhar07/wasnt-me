@@ -56,6 +56,16 @@ describe('unansweredWin', () => {
     expect(unansweredWin(view(events))).toBeNull();
     expect(unansweredWin(view(events.slice(0, 2), null))).toBeNull();
   });
+  it('names the first turn the same theory went unanswered, not a later repeat', () => {
+    const g = view([
+      [13, { type: 'theory', player: 'b', theory: T }],
+      [13, { type: 'nobodyDisproved', player: 'b' }],
+      [17, { type: 'theory', player: 'b', theory: T }],
+      [17, { type: 'nobodyDisproved', player: 'b' }],
+      [21, { type: 'accused', player: 'b', accusation: T, correct: true }],
+    ]);
+    expect(unansweredWin(g)).toEqual({ theoryTurn: 13, accusedTurn: 21 });
+  });
   it('is null when the winning theory was answered', () => {
     const g = view([
       [2, { type: 'theory', player: 'b', theory: T }],
