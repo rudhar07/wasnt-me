@@ -44,6 +44,14 @@ export function ChatButton({
   // Ids only grow within a room, so a mark past the newest message is from an older room that had
   // this code (codes are handed out again once a room expires): nothing here has been read yet.
   const seen = lines.length && latest < stored ? 0 : stored;
+  // Read in another tab of this room: the badge here goes too.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === seenKey(code)) setSeen((s) => Math.max(s, Number(e.newValue ?? 0) || 0));
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [code]);
   // Read while open: everything that arrives counts as seen.
   useEffect(() => {
     if (!open || latest <= seen) return;
