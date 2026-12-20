@@ -152,6 +152,12 @@ export function Notebook({
   const focused = useRef<string | null>(null);
   const order = cats.flatMap((cat) => cat.cards.map((k) => k.id));
   const showing = new Set(order.filter((id) => !(data.hideRuledOut && isOut(id))));
+  // Rows on screen last time: a row that's just come back (Show ruled-out) shows its marks as they
+  // were, rather than stamping every one of them in again.
+  const shownBefore = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    shownBefore.current = showing;
+  });
   useEffect(() => {
     const key = focused.current;
     const t = table.current;
@@ -668,7 +674,7 @@ export function Notebook({
                                   aria-label={`${card.name}, ${answer ? 'answer' : col.me ? 'you' : col.label}: ${MARK_LABEL[m]}`}
                                 >
                                   {/* Keyed by the mark, so a new mark stamps in. */}
-                                  <MarkStamp key={m} mark={m} stamp={ready}>
+                                  <MarkStamp key={m} mark={m} stamp={ready && !!shownBefore.current?.has(card.id)}>
                                     <MarkGlyph mark={m} auto={isAuto} quiet={quiet} className="size-8 short:size-7" />
                                   </MarkStamp>
                                   {m === 'check' && burst?.key === key && <StarBurst key={burst.n} onDone={() => setBurst(null)} />}
