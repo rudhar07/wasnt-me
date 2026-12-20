@@ -298,7 +298,8 @@ export function Reveal({
                       ) : (
                         card && <CardThumb card={card} kind={artFor(catId)} className="size-16" />
                       )}
-                      <span className="font-hand text-xl leading-tight">{card?.name}</span>
+                      {/* A bracketed part ("(1 PM)") stays on one line: no "Lunch (1" over "PM)". */}
+                      <span className="font-hand text-xl leading-tight">{card?.name.replace(/\([^)]*\)/g, (m) => m.replace(/ /g, '\u00a0'))}</span>
                     </div>
                     {/* The back it comes out of the file showing. Never there on a replay (it starts face-up). */}
                     {!replay && <CardBack className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]" />}
