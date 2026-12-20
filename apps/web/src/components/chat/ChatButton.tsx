@@ -147,8 +147,8 @@ function ChatPanel({ meId, send, onClose }: { meId: string | null | undefined; s
                 <AvatarGlyph emoji={l.avatar.emoji} glyph={l.avatar.glyph} className="size-4" />
               </span>
               <span className={`min-w-0 rounded-md px-2.5 py-1.5 ${mine ? 'bg-accent/20' : 'bg-ink/[0.07]'}`}>
-                <span className="block text-[12px] font-bold text-muted">{mine ? 'You' : l.name}</span>
-                <span className="block break-words whitespace-pre-wrap">{l.text}</span>
+                <span dir="auto" className="block text-[12px] font-bold text-muted">{mine ? 'You' : l.name}</span>
+                <span dir="auto" className="block break-words whitespace-pre-wrap">{l.text}</span>
               </span>
             </li>
           );
