@@ -303,6 +303,9 @@ describe('game flow through the room', () => {
     playOut(t, send, ['c1', 'c2']);
     send('c1', { type: 'rematch' });
     const me = t.last('c5').room.you!.id;
+    // The page already open gets the history again, under the id it now has.
+    const open = (t.sent.get('c5') ?? []).filter((m) => m.type === 'chat').at(-1);
+    expect(open?.type === 'chat' && open.reset && open.lines.find((l) => l.text === 'gg')?.from).toBe(me);
     join('c6', 'Rahul', 1_000, tok('Rahul'));
     const history = (t.sent.get('c6') ?? []).filter((m) => m.type === 'chat').at(-1);
     expect(history?.type === 'chat' && history.lines.find((l) => l.text === 'gg')?.from).toBe(me);

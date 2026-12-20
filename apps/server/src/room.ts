@@ -582,7 +582,11 @@ export class RoomCore {
         this.s.game = null;
         this.s.turnSeen = null;
         this.s.hindsight = null;
-        this.reclaimIds();
+        if (this.reclaimIds()) {
+          // Lines someone said while watching now carry their old id: pages already open get the
+          // history again, or theirs went on showing under their name instead of "You".
+          for (const [cid, c] of this.conns) if (c.memberId) this.sendChatHistory(cid);
+        }
         this.fillSeats();
         return true;
       }
@@ -729,7 +733,7 @@ export class RoomCore {
       }
     }
     // The chat so far, for a page that's just arrived (or come back).
-    if (ok && conn.memberId) this.transport.send(connId, { type: 'chat', lines: (this.s.chat ?? []).map((l) => ({ ...l, avatar: { ...l.avatar } })), reset: true });
+    if (ok && conn.memberId) this.sendChatHistory(connId);
     return ok;
   }
 
@@ -1290,7 +1294,9 @@ export class RoomCore {
   }
 
   /** Back in the lobby: anyone who came back while the game they left was running takes their old id again. */
-  private reclaimIds(): void {
+  /** True if any chat line changed hands. */
+  private reclaimIds(): boolean {
+    let chatMoved = false;
     for (const m of this.s.members) {
       const back = this.s.departed?.find((d) => d.token === m.token);
       if (!back) continue;
@@ -1301,7 +1307,11 @@ export class RoomCore {
       if (this.s.hostId === old) this.s.hostId = back.id;
       for (const c of this.conns.values()) if (c.memberId === old) c.memberId = back.id;
       // What they said while watching is theirs too (pages match "You" by id).
-      for (const l of this.s.chat ?? []) if (l.from === old) l.from = back.id;
+      for (const l of this.s.chat ?? []) {
+        if (l.from !== old) continue;
+        l.from = back.id;
+        chatMoved = true;
+      }
       // They only watched under the new id, so it has no scoreboard row worth keeping.
       this.s.scoreboard = this.s.scoreboard.filter((e) => e.id !== old);
       // Their old row goes by the name they came back with, as a rename would.
@@ -1311,6 +1321,11 @@ export class RoomCore {
         entry.avatar = { ...m.avatar };
       }
     }
+    return chatMoved;
+  }
+
+  private sendChatHistory(connId: string): void {
+    this.transport.send(connId, { type: 'chat', lines: (this.s.chat ?? []).map((l) => ({ ...l, avatar: { ...l.avatar } })), reset: true });
   }
 
   /** A colour nobody in the room has yet (else one the fewest have), so a bot never looks like someone else. */
