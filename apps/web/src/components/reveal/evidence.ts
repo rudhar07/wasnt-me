@@ -50,8 +50,9 @@ export function showText(showed: number): string | null {
 export function unansweredWin(game: PlayerView): { theoryTurn: number; accusedTurn: number } | null {
   if (game.result?.reason !== 'solved' || !game.result.winner) return null;
   const winner = game.result.winner;
-  let last: { turn: number; cards: string } | null = null;
-  let unanswered: { turn: number; cards: string } | null = null;
+  type Theory = { turn: number; cards: string };
+  let last = null as Theory | null;
+  let unanswered = null as Theory | null;
   const key = (sel: Record<string, string | undefined>) => game.categories.map((k) => sel[k] ?? '').join('|');
   for (const { event: e, turn } of game.log) {
     if (e.type === 'theory' && e.player === winner) last = { turn, cards: key(e.theory) };
