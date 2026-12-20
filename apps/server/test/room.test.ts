@@ -294,6 +294,20 @@ describe('game flow through the room', () => {
     expect(nameOf(t, 'c2')).toBe('Rahul J 2');
   });
 
+  it('what someone said while watching, after leaving a game, stays theirs once they get their old seat back', () => {
+    const { t, send, join } = setup();
+    send('c1', { type: 'start' });
+    send('c3', { type: 'leave' });
+    join('c5', 'Rahul', 1_000, tok('Rahul'));
+    send('c5', { type: 'chat', text: 'gg' });
+    playOut(t, send, ['c1', 'c2']);
+    send('c1', { type: 'rematch' });
+    const me = t.last('c5').room.you!.id;
+    join('c6', 'Rahul', 1_000, tok('Rahul'));
+    const history = (t.sent.get('c6') ?? []).filter((m) => m.type === 'chat').at(-1);
+    expect(history?.type === 'chat' && history.lines.find((l) => l.text === 'gg')?.from).toBe(me);
+  });
+
   it('spectators who join mid-game see only the public view and get a seat at the rematch', () => {
     const { t, send, join, room } = setup();
     send('c1', { type: 'start' });

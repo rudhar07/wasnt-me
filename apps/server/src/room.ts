@@ -1300,6 +1300,8 @@ export class RoomCore {
       m.id = back.id;
       if (this.s.hostId === old) this.s.hostId = back.id;
       for (const c of this.conns.values()) if (c.memberId === old) c.memberId = back.id;
+      // What they said while watching is theirs too (pages match "You" by id).
+      for (const l of this.s.chat ?? []) if (l.from === old) l.from = back.id;
       // They only watched under the new id, so it has no scoreboard row worth keeping.
       this.s.scoreboard = this.s.scoreboard.filter((e) => e.id !== old);
       // Their old row goes by the name they came back with, as a rename would.
