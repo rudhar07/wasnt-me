@@ -515,8 +515,9 @@ function LeakerVote({ game, room, send, clockOffset }: { game: PlayerView; room:
             {/* The line-up: each suspect's public record as an answerer, so the vote is a deduction. */}
             <p className="mb-3 text-xs text-muted">What the table saw when theories came round. A Leaker’s lie looks just like a “couldn’t disprove”.</p>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="The line-up">
+              {/* Not anyone who left mid-game: had the Leaker left, there'd be no vote. */}
               {game.players
-                .filter((p) => p.id !== meId)
+                .filter((p) => p.id !== meId && !p.left)
                 .map((p, i) => {
                   const r = records.get(p.id);
                   const lines = [...passText(r?.passes ?? []), showText(r?.showed ?? 0)].filter((l): l is string => !!l);
