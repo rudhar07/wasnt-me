@@ -329,7 +329,9 @@ function botDisprove(view: PlayerView, level: BotLevel, rng: Rng): Action {
 
 function botVote(view: PlayerView, level: BotLevel, rng: Rng): PlayerId {
   const me = view.me!.id;
-  const others = view.players.filter((p) => p.id !== me).map((p) => p.id);
+  // Not anyone who left: had the Leaker left, there'd be no vote.
+  const stayed = view.players.filter((p) => p.id !== me && !p.left).map((p) => p.id);
+  const others = stayed.length ? stayed : view.players.filter((p) => p.id !== me).map((p) => p.id);
   if (level === 'easy' || view.me!.isLeaker) return others[rng.int(others.length)]!;
 
   // Sharp: catch anyone who claimed they couldn't disprove a theory naming a card I later saw in their hand.

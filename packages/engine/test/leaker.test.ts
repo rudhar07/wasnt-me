@@ -20,6 +20,7 @@ import {
   viewFor,
   availableActions,
   activeCategories,
+  botAction,
   type GameState,
 } from '../src/index';
 import { act, expectError, makePlayers, newGame, riggedFour, settings, skipPasses } from './helpers';
@@ -285,6 +286,19 @@ describe('the vote and scoring', () => {
     expect(after.vote?.votes).toEqual({ p1: 'p3', p2: 'p4', p3: 'p1', p4: 'p2' });
     expect(after.log.find((e) => e.event.type === 'couldNotDisprove' && e.event.player === 'p3')!.event).toMatchObject({ lie: true });
     expect(after.log.at(-1)!.event.type).toBe('voteClosed');
+  });
+
+  it('never vote for someone who left: a vote only opens when the Leaker stayed', () => {
+    let s = leakerFour();
+    s = endSolvedBy(s, 'p2');
+    expect(s.vote?.open).toBe(true);
+    for (const level of ['easy', 'sharp'] as const) {
+      for (let seed = 0; seed < 40; seed++) {
+        const v = viewFor(s, 'p1');
+        v.players = v.players.map((p) => (p.id === 'p4' ? { ...p, left: true } : p));
+        expect(botAction(v, level, seededRng(seed))).not.toEqual({ type: 'vote', playerId: 'p4' });
+      }
+    }
   });
 
   it('a table that catches the Leaker denies them the bonus; the vote also closes on a timer', () => {
