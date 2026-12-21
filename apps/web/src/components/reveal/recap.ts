@@ -41,16 +41,21 @@ export function recapOf(game: PlayerView): Recap {
   const unanswered: Recap['unanswered'] = [];
   const best = new Map<PlayerId, RecapTheory>();
   let last: { turn: number; player: PlayerId; theory: Selection } | null = null;
+  // The Leaker lied about this theory: it wasn't really unanswered.
+  let lied = false;
   for (const { event: e, turn } of game.log) {
     if (e.type === 'theory') {
       last = { turn, player: e.player, theory: e.theory };
+      lied = false;
       const right = game.categories.filter((cat) => answer[cat] && e.theory[cat] === answer[cat]).length;
       const prev = best.get(e.player);
       if (!prev || right > prev.right) best.set(e.player, { turn, player: e.player, theory: e.theory, right });
     } else if (e.type === 'disproved' && e.card && me) {
       if (e.to === me) shownToMe.push({ turn, other: e.by, card: e.card });
       else if (e.by === me) shownByMe.push({ turn, other: e.to, card: e.card });
-    } else if (e.type === 'nobodyDisproved' && last && last.player === e.player) {
+    } else if (e.type === 'couldNotDisprove' && e.lie) {
+      lied = true;
+    } else if (e.type === 'nobodyDisproved' && last && last.player === e.player && !lied) {
       unanswered.push(last);
     }
   }

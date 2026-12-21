@@ -43,6 +43,16 @@ describe('recapOf', () => {
     expect(r.myBest).toMatchObject({ player: 'a', turn: 1, right: 1 });
   });
 
+  it('leaves out a theory nobody answered only because the Leaker lied', () => {
+    const lied: Array<[number, GameEvent]> = [
+      [5, { type: 'theory', player: 'a', theory: { who: 'dog', how: 'rm_rf', where: 'roof' } }],
+      [5, { type: 'couldNotDisprove', player: 'b', lie: true }],
+      [5, { type: 'couldNotDisprove', player: 'c' }],
+      [5, { type: 'nobodyDisproved', player: 'a' }],
+    ];
+    expect(recapOf(view('a', [...log, ...lied])).unanswered.map((u) => u.turn)).toEqual([3]);
+  });
+
   it('gives a spectator only the public parts, and no best for the winner themself', () => {
     const spectator = recapOf(view(null, log));
     expect(spectator.shownToMe).toEqual([]);
