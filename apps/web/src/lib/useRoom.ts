@@ -165,9 +165,12 @@ export function useRoom(code: string, profile: Profile | null) {
     // When the server last said anything, and when we asked "still there?" (null: not waiting).
     let heardAt = Date.now();
     let pingAt: number | null = null;
+    // When the last ping went out, for timing its pong. Only a pong clears it: views queued while
+    // the phone slept can arrive before the pong.
+    let clockAskedAt: number | null = null;
     const probe = () => {
       if (terminal || pingAt !== null || ws.readyState !== WebSocket.OPEN) return;
-      pingAt = Date.now();
+      pingAt = clockAskedAt = Date.now();
       ws.send(JSON.stringify({ type: 'ping' } satisfies ClientMessage));
     };
     probeRef.current = probe;
@@ -196,7 +199,7 @@ export function useRoom(code: string, profile: Profile | null) {
       if (leavingRef.current) return goneHome();
       connection++;
       heardAt = Date.now();
-      pingAt = null;
+      pingAt = clockAskedAt = null;
       // A fresh socket hasn't rejoined yet: ROOM_FULL on this join would mean our seat is gone.
       joined = false;
       setStatus('open');
@@ -231,7 +234,23 @@ export function useRoom(code: string, profile: Profile | null) {
       } catch {
         return;
       }
-      if (msg.type === 'pong') return;
+      if (msg.type === 'pong') {
+        // A quick round trip pins the clock offset down, and overrides views that were queued while
+        // the phone slept: those arrive late all at once, so they'd set the countdowns too high.
+        const at = Date.now();
+        const askedAt = clockAskedAt;
+        clockAskedAt = null;
+        if (askedAt !== null && typeof msg.serverNow === 'number' && at - askedAt < 2_000) {
+          best = { offset: msg.serverNow - (askedAt + at) / 2, at };
+          const cur = serverRef.current;
+          if (cur && Math.abs(cur.clockOffset - best.offset) > 250) {
+            const next = { ...cur, clockOffset: best.offset };
+            serverRef.current = next;
+            setServer(next);
+          }
+        }
+        return;
+      }
       // Someone's quick reaction: shown for a moment, never part of the room or the game.
       if (msg.type === 'react') {
         receiveReaction(msg.from, msg.reaction);
