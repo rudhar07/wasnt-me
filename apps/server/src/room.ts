@@ -351,7 +351,7 @@ export class RoomCore {
     // A liveness check, from anyone (joined or not). It isn't activity: an idle tab left open
     // mustn't keep a dead room from expiring.
     if (msg.type === 'ping') {
-      this.transport.send(connId, { type: 'pong' });
+      this.transport.send(connId, { type: 'pong', serverNow: now });
       return;
     }
     if (msg.type !== 'join' && !conn.memberId) {

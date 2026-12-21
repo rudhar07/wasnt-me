@@ -1007,8 +1007,8 @@ describe('expiry, limits and validation', () => {
     const viewsBefore = t.sent.get('c1')!.length;
     room.receive('x', JSON.stringify({ type: 'ping' }), 10);
     room.receive('c1', JSON.stringify({ type: 'ping' }), ROOM_TTL_MS - 10);
-    expect(t.sent.get('x')!.at(-1)).toEqual({ type: 'pong' });
-    expect(t.sent.get('c1')!.at(-1)).toEqual({ type: 'pong' });
+    expect(t.sent.get('x')!.at(-1)).toEqual({ type: 'pong', serverNow: 10 });
+    expect(t.sent.get('c1')!.at(-1)).toEqual({ type: 'pong', serverNow: ROOM_TTL_MS - 10 });
     expect(t.sent.get('c1')!.length).toBe(viewsBefore + 1);
     expect(t.errors('x')).toEqual([]);
     room.tick(ROOM_TTL_MS);

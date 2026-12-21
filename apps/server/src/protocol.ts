@@ -171,7 +171,8 @@ export type ServerMessage =
   | { type: 'react'; from: PlayerId; reaction: ReactionId }
   /** Room chat: new lines, or (`reset`) the whole history, sent on joining. */
   | { type: 'chat'; lines: ChatLine[]; reset?: boolean }
-  | { type: 'pong' };
+  /** `serverNow` lets a page that just woke correct its clock from a timed round trip. */
+  | { type: 'pong'; serverNow?: number };
 
 // ---------------------------------------------------------------------------
 // Validation
