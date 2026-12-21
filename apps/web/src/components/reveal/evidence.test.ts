@@ -66,6 +66,19 @@ describe('unansweredWin', () => {
     ]);
     expect(unansweredWin(g)).toEqual({ theoryTurn: 13, accusedTurn: 21 });
   });
+  it('still finds it when another of their theories went unanswered in between', () => {
+    const Y = { ...T, where: 'roof' };
+    const g = view([
+      [3, { type: 'theory', player: 'b', theory: T }],
+      [3, { type: 'nobodyDisproved', player: 'b' }],
+      [5, { type: 'theory', player: 'b', theory: Y }],
+      [5, { type: 'nobodyDisproved', player: 'b' }],
+      [7, { type: 'theory', player: 'b', theory: T }],
+      [7, { type: 'nobodyDisproved', player: 'b' }],
+      [9, { type: 'accused', player: 'b', accusation: T, correct: true }],
+    ]);
+    expect(unansweredWin(g)).toEqual({ theoryTurn: 3, accusedTurn: 9 });
+  });
   it('is null when the winning theory was answered', () => {
     const g = view([
       [2, { type: 'theory', player: 'b', theory: T }],

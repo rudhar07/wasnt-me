@@ -50,17 +50,17 @@ export function showText(showed: number): string | null {
 export function unansweredWin(game: PlayerView): { theoryTurn: number; accusedTurn: number } | null {
   if (game.result?.reason !== 'solved' || !game.result.winner) return null;
   const winner = game.result.winner;
-  type Theory = { turn: number; cards: string };
-  let last = null as Theory | null;
-  let unanswered = null as Theory | null;
+  let last = null as { turn: number; cards: string } | null;
+  // Each theory of theirs nobody answered, by its cards, with the first turn that happened.
+  const unanswered = new Map<string, number>();
   const key = (sel: Record<string, string | undefined>) => game.categories.map((k) => sel[k] ?? '').join('|');
   for (const { event: e, turn } of game.log) {
     if (e.type === 'theory' && e.player === winner) last = { turn, cards: key(e.theory) };
     else if (e.type === 'theory') last = null;
-    // The same theory left unanswered again later: they knew from the first time.
-    else if (e.type === 'nobodyDisproved' && e.player === winner && last) unanswered = unanswered?.cards === last.cards ? unanswered : last;
+    else if (e.type === 'nobodyDisproved' && e.player === winner && last && !unanswered.has(last.cards)) unanswered.set(last.cards, last.turn);
     else if (e.type === 'accused' && e.player === winner && e.correct) {
-      return unanswered && unanswered.cards === key(e.accusation) ? { theoryTurn: unanswered.turn, accusedTurn: turn } : null;
+      const theoryTurn = unanswered.get(key(e.accusation));
+      return theoryTurn === undefined ? null : { theoryTurn, accusedTurn: turn };
     }
   }
   return null;
