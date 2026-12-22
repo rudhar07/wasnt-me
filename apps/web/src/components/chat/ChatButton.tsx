@@ -43,6 +43,8 @@ export function ChatButton({
   const latest = lines.at(-1)?.id ?? 0;
   // Ids only grow within a room, so a mark past the newest message is from an older room that had
   // this code (codes are handed out again once a room expires): nothing here has been read yet.
+  // Dropped for good (not just while it's ahead), so it can't come back once this room's ids pass it.
+  if (lines.length && latest < stored) setSeen(0);
   const seen = lines.length && latest < stored ? 0 : stored;
   // Read in another tab of this room: the badge here goes too.
   useEffect(() => {
