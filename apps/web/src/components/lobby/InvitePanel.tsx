@@ -118,7 +118,7 @@ export function InvitePanel({
           </button>
         )}
       </div>
-      <Modal open={qrOpen} title={<span id={qrTitle}>Scan to join</span>} labelledBy={qrTitle} onClose={() => setQrOpen(false)}>
+      <Modal open={qrOpen} title="Scan to join" labelledBy={qrTitle} onClose={() => setQrOpen(false)}>
         <div className="flex flex-col items-center gap-3 pb-2">
           <div className="polaroid w-[min(78vw,20rem)]" style={{ padding: '10px 10px 6px', rotate: '-1.5deg' }}>
             <QrCode text={link} className="block w-full" />
