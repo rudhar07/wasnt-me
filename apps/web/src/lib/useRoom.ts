@@ -170,7 +170,9 @@ export function useRoom(code: string, profile: Profile | null) {
     let clockAskedAt: number | null = null;
     const probe = () => {
       if (terminal || pingAt !== null || ws.readyState !== WebSocket.OPEN) return;
-      pingAt = clockAskedAt = Date.now();
+      pingAt = Date.now();
+      // Time the first ping still waiting for its pong, not a later one that overtook it.
+      clockAskedAt ??= pingAt;
       ws.send(JSON.stringify({ type: 'ping' } satisfies ClientMessage));
     };
     probeRef.current = probe;
@@ -235,13 +237,15 @@ export function useRoom(code: string, profile: Profile | null) {
         return;
       }
       if (msg.type === 'pong') {
-        // A quick round trip pins the clock offset down, and overrides views that were queued while
+        // A quick round trip resets the clock offset, overriding views that were queued while
         // the phone slept: those arrive late all at once, so they'd set the countdowns too high.
         const at = Date.now();
         const askedAt = clockAskedAt;
         clockAskedAt = null;
         if (askedAt !== null && typeof msg.serverNow === 'number' && at - askedAt < 2_000) {
-          best = { offset: msg.serverNow - (askedAt + at) / 2, at };
+          // serverNow - at, not the round trip's midpoint: like a view's sample it can only be too
+          // low, never too high, so a later, larger view sample still wins.
+          best = { offset: msg.serverNow - at, at };
           const cur = serverRef.current;
           if (cur && Math.abs(cur.clockOffset - best.offset) > 250) {
             const next = { ...cur, clockOffset: best.offset };
