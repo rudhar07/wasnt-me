@@ -409,9 +409,9 @@ export function Notebook({
 
   return (
     <div className="paper torn notepad relative flex min-h-0 flex-1 -rotate-[0.4deg] flex-col pt-2 short:pt-0" data-testid="notebook">
-      {/* "Accuse?" means nothing once the case is closed, or to a player with no accusations left:
-          notes finished off then stay quiet. */}
-      <CrackedBanner solved={solved && game.phase !== 'GAME_OVER' && !game.players.find((p) => p.id === meId)?.lockedOut} gameId={game.gameId} />
+      {/* "Accuse?" means nothing once the case is closed, to a spectator, or to a player with no
+          accusations left: notes finished off then stay quiet. */}
+      <CrackedBanner solved={solved && !!meId && game.phase !== 'GAME_OVER' && !game.players.find((p) => p.id === meId)?.lockedOut} gameId={game.gameId} />
       {/* Title and button share the top line; the how-to runs the full width under both, so on a
           phone it takes three lines instead of five squeezed beside the button, and the grid
           starts that much higher. */}

@@ -771,7 +771,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
       </span>
       <span className="sr-only" aria-live="polite">
         {notesSolved
-          ? game.players.find((p) => p.id === me?.id)?.lockedOut
+          ? !me || game.players.find((p) => p.id === me.id)?.lockedOut
             ? 'Your notes are down to one card in every category.'
             : 'Your notes are down to one card in every category. Looks solved, accuse?'
           : ''}
