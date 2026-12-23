@@ -554,6 +554,26 @@ describe('reconnecting and leaving', () => {
     expect(view.you!.role).toBe('player');
   });
 
+  it('someone removed after the grace period who returns under a new name takes their row with them', () => {
+    const { t, send, room, join, id } = setup(['Arjun', 'Priya', 'Rahul'], 0);
+    const priya = id('c2');
+    send('c1', { type: 'start' }, 0);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const g = (room as any).s.game as GameState;
+    send(t.last('c1').game!.turn.playerId === id('c1') ? 'c1' : t.last('c1').game!.turn.playerId === priya ? 'c2' : 'c3', { type: 'accuse', accusation: g.answer }, 0);
+    send('c1', { type: 'rematch' }, 0);
+    room.disconnect('c2', 10);
+    room.tick(10 + RECONNECT_GRACE_MS);
+
+    join('c2b', 'Pree', 20 + RECONNECT_GRACE_MS, tok('Priya'));
+    expect(t.last('c2b').room.you!.id).toBe(priya);
+    join('c3', 'Priya', 30 + RECONNECT_GRACE_MS, tok('Rahul'));
+    const board = t.last('c1').room.scoreboard;
+    expect(board.find((e) => e.id === priya)?.name).toBe('Pree');
+    // Rahul may take the name now she's Pree: one row by that name, and it's his.
+    expect(board.filter((e) => e.name === 'Priya').map((e) => e.id)).toEqual([id('c3')]);
+  });
+
   it('hands hosting to the next connected player after 30 s', () => {
     const { t, room, id } = setup(['Arjun', 'Priya', 'Rahul'], 0);
     room.disconnect('c1', 0);

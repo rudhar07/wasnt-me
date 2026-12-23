@@ -796,6 +796,12 @@ export class RoomCore {
       disconnectedAt: null,
     };
     this.s.members.push(m);
+    // Back under their old id: their scoreboard row goes by the name they came back with.
+    const row = back ? this.s.scoreboard.find((e) => e.id === back) : undefined;
+    if (row) {
+      row.name = m.name;
+      row.avatar = { ...m.avatar };
+    }
     this.touch(now);
     conn.memberId = m.id;
     // Counted once per device per room: not on a reconnect (above), nor on coming back after they'd
