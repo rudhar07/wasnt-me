@@ -302,6 +302,11 @@ const STRAY_ZWJ = /(?<!\p{Extended_Pictographic}[\uFE0F\u{1F3FB}-\u{1F3FF}]?)\u2
 
 /** Letters and symbols that draw as blank space but aren't whitespace (Hangul fillers, Braille blank, CGJ). */
 const BLANK_LOOKING = /[ᅟᅠㅤﾠ⠀͏]/gu;
+/**
+ * Selectors and marks that change nothing on screen, so "Arjun" plus one would pass as a different name.
+ * A variation selector stays after an emoji (❤️ vs ❤) or a keycap's base (1️⃣); elsewhere it goes.
+ */
+const INVISIBLE_MARKS = /[\u{E0100}-\u{E01EF}\u180B-\u180D\u180F\u17B4\u17B5]|(?<!\p{Extended_Pictographic}|[0-9#*])[\uFE00-\uFE0F]/gu;
 /** Something that actually shows up: a letter, digit, punctuation mark or symbol (not just accents or selectors). */
 const VISIBLE = /[\p{L}\p{N}\p{P}\p{S}]/u;
 
@@ -315,6 +320,7 @@ export function sanitizeName(raw: string): string | null {
     .replace(CONTROL_OR_INVISIBLE, (_, flag: string | undefined) => flag ?? '')
     .replace(STRAY_ZWJ, '')
     .replace(BLANK_LOOKING, '')
+    .replace(INVISIBLE_MARKS, '')
     .replace(/[<>]/g, '')
     .replace(/\s+/g, ' ')
     .trim();

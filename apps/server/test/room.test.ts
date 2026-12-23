@@ -1183,6 +1183,10 @@ describe('expiry, limits and validation', () => {
       expect(sanitizeName(blank)).toBeNull();
     }
     expect(sanitizeName('Jo\u3164\u3164')).toBe('Jo');
+    // Selectors that look like nothing can't make a second "Arjun"; an emoji's own selector stays.
+    for (const mark of ['\uFE0F', '\uFE00', '\u{E0100}', '\u180B', '\u17B4', '\u17B5']) expect(sanitizeName(`Arjun${mark}`)).toBe('Arjun');
+    expect(sanitizeName('Love ❤\uFE0F')).toBe('Love ❤\uFE0F');
+    expect(sanitizeName('No 1\uFE0F\u20E3')).toBe('No 1\uFE0F\u20E3');
     expect(sanitizeName('Zo\u00EB \u2764\uFE0F')).toBe('Zo\u00EB \u2764\uFE0F');
     expect(sanitizeName('Cafe\u0301')).toBe('Caf\u00E9');
     // Subdivision flags (Scotland, Wales, England) are a black flag plus invisible tag letters: keep them whole.
