@@ -60,7 +60,7 @@ export const RULES: Rules = {
   goal:
     'Kuch toh gadbad hui hai, and everyone says “wasn’t me”. One card from each group (**Who**, **How**, **Where**…) is hidden. Find all the hidden cards first and you win.',
   flow: [
-    'Every other card is dealt out. **A card someone holds is not the answer.** Yours are in [hand] **Hand & tips**. **Even deal** (on unless the host turns it off) adds a spare card to a group or two when needed, so everyone holds the same number; it can be the answer too. Off, cards left over lie face-up: not the answer either.',
+    'Every other card is dealt out. **A card someone holds is not the answer.** Yours are in [hand] **Hand & tips**. **Even deal** (on unless the host turns it off) adds a spare card to some groups when needed, so everyone holds the same number; it can be the answer too. Off, cards left over lie face-up: not the answer either.',
     'You also get a **secret tip** (two in a 3-player game), a true hint only you see. On **Hard** tips it names cards by riddle, so work out which card it means. Bhool mat jaana (don’t forget it)!',
     'On your turn, **guess**: pick one card from each group on the board, then tap **Make theory**. A theory is only a question to the table: nobody is accused and nothing is lost if it’s wrong.',
     `The next player round the table who holds one of them **secretly shows you one** (${DISPROVE_SECONDS} seconds). Others only see that a card was shown.`,
@@ -72,7 +72,7 @@ export const RULES: Rules = {
     '**Accuse right and you win the case!**',
     `Accuse wrong and you go on a **PIP** (a Performance Improvement Plan, office-speak for being benched): you miss your next ${PIP_TURNS} turns, but you still show cards.`,
     `**${MAX_WRONG_ACCUSATIONS} wrong** and you’re out: no more turns, but you still show cards. If everyone is out, nobody wins.`,
-    `Solve it: **+${POINTS.solved}**. Catch the Leaker in the vote: **+${POINTS.rightVote}**. Leaker fools most players: **+${POINTS.leakerFooledTable}**.`,
+    `Solve it: **+${POINTS.solved}**. Catch the Leaker in the vote: **+${POINTS.rightVote}**. Leaker fools most of the votes cast: **+${POINTS.leakerFooledTable}**.`,
     'Points add up over rematches.',
   ],
   leaker: {
