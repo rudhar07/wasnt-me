@@ -801,7 +801,7 @@ export function InboxModal({ open, game, onClose }: { open: boolean; game: Playe
             }}
           >
             Twice this game, when you have to show a card, you can <b>pretend you can’t</b>. You can’t show a fake card. After the
-            reveal everyone votes on who the Leaker was: fool most of them for <b>+2</b>.
+            reveal everyone votes on who the Leaker was: fool most of the votes cast for <b>+2</b>.
           </motion.div>
         ) : (
           game.leakerMode && (
