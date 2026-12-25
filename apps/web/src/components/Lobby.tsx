@@ -2,7 +2,7 @@
 
 import { activeCategories, findCase, LEAKER_MIN_PLAYERS, listCases, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS_OPTIONS, type Case, type NotebookMode, type Settings, type TipLevel } from '@wasnt-me/engine';
 import type { ClientMessage, RoomView } from '@wasnt-me/server/protocol';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, type TargetAndTransition } from 'motion/react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useFewerAnimations } from '@/lib/motionPref';
 import type { TrackedType } from '@/lib/optimistic';
@@ -57,6 +57,30 @@ function tipHint(level: TipLevel, c: Case): string {
 
 // Each polaroid lies at its own slight angle, the same one every time.
 const TILTS = [-3, 2, -1.5, 3, -2.5, 1.5];
+
+/** A new player's polaroid falling onto the folder: a quick fall that lands past its spot and
+ * bounces back (an underdamped spring), while it swings to its tilt and wobbles once. Springs on
+ * plain targets, not keyframes, so a later change of tilt (someone leaving) only eases it round. */
+const DROP_IN = {
+  default: { type: 'spring', stiffness: 380, damping: 24 },
+  y: { type: 'spring', stiffness: 560, damping: 13, mass: 0.8 },
+  rotate: { type: 'spring', stiffness: 260, damping: 9 },
+  scale: { type: 'spring', stiffness: 520, damping: 16 },
+} as const;
+
+/** The tape pressed down over a photo that has just landed: it slaps on from above and sticks. */
+const TAPE_ON = { delay: 0.32, type: 'spring', stiffness: 700, damping: 18 } as const;
+
+/** A leaver's polaroid peeling off: it swings loose from the tape, then drops and fades. */
+function peelOff(tilt: number): TargetAndTransition {
+  return {
+    opacity: [1, 1, 0],
+    y: [0, 4, 40],
+    rotate: [tilt, tilt + 9, tilt + 18],
+    scale: [1, 1, 0.96],
+    transition: { duration: 0.34, times: [0, 0.35, 1], ease: ['easeOut', 'easeIn'] },
+  };
+}
 
 /**
  * The lobby: the case folder lying open on the desk. The cover sheet shows the case and the
@@ -114,6 +138,9 @@ export function Lobby({
   const alone = room.members.length === 1;
   const nudge = useLonelyNudge(alone);
   const fewer = useFewerAnimations();
+  // Who was already pinned up when this lobby drew: only photos added after that get the tape
+  // pressed on. (The photos themselves sit still on the first draw thanks to initial={false}.)
+  const [pinnedAtStart] = useState(() => new Set(players.map((m) => m.id)));
   const humans = room.members.filter((m) => !m.bot).length;
   // Reactions are for a table with someone else at it to see them.
   const canReact = room.you?.role === 'player' && humans > 1;
@@ -410,8 +437,13 @@ export function Lobby({
                   sits in the grid with the empty seats after it, so those line up with the photos. */}
               <div className="relative grid grid-cols-2 gap-x-3 gap-y-4 min-[480px]:grid-cols-3">
               <ul role="list" className="contents" data-testid="player-list">
-                {/* A new player's photo is tossed onto the folder and settles at its angle; a leaver
-                    is pulled off. With fewer animations they just appear and go. */}
+                {/* A new player's photo drops onto the folder like a polaroid being put up: it
+                    falls in from above at a slant, lands with a little bounce and the tape is
+                    pressed down over it. A leaver's photo peels off: it swings loose from the tape,
+                    drops and fades. Only real arrivals and departures move: initial={false} keeps
+                    everyone already here still when the lobby first draws (or comes back after a
+                    reconnect), and keys are member ids, so a fresh server view moves nothing. With
+                    fewer animations they just appear and go. */}
                 <AnimatePresence initial={false} mode="popLayout">
                   {players.map((m, i) => {
                     const tilt = TILTS[i % TILTS.length]!;
@@ -419,13 +451,21 @@ export function Lobby({
                       <motion.li
                         key={m.id}
                         layout="position"
-                        initial={fewer ? false : { opacity: 0, y: -40, scale: 1.15, rotate: tilt - 12 }}
+                        // Pivot near the tape, so the photo hangs and swings from where it's stuck.
+                        style={{ originX: 0.5, originY: 0.05 }}
+                        initial={fewer ? false : { opacity: 0, y: -56, scale: 1.1, rotate: tilt - 12 }}
                         animate={{ opacity: 1, y: 0, scale: 1, rotate: tilt }}
-                        exit={fewer ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -30, rotate: tilt + 10, transition: { duration: 0.2 } }}
-                        transition={{ type: 'spring', stiffness: 380, damping: 24, layout: fewer ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 40 } }}
+                        exit={fewer ? { opacity: 0, transition: { duration: 0 } } : peelOff(tilt)}
+                        transition={fewer ? { duration: 0 } : { ...DROP_IN, layout: { type: 'spring', stiffness: 520, damping: 40 } }}
                         className="polaroid relative flex min-w-0 flex-col p-2 pb-1.5"
                       >
-                        <span aria-hidden className="tape absolute -top-2.5 left-1/2 h-5 w-14 -translate-x-1/2 rotate-2" />
+                        <motion.span
+                          aria-hidden
+                          className="tape absolute -top-2.5 left-1/2 h-5 w-14 -translate-x-1/2 rotate-2"
+                          initial={fewer || pinnedAtStart.has(m.id) ? false : { opacity: 0, scale: 1.7 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={fewer ? { duration: 0 } : TAPE_ON}
+                        />
                         <span
                           aria-hidden
                           className={`relative grid aspect-[5/4] place-items-center overflow-hidden text-5xl leading-none ${m.connected ? '' : 'opacity-50 grayscale'}`}
