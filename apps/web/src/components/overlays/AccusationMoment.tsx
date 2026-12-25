@@ -45,16 +45,24 @@ function Scrim() {
 // Their own size on a sideways phone: bigger, they pushed the verdict off the bottom of the screen.
 const ROW = 'relative my-2 flex gap-2 scale-[1.15] min-[400px]:my-3 min-[400px]:scale-125 sm:my-8 sm:scale-150 short:my-1 short:scale-100';
 
+/** Alibi's reaction to a wrong verdict, as he lands in the slip: a deep slump for mine, a quick wince for anyone else's. */
+const SLUMP = { y: [0, 6, 4, 4, 0], scaleY: [1, 0.74, 0.82, 0.82, 1], scaleX: [1, 1.18, 1.12, 1.12, 1], rotate: [0, -7, -5, -5, 0] };
+const WINCE = { y: [0, 3, 3, 0], scaleY: [1, 0.9, 0.92, 1], scaleX: [1, 1.06, 1.05, 1], x: [0, -2, 2, 0], rotate: [0, -3, 2, 0] };
+
 /**
- * Under the cards once the verdict is in: Alibi reacting (caught out if it was you, a side-eye at
- * anyone else) beside what it costs. Mood only: the mascot itself is never changed.
+ * Under the cards once the verdict is in: Alibi reacting (slumped if it was you, wincing for
+ * anyone else, cheering a right one) beside what it costs. Mood only: the mascot itself is never
+ * changed. `moveAt`: when (s) his body reacts; left out, he holds still (Fewer animations).
  */
-function VerdictSlip({ game, player, outcome, turns }: { game: PlayerView; player: PlayerId; outcome: Outcome; turns: number }) {
+function VerdictSlip({ game, player, outcome, turns, moveAt }: { game: PlayerView; player: PlayerId; outcome: Outcome; turns: number; moveAt?: number }) {
   const mine = player === game.me?.id;
   const wrong = outcome !== 'closed';
+  const move = wrong && moveAt !== undefined ? (mine ? { keyframes: SLUMP, duration: 1.4 } : { keyframes: WINCE, duration: 0.55 }) : null;
   return (
     <div className="flex max-w-[22rem] -rotate-1 items-center gap-3 bg-panel px-4 py-2 shadow-[0_6px_16px_rgb(0_0_0/0.45)]">
-      <Alibi size={56} mood={wrong ? (mine ? 'caught' : 'sideeye') : 'triumph'} title={null} className="shrink-0" />
+      <motion.div className="shrink-0 origin-bottom" animate={move?.keyframes} transition={move ? { delay: moveAt, duration: move.duration, ease: 'easeOut' } : undefined}>
+        <Alibi size={56} mood={wrong ? (mine ? 'slump' : 'nervous') : 'triumph'} title={null} />
+      </motion.div>
       <div className="min-w-0 text-left">
         <p className={`font-display text-3xl leading-none tracking-wide uppercase ${wrong ? 'text-accent-text' : 'text-ok'}`}>{wrong ? 'Wrong!' : 'Right!'}</p>
         <p className="mt-1 font-mono text-sm leading-snug text-ink">{verdictLine(game, player, outcome, turns)}</p>
@@ -146,6 +154,16 @@ export function AccusationMoment({
             animate={{ opacity: [0, 1, 1, 0], scale: [0.6, 1.2, 1.1, 1], x: [0, -4, 4, -4, 4, 0] }}
             transition={{ duration: roll + cards.length * gap + 0.25, ease: 'linear' }}
           >
+            {/* Alibi gasps as the accusation goes down, before anyone knows how it ends: wide eyes, hat jumping up. */}
+            <motion.span
+              aria-hidden
+              className="-my-4 mr-1 inline-block origin-bottom align-middle"
+              initial={{ y: 0, scale: 1 }}
+              animate={{ y: [0, -10, 0, -3, 0], scale: [1, 1.15, 0.94, 1.03, 1] }}
+              transition={{ duration: 0.6, ease: 'easeOut' }}
+            >
+              <Alibi size={44} mood="gasp" title={null} />
+            </motion.span>
             <Ink name="gavel" size={22} weight="bold" className="mr-2" />
             {mine ? 'Your accusation' : `${nameOf(game, player)} accuses`}
           </motion.div>
@@ -198,7 +216,7 @@ export function AccusationMoment({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: 'spring', stiffness: 420, damping: 16, delay: hit + 0.12 }}
           >
-            <VerdictSlip game={game} player={player} outcome={outcome} turns={turns} />
+            <VerdictSlip game={game} player={player} outcome={outcome} turns={turns} moveAt={hit + (quick ? 0.12 : 0.3)} />
           </motion.div>
         </motion.div>
       </div>

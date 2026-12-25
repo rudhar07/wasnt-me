@@ -37,6 +37,16 @@ const MOVES: Record<CompanionMove, { keyframes: DOMKeyframesDefinition; duration
     keyframes: { y: [0, 0, -34, 0, 0], scaleY: [1, 0.68, 1.24, 0.86, 1], scaleX: [1, 1.26, 0.86, 1.1, 1] },
     duration: 0.65,
   },
+  // A quick hop with a lean into it, landing as the fist comes down (the arm pumps in the drawing).
+  pump: {
+    keyframes: { y: [0, 5, -26, 0, -6, 0], scaleY: [1, 0.82, 1.12, 0.88, 1.03, 1], scaleX: [1, 1.14, 0.92, 1.1, 0.98, 1], rotate: [0, 0, -6, 2, -2, 0] },
+    duration: 0.8,
+  },
+  // Someone else's mistake: a small shrink and a shudder.
+  wince: {
+    keyframes: { y: [0, 3, 3, 0], scaleY: [1, 0.9, 0.92, 1], scaleX: [1, 1.06, 1.05, 1], x: [0, -2, 2, 0], rotate: [0, -3, 2, 0] },
+    duration: 0.55,
+  },
 };
 /** Space kept between Alibi and the top of the phone action bar. */
 const GAP = 10;
@@ -60,6 +70,7 @@ export function Companion({
   hush = false,
   away: sheetUp = false,
   accusing = false,
+  notesOut,
 }: {
   game: PlayerView;
   clockOffset: number;
@@ -70,6 +81,8 @@ export function Companion({
   away?: boolean;
   /** The Accuse dialog is open: he climbs onto its top edge and sweats it out with you. */
   accusing?: boolean;
+  /** The cards my notes cross out (a card shown to me that nearly cracks a row gets a fist-pump). */
+  notesOut?: ReadonlySet<string>;
 }) {
   // The first-game tour has its own Alibi doing the talking: this one steps out of sight meanwhile.
   // So he does while I sit out a PIP: the action bar's PIP note has its own caught little Alibi,
@@ -77,7 +90,7 @@ export function Companion({
   const onPip = (game.players.find((p) => p.id === game.me?.id)?.pipTurns ?? 0) > 0;
   const away = useTourOpen() || sheetUp || onPip;
   const barHeight = useBottomBarHeight();
-  const { mood, bubble, move, hurry, sweating, lookAt, tipHat, tapFoot, peer, poke } = useCompanion(game, clockOffset, notesSolved, accusing, hush || away);
+  const { mood, bubble, move, hurry, sweating, lookAt, tipHat, tapFoot, peer, poke } = useCompanion(game, clockOffset, notesSolved, accusing, hush || away, notesOut);
   const perch = useDialogPerch(accusing);
   const still = useFewerAnimations();
   const rootRef = useRef<HTMLDivElement>(null);

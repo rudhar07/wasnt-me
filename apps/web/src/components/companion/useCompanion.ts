@@ -1,15 +1,16 @@
 'use client';
 
-import { availableActions, type LogEntry, type PlayerId, type PlayerView } from '@wasnt-me/engine';
+import { activeCategories, availableActions, gameCase, type CardId, type LogEntry, type PlayerId, type PlayerView } from '@wasnt-me/engine';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { nameOf } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
 import type { AlibiMood } from '../Mascot';
 import { useTurnClock } from '../turn/useTurnClock';
+import { isBigFind } from './bigFind';
 import { pickLine, type Situation } from './lines';
 
 /** A one-off body move. */
-export type CompanionMove = 'jump' | 'spin' | 'slump' | 'gasp' | 'hop' | 'squash';
+export type CompanionMove = 'jump' | 'spin' | 'slump' | 'gasp' | 'hop' | 'squash' | 'pump' | 'wince';
 
 export interface Bubble {
   id: number;
@@ -63,14 +64,29 @@ interface Reaction extends Say {
   rank: number;
 }
 
-/** How Alibi reacts to one new log entry, if at all. Mine come first; others get a comment now and then. */
-function reactionTo(game: PlayerView, entry: LogEntry, meId: PlayerId | null): Reaction | null {
+/** The cards of each category in play this game, by card. */
+function categoryLookup(game: PlayerView): (card: CardId) => readonly CardId[] | undefined {
+  const byCard = new Map<CardId, CardId[]>();
+  for (const cat of activeCategories(gameCase(game), game.settings)) {
+    const ids = cat.cards.map((k) => k.id);
+    for (const id of ids) byCard.set(id, ids);
+  }
+  return (card) => byCard.get(card);
+}
+
+/**
+ * How Alibi reacts to one new log entry, if at all. Mine come first; others get a comment now and
+ * then. `notesOut`: the cards my notes cross out, so a card shown to me that nearly cracks a row
+ * gets a fist-pump.
+ */
+export function reactionTo(game: PlayerView, entry: LogEntry, meId: PlayerId | null, notesOut?: ReadonlySet<CardId>): Reaction | null {
   const e = entry.event;
   switch (e.type) {
     case 'accused':
       if (e.correct) return null;
-      if (meId && e.player === meId) return { situation: 'wrong', mood: 'caught', move: 'slump', rank: 40 };
-      return { situation: 'othersWrong', mood: 'sideeye', move: 'hop', chatter: true, rank: 10 };
+      // Wrong: mine is a full slump; anyone else's a quick wince (a grimace and a shudder).
+      if (meId && e.player === meId) return { situation: 'wrong', mood: 'slump', move: 'slump', rank: 40 };
+      return { situation: 'othersWrong', name: nameOf(game, e.player), mood: 'nervous', move: 'wince', chatter: true, rank: 10 };
     case 'couldNotDisprove':
       // Public only: a pass looks the same whether it was honest or the Leaker's lie (that's
       // secret), so the smirk is for every pass alike and never reads `e.lie`.
@@ -80,7 +96,11 @@ function reactionTo(game: PlayerView, entry: LogEntry, meId: PlayerId | null): R
       if (!meId || e.player === meId) return null;
       return { situation: 'sly', name: nameOf(game, e.player), mood: 'sideeye', chatter: true, rank: 6 };
     case 'disproved':
-      if (meId && e.to === meId) return { situation: 'clue', mood: 'triumph', move: 'spin', rank: 30 };
+      if (meId && e.to === meId) {
+        // Only the card shown to me, which I can see: a card shown to anyone else never gets this.
+        if (isBigFind(game, entry, meId, categoryLookup(game), notesOut)) return { situation: 'bigClue', mood: 'fistpump', move: 'pump', rank: 31 };
+        return { situation: 'clue', mood: 'triumph', move: 'spin', rank: 30 };
+      }
       // I showed someone a card (not one sent for me when my clock ran out): a conspiratorial wink.
       if (meId && e.by === meId && !e.timedOut && !e.left) return { situation: 'shown', mood: 'smug', move: 'hop', rank: 25 };
       return null;
@@ -178,7 +198,13 @@ export function useCompanion(
   accusing = false,
   /** Alibi can't be seen or heard right now (a splash has the stage, or he's stepped away): hold the solved nudge until he can. */
   quiet = false,
+  /** The cards my notes cross out right now. */
+  notesOut?: ReadonlySet<CardId>,
 ): CompanionState & { poke: () => void } {
+  const notesOutRef = useRef(notesOut);
+  useEffect(() => {
+    notesOutRef.current = notesOut;
+  }, [notesOut]);
   const [bubble, setBubble] = useState<Bubble | null>(null);
   const [reaction, setReaction] = useState<AlibiMood | null>(null);
   const [move, setMove] = useState<CompanionState['move']>(null);
@@ -328,7 +354,7 @@ export function useCompanion(
     if (fresh.length) lastActivity.current = Date.now();
     let best: Reaction | null = null;
     for (const entry of fresh) {
-      const r = reactionTo(game, entry, meId);
+      const r = reactionTo(game, entry, meId, notesOutRef.current);
       if (r && (!best || r.rank >= best.rank)) best = r;
     }
     // My turn with the notes solved: the solved nudge speaks instead.
