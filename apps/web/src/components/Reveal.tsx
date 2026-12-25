@@ -22,6 +22,9 @@ import { SkipHint } from './reveal/SkipHint';
 import { SlideIn } from './reveal/SlideIn';
 import { Stamp } from './reveal/Stamp';
 import { StatCards } from './reveal/StatCards';
+import { StreakStamp } from './reveal/StreakStamp';
+import { winStreak } from './reveal/streak';
+import { loadCases } from './score/memory';
 import { DEAL_AT, DEAL_GAP, FLIP_TIME, revealTimeline, useRevealSequence } from './reveal/useRevealSequence';
 import { CardBack } from './moments/CardBack';
 import { passText, showText, tableRecords, unansweredWin } from './reveal/evidence';
@@ -114,6 +117,10 @@ export function Reveal({
   // A game that ends early because a theory went unanswered says why, in a line, instead of
   // just "Solved it on turn 2".
   const knew = winner ? unansweredWin(game) : null;
+  // Back-to-back cases for the same winner in this room (from what this tab saw end, read once:
+  // the scoreboard notes this case into it as the report opens).
+  const [pastCases] = useState(() => loadCases(code));
+  const streak = winner ? winStreak(pastCases, room.gamesPlayed, winner.id, room.scoreboard.find((e) => e.id === winner.id)?.wins ?? 0) : 0;
   const route = winner && knew ? knewLine(nameOf(game, winner.id), knew, winner.id === meId) : winner && solvedOn ? routeLine(game, winner.id, solvedOn, winner.id === meId) : null;
 
   // The opening's own sounds: each answer card turning over, then the verdict stamp hitting the
@@ -219,21 +226,26 @@ export function Reveal({
           >
             {headline}
           </motion.h1>
-          <motion.p
-            className={`mt-3 inline-flex max-w-full -rotate-1 items-center gap-2 bg-panel px-4 py-2 font-mono text-sm shadow-[0_3px_8px_rgb(28_26_23/0.25)] ${
-              result?.reason === 'solved' ? 'text-ink' : 'text-muted'
-            }`}
-            data-testid="winner-line"
-            initial={replay ? false : { opacity: 0, y: 24, scale: 0.8 }}
-            animate={reached('verdict') ? { opacity: 1, y: 0, scale: 1 } : undefined}
-            transition={snap ?? { type: 'spring', stiffness: 420, damping: 16, delay: 0.25 }}
-          >
-            {winner && <AvatarBadge avatar={winner.avatar} size="sm" />}
-            <span className="min-w-0">
-              <Ink name={winnerIcon} className="mr-1.5" />
-              {winnerLine}
-            </span>
-          </motion.p>
+          {/* The winner's line, with a "CASE CLOSED ×3" stamp on its corner for a winning streak. */}
+          <div className="relative mt-3 max-w-full">
+            <motion.p
+              className={`flex max-w-full -rotate-1 items-center gap-2 bg-panel px-4 py-2 font-mono text-sm shadow-[0_3px_8px_rgb(28_26_23/0.25)] ${
+                result?.reason === 'solved' ? 'text-ink' : 'text-muted'
+              }`}
+              data-testid="winner-line"
+              initial={replay ? false : { opacity: 0, y: 24, scale: 0.8 }}
+              animate={reached('verdict') ? { opacity: 1, y: 0, scale: 1 } : undefined}
+              transition={snap ?? { type: 'spring', stiffness: 420, damping: 16, delay: 0.25 }}
+            >
+              {winner && <AvatarBadge avatar={winner.avatar} size="sm" />}
+              <span className="min-w-0">
+                <Ink name={winnerIcon} className="mr-1.5" />
+                {winnerLine}
+                {streak >= 2 && <span className="sr-only"> That’s {streak} cases in a row.</span>}
+              </span>
+            </motion.p>
+            {reached('verdict') && <StreakStamp count={streak} instant={instant} soundOn={soundOn} />}
+          </div>
           {route && (
             <motion.p
               className="mt-2 font-hand text-lg leading-tight text-pen"
