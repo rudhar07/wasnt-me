@@ -424,29 +424,36 @@ html[data-motion='reduced'] *::after {
     box-shadow: none;
   }
 }
-/* A red ink stamp pad: dark soaked red with uneven ink, cream type, a dark rubber base. */
+/* A red ink stamp pad: dark soaked red with uneven ink, cream type, a dark rubber base. It sits
+   up on that base like a thick card (--edge deep): a press pushes it all the way down onto the
+   desk, the edge squashing to nothing, and on release it springs back up past where it rests
+   (the overshooting .btn timing). Only box-shadow and transform move, so nothing reflows. */
 @utility btn-primary {
   @apply btn bg-accent font-display tracking-[0.06em] text-accent-ink uppercase not-disabled:hover:brightness-110 active:brightness-95;
+  --edge: 5px;
   background-image:
     linear-gradient(180deg, transparent, rgb(60 10 6 / 0.25)),
     radial-gradient(ellipse at 80% 90%, rgb(40 0 0 / 0.25), transparent 60%);
   box-shadow:
-    0 4px 0 var(--red-shadow),
-    0 6px 10px -2px rgb(0 0 0 / 0.5),
+    0 var(--edge) 0 var(--red-shadow),
+    0 calc(var(--edge) + 2px) 10px -2px rgb(0 0 0 / 0.5),
+    inset 0 1px 0 rgb(255 240 220 / 0.14),
     inset 0 0 0 1px rgb(0 0 0 / 0.2);
   @media (hover: hover) {
     &:hover:not(:disabled, [aria-disabled='true']) {
       box-shadow:
-        0 6px 0 var(--red-shadow),
-        0 10px 14px -2px rgb(0 0 0 / 0.5),
+        0 calc(var(--edge) + 2px) 0 var(--red-shadow),
+        0 calc(var(--edge) + 6px) 14px -2px rgb(0 0 0 / 0.5),
+        inset 0 1px 0 rgb(255 240 220 / 0.14),
         inset 0 0 0 1px rgb(0 0 0 / 0.12);
     }
   }
   /* Pushed all the way down onto the pad, squashing a little as it lands. */
   &:active:not(:disabled, [aria-disabled='true']) {
-    transform: translateY(4px) scale(1.03, 0.92);
+    transform: translateY(var(--edge)) scale(1.03, 0.92);
     box-shadow:
       0 0 0 var(--red-shadow),
+      0 1px 2px rgb(0 0 0 / 0.4),
       inset 0 0 0 1px rgb(0 0 0 / 0.18);
   }
 }
@@ -458,33 +465,39 @@ html[data-motion='reduced'] *::after {
   background-size: 100% 2px;
   background-position: 0 5px;
   background-repeat: no-repeat;
+  /* A thinner card than the stamp pad, but still with an edge to press down (Join, End turn). */
+  --edge: 3px;
   box-shadow:
-    0 1px 0 rgb(0 0 0 / 0.4),
-    0 4px 8px -3px rgb(0 0 0 / 0.5);
+    0 var(--edge) 0 rgb(0 0 0 / 0.5),
+    0 calc(var(--edge) + 4px) 8px -3px rgb(0 0 0 / 0.5);
   @media (hover: hover) {
     &:hover:not(:disabled, [aria-disabled='true']) {
       box-shadow:
-        0 1px 0 rgb(0 0 0 / 0.4),
-        0 8px 14px -4px rgb(0 0 0 / 0.55);
+        0 calc(var(--edge) + 1px) 0 rgb(0 0 0 / 0.5),
+        0 calc(var(--edge) + 8px) 14px -4px rgb(0 0 0 / 0.55);
     }
   }
   &:active:not(:disabled, [aria-disabled='true']) {
-    transform: translateY(2px) scale(1.03, 0.92);
-    box-shadow: 0 0 0 var(--color-line);
+    transform: translateY(var(--edge)) scale(1.03, 0.92);
+    box-shadow: 0 0 0 rgb(0 0 0 / 0.5);
   }
 }
-/* A red rubber-stamp outline on a dark file: double rule, light red type. */
+/* A red rubber-stamp outline on a dark file: double rule, light red type. Raised on the same
+   dark red base as the stamp pad (a little thinner), and pressed down onto it the same way. */
 @utility btn-danger {
   @apply btn border-2 border-bad bg-panel font-display tracking-[0.06em] text-bad uppercase not-disabled:hover:bg-bad/10;
+  --edge: 4px;
   box-shadow:
     inset 0 0 0 2px var(--color-panel),
     inset 0 0 0 3px color-mix(in srgb, var(--color-red-light) 40%, transparent),
-    0 4px 8px -3px rgb(0 0 0 / 0.5);
+    0 var(--edge) 0 var(--red-shadow),
+    0 calc(var(--edge) + 4px) 8px -3px rgb(0 0 0 / 0.5);
   &:active:not(:disabled, [aria-disabled='true']) {
-    transform: translateY(2px) scale(1.03, 0.92);
+    transform: translateY(var(--edge)) scale(1.03, 0.92);
     box-shadow:
       inset 0 0 0 2px var(--color-panel),
-      inset 0 0 0 3px color-mix(in srgb, var(--color-red-light) 40%, transparent);
+      inset 0 0 0 3px color-mix(in srgb, var(--color-red-light) 40%, transparent),
+      0 0 0 var(--red-shadow);
   }
 }
 @utility chip {
