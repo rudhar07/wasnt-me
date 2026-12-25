@@ -5,6 +5,7 @@ export type Situation =
   | 'myTurn'
   | 'hurry'
   | 'clue'
+  | 'bigClue'
   | 'nobody'
   | 'wrong'
   | 'solved'
@@ -24,12 +25,14 @@ export const LINES: Record<Situation, string[]> = {
   myTurn: ['Your move, detective!', 'Chalo, theory banao!', 'Your turn! Dimaag lagao', 'Showtime, jasoos!', 'Go go go!'],
   hurry: ['Jaldi!', 'Jaldi karo!', 'Hurry, hurry!', 'Tick tock!'],
   clue: ['Ooh, a clue!', 'Ek clue mila!', 'Nice! Note it down', 'Saboot!'],
+  // A card that leaves its row nearly cracked. Still only what the notes say, never "it's them".
+  bigClue: ['Yesss! Almost there!', 'Bada clue, boss!', 'Ho gaya almost!', 'That row is nearly done!', 'Shabaash, jasoos!'],
   nobody: ['Nobody?!', 'Arre! Nobody had it!', 'Nobody? Interesting…'],
-  wrong: ['Oops… not that', 'Galat ho gaya', 'Arre yaar…', 'Ouch. Next time!'],
+  wrong: ['Oops… not that', 'Galat ho gaya', 'Arre yaar…', 'Ouch. Next time!', 'Dil toot gaya…', 'Hai re kismat…'],
   // Only what the notes say: they can still be wrong, so never "it's definitely them".
   solved: ['Bas, ho gaya? Accuse kar!', 'I think you cracked it! Accuse karo!', 'One card left each… accuse!', 'Case solved? Accuse karo!', 'Notes say one answer. Pakka?'],
   othersTurn: ['{name} is up', 'Watch {name} closely', 'Suspicious…', 'Main toh innocent hoon'],
-  othersWrong: ['Galat!', 'Ha! Wrong guess', 'Not that combo, then'],
+  othersWrong: ['Galat!', 'Ha! Wrong guess', 'Not that combo, then', 'Oof, {name}…', 'Ouch! Bechara {name}', 'Arre {name}, nahi yaar'],
   waiting: ['Kaun hoga?', 'Who did it?', 'Still waiting…', 'Kab tak?'],
   tap: ['Wasn’t me!', 'Hehe, that tickles!', 'Main nahi tha!', 'Focus, detective!', 'Crumbs? What crumbs?', 'Check your notebook'],
   accuse: ['Gulp… you sure?', 'Point of no return…', 'Pakka? Sure-sure?', 'My palms are sweating'],
