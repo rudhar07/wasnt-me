@@ -9,7 +9,8 @@ import { useFewerAnimations } from '@/lib/motionPref';
 import { playIfOn } from '@/lib/sound';
 import { HoldStamp } from './gestures/HoldStamp';
 import { Burst } from './moments/Burst';
-import { FLIP_AT, FlipReveal } from './moments/FlipReveal';
+import { DevelopingPolaroid } from './moments/DevelopingPolaroid';
+import { FLIP_AT, FlipReveal, LANDED_AT } from './moments/FlipReveal';
 import { FlyAway } from './moments/FlyAway';
 import { NobodyMoment } from './moments/NobodyMoment';
 import { CardFace, Modal, useCountdown } from './ui';
@@ -204,7 +205,10 @@ export function ShownModal({ open, game, onClose }: { open: boolean; game: Playe
               animate={{ scale: 1, rotate: 0 }}
               transition={{ type: 'spring', stiffness: 600, damping: 14, delay: FLIP_AT + 0.2 }}
             >
-              <CardThumb card={card} kind={artFor(categoryOfCard(c, card.id))} className="size-16" />
+              {/* Shown to you alone: an instant photo that develops in your hands once it's face-up. */}
+              <DevelopingPolaroid delay={LANDED_AT}>
+                <CardThumb card={card} kind={artFor(categoryOfCard(c, card.id))} className="size-16" />
+              </DevelopingPolaroid>
             </motion.span>
             <span id="shown-what" className="text-xl font-bold" data-testid="shown-card">
               {card.name}
