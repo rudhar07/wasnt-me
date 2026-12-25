@@ -1,7 +1,7 @@
 import { createGame, DEFAULT_SETTINGS, getCase, holds, seededRng, viewFor, type Clue, type GameState, type Settings } from '@wasnt-me/engine';
 import { describe, expect, it } from 'vitest';
 import type { GameEvent, PlayerView, Selection } from '@wasnt-me/engine';
-import { ANSWER_COL, autoMarks, cellKey, theoryOnTable } from './notebook';
+import { ANSWER_COL, autoMarks, cellKey, crackKey, rowsJustCracked, theoryOnTable } from './notebook';
 
 const ids = ['p1', 'p2', 'p3'];
 
@@ -89,5 +89,32 @@ describe('autoMarks during a game', () => {
     ]);
     expect(autoMarks(v, 'rookie')[cellKey(t.who!, 'p2')]).toBeUndefined();
     expect(autoMarks(v, 'detective')[cellKey(t.who!, 'p2')]).toBeUndefined();
+  });
+});
+
+describe('rowsJustCracked', () => {
+  const none = new Set<string>();
+  it('stays calm on the first look, even if a row is already down to one', () => {
+    expect(rowsJustCracked(null, { who: 1, how: 3 }, none, 'g', true)).toEqual([]);
+  });
+  it('fires for a row that goes from several cards to one', () => {
+    expect(rowsJustCracked({ who: 2, how: 4 }, { who: 1, how: 4 }, none, 'g', true)).toEqual(['who']);
+  });
+  it('does not fire again for a row that stays at one, or one fixed up from zero', () => {
+    expect(rowsJustCracked({ who: 1, how: 4 }, { who: 1, how: 3 }, none, 'g', true)).toEqual([]);
+    expect(rowsJustCracked({ who: 0, how: 4 }, { who: 1, how: 4 }, none, 'g', true)).toEqual([]);
+  });
+  it('fires once per game per row', () => {
+    const fired = new Set([crackKey('g', 'who')]);
+    expect(rowsJustCracked({ who: 2, how: 4 }, { who: 1, how: 4 }, fired, 'g', true)).toEqual([]);
+    expect(rowsJustCracked({ who: 2, how: 4 }, { who: 1, how: 4 }, fired, 'other', true)).toEqual(['who']);
+  });
+  it('lets the cracked banner lead when the last row cracks the whole case', () => {
+    expect(rowsJustCracked({ who: 1, how: 2 }, { who: 1, how: 1 }, none, 'g', true)).toEqual([]);
+    // No banner coming (no accusations left): the row has its moment.
+    expect(rowsJustCracked({ who: 1, how: 2 }, { who: 1, how: 1 }, none, 'g', false)).toEqual(['how']);
+  });
+  it('fires for several rows cracked by one change', () => {
+    expect(rowsJustCracked({ who: 3, how: 2, where: 5 }, { who: 1, how: 1, where: 5 }, none, 'g', true)).toEqual(['who', 'how']);
   });
 });

@@ -17,6 +17,8 @@ import {
   saveAutoSeen,
   allNarrowed,
   applyMark,
+  crackKey,
+  rowsJustCracked,
   rowSource,
   stillInPlay,
   theoryOnTable,
@@ -26,6 +28,7 @@ import {
 } from '@/lib/notebook';
 import { FRESH_MS, FreshRow } from './notebook/FreshRow';
 import { CrackedBanner } from './notebook/CrackedBanner';
+import { CRACK_MS, CrackCircle, StampedLabel } from './notebook/CrackCircle';
 import { Knock } from './notebook/Knock';
 import { CardIcon } from '@/lib/cardIcons';
 import { LeftPill } from './notebook/LeftPill';
@@ -136,6 +139,30 @@ export function Notebook({
     onChange({ ...data, marks });
     // Only a change in the automatic marks matters here, not every edit of your own.
   }, [auto, guided]);
+
+  // A category just narrowed down to one card: circle it and stamp its heading, once per game per
+  // row. Only for a player still in the case, never after it's over, and not when the same change
+  // cracks the whole case (the "Looks cracked" banner has that moment).
+  const meLockedOut = !!game.players.find((p) => p.id === meId)?.lockedOut;
+  const bannerOn = solved && !!meId && !over && !meLockedOut;
+  const counts: Record<string, number> = Object.fromEntries([...leftByCat].map(([id, l]) => [id, l.length]));
+  const countsSig = JSON.stringify(counts);
+  const lastCounts = useRef<{ gameId: string; counts: Record<string, number> } | null>(null);
+  const [cracking, setCracking] = useState<{ cats: ReadonlySet<string>; n: number }>({ cats: new Set(), n: 0 });
+  useEffect(() => {
+    const prev = lastCounts.current;
+    lastCounts.current = { gameId: game.gameId, counts };
+    if (!meId || over || !prev || prev.gameId !== game.gameId) return;
+    const cracked = rowsJustCracked(prev.counts, counts, CRACKED, game.gameId, bannerOn);
+    if (!cracked.length) return;
+    cracked.forEach((cat) => CRACKED.add(crackKey(game.gameId, cat)));
+    setCracking((c) => ({ cats: new Set(cracked), n: c.n + 1 }));
+  }, [countsSig, game.gameId]);
+  useEffect(() => {
+    if (!cracking.cats.size) return;
+    const t = window.setTimeout(() => setCracking((c) => ({ cats: new Set(), n: c.n })), CRACK_MS);
+    return () => window.clearTimeout(t);
+  }, [cracking]);
 
   // Marks present when the notebook opens just sit there; only later ones stamp in.
   const headingId = useId();
@@ -547,7 +574,9 @@ export function Notebook({
                       <OnceGlow on={left.length === 1} />
                       {/* A full-width cell can't stick, so the label inside it does. */}
                       <span className="sticky left-2.5 inline-flex items-center font-mono text-[13px] tracking-[0.2em] text-ink uppercase">
-                        {cat.label}
+                        <StampedLabel key={cracking.cats.has(cat.id) ? `crack-${cracking.n}` : 'rest'} on={cracking.cats.has(cat.id)}>
+                          {cat.label}
+                        </StampedLabel>
                         <LeftPill left={left.length} lone={left.length === 1 ? cat.cards.find((k) => k.id === left[0])?.short : undefined} />
                         {hidden.length > 0 && (
                           <span className="ml-2 font-ui text-[12px] tracking-normal text-muted normal-case">
@@ -594,6 +623,7 @@ export function Notebook({
                             {fresh.cards.has(card.id) && <FreshRow key={`fresh-${fresh.n}`} edge />}
                             {/* The th is sticky (so positioned): the flash sits inside it. */}
                             <OnceGlow on={lone} />
+                            {lone && cracking.cats.has(cat.id) && <CrackCircle key={`crack-${cracking.n}`} />}
                             {/* Points-style feedback each time this card gets crossed off. */}
                             <PlusOne on={out} />
                             <div className={`flex items-center transition-colors duration-300 ${out ? 'text-muted' : lone || isAnswer ? 'text-ok' : 'text-ink'}`}>
@@ -705,6 +735,8 @@ export function Notebook({
 }
 
 const NONE: readonly string[] = [];
+/** Rows that have had their "cracked" moment (crackKey), for as long as the tab is open. */
+const CRACKED = new Set<string>();
 /** Touched or scrolled this recently (ms), the notebook is in use: it isn't scrolled for the player. */
 const IN_USE_MS = 2500;
 /** How long a smooth scroll of our own can take (ms): its scroll events aren't the player's. */

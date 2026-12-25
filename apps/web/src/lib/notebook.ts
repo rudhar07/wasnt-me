@@ -189,3 +189,26 @@ export function stillInPlay(cards: readonly CardId[], user: Marks, auto: Marks):
 export function allNarrowed(leftPerCategory: readonly number[]): boolean {
   return leftPerCategory.length > 0 && leftPerCategory.every((n) => n === 1);
 }
+
+/**
+ * Categories that just came down to one card still in play: down from more than one last time to
+ * exactly one now, and not celebrated already this game (`fired`, keyed by crackKey). Nothing on
+ * the first look (`before` null: a notebook that opens or reconnects already narrowed stays calm).
+ * When this same change cracks the whole case and the "Looks cracked" banner will show
+ * (`bannerLeads`), the banner leads and no row celebrates on top of it.
+ */
+export function rowsJustCracked(
+  before: Readonly<Record<string, number>> | null,
+  now: Readonly<Record<string, number>>,
+  fired: ReadonlySet<string>,
+  gameId: string,
+  bannerLeads: boolean,
+): string[] {
+  if (!before) return [];
+  const caseCracked = allNarrowed(Object.values(now)) && !allNarrowed(Object.values(before));
+  if (caseCracked && bannerLeads) return [];
+  return Object.keys(now).filter((cat) => now[cat] === 1 && (before[cat] ?? 0) > 1 && !fired.has(crackKey(gameId, cat)));
+}
+
+/** Which row of which game has had its "cracked" moment. */
+export const crackKey = (gameId: string, cat: string): string => `${gameId}:${cat}`;
