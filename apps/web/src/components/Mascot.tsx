@@ -2,13 +2,13 @@
 
 // Alibi: the Wasn't Me mascot. A round little suspect in a trench coat and fedora,
 // hands up in a "wasn't me!" shrug, magnifying glass in hand, crumbs on its cheek.
-// Seven moods (shrug, smug, panic, caught, triumph, nervous, sideeye) and optional life:
+// Ten moods (shrug, smug, panic, caught, triumph, nervous, sideeye, gasp, fistpump, slump) and optional life:
 // blinking, eyes that follow your pointer, a hat tip, a foot tap and a peek through the glass.
 
 import { prefersFewerAnimations } from '@/lib/motionPref';
 import { useEffect, useId, useRef, useState } from 'react';
 
-export type AlibiMood = 'shrug' | 'smug' | 'panic' | 'caught' | 'triumph' | 'nervous' | 'sideeye';
+export type AlibiMood = 'shrug' | 'smug' | 'panic' | 'caught' | 'triumph' | 'nervous' | 'sideeye' | 'gasp' | 'fistpump' | 'slump';
 
 const INK = '#1b0f0b';
 const CORAL = '#FF5A36';
@@ -34,6 +34,30 @@ const GAZE: Record<AlibiMood, { x: number; y: number }> = {
   triumph: { x: 0, y: 0 },
   nervous: { x: -1.6, y: 0.6 },
   sideeye: { x: -4.2, y: 1.2 },
+  gasp: { x: 0, y: -0.6 },
+  fistpump: { x: 0, y: 0 },
+  slump: { x: 0, y: 2.6 },
+};
+
+/** Where the arms are for a mood: hands up (the usual "wasn't me"), dropped low (slump), or one fist pulled in (fist-pump). */
+const ARMS = {
+  up: {
+    left: { sleeve: 'M32 79 Q16 73 13.5 55', cuff: 'M9 58 Q14 61 18.5 57', hand: { cx: 13, cy: 47.5 } },
+    right: { sleeve: 'M88 79 Q104 73 106.5 55', cuff: 'M101.5 57 Q106 61 111 58', hand: { cx: 107, cy: 47.5 }, glassY: 17.5 },
+  },
+  low: {
+    left: { sleeve: 'M32 79 Q18 80 13.5 69.5', cuff: 'M9 72.5 Q14 75.5 18.5 71.5', hand: { cx: 13, cy: 62 } },
+    right: { sleeve: 'M88 79 Q102 80 106.5 69.5', cuff: 'M101.5 71.5 Q106 75.5 111 72.5', hand: { cx: 107, cy: 62 }, glassY: 32 },
+  },
+  pump: {
+    left: { sleeve: 'M32 79 Q12 79 15.5 65.5', cuff: 'M11 68 Q16 71 20.5 67', hand: { cx: 16, cy: 58 } },
+  },
+};
+
+/** The hat's pose for a mood: lifted off the head in a gasp, pulled down in a slump. */
+const HAT_POSE: Partial<Record<AlibiMood, string>> = {
+  gasp: 'translate(0 -6)',
+  slump: 'translate(0 1.5) rotate(-4 60 37)',
 };
 
 export function Alibi({
@@ -124,6 +148,10 @@ export function AlibiShapes({
   const triumph = mood === 'triumph';
   // Peering: the glass leaves the raised hand and goes up to the right eye.
   const peering = peer && !caught;
+  const low = mood === 'slump';
+  const pump = mood === 'fistpump';
+  const leftArm = pump ? ARMS.pump.left : low ? ARMS.low.left : ARMS.up.left;
+  const rightArm = low ? ARMS.low.right : ARMS.up.right;
 
   return (
     <>
@@ -175,18 +203,20 @@ export function AlibiShapes({
         </g>
       )}
 
-      {/* left arm: sleeve with cuff + mitten */}
-      <Sleeve d="M32 79 Q16 73 13.5 55" cuff="M9 58 Q14 61 18.5 57" />
-      <Mitten cx={13} cy={47.5} thumbLeft={false} />
+      {/* left arm: sleeve with cuff + mitten (a fist-pump pumps it twice; CSS, so Fewer animations stills it) */}
+      <g key={pump ? 'pump' : 'arm'} className={pump ? 'alibi-pump' : undefined}>
+        <Sleeve d={leftArm.sleeve} cuff={leftArm.cuff} />
+        <Mitten cx={leftArm.hand.cx} cy={leftArm.hand.cy} thumbLeft={false} />
+      </g>
 
       {/* right arm with the magnifying glass */}
-      <Sleeve d="M88 79 Q104 73 106.5 55" cuff="M101.5 57 Q106 61 111 58" />
+      <Sleeve d={rightArm.sleeve} cuff={rightArm.cuff} />
       {!caught && !peering && (
         <g transform={triumph ? 'translate(0 -4)' : undefined}>
-          <Magnifier x={107.3} y={17.5} lensId={id('lens')} />
+          <Magnifier x={107.3} y={rightArm.glassY} lensId={id('lens')} />
         </g>
       )}
-      <Mitten cx={107} cy={47.5} thumbLeft />
+      <Mitten cx={rightArm.hand.cx} cy={rightArm.hand.cy} thumbLeft />
 
       {/* body */}
       <path d={BODY} fill={`url(#${id('body')})`} />
@@ -220,7 +250,9 @@ export function AlibiShapes({
       <circle cx="82.5" cy="70.5" r="1.1" fill="#F5D9A8" />
       <circle cx="80.5" cy="76.5" r=".9" fill="#F5D9A8" />
 
-      {/* fedora with ribbon and feather; tips on demand */}
+      {/* fedora with ribbon and feather; tips on demand, lifts in a gasp (popping up as it does), droops in a slump */}
+      <g transform={HAT_POSE[mood]}>
+      <g key={mood === 'gasp' ? 'gasp' : 'hat'} className={mood === 'gasp' ? 'alibi-hatpop' : undefined}>
       <g className={tipHat ? 'alibi-tip' : undefined} style={{ transformOrigin: '60px 37px', transformBox: 'view-box' }}>
         <ellipse cx="60" cy="37.5" rx="38" ry="7.8" fill={HAT_LO} />
         <ellipse cx="60" cy="36.2" rx="34" ry="5" fill={HAT} />
@@ -233,12 +265,22 @@ export function AlibiShapes({
         <path d="M74.5 31 C80 22.5 86.5 17 92 14.6" stroke="#0e5577" strokeWidth=".9" fill="none" />
         <path d="M79 25 L82.5 24.3 M82 21.6 L85.6 21.3 M85.2 18.7 L88.3 18.6" stroke="#0e5577" strokeWidth=".7" />
       </g>
+      </g>
+      </g>
 
       {triumph && (
         <g fill="#FFB020">
           <path d="M20 20 l2.2 5.4 5.4 2.2 -5.4 2.2 -2.2 5.4 -2.2 -5.4 -5.4 -2.2 5.4 -2.2z" />
           <path d="M98 64 l1.6 3.8 3.8 1.6 -3.8 1.6 -1.6 3.8 -1.6 -3.8 -3.8 -1.6 3.8 -1.6z" />
           <path d="M30 70 l1.1 2.6 2.6 1.1 -2.6 1.1 -1.1 2.6 -1.1 -2.6 -2.6 -1.1 2.6 -1.1z" />
+        </g>
+      )}
+
+      {/* fist-pump: the same little gold sparks, round the fist */}
+      {pump && (
+        <g fill="#FFB020">
+          <path d="M6 44 l1.6 3.8 3.8 1.6 -3.8 1.6 -1.6 3.8 -1.6 -3.8 -3.8 -1.6 3.8 -1.6z" />
+          <path d="M26 46 l1.1 2.6 2.6 1.1 -2.6 1.1 -1.1 2.6 -1.1 -2.6 -2.6 -1.1 2.6 -1.1z" />
         </g>
       )}
     </>
@@ -305,13 +347,15 @@ function PeeringGlass({ lensId }: { lensId: string }) {
 
 function Face({ mood, gaze, blink }: { mood: AlibiMood; gaze: { x: number; y: number }; blink: boolean }) {
   const eye = (cx: number) => {
-    if (mood === 'triumph') {
+    if (mood === 'triumph' || mood === 'fistpump') {
       return <path key={cx} d={`M${cx - 8} 60 Q${cx} 50 ${cx + 8} 60`} stroke={INK} strokeWidth="3.6" strokeLinecap="round" fill="none" />;
     }
-    const big = mood === 'panic' || mood === 'caught' || mood === 'nervous';
+    const gasp = mood === 'gasp';
+    const big = mood === 'panic' || mood === 'caught' || mood === 'nervous' || gasp;
     const rx = big ? 11 : 9.5;
-    const ry = big ? 12 : 10.5;
-    const ir = mood === 'nervous' ? 3.4 : big ? 4.2 : 5.4;
+    const ry = gasp ? 12.5 : big ? 12 : 10.5;
+    // A gasp: wide-open eyes with tiny pupils.
+    const ir = gasp ? 3.1 : mood === 'nervous' ? 3.4 : big ? 4.2 : 5.4;
     const px = cx + gaze.x;
     const py = 58 + gaze.y;
     return (
@@ -334,6 +378,21 @@ function Face({ mood, gaze, blink }: { mood: AlibiMood; gaze: { x: number; y: nu
             <path d={`M${cx - 10} 56 L${cx + 10} 54`} stroke={INK} strokeWidth="1.8" fill="none" strokeLinecap="round" />
           </>
         )}
+        {mood === 'slump' && (
+          <>
+            {/* Droopy lids, sagging to the outside: a sad, deflated look down. */}
+            {(() => {
+              const outer = cx < 60 ? cx - 10.6 : cx + 10.6;
+              const inner = cx < 60 ? cx + 10.6 : cx - 10.6;
+              return (
+                <>
+                  <path d={`M${outer} 57 L${inner} 53.5 L${inner} 46 L${outer} 46 Z`} fill={CORAL} />
+                  <path d={`M${cx < 60 ? cx - 10 : cx + 10} 56.6 L${cx < 60 ? cx + 10 : cx - 10} 53.6`} stroke={INK} strokeWidth="1.8" fill="none" strokeLinecap="round" />
+                </>
+              );
+            })()}
+          </>
+        )}
         {blink && (
           <ellipse className="alibi-lid" cx={cx} cy="58" rx={rx + 0.8} ry={ry + 0.8} fill={CORAL} style={{ transformOrigin: `${cx}px 46px`, transformBox: 'view-box' }} />
         )}
@@ -349,6 +408,9 @@ function Face({ mood, gaze, blink }: { mood: AlibiMood; gaze: { x: number; y: nu
     triumph: ['M39 45 Q47 41 55 45', 'M65 45 Q73 41 81 45'],
     nervous: ['M39 45 Q47 43.5 55 39.5', 'M65 39.5 Q73 43.5 81 45'],
     sideeye: ['M39 47 L55 48', 'M65 42 Q73 37.5 81 41'],
+    gasp: ['M38 42 Q46 37.5 55 41', 'M65 41 Q74 37.5 82 42'],
+    fistpump: ['M39 43.5 L55 47', 'M65 47 L81 43.5'],
+    slump: ['M40 47.5 L55 43', 'M65 43 L80 47.5'],
   };
   const mouths: Record<AlibiMood, React.ReactNode> = {
     shrug: <path d="M51 77 Q55.5 73.5 60 77 T69 76" stroke={INK} strokeWidth="3.2" strokeLinecap="round" fill="none" />,
@@ -376,6 +438,16 @@ function Face({ mood, gaze, blink }: { mood: AlibiMood; gaze: { x: number; y: nu
       </>
     ),
     sideeye: <path d="M50 77.5 L62 77.5 Q66.5 77 68.5 74.5" stroke={INK} strokeWidth="3.2" strokeLinecap="round" fill="none" />,
+    // A sharp intake of breath.
+    gasp: <ellipse cx="60" cy="78" rx="4.4" ry="5.6" fill={INK} />,
+    // "Yes!": a big open grin.
+    fistpump: (
+      <>
+        <path d="M48 72 Q60 88 72 72 Z" fill={INK} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+        <path d="M51.5 73.5 H68.5" stroke="#fff" strokeWidth="2.2" />
+      </>
+    ),
+    slump: <path d="M51 79.5 Q60 73.5 69 79.5" stroke={INK} strokeWidth="3.2" strokeLinecap="round" fill="none" />,
   };
 
   return (
