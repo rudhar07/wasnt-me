@@ -244,7 +244,7 @@ export function Reveal({
                 {streak >= 2 && <span className="sr-only"> That’s {streak} cases in a row.</span>}
               </span>
             </motion.p>
-            {reached('verdict') && <StreakStamp count={streak} instant={instant} soundOn={soundOn} />}
+            <StreakStamp count={streak} show={reached('verdict')} instant={instant} soundOn={soundOn} />
           </div>
           {route && (
             <motion.p
