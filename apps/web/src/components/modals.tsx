@@ -13,6 +13,7 @@ import { DevelopingPolaroid } from './moments/DevelopingPolaroid';
 import { FLIP_AT, FlipReveal, LANDED_AT } from './moments/FlipReveal';
 import { FlyAway } from './moments/FlyAway';
 import { NobodyMoment } from './moments/NobodyMoment';
+import { TypedLine } from './moments/TypedLine';
 import { CardFace, Modal, useCountdown } from './ui';
 import { Ink } from './icons/Ink';
 import { CardIcon } from '@/lib/cardIcons';
@@ -720,11 +721,20 @@ export function RunLogsModal({
   );
 }
 
-/** When the yes/no stamp hits the page (seconds after the dialog opens). */
-const STAMP_AT = 0.12;
+/** When the logs start typing their answer (seconds after the dialog opens). */
+const TYPE_AT = 0.25;
 
 export function LogResultModal({ result, onClose }: { result: LogResult | null; onClose: () => void }) {
   if (!result) return null;
+  // Keyed by the query, so a new answer types out afresh.
+  return <LogResultSheet key={result.seq} result={result} onClose={onClose} />;
+}
+
+function LogResultSheet({ result, onClose }: { result: LogResult; onClose: () => void }) {
+  const fewer = useFewerAnimations();
+  // The answer types out first; the verdict is stamped once the line is done.
+  const [typed, setTyped] = useState(false);
+  const stamp = typed && !fewer;
   return (
     <Modal open title={
         <>
@@ -733,21 +743,36 @@ export function LogResultModal({ result, onClose }: { result: LogResult | null; 
       } labelledBy="logres-title" onClose={onClose}>
       <div className="flex flex-col gap-4 font-mono" data-testid="logs-result">
         <p className="text-sm text-muted">$ query “{result.question}”</p>
+        {/* Screen readers get the whole answer at once; the letters typing out are for the eye. */}
+        <p id="logres-detail" className="sr-only" aria-live="polite">
+          {result.detail}
+        </p>
+        <TypedLine
+          text={`> ${result.detail}`}
+          delay={TYPE_AT}
+          className="min-h-[2lh] text-[15px] leading-snug text-ink"
+          onDone={() => {
+            setTyped(true);
+            // The bell at the end of the line.
+            playIfOn('ding');
+          }}
+        />
         {/* The page jolts when the stamp lands. Clipped sideways so the big stamp never flashes a scrollbar. */}
         <motion.div
           className="relative overflow-x-clip py-1"
           initial={{ x: 0, y: 0 }}
-          animate={{ x: [0, -4, 4, -2, 1, 0], y: [0, 2, -1, 1, 0, 0] }}
-          transition={{ duration: 0.28, ease: 'easeOut', delay: STAMP_AT + 0.2 }}
+          animate={stamp ? { x: [0, -4, 4, -2, 1, 0], y: [0, 2, -1, 1, 0, 0] } : { x: 0, y: 0 }}
+          transition={{ duration: 0.28, ease: 'easeOut', delay: STAMP_AFTER + 0.2 }}
         >
           {/* A puff of ink rings out from under the stamp. */}
-          <Burst delay={STAMP_AT + 0.17} color={result.answer ? 'var(--color-ok)' : 'var(--color-bad)'} />
-          {/* Stamped down like a verdict: drops in big from above the page and slams flat, a little crooked. */}
+          {stamp && <Burst delay={STAMP_AFTER + 0.17} color={result.answer ? 'var(--color-ok)' : 'var(--color-bad)'} />}
+          {/* Stamped down like a verdict: drops in big from above the page and slams flat, a little crooked.
+              In the page (and read out) from the start; it only shows once the line is typed. */}
           <motion.p
             id="logres-answer"
             initial={{ scale: 2.4, rotate: -14, opacity: 0 }}
-            animate={{ scale: 1, rotate: -3, opacity: 1 }}
-            transition={{ duration: 0.2, ease: [0.5, 0, 0.9, 0.6], delay: STAMP_AT }}
+            animate={typed ? { scale: 1, rotate: -3, opacity: 1 } : { scale: 2.4, rotate: -14, opacity: 0 }}
+            transition={fewer ? { duration: 0 } : { duration: 0.2, ease: [0.5, 0, 0.9, 0.6], delay: STAMP_AFTER }}
             className={`mx-auto w-fit rounded-xl border-4 border-double px-8 py-4 text-center text-3xl font-black tracking-widest uppercase ${
               result.answer ? 'border-ok text-ok' : 'border-bad text-bad'
             }`}
@@ -756,9 +781,6 @@ export function LogResultModal({ result, onClose }: { result: LogResult | null; 
             <span aria-hidden> {result.answer ? '✓' : '✗'}</span>
           </motion.p>
         </motion.div>
-        <p id="logres-detail" className="font-ui text-sm">
-          {result.detail}
-        </p>
         <p className="font-ui text-xs text-muted">Saved under “Your log queries” in the Hand tab. Nobody else saw the question or the answer.</p>
         {/* Focus lands here, so the answer is read out with it. */}
         <button className="btn-primary" onClick={onClose} autoFocus aria-describedby="logres-answer logres-detail">
@@ -768,6 +790,9 @@ export function LogResultModal({ result, onClose }: { result: LogResult | null; 
     </Modal>
   );
 }
+
+/** A beat between the bell and the stamp coming down (seconds). */
+const STAMP_AFTER = 0.12;
 
 export function InboxModal({ open, game, onClose }: { open: boolean; game: PlayerView; onClose: () => void }) {
   // The game can end with the briefing still up (players left): the report takes over, not stale tips on top of it.

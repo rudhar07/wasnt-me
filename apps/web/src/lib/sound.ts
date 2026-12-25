@@ -11,7 +11,7 @@ import { readStorage, writeStorage } from './storage';
 import { storedPref } from './storedPref';
 
 export type Sfx = 'yourTurn' | 'mustShow' | 'shown' | 'wrong' | 'win' | 'lose' | 'tick' | 'whoosh' | 'slide' | 'drumroll' | 'stamp' | 'slam'
-  | 'clack' | 'rustle' | 'flip' | 'string';
+  | 'clack' | 'rustle' | 'flip' | 'string' | 'ding';
 
 const KEY = 'wm:sound';
 let ctx: AudioContext | null = null;
@@ -257,6 +257,12 @@ export function play(sfx: Sfx): void {
       noise(0, 0.11, 700, 3800, 0.05, 0.8);
       noise(0.1, 0.025, 5000, 3000, 0.035, 1, 0.1);
       thud(300, 0.1, 0.05, 0.04);
+      break;
+    case 'ding':
+      // The typewriter's bell at the end of a line: a small, bright strike that rings away softly.
+      tone(2093, 0, 0.7, 'sine', 0.05);
+      tone(3136, 0, 0.35, 'sine', 0.018);
+      tone(4186, 0.005, 0.18, 'triangle', 0.008);
       break;
     case 'string':
       // Red string pulled taut across the board: a short zip, then a twang.
