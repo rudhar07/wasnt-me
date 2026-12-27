@@ -1,13 +1,20 @@
 'use client';
 
 import type { CardId, Category } from '@wasnt-me/engine';
-import type { CSSProperties } from 'react';
+import { motion } from 'motion/react';
+import { type CSSProperties, type RefObject, useLayoutEffect, useRef, useState } from 'react';
+import { useFewerAnimations } from '@/lib/motionPref';
+import { playIfOn } from '@/lib/sound';
 import { artFor } from '../evidence/EvidenceArt';
 import { BoardCard } from './BoardCard';
 import { LeftCount } from './LeftCount';
 import { SolvedBadge } from './SolvedBadge';
 import { useSolvedHop } from './useSolvedHop';
 import { leftIn } from './SuspectMeter';
+import { flyPick } from './pickFlight';
+
+/** A pick counts as the player's own (so it flies) this soon after their tap or key, ms. */
+const FRESH_MS = 600;
 
 /**
  * Columns for a row of n cards before the board picks a layout (phones, tablets): six-card rows go
@@ -43,6 +50,7 @@ export function CategoryRow({
   onPick,
   onCrossOut,
   readOnly,
+  pickedAt,
 }: {
   cat: Category;
   /** The card picked in this category for the theory, if any. */
@@ -63,12 +71,15 @@ export function CategoryRow({
   onCrossOut?: (card: CardId) => void;
   /** Watching, not seated: the cards can't be picked. */
   readOnly?: boolean;
+  /** When the player last picked on the board themselves (performance.now()): only those picks fly. */
+  pickedAt?: RefObject<number>;
 }) {
   const left = leftIn(cat, ruledOut);
   // Counts each time this row gets narrowed to a single card, to set off its celebration.
   const cheer = useSolvedHop(left === 1);
   const pickedCard = picked ? cat.cards.find((card) => card.id === picked) : undefined;
   const kind = artFor(cat.id);
+  const slot = usePickSlot(cat, picked, pickedAt);
   return (
     // --line: its cards to a line once the board has picked a layout (a row alone across the
     // board on a very wide screen narrows to them, so its label sits over its first card).
@@ -80,7 +91,22 @@ export function CategoryRow({
           <span className="font-display text-sm leading-none tracking-[0.12em]">{cat.label}</span>
           <LeftCount left={left} />
           <SolvedBadge on={left === 1} />
-          {pickedCard && <span className="font-hand ml-2 text-sm leading-none text-accent-text normal-case">· {pickedCard.short}</span>}
+          {pickedCard && (
+            // The row's slot in the theory. A fresh pick's name flies up into it from the card and
+            // lands with a little bounce; until then its room is kept (no jump when it lands).
+            <motion.span
+              ref={slot.ref}
+              key={slot.pops}
+              data-pick-slot
+              className="font-hand ml-2 inline-block text-sm leading-none text-accent-text normal-case"
+              style={slot.waiting ? { opacity: 0 } : undefined}
+              initial={slot.pops ? { scale: 1.6, rotate: -8, y: -2 } : false}
+              animate={{ scale: 1, rotate: 0, y: 0 }}
+              transition={{ type: 'spring', stiffness: 700, damping: 14 }}
+            >
+              · {pickedCard.short}
+            </motion.span>
+          )}
         </span>
         <span aria-hidden className={`h-0.5 min-w-3 flex-1 rounded-full shadow-[0_1px_0_rgb(0_0_0/0.25)] ${current ? 'bg-cream' : 'bg-panel/60'}`} />
       </legend>
@@ -88,7 +114,7 @@ export function CategoryRow({
       <div className="@container">
       {/* --card-cap (set on the board on a laptop or bigger) stops a card growing past what lets
           every row fit the screen's height; the row then centres. Unset, tracks are plain 1fr. */}
-      <div className={`board-grid ${cat.cards.length === 4 ? 'board-grid-4' : ''} grid justify-center gap-x-2 gap-y-3 @sm:gap-x-2.5 short:gap-y-2 lg:[@media(max-height:900px)]:gap-y-2 ${COLS[cat.cards.length] ?? COLS[6]}`}>
+      <div ref={slot.gridRef} className={`board-grid ${cat.cards.length === 4 ? 'board-grid-4' : ''} grid justify-center gap-x-2 gap-y-3 @sm:gap-x-2.5 short:gap-y-2 lg:[@media(max-height:900px)]:gap-y-2 ${COLS[cat.cards.length] ?? COLS[6]}`}>
         {cat.cards.map((card, i) => {
           const out = ruledOut.has(card.id);
           const mark = hand.has(card.id) ? 'mine' : faceUp.has(card.id) ? 'table' : null;
@@ -128,4 +154,46 @@ export function CategoryRow({
       </div>
     </fieldset>
   );
+}
+
+/**
+ * The row's pick slot: when the player picks a card here (a tap, a number key, Enter on a card),
+ * its name flies from the card into the slot, which pops and clicks as it lands. A pick changed
+ * mid-flight calls the first one off; taking the pick back off, the clear button, a pick the
+ * game tidied away or one restored on load just shows (no flight). With either end out of sight
+ * (scrolled off, under the pinned turn note) or fewer animations it just pops in place.
+ */
+function usePickSlot(cat: Category, picked: CardId | undefined, pickedAt: RefObject<number> | undefined) {
+  const fewer = useFewerAnimations();
+  const ref = useRef<HTMLSpanElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  // The pick the slot is waiting to show while its flight is on the way.
+  const [waitFor, setWaitFor] = useState<CardId | null>(null);
+  const [pops, setPops] = useState(0);
+  const was = useRef(picked);
+  // Before paint, so the new name never shows for a frame before it hides to wait for its flight.
+  useLayoutEffect(() => {
+    const prev = was.current;
+    was.current = picked;
+    if (picked === prev) return;
+    setWaitFor(null);
+    if (!picked) return;
+    const fresh = !!pickedAt && performance.now() - pickedAt.current < FRESH_MS;
+    if (!fresh) return;
+    const land = () => {
+      setWaitFor(null);
+      if (!fewer) setPops((n) => n + 1);
+      playIfOn('tick');
+    };
+    const card = gridRef.current?.querySelector(`[data-testid="board-${CSS.escape(picked)}"]`);
+    const name = cat.cards.find((c) => c.id === picked)?.short ?? '';
+    const cancel = !fewer && card && ref.current ? flyPick(card, ref.current, name, land) : null;
+    if (!cancel) {
+      land();
+      return;
+    }
+    setWaitFor(picked);
+    return cancel;
+  }, [picked]);
+  return { ref, gridRef, pops, waiting: !!picked && waitFor === picked };
 }

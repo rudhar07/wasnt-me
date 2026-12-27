@@ -40,6 +40,12 @@ export function Board({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const rowsRef = useRef<HTMLDivElement>(null);
+  // When the player last picked on the board (a tap, a key): those picks fly up into the theory.
+  const pickedAt = useRef(-Infinity);
+  const pickByHand = (update: (prev: Selection) => Selection) => {
+    pickedAt.current = performance.now();
+    onSelect(update);
+  };
   const c = gameCase(game);
   const cats = activeCategories(c, game.settings);
   const meId = game.me?.id ?? null;
@@ -52,7 +58,7 @@ export function Board({
   const ready = cats.length > 0 && cats.every((cat) => !!selection[cat.id]);
   const wave = useSolvedHop(ready);
   useCardCap(frameRef, rowsRef);
-  const keys = useBoardKeys({ cats, selection, onSelect, active: picking, onTheory, rowsRef });
+  const keys = useBoardKeys({ cats, selection, onSelect: pickByHand, active: picking, onTheory, rowsRef });
   const fewer = useFewerAnimations();
   /** Brings the first row after row `i` (else before it) with nothing picked into the clear part of the screen. */
   const showNextRow = (i: number) => {
@@ -168,9 +174,10 @@ export function Board({
           onCrossOut={onCrossOut}
           // Watching, not seated: there's no theory to build, so the cards aren't toggles.
           readOnly={!meId}
+          pickedAt={pickedAt}
           // A second tap on the picked card takes the pick back off the row.
           onPick={(card, tapped) => {
-            onSelect((prev) => {
+            pickByHand((prev) => {
               if (prev[cat.id] !== card) return { ...prev, [cat.id]: card };
               const { [cat.id]: _, ...rest } = prev;
               return rest;
