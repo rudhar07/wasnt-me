@@ -19,6 +19,8 @@ import { AvatarGlyph, avatarTint } from './avatar/AvatarGlyph';
 import { ReactButton } from './reactions/ReactButton';
 import type { ClientMessage, ReactionId } from '@wasnt-me/server/protocol';
 import { ChatButton } from './chat/ChatButton';
+import { CaseTape } from './notebook/CaseTape';
+import type { CaseProgress } from '@/lib/notebook';
 
 /** The two the table reaches for most (the rules, the sound): framed, so they stand out. */
 const MAIN =
@@ -56,7 +58,10 @@ export function TopBar({
   onReact,
   send,
   youId,
+  progress,
 }: {
+  /** How far my own notes have got; missing for spectators (no notebook). */
+  progress?: CaseProgress;
   /** For the room chat. */
   send: (m: ClientMessage) => boolean | void;
   /** Your id in the room (spectators too), to tell your own chat messages apart. */
@@ -131,7 +136,16 @@ export function TopBar({
             </span>
           </span>
         </span>
-        <span className="hidden font-mono text-xs text-muted sm:inline">· turn {game.turn.number}</span>
+        <span className="hidden font-mono text-xs text-muted sm:inline">
+          · turn {game.turn.number}
+          {/* The tape under this bar, in figures, where there's room for them. */}
+          {progress && progress.total > 0 && (
+            <span aria-hidden className="hidden lg:inline">
+              {' '}
+              · {Math.min(progress.crossed, progress.total)}/{progress.total} out
+            </span>
+          )}
+        </span>
         <div className="flex min-w-0 flex-1 items-center justify-end gap-1 sm:gap-2">
           {holder && (
             <motion.span
@@ -229,6 +243,7 @@ export function TopBar({
           </Tip>
         </div>
       </div>
+      {progress && progress.total > 0 && <CaseTape progress={progress} gameId={game.gameId} />}
       <TimerBar pct={pct} secs={secs} />
     </header>
   );

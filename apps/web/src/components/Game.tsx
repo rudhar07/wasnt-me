@@ -9,7 +9,7 @@ import { myLogResults } from '@/lib/clues';
 import { describe, type EventLine } from '@/lib/events';
 import { useGameSounds, useSoundSetting } from '@/lib/sound';
 import { readJson, readStorage, removeStorage, writeJson, writeStorage } from '@/lib/storage';
-import { ANSWER_COL, autoMarks, cellKey, displayMark, loadNotebook, notebookKey, saveNotebook, type Mark, type NotebookData } from '@/lib/notebook';
+import { ANSWER_COL, autoMarks, caseProgress, cellKey, displayMark, loadNotebook, notebookKey, saveNotebook, type Mark, type NotebookData } from '@/lib/notebook';
 import type { Snapshot } from '@/lib/useRoom';
 import { guidedNotebook } from '@/lib/guided';
 import { guidePref } from '@/lib/guidePref';
@@ -408,6 +408,11 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
   const guidedGame = game.settings.notebookMode === 'guided' && !!game.me;
   const guided = useMemo(() => (guidedGame && guideOn ? guidedNotebook(game) : null), [game, guidedGame, guideOn]);
   const auto = useMemo(() => (guided ? { ...autoMarks(game, 'rookie'), ...guided.marks } : autoMarks(game, game.settings.notebookMode)), [game, guided]);
+  // How far my own notes have got, for the tape along the top bar. Spectators keep no notes.
+  const progress = useMemo(
+    () => (game.me ? caseProgress(activeCategories(c, game.settings), notebook.marks, auto) : undefined),
+    [game.me, c, game.settings, notebook.marks, auto],
+  );
   const ruledOut = useMemo(() => {
     const set = new Set<string>();
     for (const cat of c.categories) {
@@ -703,6 +708,7 @@ export function Game({ code, snapshot, send }: { code: string; snapshot: Snapsho
         onToggleSound={() => setSoundOn(!soundOn)}
         send={send}
         youId={snapshot.room.you?.id}
+        progress={progress}
         // The incident report covers this bar and has its own React button: one at a time, or the
         // page had two (the hidden one under the report answering to the same name and test id).
         onReact={meP && !meP.left && !(over && revealOpen) ? (reaction) => send({ type: 'react', reaction }) : undefined}

@@ -17,6 +17,7 @@ import {
   saveAutoSeen,
   allNarrowed,
   applyMark,
+  caseProgress,
   crackKey,
   rowsJustCracked,
   rowSource,
@@ -95,8 +96,8 @@ export function Notebook({
       ),
     ]),
   );
-  // Most cards that can be ruled out: everything but the one answer per category.
-  const outMax = cats.reduce((n, cat) => n + Math.max(0, cat.cards.length - 1), 0);
+  // Cards ruled out, against the most that can be (everything but the one answer per category).
+  const { crossed: progressDone, total: outMax } = caseProgress(cats, data.marks, auto);
   const solved = allNarrowed([...leftByCat.values()].map((l) => l.length));
   // Progress counts each category only up to its own cap, so an extra ✗ in one (a category
   // ruled out entirely, which is a contradiction) can't make up for a card missing in another.
@@ -114,7 +115,6 @@ export function Notebook({
   const rookie = game.settings.notebookMode !== 'detective';
   const guided = !!guide?.on;
   const cardName = (id: string) => cats.flatMap((cat) => cat.cards).find((k) => k.id === id)?.short ?? id;
-  const progressDone = cats.reduce((n, cat) => n + Math.min(cat.cards.filter((k) => isOut(k.id)).length, Math.max(0, cat.cards.length - 1)), 0);
 
   // A fact that arrives now (a card shown to you, a hand laid open) beats the guess you'd
   // pencilled into that cell before: drop the guess so the cell shows what you were shown,

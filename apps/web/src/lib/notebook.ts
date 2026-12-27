@@ -212,3 +212,43 @@ export function rowsJustCracked(
 
 /** Which row of which game has had its "cracked" moment. */
 export const crackKey = (gameId: string, cat: string): string => `${gameId}:${cat}`;
+
+export interface CaseProgress {
+  /** Cards ruled out, counting each category only up to all but one of its cards. */
+  crossed: number;
+  /** The most that can be ruled out: every card but the one answer per category. */
+  total: number;
+  /** Categories down to exactly one card still in play. */
+  narrowed: string[];
+  /** Every category is down to exactly one card (none ruled out entirely). */
+  solved: boolean;
+}
+
+/**
+ * How far the player's own notes have got: the cards crossed out of Answer?, measured against
+ * the most that can be. Each category counts only up to its own cap, so an extra cross in one (a
+ * category ruled out entirely, a contradiction) can't make up for a card missing in another.
+ */
+export function caseProgress(cats: readonly { id: string; cards: readonly { id: CardId }[] }[], user: Marks, auto: Marks): CaseProgress {
+  let crossed = 0;
+  let total = 0;
+  const narrowed: string[] = [];
+  for (const cat of cats) {
+    const cap = Math.max(0, cat.cards.length - 1);
+    const left = stillInPlay(
+      cat.cards.map((k) => k.id),
+      user,
+      auto,
+    ).length;
+    crossed += Math.min(cat.cards.length - left, cap);
+    total += cap;
+    if (left === 1) narrowed.push(cat.id);
+  }
+  return { crossed, total, narrowed, solved: cats.length > 0 && narrowed.length === cats.length };
+}
+
+/** Categories narrowed to one card now that weren't last time (none on the first look). */
+export function newlyNarrowed(before: readonly string[] | null, now: readonly string[]): string[] {
+  if (!before) return [];
+  return now.filter((id) => !before.includes(id));
+}
