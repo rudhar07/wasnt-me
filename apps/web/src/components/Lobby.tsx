@@ -269,12 +269,13 @@ export function Lobby({
   return (
     <main className="desk flex min-h-dvh w-full flex-col overflow-x-clip">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 pt-4 pb-8 sm:max-w-2xl lg:max-w-5xl">
-        <nav aria-label="Room" className="flex items-center justify-between gap-2">
-          {/* Wraps rather than cuts off: beside the two buttons on a 360px phone, one line ended "ROOM KXRT · BRI…". */}
-          <span className="min-w-0 font-mono text-xs leading-snug tracking-widest text-muted uppercase">
+        <nav aria-label="Room" className="flex flex-wrap items-center justify-between gap-2">
+          {/* Too long to sit beside the three buttons on a 360px phone (cut off, then squeezed under
+              Chat): the buttons drop to their own line instead. */}
+          <span className="font-mono text-xs leading-snug tracking-widest whitespace-nowrap text-muted uppercase">
             {solo ? 'You vs the bots' : `Room ${room.code}`} · briefing
           </span>
-          <span className="flex shrink-0 gap-2">
+          <span className="ml-auto flex shrink-0 gap-2">
             <ChatButton code={room.code} meId={room.you?.id} send={send} className="btn-ghost px-3 text-xs" label="Chat" />
             <button className="btn-ghost px-3 text-xs" onClick={onEditProfile}>
               Edit me
