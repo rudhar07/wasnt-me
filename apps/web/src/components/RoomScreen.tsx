@@ -15,7 +15,7 @@ import type { Lobby as LobbyComponent } from './Lobby';
 import { isSoloRoom } from './lobby/useSoloBots';
 import { ProfileForm } from './ProfileForm';
 import { CaseOpens } from './screens/CaseOpens';
-import { CaseWipe } from './screens/CaseWipe';
+import { Reshuffle } from './screens/Reshuffle';
 import { ConnectionBanner } from './screens/ConnectionBanner';
 import { ScreenTransition, type ScreenKey } from './screens/ScreenTransition';
 import { StatusScreen } from './screens/StatusScreen';
@@ -182,15 +182,15 @@ export function RoomScreen({ code }: { code: string }) {
 
   // When the game starts, the case folder is stamped 3 · 2 · 1 and flips open onto the board
   // (once per game, only for a tab that watched it start from the lobby: not on a reload, nor
-  // for someone arriving mid-game). A rematch back to the lobby gets a quick case-file wipe.
+  // for someone arriving mid-game). A rematch back to the lobby gathers the old cards up and
+  // reshuffles them over the lobby as it fades in.
   const fewer = useFewerAnimations();
   const [prevScreen, setPrevScreen] = useState<ScreenKey>(screen);
   const [fromLobby, setFromLobby] = useState(screen === 'lobby');
-  const [wipe, setWipe] = useState<{ id: number; label: string; reverse: boolean } | null>(null);
+  const [reshuffle, setReshuffle] = useState<{ id: number; on: boolean }>({ id: 0, on: false });
   const [opening, setOpening] = useState<{ gameId: string; title: string } | null>(null);
   if (screen !== prevScreen) {
     setPrevScreen(screen);
-    const id = (wipe?.id ?? 0) + 1;
     // The loader can sit between the two while the table's code arrives: still a start seen from the lobby.
     if (screen === 'lobby') setFromLobby(true);
     else if (screen === 'game') {
@@ -201,7 +201,7 @@ export function RoomScreen({ code }: { code: string }) {
         setOpening({ gameId, title: gameCase(game).title });
       }
     } else if (screen === 'gone') setFromLobby(false);
-    if (prevScreen === 'game' && screen === 'lobby') setWipe({ id, label: 'New case', reverse: true });
+    if (prevScreen === 'game' && screen === 'lobby' && !fewer) setReshuffle({ id: reshuffle.id + 1, on: true });
   }
 
   return (
@@ -212,7 +212,7 @@ export function RoomScreen({ code }: { code: string }) {
         {body}
       </ScreenTransition>
       {inRoom && <Toasts toasts={shownToasts} onDismiss={dismissToast} />}
-      {wipe && <CaseWipe key={wipe.id} label={wipe.label} reverse={wipe.reverse} onDone={() => setWipe(null)} />}
+      {reshuffle.on && <Reshuffle key={reshuffle.id} onDone={() => setReshuffle((r) => ({ ...r, on: false }))} />}
       <AnimatePresence>
         {opening && screen === 'game' && (
           <CaseOpens key={opening.gameId} gameId={opening.gameId} title={opening.title} onDone={() => setOpening(null)} />
