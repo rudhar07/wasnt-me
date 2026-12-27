@@ -109,6 +109,24 @@ function ModalLayer({
   // readers and tests stop seeing it (so a new dialog opening at once is the only one).
   const present = useIsPresent();
   const [motionIn] = useState(panelMotion);
+  // A sheet taller than the screen (a phone on its side) scrolls: say so at its bottom edge, or
+  // its main button sits unseen below the fold.
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = panelRef.current;
+    if (!el) return;
+    const check = () => setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 12);
+    check();
+    el.addEventListener('scroll', check, { passive: true });
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    for (const c of el.children) ro.observe(c);
+    return () => {
+      el.removeEventListener('scroll', check);
+      ro.disconnect();
+    };
+  }, [panelRef]);
   return (
     <motion.div
       className="fixed inset-0 z-50 flex items-end justify-center bg-[rgb(28_20_12/0.62)] p-0 backdrop-blur-[3px] sm:items-center sm:p-4"
@@ -143,6 +161,13 @@ function ModalLayer({
         )}
         {/* The content springs up piece by piece just behind the title. */}
         <div className="stagger-in">{children}</div>
+        {more && (
+          <div aria-hidden className="pointer-events-none sticky bottom-0 h-0">
+            <div className="absolute inset-x-0 -bottom-[max(1rem,env(safe-area-inset-bottom))] flex h-16 items-end justify-center bg-gradient-to-t from-panel from-40% via-panel/85 to-transparent pb-2 sm:-bottom-5">
+              <span className="font-mono text-[10px] tracking-widest text-muted uppercase">More below ↓</span>
+            </div>
+          </div>
+        )}
       </motion.div>
     </motion.div>
   );
