@@ -19,6 +19,8 @@ import { avatarTint } from './avatar/AvatarGlyph';
 import { Ink } from './icons/Ink';
 import { InterrogationLamp, LampOff, useInterrogationLamp } from './strip/InterrogationLamp';
 import { useStripMotion } from './strip/slide';
+import { CardSlide } from './strip/CardSlide';
+import { type Handover, handoverAt } from './strip/handover';
 import { ReactionNote } from './reactions/ReactionNote';
 
 export function PlayersStrip({
@@ -65,6 +67,9 @@ export function PlayersStrip({
   // The interrogation lamp hangs over whoever is being asked to show a card (swinging over anyone
   // who passed on the way), and clicks off over whoever showed one.
   const lamp = useInterrogationLamp(game.log, over ? null : (game.pending?.disprover ?? null), fewer);
+  // As the lamp clicks off over whoever showed a card, a face-down card slides along to whoever asked.
+  const slide = useCardHandover(lamp.off?.flash ? handoverAt(game.log, lamp.off.seq) : null);
+  const stage = useRef<HTMLDivElement>(null);
   // On a phone only a few chips fit; follow the turn so whoever holds it is on screen. While a
   // theory is out, follow the lamp instead (keeping the theorist in view too when both fit), so
   // you can see who's being asked.
@@ -96,7 +101,8 @@ export function PlayersStrip({
   // The baton keeps its element between renders, so only a new holder (or hop) re-renders it.
   const batonEl = useMemo(() => <Baton hop={baton.hopping} />, [baton.hopping]);
   return (
-    <div className="relative">
+    <div ref={stage} className="relative">
+      {!fewer && slide.now && <CardSlide key={slide.now.seq} stage={stage} list={list} from={slide.now.from} to={slide.now.to} onDone={slide.done} />}
       {/* When the chips run off the edge (a phone, a full table), the strip takes keyboard focus
           so the arrow keys can scroll it: Safari never focuses a scroller by itself. When they all
           fit it's no stop at all. Its ring is drawn inside, as the strip runs edge to edge.
@@ -132,6 +138,7 @@ export function PlayersStrip({
                 opacity: { duration: 0.8, ease: 'easeOut' },
                 filter: { duration: 0.8, ease: 'easeOut' },
               }}
+              data-player={p.id}
               data-testid={`player-${p.name}`}
               data-turn-active={active || undefined}
               data-asked={lamp.holder === p.id || undefined}
@@ -257,6 +264,24 @@ export function PlayersStrip({
       </ul>
     </div>
   );
+}
+
+/**
+ * The card hand-over playing now: each new one (by log seq) plays once, until its slide finishes.
+ * `next` comes from the lamp's click-off, which already ignores anything logged before the strip
+ * appeared, so a reload doesn't replay one.
+ */
+function useCardHandover(next: Handover | null): { now: Handover | null; done: () => void } {
+  const [now, setNow] = useState<Handover | null>(null);
+  const [last, setLast] = useState(0);
+  let current = now;
+  if (next && next.seq !== last) {
+    setLast(next.seq);
+    setNow(next);
+    current = next;
+  }
+  const done = useRef(() => setNow(null)).current;
+  return { now: current, done };
 }
 
 /** Whether the strip is wider than its box, so there's something to scroll to. */
