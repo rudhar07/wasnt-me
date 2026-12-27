@@ -1,6 +1,6 @@
 import type { GameEvent, PlayerView } from '@wasnt-me/engine';
 import { describe, expect, it } from 'vitest';
-import { myGame, ratingOf, statsOf, type MyGame } from './stats';
+import { myGame, ratingOf, ratingReason, statsOf, type MyGame } from './stats';
 
 const cats = ['who', 'how', 'where'];
 const answer = { who: 'pm', how: 'chai', where: 'pantry' };
@@ -68,5 +68,13 @@ describe('ratingOf', () => {
   it('Rookie: everything else', () => {
     expect(ratingOf({ ...base, closest: 1 })).toBe('Rookie');
     expect(ratingOf({ ...base, closest: 2, total: 4 })).toBe('Rookie');
+  });
+});
+
+describe('ratingReason', () => {
+  it('never says "0 theories" for a win off everyone else\'s theories', () => {
+    const g: MyGame = base;
+    expect(ratingReason({ ...g, won: true, theories: 0, wrongAccusations: 0 }, 'Sherlock')).toBe("Cracked it off everyone else's theories");
+    expect(ratingReason({ ...g, won: true, theories: 2, wrongAccusations: 0 }, 'Sherlock')).toBe('Cracked it in 2 theories, no wrong calls');
   });
 });

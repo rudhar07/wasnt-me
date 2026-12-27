@@ -86,7 +86,7 @@ export function ratingOf(g: MyGame): Rating {
 /** One typed line on why the stamp says what it does. */
 export function ratingReason(g: MyGame, rating: Rating): string {
   const t = (n: number) => `${n} theor${n === 1 ? 'y' : 'ies'}`;
-  if (rating === 'Sherlock') return `Cracked it in ${t(g.theories)}, no wrong calls`;
+  if (rating === 'Sherlock') return g.theories ? `Cracked it in ${t(g.theories)}, no wrong calls` : 'Cracked it off everyone else\'s theories';
   if (g.won) return g.wrongAccusations > 0 ? 'Cracked it, after a wrong call' : `Cracked it, in ${t(g.theories)}`;
   if (rating === 'Sharp') return g.closest === g.total ? 'You named the whole answer' : 'One card off the answer';
   return g.closest > 0 ? `Best call: ${g.closest} of ${g.total} right` : 'The answer slipped past you';
