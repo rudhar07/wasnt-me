@@ -1,6 +1,7 @@
 import { categoryOfCard, findCard, gameCase, getCase, type CardId, type PlayerView } from '@wasnt-me/engine';
 import { motion, stagger, type Variants } from 'motion/react';
 import { useState } from 'react';
+import { useCaseOpening } from '@/lib/caseOpening';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { Ink } from '@/components/icons/Ink';
 import { CluesFeed } from './CluesFeed';
@@ -85,10 +86,25 @@ function DealtHand({ gameId, ids, caseId }: { gameId: string; ids: CardId[]; cas
   const fewer = useFewerAnimations();
   // Decided once when the hand mounts; a new game remounts it (keyed on gameId).
   const [deal] = useState(() => typeof window !== 'undefined' && !alreadyDealt(gameId));
+  // While the case-opens countdown covers the table the cards wait face-down off the desk, and are
+  // dealt once it lifts (a fresh list, so the in-view deal starts then rather than under the cover).
+  const opening = useCaseOpening(gameId);
   if (!deal || fewer) return <CardList ids={ids} caseId={caseId} testId="my-hand" />;
   const mid = (ids.length - 1) / 2;
+  if (opening)
+    return (
+      <CardList
+        key="wait"
+        ids={ids}
+        caseId={caseId}
+        testId="my-hand"
+        list={{ variants: HAND, initial: 'hidden', animate: 'hidden' }}
+        item={(i) => ({ variants: DEALT_CARD, custom: (i - mid) * 6 })}
+      />
+    );
   return (
     <CardList
+      key="deal"
       ids={ids}
       caseId={caseId}
       testId="my-hand"

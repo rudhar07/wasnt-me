@@ -2,15 +2,19 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { MAX_PLAYERS, MIN_PLAYERS } from '@wasnt-me/engine';
+import { gameCase, MAX_PLAYERS, MIN_PLAYERS } from '@wasnt-me/engine';
+import { AnimatePresence } from 'motion/react';
 import { useEffect, useLayoutEffect, useState } from 'react';
+import { alreadyOpened, shouldOpenCase } from '@/lib/caseOpening';
 import { loadProfile, saveProfile, type Profile } from '@/lib/identity';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { sendVisit } from '@/lib/track';
 import { useRoom } from '@/lib/useRoom';
 import type { Game as GameComponent } from './Game';
 import type { Lobby as LobbyComponent } from './Lobby';
 import { isSoloRoom } from './lobby/useSoloBots';
 import { ProfileForm } from './ProfileForm';
+import { CaseOpens } from './screens/CaseOpens';
 import { CaseWipe } from './screens/CaseWipe';
 import { ConnectionBanner } from './screens/ConnectionBanner';
 import { ScreenTransition, type ScreenKey } from './screens/ScreenTransition';
@@ -176,14 +180,27 @@ export function RoomScreen({ code }: { code: string }) {
   // now the host", someone leaving) and the connection strip, or they're gone before you're back.
   const inRoom = mounted && screen !== 'gone' && (screen !== 'profile' || (editing && !!snapshot?.room.you));
 
-  // A quick case-file wipe when the game starts, and back the other way when a rematch
-  // returns everyone to the lobby.
+  // When the game starts, the case folder is stamped 3 · 2 · 1 and flips open onto the board
+  // (once per game, only for a tab that watched it start from the lobby: not on a reload, nor
+  // for someone arriving mid-game). A rematch back to the lobby gets a quick case-file wipe.
+  const fewer = useFewerAnimations();
   const [prevScreen, setPrevScreen] = useState<ScreenKey>(screen);
+  const [fromLobby, setFromLobby] = useState(screen === 'lobby');
   const [wipe, setWipe] = useState<{ id: number; label: string; reverse: boolean } | null>(null);
+  const [opening, setOpening] = useState<{ gameId: string; title: string } | null>(null);
   if (screen !== prevScreen) {
     setPrevScreen(screen);
     const id = (wipe?.id ?? 0) + 1;
-    if (prevScreen === 'lobby' && screen === 'game') setWipe({ id, label: 'Case open', reverse: false });
+    // The loader can sit between the two while the table's code arrives: still a start seen from the lobby.
+    if (screen === 'lobby') setFromLobby(true);
+    else if (screen === 'game') {
+      setFromLobby(false);
+      const game = snapshot?.game ?? null;
+      const gameId = game?.gameId ?? null;
+      if (game && gameId && shouldOpenCase({ fromLobby, gameId, opened: alreadyOpened(gameId), fewer })) {
+        setOpening({ gameId, title: gameCase(game).title });
+      }
+    } else if (screen === 'gone') setFromLobby(false);
     if (prevScreen === 'game' && screen === 'lobby') setWipe({ id, label: 'New case', reverse: true });
   }
 
@@ -196,6 +213,11 @@ export function RoomScreen({ code }: { code: string }) {
       </ScreenTransition>
       {inRoom && <Toasts toasts={shownToasts} onDismiss={dismissToast} />}
       {wipe && <CaseWipe key={wipe.id} label={wipe.label} reverse={wipe.reverse} onDone={() => setWipe(null)} />}
+      <AnimatePresence>
+        {opening && screen === 'game' && (
+          <CaseOpens key={opening.gameId} gameId={opening.gameId} title={opening.title} onDone={() => setOpening(null)} />
+        )}
+      </AnimatePresence>
     </>
   );
 
