@@ -201,6 +201,8 @@ export function RoomScreen({ code }: { code: string }) {
         setOpening({ gameId, title: gameCase(game).title });
       }
     } else if (screen === 'gone') setFromLobby(false);
+    // Left the table before the countdown finished: don't let it replay on coming back.
+    if (screen !== 'game' && opening) setOpening(null);
     if (prevScreen === 'game' && screen === 'lobby' && !fewer) setReshuffle({ id: reshuffle.id + 1, on: true });
   }
 
