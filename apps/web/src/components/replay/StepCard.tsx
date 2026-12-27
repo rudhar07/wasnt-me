@@ -83,9 +83,9 @@ export function StepCard({ game, replay, step, text }: { game: PlayerView; repla
   return (
     <article className="index-card relative h-full px-4 pt-0 pb-4 font-ui sm:px-6" data-testid="replay-step" data-kind={step.kind}>
       {/* Sits on the red rule at the top of the card. */}
-      {/* Room on the right only for a verdict stamp: without one, a 360px phone cut "Turn 1 · Rahul's theory" short. */}
+      {/* Room on the right only for a verdict stamp, as much as it takes (Unanswered is about twice Lie): without one, a 360px phone cut "Turn 1 · Rahul's theory" short. */}
       <h3
-        className={`flex h-[1.9rem] min-w-0 items-center gap-2 font-mono text-[13px] tracking-[0.14em] uppercase sm:text-sm ${verdict ? 'pr-20' : ''}`}
+        className={`flex h-[1.9rem] min-w-0 items-center gap-2 font-mono text-[13px] tracking-[0.14em] uppercase sm:text-sm ${verdict ? (verdict.text.length > 6 ? 'pr-32' : 'pr-20') : ''}`}
         data-testid="replay-step-heading"
       >
         <Ink name={ICON[step.kind]} className="shrink-0" />
