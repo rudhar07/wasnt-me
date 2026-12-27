@@ -6,11 +6,16 @@ import { CHAT_KEEP, type ChatLine } from '@wasnt-me/server/protocol';
 import { useSyncExternalStore } from 'react';
 
 let lines: ChatLine[] = [];
+/** The newest id in the history the server sent on joining: anything up to it isn't news. */
+let historyUpTo = 0;
 const listeners = new Set<() => void>();
 const EMPTY: ChatLine[] = [];
 
 export function receiveChat(incoming: ChatLine[], reset = false): void {
-  if (reset) lines = [...incoming];
+  if (reset) {
+    lines = [...incoming];
+    historyUpTo = incoming.reduce((most, l) => Math.max(most, l.id), 0);
+  }
   else {
     const seen = new Set(lines.map((l) => l.id));
     // As many as the server keeps: a long evening's chat doesn't pile up in the page.
@@ -40,6 +45,7 @@ export function clearChat(): void {
   lastSent = refusedText = null;
   panelOpen = false;
   draft = '';
+  historyUpTo = 0;
   if (!lines.length) return;
   lines = [];
   listeners.forEach((l) => l());
@@ -89,6 +95,14 @@ function subscribe(l: () => void): () => void {
   return () => {
     listeners.delete(l);
   };
+}
+
+/**
+ * The newest message id that's old news: the history sent on joining, or whatever was already here
+ * when `seenAtMount` was taken. Only messages after it arrived live, while this page watched.
+ */
+export function chatNewsAfter(seenAtMount: number): number {
+  return Math.max(historyUpTo, seenAtMount);
 }
 
 export function useChat(): ChatLine[] {

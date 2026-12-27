@@ -1,13 +1,15 @@
 'use client';
 
 import { CHAT_MAX_CHARS, type ClientMessage } from '@wasnt-me/server/protocol';
+import { motion } from 'motion/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChatsCircle, PaperPlaneRight, X } from '@/components/icons/Phosphor';
+import { useFewerAnimations } from '@/lib/motionPref';
 import { readStorage, writeStorage } from '@/lib/storage';
 import { anyDialogOpen } from '../modal';
 import { AvatarGlyph, avatarTint } from '../avatar/AvatarGlyph';
-import { chatDraft, chatPanelOpen, noteChatSent, setChatDraft, setChatPanelOpen, takeRefusedText, useChat, useChatRefusals } from './store';
+import { chatDraft, chatNewsAfter, chatPanelOpen, noteChatSent, setChatDraft, setChatPanelOpen, takeRefusedText, useChat, useChatRefusals } from './store';
 
 const seenKey = (code: string) => `wm:chat-seen:${code}`;
 
@@ -62,6 +64,22 @@ export function ChatButton({
   }, [open, latest, seen, code]);
   const unread = lines.filter((l) => l.id > seen && l.from !== meId).length;
   const button = useRef<HTMLButtonElement>(null);
+  const badge = useRef<HTMLSpanElement>(null);
+  const fewer = useFewerAnimations();
+  // A new message from someone else, arriving while the panel's shut, makes the button wobble and
+  // the count pop. Not for the history sent on joining, what was here when the button appeared
+  // (the lobby's and the game's buttons swap over), or your own messages.
+  const mountedWith = useRef(latest);
+  const newsAfter = chatNewsAfter(mountedWith.current);
+  const latestOther = lines.findLast((l) => l.from !== meId)?.id ?? 0;
+  const nudged = useRef(0);
+  useEffect(() => {
+    if (latestOther <= Math.max(nudged.current, newsAfter)) return;
+    nudged.current = latestOther;
+    if (fewer || open || latestOther <= seen) return;
+    button.current?.animate?.(WOBBLE, { duration: 560, easing: 'ease-out' });
+    badge.current?.animate?.(BADGE_POP, { duration: 420, easing: 'ease-out' });
+  }, [latestOther, newsAfter, fewer, open, seen]);
   return (
     <>
       <button
@@ -77,6 +95,7 @@ export function ChatButton({
         {label}
         {unread > 0 && (
           <span
+            ref={badge}
             aria-hidden
             className="absolute -top-1 -right-1 grid min-w-5 place-items-center rounded-full bg-accent px-1 font-ui text-[11px] leading-5 font-bold text-accent-ink"
           >
@@ -97,6 +116,18 @@ export function ChatButton({
     </>
   );
 }
+
+/** The chat button's shake when a message comes in: a quick rock on its base, settling. */
+const WOBBLE: Keyframe[] = [
+  { rotate: '0deg' },
+  { rotate: '-14deg', offset: 0.15 },
+  { rotate: '11deg', offset: 0.35 },
+  { rotate: '-7deg', offset: 0.55 },
+  { rotate: '3deg', offset: 0.75 },
+  { rotate: '0deg' },
+];
+/** The unread count bursting up and settling back. */
+const BADGE_POP: Keyframe[] = [{ scale: '0.4' }, { scale: '1.45', offset: 0.45 }, { scale: '0.9', offset: 0.75 }, { scale: '1' }];
 
 /**
  * How far up the chat must sit to leave the bar pinned along the bottom (the phone's action bar in
@@ -136,6 +167,11 @@ function useClearOfBars(): number {
 
 function ChatPanel({ meId, send, onClose }: { meId: string | null | undefined; send: (m: ClientMessage) => boolean | void; onClose: () => void }) {
   const lines = useChat();
+  const fewer = useFewerAnimations();
+  // Lines that arrive while the panel's open slide in from their sender's side; the ones it opens
+  // with (and the history sent on joining) are just there.
+  const openedWith = useRef(lines.at(-1)?.id ?? 0);
+  const newsAfter = chatNewsAfter(openedWith.current);
   const [text, setTextState] = useState(chatDraft);
   const setText = (next: string | ((now: string) => string)) =>
     setTextState((now) => {
@@ -205,8 +241,15 @@ function ChatPanel({ meId, send, onClose }: { meId: string | null | undefined; s
         {lines.length === 0 && <li className="m-auto text-center text-sm text-muted">No messages yet. Say hi, or argue about who did it.</li>}
         {lines.map((l) => {
           const mine = l.from === meId;
+          const fresh = !fewer && l.id > newsAfter;
           return (
-            <li key={l.id} className={`flex max-w-[85%] items-start gap-2 ${mine ? 'self-end flex-row-reverse' : ''}`}>
+            <motion.li
+              key={l.id}
+              initial={fresh ? { opacity: 0, x: mine ? 32 : -32 } : false}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ type: 'spring', stiffness: 520, damping: 30, opacity: { duration: 0.18 } }}
+              className={`flex max-w-[85%] items-start gap-2 ${mine ? 'self-end flex-row-reverse' : ''}`}
+            >
               <span
                 aria-hidden
                 className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full"
@@ -218,7 +261,7 @@ function ChatPanel({ meId, send, onClose }: { meId: string | null | undefined; s
                 <span dir="auto" className="block text-[12px] font-bold text-muted">{mine ? 'You' : l.name}</span>
                 <span dir="auto" className="block break-words whitespace-pre-wrap">{l.text}</span>
               </span>
-            </li>
+            </motion.li>
           );
         })}
       </ol>
