@@ -3,6 +3,7 @@
 import type { Category, Selection } from '@wasnt-me/engine';
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { prefersFewerAnimations } from '@/lib/motionPref';
+import { refuse } from '@/lib/refuse';
 import { readStorage } from '@/lib/storage';
 import { bringClear } from './clearView';
 import { currentRow, follow, isField, moveFor, ownsKey, picksAfter, type BoardState, type KeyMove } from './keys';
@@ -163,7 +164,12 @@ export function useBoardKeys({
       const move = moveFor(key, state.current);
       if (!move) {
         // A row too soon: say so, for a screen reader (the turn note shows the count).
-        if (key === 'Enter' && focused.current.usedSince) setSaid('Pick one card per row first.');
+        if (key === 'Enter' && focused.current.usedSince) {
+          setSaid('Pick one card per row first.');
+          // The greyed-out Make theory on screen shakes "no", as if it had been tapped.
+          const bar = Array.from(document.querySelectorAll('[data-testid="action-bar"] [data-make-theory][data-off]'));
+          refuse(bar.find((el) => el.getClientRects().length > 0) ?? null);
+        }
         return false;
       }
       const el = document.activeElement;

@@ -20,6 +20,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { nameOf } from '@/lib/events';
 import { buzz, HAPTICS } from '@/lib/haptics';
 import type { TrackedType } from '@/lib/optimistic';
+import { refuse } from '@/lib/refuse';
 import { playIfOn } from '@/lib/sound';
 import { earlierTheory, outcomeText } from '@/lib/theories';
 import { Alibi } from './Mascot';
@@ -210,16 +211,19 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
                 {/* "Make theory" on every screen. A narrow bar (a small phone, or the board column of a
                     1024px tablet) drops the magnifier instead, so the label stays on one line and
                     Accuse stays on screen. */}
+                {/* Not ready yet it's greyed out but still takes a tap (aria-disabled, not
+                    disabled): it shakes "no" beside the count of rows still to pick. */}
                 <button
                   className={`${complete && !lit ? 'btn-ghost' : 'btn-primary'} ${complete ? '' : UNFILLED} relative isolate flex-1 whitespace-nowrap px-3 ${SQUASH}`}
-                  disabled={!complete}
-                  aria-disabled={held}
+                  data-make-theory
+                  data-off={!complete || undefined}
+                  aria-disabled={!complete || held}
                   aria-busy={busy === 'makeTheory' || undefined}
                   // What's on it ("Make theory 2/4" until every row is picked), so a voice command
                   // naming what's on screen finds it.
                   aria-label={complete ? 'Make theory' : `Make theory ${pickedRows}/${game.categories.length}`}
                   aria-describedby={complete ? undefined : theoryWhyId}
-                  onClick={() => once({ type: 'makeTheory', theory: pick(selection, game.categories) })}
+                  onClick={(e) => (complete ? once({ type: 'makeTheory', theory: pick(selection, game.categories) }) : refuse(e.currentTarget))}
                 >
                   {(!complete || lit) && <PickFill part={pickedRows / Math.max(1, game.categories.length)} />}
                   {/* One flex item, so the button's gap doesn't split the words apart. Once it's
@@ -251,10 +255,10 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
             {actions.makeTheory && (
               <button
                 className={`btn-ghost ${TAG} pr-3 ${SQUASH}`}
-                disabled={!actions.runLogs}
-                aria-disabled={held}
+                data-off={!actions.runLogs || undefined}
+                aria-disabled={!actions.runLogs || held}
                 aria-busy={busy === 'runLogs' || undefined}
-                onClick={() => !busy && onRunLogs()}
+                onClick={(e) => (!actions.runLogs ? refuse(e.currentTarget) : !busy && onRunLogs())}
                 aria-label={`Run the logs (${actions.logsLeft} left)`}
                 title={actions.logsLeft ? 'Ask one yes/no question about the answer. Uses your turn.' : 'No log runs left this game.'}
               >
@@ -282,10 +286,10 @@ function ActionBarBody({ game, actions, selection, send, onAccuse, onRunLogs, on
             <HopIn delay={actions.makeTheory ? null : 0.14} className="flex-col items-center gap-0.5">
               <button
                 className={`btn-danger rotate-1 px-3 ${solvedHint ? 'wm-accuse-glow' : ''} ${SQUASH}`}
-                disabled={!actions.accuse}
-                aria-disabled={held}
+                data-off={!actions.accuse || undefined}
+                aria-disabled={!actions.accuse || held}
                 aria-busy={busy === 'accuse' || undefined}
-                onClick={() => !busy && onAccuse()}
+                onClick={(e) => (!actions.accuse ? refuse(e.currentTarget) : !busy && onAccuse())}
                 title={`${actions.accusationsLeft} accusations left`}
                 aria-describedby={lockedReason ? accuseWhyId : solvedHint ? accuseHintId : undefined}
               >
@@ -451,14 +455,14 @@ function Icon({
  * A big cartoon squash while a bar button is held down: wide and flat, then it springs back
  * through the button's own overshoot easing. Uses `scale`, so it stacks on the press-down shift.
  */
-const SQUASH = 'enabled:active:scale-x-[1.08] enabled:active:scale-y-[0.8]';
+const SQUASH = 'not-aria-disabled:active:scale-x-[1.08] not-aria-disabled:active:scale-y-[0.8]';
 
 /**
  * Make theory with rows still to pick: flat charcoal under its rising ink, not see-through like
  * other greyed-out buttons, so its label keeps 4.5:1 however full it is (cream at 80% is 5.3:1
  * on the dark red and over 8:1 on the charcoal).
  */
-const UNFILLED = 'bg-panel-2! bg-none! text-cream/80! disabled:opacity-100!';
+const UNFILLED = 'bg-panel-2! bg-none! text-cream/80! data-off:opacity-100!';
 
 /** The last row picked: a light tick under the thumb and, with sound on, one typewriter key. */
 function lockIn() {

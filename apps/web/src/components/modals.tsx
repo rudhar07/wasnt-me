@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { chatTime, clueMessage, logQuestions, senderIcon, type LogQuestion, type LogResult } from '@/lib/clues';
 import { nameOf } from '@/lib/events';
 import { useFewerAnimations } from '@/lib/motionPref';
+import { refuse } from '@/lib/refuse';
 import { playIfOn } from '@/lib/sound';
 import { HoldStamp } from './gestures/HoldStamp';
 import { Burst } from './moments/Burst';
@@ -446,7 +447,19 @@ function AccuseDialog({ game, initial, accusationsLeft, clockOffset, onClose, on
                   {warning}
                 </div>
                 {/* autoFocus here and on Back: switching steps swaps the buttons, so focus would drop to the page. */}
-                <button className="btn-danger" disabled={!complete} onClick={() => setStep('confirm')} autoFocus aria-describedby="accuse-left">
+                {/* A row still empty: greyed out, but a tap shakes it (and the line saying what's missing). */}
+                <button
+                  className="btn-danger"
+                  data-off={!complete || undefined}
+                  aria-disabled={!complete}
+                  onClick={(e) => {
+                    if (complete) return setStep('confirm');
+                    refuse(e.currentTarget);
+                    refuse(document.getElementById('accuse-left'));
+                  }}
+                  autoFocus
+                  aria-describedby="accuse-left"
+                >
                   Next
                 </button>
                 <p id="accuse-left" className="text-center font-mono text-[11px] text-muted">
@@ -702,14 +715,24 @@ export function RunLogsModal({
             </button>
             <button
               className="btn-primary flex-[2] whitespace-nowrap"
-              disabled={!pick}
+              data-off={!pick || undefined}
+              aria-disabled={!pick}
+              aria-describedby={pick ? undefined : 'logs-pick-first'}
               data-testid="logs-run"
-              onClick={() => pick && onRun(pick.category, pick.attr)}
+              onClick={(e) => {
+                if (pick) return onRun(pick.category, pick.attr);
+                refuse(e.currentTarget);
+                refuse(document.getElementById('logs-pick-first'));
+              }}
             >
               Run query (ends turn)
             </button>
           </div>
-          {!pick && <p className="-mt-1 text-center font-mono text-[11px] text-muted">Pick a question first.</p>}
+          {!pick && (
+            <p id="logs-pick-first" className="-mt-1 text-center font-mono text-[11px] text-muted">
+              Pick a question first.
+            </p>
+          )}
           {pick && known(pick) !== null && (
             <p className="-mt-1 text-center font-mono text-[11px] text-muted" data-testid="logs-known-warning">
               Your hand and the cards you’ve seen already answer this one: it would waste your turn.

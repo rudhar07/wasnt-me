@@ -55,13 +55,13 @@ function soundOn(): boolean {
 }
 
 /**
- * A phone buzz. With a number: a short press tick of that many ms (taps on buttons).
+ * A phone buzz. With a number (or a short pattern): a press tick of that many ms (taps on buttons).
  * With a named kind: that game moment's pattern, only while sound is on. Either way a no-op
  * where vibration isn't supported (iOS Safari, desktops), with Vibration switched off in
  * Settings, or with Fewer animations on.
  */
-export function buzz(kind: number | HapticKind = 8): void {
-  if (typeof kind === 'number') return vibrate(kind);
+export function buzz(kind: number | readonly number[] | HapticKind = 8): void {
+  if (typeof kind !== 'string') return vibrate(kind);
   if (!soundOn()) return;
   vibrate(HAPTICS[kind]);
 }

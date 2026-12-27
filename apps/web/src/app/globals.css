@@ -423,6 +423,26 @@ html[data-motion='reduced'] *::after {
   &:disabled {
     box-shadow: none;
   }
+  /* Not yet (data-off with aria-disabled): greyed out like :disabled, but it still takes the tap,
+     to shake "no" at it (lib/refuse.ts), and stays reachable with Tab. */
+  &[data-off] {
+    @apply cursor-not-allowed opacity-45;
+    box-shadow: none;
+  }
+}
+/* A refused tap (lib/refuse.ts): a firm side-to-side "no". Moves with `translate`, so it stacks on
+   a button's tilt or press. Nothing moves with fewer animations; the buzz and the hint still say it. */
+@keyframes refused {
+  0%, 100% { translate: 0; }
+  15% { translate: -7px 0; }
+  35% { translate: 6px 0; }
+  55% { translate: -4px 0; }
+  75% { translate: 2px 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='reduced']) .wm-refused {
+    animation: refused 0.42s ease-out;
+  }
 }
 /* A red ink stamp pad: dark soaked red with uneven ink, cream type, a dark rubber base. It sits
    up on that base like a thick card (--edge deep): a press pushes it all the way down onto the

@@ -198,7 +198,8 @@ function holdAtTop(el: HTMLElement): () => void {
  */
 export function focusActionArea(): void {
   const targets = document.querySelectorAll<HTMLElement>(
-    '[data-focus-fallback], [data-testid="action-bar"] button:not([disabled]), [data-testid="action-note"]',
+    // Not a greyed-out button either (data-off: Make theory with rows still to pick), though it can take focus.
+    '[data-focus-fallback], [data-testid="action-bar"] button:not([disabled], [data-off]), [data-testid="action-note"]',
   );
   const visible = Array.from(targets).find((el) => el.getClientRects().length > 0);
   visible?.focus({ preventScroll: true });
