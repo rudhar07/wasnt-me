@@ -118,6 +118,19 @@ export function applyMark(data: NotebookData, auto: Marks, card: CardId, col: st
   return { ...data, marks, linkedOut: linked };
 }
 
+/**
+ * The cells one tap of the player's changed on screen, with the mark each now shows: the cell
+ * tapped, and the Answer? box ticking a holder crosses out (or unticking takes back).
+ */
+export function inkedBy(before: Marks, after: Marks, auto: Marks, card: CardId, col: string): Record<string, Mark> {
+  const out: Record<string, Mark> = {};
+  for (const key of new Set([cellKey(card, col), cellKey(card, ANSWER_COL)])) {
+    const now = displayMark(after, auto, key);
+    if (now !== displayMark(before, auto, key)) out[key] = now;
+  }
+  return out;
+}
+
 export function saveNotebook(code: string, gameId: string, data: NotebookData): void {
   writeJson(notebookKey(code, gameId), data);
 }

@@ -17,6 +17,7 @@ import {
   saveAutoSeen,
   allNarrowed,
   applyMark,
+  inkedBy,
   caseProgress,
   crackKey,
   rowsJustCracked,
@@ -169,6 +170,10 @@ export function Notebook({
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
 
+  // The cells the player's own last tap inked (and the mark each got), the only ones that stamp
+  // in: not marks the game fills in, nor rows coming back when ruled-out rows are shown again.
+  const [inked, setInked] = useState<Readonly<Record<string, Mark>>>({});
+
   // The last ✓ the player put in the Answer? column, for its star burst (n re-keys repeats).
   const [burst, setBurst] = useState<{ key: string; n: number } | null>(null);
 
@@ -267,7 +272,9 @@ export function Notebook({
     if (next === mark(card, col)) return;
     if (col === ANSWER_COL && next === 'check') setBurst((b) => ({ key, n: (b?.n ?? 0) + 1 }));
     // Ticking who holds a card crosses it out of Answer? too (see applyMark).
-    onChange(applyMark(data, auto, card, col, next, game.players.map((p) => p.id)));
+    const after = applyMark(data, auto, card, col, next, game.players.map((p) => p.id));
+    setInked(inkedBy(data.marks, after.marks, auto, card, col));
+    onChange(after);
   };
 
   // Hold a cell (or right-click it) for every mark at once: no tapping round the cycle on a phone.
@@ -704,7 +711,7 @@ export function Notebook({
                                   aria-label={`${card.name}, ${answer ? 'answer' : col.me ? 'you' : col.label}: ${MARK_LABEL[m]}`}
                                 >
                                   {/* Keyed by the mark, so a new mark stamps in. */}
-                                  <MarkStamp key={m} mark={m} stamp={ready && !!shownBefore.current?.has(card.id)}>
+                                  <MarkStamp key={m} mark={m} stamp={ready && inked[key] === m && !!shownBefore.current?.has(card.id)}>
                                     <MarkGlyph mark={m} auto={isAuto} quiet={quiet} className="size-8 short:size-7" />
                                   </MarkStamp>
                                   {m === 'check' && burst?.key === key && <StarBurst key={burst.n} onDone={() => setBurst(null)} />}

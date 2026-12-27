@@ -46,13 +46,22 @@ const INK: Partial<Record<Mark, string>> = {
   maybe: 'var(--color-warn)',
 };
 
+/** The moment of contact: wide and flat, a little tall on the rebound, then at rest. */
+const SQUASH: { to: TargetAndTransition; transition: Transition } = {
+  to: { scaleX: [1, 1.28, 0.94, 1], scaleY: [1, 0.68, 1.08, 1] },
+  transition: { duration: 0.28, delay: 0.1, times: [0, 0.3, 0.65, 1], ease: 'easeOut' },
+};
+
 const DROPS = 6;
 /** How far the ink drops fly (px): short enough to stay inside a 44px cell. */
 const SPLASH = 17;
 
 /**
  * The symbol inside a notebook cell. Key it by the mark so a new mark lands fresh; with
- * `stamp` off (first paint of the notebook) it simply appears in its resting pose.
+ * `stamp` off it simply appears in its resting pose. Turn `stamp` on only for the cells the
+ * player's own tap just inked: those slam down, squash flat on contact, splash and leave a blot
+ * of ink bleeding into the paper. Marks there on load, filled in by the game, or coming back
+ * into view stay still.
  */
 export function MarkStamp({ mark, stamp, children }: { mark: Mark; stamp: boolean; children: React.ReactNode }) {
   const fewer = useFewerAnimations();
@@ -63,19 +72,40 @@ export function MarkStamp({ mark, stamp, children }: { mark: Mark; stamp: boolea
   const [stampIn] = useState(stamp);
   // Resting pose of the stamp (keeps a ✗ tilted even when it didn't animate in).
   const rest = mark === 'x' ? { rotate: -6 } : {};
+  const press = stampIn && !!ink && !fewer;
   return (
     <>
+      {/* The ink soaking into the paper where the stamp came down: under the mark. */}
+      {press && <InkSoak color={ink} />}
+      {/* The rubber squashing flat as it meets the paper, then springing back. */}
       <motion.span
-        className="relative z-[1] inline-block"
-        initial={stampIn ? feel.from : false}
-        animate={stampIn ? feel.to : { ...rest, opacity: 1 }}
-        transition={feel.transition}
+        className="relative z-[1] block"
+        initial={false}
+        animate={press ? SQUASH.to : undefined}
+        transition={SQUASH.transition}
       >
-        {children}
+        <motion.span className="block" initial={stampIn ? feel.from : false} animate={stampIn ? feel.to : { ...rest, opacity: 1 }} transition={feel.transition}>
+          {children}
+        </motion.span>
       </motion.span>
       {/* Every mark thumps down hard enough to splash a ring of ink (centred on the cell). */}
-      {stampIn && ink && !fewer && <InkSplat color={ink} />}
+      {press && <InkSplat color={ink} />}
     </>
+  );
+}
+
+/** A soft blot of ink that bleeds out under the mark and dries away. */
+function InkSoak({ color }: { color: string }) {
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center">
+      <motion.span
+        className="absolute size-7 rounded-full blur-[3px]"
+        style={{ background: color }}
+        initial={{ scale: 0.2, opacity: 0 }}
+        animate={{ scale: [0.2, 0.9, 1.2], opacity: [0, 0.32, 0] }}
+        transition={{ duration: 0.75, delay: 0.12, times: [0, 0.3, 1], ease: 'easeOut' }}
+      />
+    </span>
   );
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ANSWER_COL, caseProgress, cellKey, newlyNarrowed, type Marks } from './notebook';
+import { ANSWER_COL, caseProgress, cellKey, inkedBy, newlyNarrowed, type Marks } from './notebook';
 
 const cats = [
   { id: 'who', cards: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] },
@@ -41,5 +41,19 @@ describe('newlyNarrowed', () => {
   it('names only categories that just came down to one', () => {
     expect(newlyNarrowed(['who'], ['who', 'what'])).toEqual(['what']);
     expect(newlyNarrowed(['who', 'what'], ['what'])).toEqual([]);
+  });
+});
+
+describe('inkedBy', () => {
+  it('names the tapped cell and the Answer? box it crossed out', () => {
+    const after = { [cellKey('a', 'p2')]: 'check', [cellKey('a', ANSWER_COL)]: 'x' } as Marks;
+    expect(inkedBy({}, after, {}, 'a', 'p2')).toEqual({ [cellKey('a', 'p2')]: 'check', [cellKey('a', ANSWER_COL)]: 'x' });
+  });
+  it('leaves out a cell whose mark on screen did not change', () => {
+    const auto = out('a');
+    expect(inkedBy({}, { [cellKey('a', 'p2')]: 'maybe', ...out('a') }, auto, 'a', 'p2')).toEqual({ [cellKey('a', 'p2')]: 'maybe' });
+  });
+  it('reports a cell cleared back to blank', () => {
+    expect(inkedBy(out('a'), {}, {}, 'a', ANSWER_COL)).toEqual({ [cellKey('a', ANSWER_COL)]: '' });
   });
 });
