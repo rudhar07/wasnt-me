@@ -149,21 +149,36 @@ export function Notebook({
   const counts: Record<string, number> = Object.fromEntries([...leftByCat].map(([id, l]) => [id, l.length]));
   const countsSig = JSON.stringify(counts);
   const lastCounts = useRef<{ gameId: string; counts: Record<string, number> } | null>(null);
-  const [cracking, setCracking] = useState<{ cats: ReadonlySet<string>; n: number }>({ cats: new Set(), n: 0 });
+  // Each row cracking now, with its own run number so a second row cracking mid-moment doesn't
+  // cut the first one short. Rows that crack while the notebook is out of sight (a phone's other
+  // tab) wait and play when it's opened, if they're still down to one card.
+  const hidden = followHeld;
+  const [cracking, setCracking] = useState<ReadonlyMap<string, number>>(new Map());
+  const crackRun = useRef(0);
+  const crackTimers = useRef<number[]>([]);
+  const pendingCracks = useRef<{ gameId: string; cats: Set<string> }>({ gameId: game.gameId, cats: new Set() });
   useEffect(() => {
     const prev = lastCounts.current;
     lastCounts.current = { gameId: game.gameId, counts };
+    if (pendingCracks.current.gameId !== game.gameId) pendingCracks.current = { gameId: game.gameId, cats: new Set() };
     if (!meId || over || !prev || prev.gameId !== game.gameId) return;
     const cracked = rowsJustCracked(prev.counts, counts, CRACKED, game.gameId, bannerOn);
-    if (!cracked.length) return;
-    cracked.forEach((cat) => CRACKED.add(crackKey(game.gameId, cat)));
-    setCracking((c) => ({ cats: new Set(cracked), n: c.n + 1 }));
+    cracked.forEach((cat) => pendingCracks.current.cats.add(cat));
   }, [countsSig, game.gameId]);
   useEffect(() => {
-    if (!cracking.cats.size) return;
-    const t = window.setTimeout(() => setCracking((c) => ({ cats: new Set(), n: c.n })), CRACK_MS);
-    return () => window.clearTimeout(t);
-  }, [cracking]);
+    const pending = pendingCracks.current;
+    if (hidden || over || !pending.cats.size || pending.gameId !== game.gameId) return;
+    const play = [...pending.cats].filter((cat) => counts[cat] === 1 && !CRACKED.has(crackKey(game.gameId, cat)));
+    pending.cats.clear();
+    if (!play.length) return;
+    play.forEach((cat) => CRACKED.add(crackKey(game.gameId, cat)));
+    const n = ++crackRun.current;
+    setCracking((c) => new Map([...c, ...play.map((cat) => [cat, n] as const)]));
+    crackTimers.current.push(
+      window.setTimeout(() => setCracking((c) => new Map([...c].filter(([, m]) => m !== n))), CRACK_MS),
+    );
+  }, [hidden, countsSig, game.gameId, over]);
+  useEffect(() => () => crackTimers.current.forEach((t) => window.clearTimeout(t)), []);
 
   // Marks present when the notebook opens just sit there; only later ones stamp in.
   const headingId = useId();
@@ -581,7 +596,7 @@ export function Notebook({
                       <OnceGlow on={left.length === 1} />
                       {/* A full-width cell can't stick, so the label inside it does. */}
                       <span className="sticky left-2.5 inline-flex items-center font-mono text-[13px] tracking-[0.2em] text-ink uppercase">
-                        <StampedLabel key={cracking.cats.has(cat.id) ? `crack-${cracking.n}` : 'rest'} on={cracking.cats.has(cat.id)}>
+                        <StampedLabel key={cracking.has(cat.id) ? `crack-${cracking.get(cat.id)}` : 'rest'} on={cracking.has(cat.id)}>
                           {cat.label}
                         </StampedLabel>
                         <LeftPill left={left.length} lone={left.length === 1 ? cat.cards.find((k) => k.id === left[0])?.short : undefined} />
@@ -630,7 +645,7 @@ export function Notebook({
                             {fresh.cards.has(card.id) && <FreshRow key={`fresh-${fresh.n}`} edge />}
                             {/* The th is sticky (so positioned): the flash sits inside it. */}
                             <OnceGlow on={lone} />
-                            {lone && cracking.cats.has(cat.id) && <CrackCircle key={`crack-${cracking.n}`} />}
+                            {lone && cracking.has(cat.id) && <CrackCircle key={`crack-${cracking.get(cat.id)}`} />}
                             {/* Points-style feedback each time this card gets crossed off. */}
                             <PlusOne on={out} />
                             <div className={`flex items-center transition-colors duration-300 ${out ? 'text-muted' : lone || isAnswer ? 'text-ok' : 'text-ink'}`}>
