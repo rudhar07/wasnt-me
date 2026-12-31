@@ -61,19 +61,25 @@ export const DATA_ITEMS: readonly DataItem[] = [
     what: 'Game and visit stats',
     why: 'To see what works: when a room is made, when a game starts and ends (case, number of players and bots, settings, turns, length, how it ended), and for a visit, which page and where it came from (a link tag or the name of the referring site, never a full address).',
     where: 'Our stats database on Cloudflare.',
-    kept: 'Currently kept with no end date. Visits are not sent if your browser asks not to be tracked. None of this has your name in it.',
+    kept: 'Deleted automatically 13 months after it was recorded (the anonymous device row, 13 months after you last played). Visits are not sent if your browser asks not to be tracked. None of this has your name in it.',
   },
   {
     what: 'Crash reports',
     why: 'To fix bugs. When something breaks, your browser sends the error message, where in the code it happened, the page path (no query), the room code if any, and your browser’s user agent (browser and system version).',
     where: 'Our database on Cloudflare, and Cloudflare’s server logs.',
-    kept: 'Database: until we delete it. Server logs: a few days (Cloudflare deletes them after at most 7).',
+    kept: 'Database: until the bug is fixed, then deleted automatically 90 days later. Server logs: a few days (Cloudflare deletes them after at most 7).',
   },
   {
     what: 'Feedback you send',
     why: 'To read it and act on it. We keep what you write, the category and star rating you pick, the room code if you were in a game, the page path and your browser’s user agent. Your nickname is not sent.',
     where: 'Our database on Cloudflare.',
-    kept: 'Until we delete it. Please don’t put personal details in feedback.',
+    kept: 'Until we’ve dealt with it, then deleted automatically 12 months after it came in. Please don’t put personal details in feedback.',
+  },
+  {
+    what: 'Chat reports',
+    why: 'To deal with someone breaking the house rules. When you report a player from the room chat we get the room code, their nickname and the last 10 chat messages in the room (with the names on them). Your own nickname is not sent.',
+    where: 'Our database on Cloudflare, with the rest of the feedback.',
+    kept: 'Until we’ve dealt with it, then deleted automatically 12 months after it came in.',
   },
   {
     what: 'Your IP address',
@@ -166,8 +172,8 @@ export const TERMS: readonly LegalSection[] = [
   {
     title: 'Hosts and removal',
     items: [
-      'The host of a room can remove anyone from it. We can also block anyone who breaks these terms.',
-      'Rooms are private and we don’t watch them. If someone breaks the rules, leave the room and tell us with **Send feedback**.',
+      'The host of a room can remove anyone from it. Strong swearing and slurs in names and chat are blanked out automatically.',
+      'Rooms are private and we don’t watch them. If someone breaks the rules, tap their message in the chat to **Mute** or **Report** them, or leave the room and tell us with **Send feedback**.',
     ],
   },
   {
