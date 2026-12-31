@@ -15,6 +15,8 @@ export default defineConfig({
   use: {
     baseURL: remote ?? 'http://localhost:3000',
     trace: 'retain-on-failure',
+    // The live site's offline-page worker passes everything through, but runs against it stay simpler without one.
+    serviceWorkers: 'block',
     // A tap or page load that can't happen (a button that stays disabled, a page that never
     // comes) fails within seconds, naming what it waited for, instead of eating the test's budget.
     actionTimeout: 15_000,
