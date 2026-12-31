@@ -24,7 +24,7 @@
  */
 const WHOLE = [
   // English
-  'ass', 'shit', 'shite', 'fuk', 'fuks', 'bastard', 'twat', 'pussy', 'pussie', 'cunt', 'whore', 'slut', 'wanker', 'wank',
+  'ass', 'shit', 'shite', 'fuk', 'fuks', 'fack', 'facks', 'bastard', 'twat', 'pussy', 'pussie', 'cunt', 'whore', 'slut', 'wanker', 'wank',
   'jackass', 'dumbass', 'fatass', 'bullshit', 'horseshit', 'dipshit',
   // Slurs
   'nigger', 'nigga', 'niggaz', 'fag', 'faggot', 'fagot', 'retard', 'retarded', 'tranny', 'trannie',
@@ -38,7 +38,7 @@ const WHOLE = [
 /** Roots masked at the start of a word, whatever follows (fucking, motherfucker, bhosdike…). */
 const PREFIX = [
   // English
-  'fuck', 'fukk', 'fukin', 'fuker', 'fck', 'motherfuck', 'muthafuck', 'cunt', 'bitch', 'asshole', 'arsehole', 'shitt',
+  'fuck', 'fukk', 'fukin', 'fuker', 'fackin', 'facker', 'fck', 'motherfuck', 'muthafuck', 'cunt', 'bitch', 'asshole', 'arsehole', 'shitt',
   'shithead', 'shithole', 'shitface', 'shitbag', 'dickhead', 'cocksuck', 'whore', 'slutt', 'wanking',
   'faggot', 'nigger', 'retard',
   // Hindi / Hinglish

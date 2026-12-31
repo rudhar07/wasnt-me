@@ -9,7 +9,7 @@ describe('maskProfanity', () => {
   });
 
   it('catches capitals, stretched letters, look-alike digits and symbols, and accents', () => {
-    for (const w of ['FUCK', 'Fuuuuuck', 'f4g', 'a$$', '5h1t', 'sh1tty', 'b1tch', 'fück', 'FuCkInG', 'a$$h0le', 'motherfucker', 'n1gga'])
+    for (const w of ['FUCK', 'Fuuuuuck', 'f4g', 'a$$', '5h1t', 'sh1tty', 'b1tch', 'fück', 'FuCkInG', 'a$$h0le', 'motherfucker', 'n1gga', 'f4cking', 'f4ck'])
       expect(isBadWord(w), w).toBe(true);
   });
 
@@ -22,7 +22,7 @@ describe('maskProfanity', () => {
   it('leaves innocent words that only contain or start like a listed one (the Scunthorpe problem)', () => {
     const fine = [
       'class', 'assassin', 'assess', 'Assam', 'bass', 'passing', 'Scunthorpe', 'shiitake', 'shitake', 'Shital',
-      'cocktail', 'Hancock', 'cockpit', 'Gandhi', 'chutney', 'Fukuoka', 'Fuki', 'spicy', 'flame retardant',
+      'cocktail', 'Hancock', 'cockpit', 'Gandhi', 'chutney', 'Fukuoka', 'Fuki', 'facade', 'fact', 'spicy', 'flame retardant',
       'skills', 'analysis', 'mc', 'bc', 'chod do', 'Dick', 'a chink in the armour', 'hello 1000 times',
     ];
     for (const text of fine) expect(maskProfanity(text), text).toBe(text);
