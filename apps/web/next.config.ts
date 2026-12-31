@@ -29,6 +29,12 @@ const nextConfig: NextConfig = {
         source: '/icons.svg',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
       },
+      {
+        // The service worker (offline page): always checked against the server, so a change
+        // reaches phones on their next visit rather than whenever a cached copy expires.
+        source: '/sw.js',
+        headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
+      },
     ];
   },
 };

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Anton, Atkinson_Hyperlegible, Courier_Prime, Kalam } from 'next/font/google';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { MotionProvider } from '@/components/MotionProvider';
+import { ServiceWorker } from '@/components/ServiceWorker';
 import { WebAnalytics } from '@/components/WebAnalytics';
 import { LOW_POWER_HEAD_SCRIPT } from '@/lib/lowPower';
 import './globals.css';
@@ -66,6 +67,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ErrorReporter />
         <MotionProvider>{children}</MotionProvider>
         <WebAnalytics />
+        <ServiceWorker />
       </body>
     </html>
   );
