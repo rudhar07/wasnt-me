@@ -46,6 +46,7 @@ import {
   sanitizeChat,
   type ChatLine,
 } from './protocol';
+import { maskProfanity } from './wordfilter';
 import type { AnalyticsEvent } from './admin';
 
 export const RECONNECT_GRACE_MS = 5 * 60_000;
@@ -688,7 +689,9 @@ export class RoomCore {
   private chat(connId: string, memberId: PlayerId, raw: string, now: number): void {
     const me = this.member(memberId);
     if (!me || me.bot) return;
-    const text = sanitizeChat(raw);
+    // Strong swearing and slurs go out as bullets: what's stored and sent is already masked.
+    const clean = sanitizeChat(raw);
+    const text = clean && maskProfanity(clean);
     if (!text) {
       this.sendError(connId, 'BAD_MESSAGE', 'Type something to send.');
       return;
@@ -743,7 +746,8 @@ export class RoomCore {
       this.transport.close(connId, 4003, 'Kicked');
       return false;
     }
-    const name = sanitizeName(rawName);
+    const clean = sanitizeName(rawName);
+    const name = clean && maskProfanity(clean);
     let m = this.s.members.find((x) => x.token === token);
 
     if (m) {

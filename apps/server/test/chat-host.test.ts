@@ -65,6 +65,18 @@ describe('room chat', () => {
     expect(t.chat('c1').at(-1)!.lines[0]!.text).toBe('secret plan');
   });
 
+  it('masks strong swearing in a line before it is kept or sent, and in a name', () => {
+    const { t, send, join } = setup(['Arjun', 'Priya']);
+    send('c2', { type: 'chat', text: 'kya bhenchod move tha, class act' });
+    expect(t.chat('c1').at(-1)!.lines[0]!.text).toBe('kya •••••••• move tha, class act');
+    join('c3', 'Fuck4ll');
+    expect(t.room('c1').members.map((m) => m.name)).toContain('•••••••');
+    join('c4', 'Dick');
+    expect(t.room('c1').members.map((m) => m.name)).toContain('Dick');
+    join('c5', 'late');
+    expect(t.chat('c5').find((m) => m.reset)!.lines[0]!.text).toBe('kya •••••••• move tha, class act');
+  });
+
   it('gives someone who joins later the chat so far', () => {
     const { t, send, join } = setup(['Arjun', 'Priya']);
     send('c1', { type: 'chat', text: 'first' });
