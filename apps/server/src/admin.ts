@@ -1,9 +1,12 @@
 // Admin dashboard backend: error inbox, feedback inbox and usage stats, stored in D1.
-// Nothing personal is stored: no player names, no tokens, page paths without query strings.
+// Nothing personal is stored: no player names, no tokens, page paths without query strings. The one
+// exception is a chat report, which a player sends on purpose: it names who they're reporting and
+// carries the room's last few chat lines.
 // Players are counted by a salted SHA-256 of their device's random id, never the id itself.
 import type { Arrival } from './protocol';
 
-export const FEEDBACK_CATEGORIES = ['bug', 'idea', 'other'] as const;
+/** 'report' is a player reporting someone from the room chat (with the last few lines as context). */
+export const FEEDBACK_CATEGORIES = ['bug', 'idea', 'other', 'report'] as const;
 export type FeedbackCategory = (typeof FEEDBACK_CATEGORIES)[number];
 export const FEEDBACK_STATUSES = ['new', 'read', 'done'] as const;
 export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];

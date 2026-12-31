@@ -22,6 +22,12 @@ describe('feedback validation', () => {
     const f = parseFeedback({ category: 'bug', rating: 4, message: '  Timer froze  ', room: 'KXRT', path: '/KXRT?token=x', name: 'Priya' }, 'UA');
     expect(f).toEqual({ category: 'bug', rating: 4, message: 'Timer froze', room: 'KXRT', path: '/KXRT', ua: 'UA' });
   });
+  it('keeps a chat report as a report', () => {
+    expect(parseFeedback({ category: 'report', message: 'Reported player: "Ravi"\n\nRavi: rude stuff', room: 'KXRT' }, null)).toMatchObject({
+      category: 'report',
+      room: 'KXRT',
+    });
+  });
   it('falls back safely on odd input', () => {
     expect(parseFeedback({ message: 'hello there', category: 'nope', rating: 9, room: 'bad' }, null)).toEqual({
       category: 'other', rating: null, message: 'hello there', room: null, path: null, ua: null,
