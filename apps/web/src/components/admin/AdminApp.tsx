@@ -1049,12 +1049,18 @@ function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onCha
   );
 }
 
-const CATEGORY_LABEL: Record<string, [InkName, string]> = { bug: ['bug', 'Bug'], idea: ['idea', 'Idea'], other: ['chat', 'Other'] };
+const CATEGORY_LABEL: Record<string, [InkName, string]> = {
+  bug: ['bug', 'Bug'],
+  idea: ['idea', 'Idea'],
+  other: ['chat', 'Other'],
+  // A player reported from the room chat: the message names them and carries the last lines.
+  report: ['siren', 'Chat report'],
+};
 
 function Feedback({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onChange: () => void }) {
   const [status, setStatus] = useState<'new' | 'read' | 'done' | 'all'>('new');
   const [moved, setMoved] = useState<Moved<FeedbackRow> | null>(null);
-  const [category, setCategory] = useState<'all' | 'bug' | 'idea' | 'other'>('all');
+  const [category, setCategory] = useState<'all' | 'bug' | 'idea' | 'other' | 'report'>('all');
   const [q, setQ] = useState('');
   const fits = (r: FeedbackRow) => status === 'all' || r.status === status;
   const { items, load, error, busy, change, more } = useList<FeedbackRow>(api, `feedback?status=${status}${query(q, category)}`, fits);
@@ -1086,7 +1092,7 @@ function Feedback({ api, reloadKey, onChange }: { api: Api; reloadKey: number; o
           label="Kind"
           value={category}
           onChange={setCategory}
-          options={[['all', 'Any kind'], ['bug', 'Bugs'], ['idea', 'Ideas'], ['other', 'Other']]}
+          options={[['all', 'Any kind'], ['bug', 'Bugs'], ['idea', 'Ideas'], ['other', 'Other'], ['report', 'Chat reports']]}
         />
         <SearchBox label="Search feedback" onSearch={setQ} />
       </div>
@@ -1125,7 +1131,7 @@ function FeedbackItem({ f, busy, onPatch }: { f: FeedbackRow; busy: boolean; onP
   return (
     <li className="panel min-w-0 p-3" data-testid="admin-feedback-item">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="chip border-line">
+        <span className={`chip ${f.category === 'report' ? 'border-bad/70 text-bad' : 'border-line'}`}>
           {CATEGORY_LABEL[f.category] ? (
             <>
               <Ink name={CATEGORY_LABEL[f.category]![0]} size={12} /> {CATEGORY_LABEL[f.category]![1]}
