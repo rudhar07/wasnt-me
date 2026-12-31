@@ -801,7 +801,47 @@ function useList<T extends { id: number }>(api: Api, path: string, fits: (r: T) 
       });
     }
   };
-  return { items, load, error, busy, change, more: { next, loadingMore, loadMore } };
+  /** Deletes a row for good: it leaves the list at once and comes back if the delete fails. */
+  const remove = async (row: T, send: () => Promise<unknown>): Promise<boolean> => {
+    const at = items?.findIndex((r) => r.id === row.id) ?? 0;
+    setBusy((b) => new Set(b).add(row.id));
+    setItems((have) => have && have.filter((r) => r.id !== row.id));
+    try {
+      await send();
+      return true;
+    } catch (e) {
+      setItems((have) => have && [...have.slice(0, at), row, ...have.slice(at)]);
+      setError(`That didn’t delete: ${e instanceof Error ? e.message : 'try again.'}`);
+      return false;
+    } finally {
+      setBusy((b) => {
+        const left = new Set(b);
+        left.delete(row.id);
+        return left;
+      });
+    }
+  };
+  return { items, load, error, busy, change, remove, more: { next, loadingMore, loadMore } };
+}
+
+/** Delete, in two taps (there's no undo): a request to delete someone's data, or junk. */
+function DeleteButton({ disabled, onDelete }: { disabled: boolean; onDelete: () => void }) {
+  const [sure, setSure] = useState(false);
+  useEffect(() => {
+    if (!sure) return;
+    const t = window.setTimeout(() => setSure(false), 4000);
+    return () => window.clearTimeout(t);
+  }, [sure]);
+  return (
+    <button
+      type="button"
+      className={`btn-ghost min-h-11 px-3 text-xs ${sure ? 'border-bad text-bad' : 'text-muted'}`}
+      disabled={disabled}
+      onClick={() => (sure ? onDelete() : setSure(true))}
+    >
+      {sure ? 'Delete for good?' : 'Delete'}
+    </button>
+  );
 }
 
 /** A row that just left the list because of a change: what happened, and a way back. */
@@ -972,7 +1012,7 @@ function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onCha
   const [moved, setMoved] = useState<Moved<ErrorRow> | null>(null);
   const fits = (r: ErrorRow) => status === 'all' || (status === 'resolved') === Boolean(r.resolved);
   const [q, setQ] = useState('');
-  const { items, load, error, busy, change, more } = useList<ErrorRow>(api, `errors?status=${status}${query(q)}`, fits);
+  const { items, load, error, busy, change, remove, more } = useList<ErrorRow>(api, `errors?status=${status}${query(q)}`, fits);
   useEffect(() => {
     // The minute's auto-refresh keeps the older pages you opened; a new filter starts over.
     void load(true);
@@ -1034,6 +1074,7 @@ function Bugs({ api, reloadKey, onChange }: { api: Api; reloadKey: number; onCha
                 </button>
               )}
               <CopyButton text={() => errorReport(e)} />
+              <DeleteButton disabled={busy.has(e.id)} onDelete={() => void remove(e, () => api(`errors/${e.id}`, { method: 'DELETE' })).then((ok) => ok && onChange())} />
             </div>
             {open === e.id && (
               <pre className="mt-2 max-h-64 overflow-auto rounded-sm bg-black/40 p-2 font-mono text-[11px] whitespace-pre-wrap text-muted">
@@ -1063,7 +1104,7 @@ function Feedback({ api, reloadKey, onChange }: { api: Api; reloadKey: number; o
   const [category, setCategory] = useState<'all' | 'bug' | 'idea' | 'other' | 'report'>('all');
   const [q, setQ] = useState('');
   const fits = (r: FeedbackRow) => status === 'all' || r.status === status;
-  const { items, load, error, busy, change, more } = useList<FeedbackRow>(api, `feedback?status=${status}${query(q, category)}`, fits);
+  const { items, load, error, busy, change, remove, more } = useList<FeedbackRow>(api, `feedback?status=${status}${query(q, category)}`, fits);
   useEffect(() => {
     // The minute's auto-refresh keeps the older pages you opened; a new filter starts over.
     void load(true);
@@ -1118,7 +1159,13 @@ function Feedback({ api, reloadKey, onChange }: { api: Api; reloadKey: number; o
       )}
       <ul className="flex flex-col gap-2">
         {items?.map((f) => (
-          <FeedbackItem key={f.id} f={f} busy={busy.has(f.id)} onPatch={(b) => void patch(f, b)} />
+          <FeedbackItem
+            key={f.id}
+            f={f}
+            busy={busy.has(f.id)}
+            onPatch={(b) => void patch(f, b)}
+            onDelete={() => void remove(f, () => api(`feedback/${f.id}`, { method: 'DELETE' })).then((ok) => ok && onChange())}
+          />
         ))}
       </ul>
       <MoreRows n={items?.length} more={more} />
@@ -1126,7 +1173,7 @@ function Feedback({ api, reloadKey, onChange }: { api: Api; reloadKey: number; o
   );
 }
 
-function FeedbackItem({ f, busy, onPatch }: { f: FeedbackRow; busy: boolean; onPatch: (b: { status?: string; note?: string }) => void }) {
+function FeedbackItem({ f, busy, onPatch, onDelete }: { f: FeedbackRow; busy: boolean; onPatch: (b: { status?: string; note?: string }) => void; onDelete: () => void }) {
   const [note, setNote] = useState(f.note ?? '');
   return (
     <li className="panel min-w-0 p-3" data-testid="admin-feedback-item">
@@ -1164,6 +1211,7 @@ function FeedbackItem({ f, busy, onPatch }: { f: FeedbackRow; busy: boolean; onP
             </button>
           ))}
         <CopyButton text={() => feedbackReport(f)} />
+        <DeleteButton disabled={busy} onDelete={onDelete} />
         <input
           value={note}
           onChange={(e) => setNote(e.target.value)}
