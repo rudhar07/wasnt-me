@@ -3,7 +3,9 @@
 // **bold** works in any line (see components/rules/Rich).
 
 /** Fill this in before listing the app: where people write to ask about or delete their data. */
-export const CONTACT_EMAIL = '[CONTACT EMAIL]';
+export const CONTACT_EMAIL = '';
+/** " or email …" once there's an address to give; until then the feedback form is the way in. */
+const orEmail = CONTACT_EMAIL ? ` or email ${CONTACT_EMAIL}` : '';
 export const LAST_UPDATED = '31 December 2026';
 
 export interface LegalSection {
@@ -132,12 +134,12 @@ export const PRIVACY: readonly LegalSection[] = [
       'To wipe everything on your device, clear this site’s data in your browser, or uninstall the app.',
       'Turn on **Do Not Track** or **Global Privacy Control** in your browser and the game sends no visit stats, no player counts and no page-view analytics.',
       'Room data (names, avatars, chat, the game) deletes itself 30 minutes after a room goes quiet.',
-      `To ask what we hold or to have feedback or other data deleted, use **Send feedback** in the game or email ${CONTACT_EMAIL}. The stats and crash reports have no names in them, so give us what you can (a room code, roughly when, what you wrote) and we’ll find and delete it. You can also ask us to correct it or stop using it, and complain to your local data protection authority.`,
+      `To ask what we hold or to have feedback or other data deleted, use **Send feedback** in the game${orEmail}. The stats and crash reports have no names in them, so give us what you can (a room code, roughly when, what you wrote) and we’ll find and delete it. You can also ask us to correct it or stop using it, and complain to your local data protection authority.`,
     ],
   },
   {
     title: 'Changes',
-    items: [`If this changes, we’ll update this page and the date at the top. Questions: ${CONTACT_EMAIL}.`],
+    items: [`If this changes, we’ll update this page and the date at the top. Questions: use **Send feedback** in the game${orEmail}.`],
   },
 ];
 
@@ -180,7 +182,7 @@ export const TERMS: readonly LegalSection[] = [
     title: 'Changes',
     items: [
       'We may change the game, or these terms, at any time. If the terms change we’ll update this page and the date at the top; playing after that means you accept the new version.',
-      `Questions: use **Send feedback** in the game, or email ${CONTACT_EMAIL}. How we handle data is on the Privacy page.`,
+      `Questions: use **Send feedback** in the game${orEmail}. How we handle data is on the Privacy page.`,
     ],
   },
 ];
