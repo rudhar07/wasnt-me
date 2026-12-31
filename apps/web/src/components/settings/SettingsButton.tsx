@@ -136,6 +136,15 @@ function SettingsForm() {
           </dl>
         </div>
       )}
+      {/* A new tab, so reading them mid-game doesn't leave the room. */}
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-3 font-mono text-xs text-muted">
+        <a href="/privacy" target="_blank" rel="noopener" className="inline-block py-1.5 underline underline-offset-2 hover:text-ink">
+          Privacy
+        </a>
+        <a href="/terms" target="_blank" rel="noopener" className="inline-block py-1.5 underline underline-offset-2 hover:text-ink">
+          Terms
+        </a>
+      </p>
     </div>
   );
 }

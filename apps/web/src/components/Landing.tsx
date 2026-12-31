@@ -1,6 +1,7 @@
 'use client';
 
 import { ROOM_CODE_RE } from '@wasnt-me/server/protocol';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, useAnimate } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -433,6 +434,14 @@ export function Landing() {
         <footer className="flex flex-wrap justify-center gap-2 lg:col-span-2 short:col-span-2 lg:[@media(max-height:860px)]:absolute lg:[@media(max-height:860px)]:top-2 lg:[@media(max-height:860px)]:right-[max(2rem,calc((100%-64rem)/2+2rem))]">
           <FeedbackButton className="btn-ghost px-3 text-xs" />
           <SettingsButton label="Settings" />
+          <nav aria-label="Small print" className="flex basis-full justify-center gap-4 font-mono text-[11px] text-muted">
+            <Link href="/privacy" className="inline-block py-1.5 underline underline-offset-2 hover:text-ink">
+              Privacy
+            </Link>
+            <Link href="/terms" className="inline-block py-1.5 underline underline-offset-2 hover:text-ink">
+              Terms
+            </Link>
+          </nav>
         </footer>
       </div>
     </motion.main>
