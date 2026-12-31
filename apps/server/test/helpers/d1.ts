@@ -12,8 +12,8 @@ export function fakeD1(): D1Database & { raw: DatabaseSync } {
     all: async () => ({ results: raw.prepare(sql).all(...args).map((r) => ({ ...r })), success: true, meta: {} }),
     first: async () => (raw.prepare(sql).get(...args) as object | undefined) ?? null,
     run: async () => {
-      raw.prepare(sql).run(...args);
-      return { results: [], success: true, meta: {} };
+      const r = raw.prepare(sql).run(...(args as never[])) as { changes: number | bigint };
+      return { results: [], success: true, meta: { changes: Number(r.changes) } };
     },
   });
   const db = {

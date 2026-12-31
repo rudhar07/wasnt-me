@@ -592,6 +592,38 @@ export async function setErrorResolved(db: D1Database, id: number, resolved: boo
   await db.prepare('UPDATE errors SET resolved = ? WHERE id = ?').bind(resolved ? 1 : 0, id).run();
 }
 
+/** Delete one bug-tab row for good (a request to delete data, or junk). False if there was none. */
+export async function deleteError(db: D1Database, id: number): Promise<boolean> {
+  const r = await db.prepare('DELETE FROM errors WHERE id = ?').bind(id).run();
+  return (r.meta?.changes ?? 0) > 0;
+}
+
+/** Delete one piece of feedback (or chat report) for good. False if there was none. */
+export async function deleteFeedback(db: D1Database, id: number): Promise<boolean> {
+  const r = await db.prepare('DELETE FROM feedback WHERE id = ?').bind(id).run();
+  return (r.meta?.changes ?? 0) > 0;
+}
+
+/**
+ * How long the stats database keeps things (the Privacy page says the same):
+ * - usage events and anonymous player rows: 13 months after they were last touched;
+ * - fixed bugs: 90 days after they last happened; open ones stay until fixed;
+ * - feedback and chat reports marked done: 12 months after they came in.
+ */
+export const KEEP = { eventsDays: 395, playersDays: 395, resolvedErrorsDays: 90, doneFeedbackDays: 365 } as const;
+
+/** Drop everything past its keep-by date. Run once a day by the worker's schedule. */
+export async function pruneOld(db: D1Database, now = Date.now()): Promise<Record<string, number>> {
+  const before = (days: number) => now - days * DAY;
+  const run = async (sql: string, t: number) => (await db.prepare(sql).bind(t).run()).meta?.changes ?? 0;
+  return {
+    events: await run('DELETE FROM events WHERE at < ?', before(KEEP.eventsDays)),
+    players: await run('DELETE FROM players WHERE last_seen < ?', before(KEEP.playersDays)),
+    errors: await run('DELETE FROM errors WHERE resolved = 1 AND last_seen < ?', before(KEEP.resolvedErrorsDays)),
+    feedback: await run("DELETE FROM feedback WHERE status = 'done' AND created_at < ?", before(KEEP.doneFeedbackDays)),
+  };
+}
+
 export async function updateFeedback(db: D1Database, id: number, patch: { status?: unknown; note?: unknown }): Promise<boolean> {
   const status = (FEEDBACK_STATUSES as readonly string[]).includes(patch.status as string) ? (patch.status as string) : null;
   const note = typeof patch.note === 'string' ? patch.note.slice(0, 1000) : null;

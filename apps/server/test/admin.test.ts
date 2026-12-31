@@ -3,6 +3,9 @@ import {
   adminErrors,
   adminFeedback,
   adminSummary,
+  deleteError,
+  deleteFeedback,
+  pruneOld,
   fingerprint,
   normalizeSource,
   pageParams,
@@ -425,5 +428,40 @@ describe('growth summary', () => {
       { key: 'direct', n: 2 },
       { key: 'google', n: 1 },
     ]);
+  });
+});
+
+describe('deleting and keep-by dates', () => {
+  it('deletes one error or feedback row, and says when there was none', async () => {
+    const db = fakeD1();
+    db.raw.exec("INSERT INTO feedback (created_at, category, message) VALUES (1, 'bug', 'x')");
+    const fb = db.raw.prepare('SELECT id FROM feedback').get() as { id: number };
+    expect(await deleteFeedback(db, fb.id)).toBe(true);
+    expect(await deleteFeedback(db, fb.id)).toBe(false);
+    await recordError(db, { source: 'client', kind: 'error', message: 'boom', path: '/' }, 1);
+    const er = db.raw.prepare('SELECT id FROM errors').get() as { id: number };
+    expect(await deleteError(db, er.id)).toBe(true);
+    expect(db.raw.prepare('SELECT COUNT(*) AS n FROM errors').get()).toEqual({ n: 0 });
+  });
+
+  it('prunes only what is past its keep-by date', async () => {
+    const db = fakeD1();
+    const DAY = 86_400_000;
+    const now = 1_000 * DAY;
+    const old = now - 400 * DAY;
+    const recent = now - 10 * DAY;
+    db.raw.exec(`INSERT INTO events (at, type) VALUES (${old}, 'room_created'), (${recent}, 'room_created')`);
+    db.raw.exec(`INSERT INTO players (hash, first_seen, last_seen) VALUES ('a', ${old}, ${old}), ('b', ${old}, ${recent})`);
+    db.raw.exec(`INSERT INTO errors (fingerprint, source, kind, message, first_seen, last_seen, resolved) VALUES
+      ('f1','client','e','fixed long ago',${old},${now - 100 * DAY},1),
+      ('f2','client','e','open and old',${old},${old},0),
+      ('f3','client','e','fixed lately',${old},${recent},1)`);
+    db.raw.exec(`INSERT INTO feedback (created_at, category, message, status) VALUES
+      (${old},'bug','done old','done'), (${old},'bug','still new','new'), (${recent},'bug','done lately','done')`);
+    expect(await pruneOld(db, now)).toEqual({ events: 1, players: 1, errors: 1, feedback: 1 });
+    const left = (t: string, c: string) => (db.raw.prepare(`SELECT ${c} AS v FROM ${t} ORDER BY ${c}`).all() as { v: unknown }[]).map((r) => r.v);
+    expect(left('players', 'hash')).toEqual(['b']);
+    expect(left('errors', 'message')).toEqual(['fixed lately', 'open and old']);
+    expect(left('feedback', 'message')).toEqual(['done lately', 'still new']);
   });
 });

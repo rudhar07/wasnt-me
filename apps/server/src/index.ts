@@ -16,6 +16,9 @@ import {
   safeEqual,
   setErrorResolved,
   updateFeedback,
+  deleteError,
+  deleteFeedback,
+  pruneOld,
 } from './admin';
 import { runAlarm } from './alarm';
 import { generateRoomCode } from './codes';
@@ -267,7 +270,7 @@ function corsHeaders(req: Request, env: Env): Record<string, string> {
   const origin = req.headers.get('Origin') ?? '*';
   return {
     'Access-Control-Allow-Origin': env.ALLOWED_ORIGINS ? origin : '*',
-    'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
@@ -361,6 +364,10 @@ async function handleAdmin(req: Request, env: Env, url: URL): Promise<Response> 
     if (typeof body?.resolved !== 'boolean') return json(req, env, { error: 'Send { resolved: true | false }.' }, 400);
     await setErrorResolved(db, id, body.resolved);
     return json(req, env, { ok: true });
+  }
+  if (req.method === 'DELETE' && (parts[0] === 'errors' || parts[0] === 'feedback') && Number.isInteger(id)) {
+    const gone = parts[0] === 'errors' ? await deleteError(db, id) : await deleteFeedback(db, id);
+    return gone ? json(req, env, { ok: true }) : json(req, env, { error: 'No such item.' }, 404);
   }
   if (req.method === 'PATCH' && parts[0] === 'feedback' && Number.isInteger(id)) {
     const body = ((await readJson(req)) ?? {}) as { status?: unknown; note?: unknown };
@@ -468,5 +475,15 @@ export default {
       if (path.startsWith('/api/')) return json(req, env, { error: 'Something went wrong on the server. Try again.' }, 500);
       return new Response('Something went wrong. Wasn’t us.', { status: 500 });
     }
+  },
+  // Once a day (wrangler.jsonc triggers): the stats database lets go of what it no longer needs.
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    if (!env.DB) return;
+    ctx.waitUntil(
+      pruneOld(env.DB).then(
+        (gone) => log('info', 'db.pruned', gone),
+        (err) => log('error', 'db.prune_failed', errorFields(err)),
+      ),
+    );
   },
 } satisfies ExportedHandler<Env>;
