@@ -23,5 +23,7 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "wasnt-me-db", "database_id": "31e304a1-1dcb-499c-990d-07a3510adbec", "migrations_dir": "migrations" }
   ],
+  // Daily clean-up of old stats, fixed bugs and done feedback (see KEEP in src/admin.ts).
+  "triggers": { "crons": ["17 3 * * *"] },
   "observability": { "enabled": true }
 }
