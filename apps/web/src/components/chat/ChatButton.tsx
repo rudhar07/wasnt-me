@@ -2,13 +2,16 @@
 
 import { CHAT_MAX_CHARS, type ClientMessage } from '@wasnt-me/server/protocol';
 import { motion } from 'motion/react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChatsCircle, PaperPlaneRight, X } from '@/components/icons/Phosphor';
+import { ChatSlash, ChatsCircle, PaperPlaneRight, X } from '@/components/icons/Phosphor';
 import { useFewerAnimations } from '@/lib/motionPref';
 import { readStorage, writeStorage } from '@/lib/storage';
 import { anyDialogOpen } from '../modal';
 import { AvatarGlyph, avatarTint } from '../avatar/AvatarGlyph';
+import { Ink } from '../icons/Ink';
+import { mute, unmute, useMuted, type Muted } from './mute';
+import { ReportSheet } from './ReportSheet';
 import { chatDraft, chatNewsAfter, chatPanelOpen, noteChatSent, setChatDraft, setChatPanelOpen, takeRefusedText, useChat, useChatRefusals } from './store';
 
 const seenKey = (code: string) => `wm:chat-seen:${code}`;
@@ -32,6 +35,7 @@ export function ChatButton({
   /** Text beside the icon (lobby); none in the game's top bar. */
   label?: string;
 }) {
+  const muted = useMuted(code);
   const lines = useChat();
   // From the store: the other screen's button may have had it open (see store.ts).
   const [open, setOpenState] = useState(chatPanelOpen);
@@ -62,7 +66,8 @@ export function ChatButton({
     setSeen(latest);
     writeStorage(seenKey(code), String(latest));
   }, [open, latest, seen, code]);
-  const unread = lines.filter((l) => l.id > seen && l.from !== meId).length;
+  // A muted player's lines aren't shown, so they're never unread (and never nudge the button).
+  const unread = lines.filter((l) => l.id > seen && l.from !== meId && !Object.hasOwn(muted, l.from)).length;
   const button = useRef<HTMLButtonElement>(null);
   const badge = useRef<HTMLSpanElement>(null);
   const fewer = useFewerAnimations();
@@ -71,7 +76,7 @@ export function ChatButton({
   // (the lobby's and the game's buttons swap over), or your own messages.
   const mountedWith = useRef(latest);
   const newsAfter = chatNewsAfter(mountedWith.current);
-  const latestOther = lines.findLast((l) => l.from !== meId)?.id ?? 0;
+  const latestOther = lines.findLast((l) => l.from !== meId && !Object.hasOwn(muted, l.from))?.id ?? 0;
   const nudged = useRef(0);
   useEffect(() => {
     if (latestOther <= Math.max(nudged.current, newsAfter)) return;
@@ -105,6 +110,8 @@ export function ChatButton({
       </button>
       {open && (
         <ChatPanel
+          code={code}
+          muted={muted}
           meId={meId}
           send={send}
           onClose={() => {
@@ -165,12 +172,27 @@ function useClearOfBars(): number {
   return lift;
 }
 
-function ChatPanel({ meId, send, onClose }: { meId: string | null | undefined; send: (m: ClientMessage) => boolean | void; onClose: () => void }) {
-  const lines = useChat();
+function ChatPanel({
+  code,
+  muted,
+  meId,
+  send,
+  onClose,
+}: {
+  code: string;
+  muted: Muted;
+  meId: string | null | undefined;
+  send: (m: ClientMessage) => boolean | void;
+  onClose: () => void;
+}) {
+  const all = useChat();
+  // A muted player's lines are hidden for you (they're still in the room, and in a report).
+  const lines = all.filter((l) => !Object.hasOwn(muted, l.from));
+  const hidden = all.length - lines.length;
   const fewer = useFewerAnimations();
   // Lines that arrive while the panel's open slide in from their sender's side; the ones it opens
   // with (and the history sent on joining) are just there.
-  const openedWith = useRef(lines.at(-1)?.id ?? 0);
+  const openedWith = useRef(all.at(-1)?.id ?? 0);
   const newsAfter = chatNewsAfter(openedWith.current);
   const [text, setTextState] = useState(chatDraft);
   const setText = (next: string | ((now: string) => string)) =>
@@ -182,12 +204,22 @@ function ChatPanel({ meId, send, onClose }: { meId: string | null | undefined; s
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const titleId = useId();
+  // The line whose Mute / Report buttons are showing, the player being reported, the Muted list.
+  const [menuFor, setMenuFor] = useState<number | null>(null);
+  const [reporting, setReporting] = useState<{ id: string; name: string } | null>(null);
+  const [showMuted, setShowMuted] = useState(false);
+  const [said, setSaid] = useState('');
+  const mutedList = Object.entries(muted);
+  // A line's buttons, opened on the last line, would sit below the fold: bring them up, once.
+  const reveal = useCallback((el: HTMLElement | null) => el?.scrollIntoView?.({ block: 'nearest' }), []);
   useEffect(() => input.current?.focus(), []);
-  // Keep the newest message in view.
+  // Keep the newest message in view. By its id, not the count: once the room's kept its most
+  // lines, each new one pushes the oldest out and the count stays the same.
+  const newest = lines.at(-1)?.id ?? 0;
   useEffect(() => {
     const el = list.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [lines.length]);
+  }, [newest]);
   // Listening once, from the panel's start: re-added on every render (onClose is new each time),
   // it ran after a dialog's own Escape had already shut that dialog, and closed the chat too.
   const closeRef = useRef(onClose);
@@ -216,6 +248,21 @@ function ChatPanel({ meId, send, onClose }: { meId: string | null | undefined; s
       setText('');
     }
   };
+  const muteNow = (id: string, name: string) => {
+    mute(code, id, name);
+    setMenuFor(null);
+    setSaid(`Muted ${name}. Their messages and reactions are hidden for you. Unmute them from Muted at the top.`);
+    // The line (and the button that had focus) has gone: back to the message box.
+    input.current?.focus();
+  };
+  const unmuteNow = (id: string, name: string) => {
+    unmute(code, id);
+    setSaid(`Unmuted ${name}.`);
+    if (mutedList.length <= 1) {
+      setShowMuted(false);
+      input.current?.focus();
+    }
+  };
   // On the page itself, not inside the bar that opened it: the top bar is a layer of its own, and
   // the panel drew under the phone's action bar. Above that bar (z-30), but under the log drawer
   // and hand (z-40) and any dialog (a card to show comes first).
@@ -229,42 +276,134 @@ function ChatPanel({ meId, send, onClose }: { meId: string | null | undefined; s
       style={lift ? { bottom: lift, maxHeight: `calc(100dvh - ${lift}px - 3.5rem)` } : undefined}
       className="paper fixed inset-x-0 bottom-0 z-[35] flex h-[min(70dvh,32rem)] flex-col shadow-[0_-6px_20px_rgb(0_0_0/0.45)] sm:inset-x-auto sm:right-3 sm:bottom-3 sm:h-[min(26rem,60dvh)] sm:w-80 sm:rounded-md"
     >
-      <header className="flex items-center justify-between border-b-2 border-ink/30 px-3 py-1.5">
+      <header className="flex items-center justify-between gap-2 border-b-2 border-ink/30 px-3 py-1.5">
         <h2 id={titleId} className="font-display text-lg tracking-wide text-ink uppercase">
           Room chat
         </h2>
+        <span className="ml-auto" />
+        {mutedList.length > 0 && (
+          <button
+            type="button"
+            className="flex min-h-11 items-center gap-1 rounded-md px-2 font-ui text-xs text-ink hover:bg-ink/10"
+            aria-expanded={showMuted}
+            aria-controls={`${titleId}-muted`}
+            onClick={() => setShowMuted((v) => !v)}
+            data-testid="chat-muted-toggle"
+          >
+            <ChatSlash aria-hidden weight="bold" className="size-4" />
+            Muted {mutedList.length}
+          </button>
+        )}
         <button type="button" className="flex size-11 items-center justify-center rounded-md text-ink hover:bg-ink/10" onClick={onClose} aria-label="Close chat">
           <X aria-hidden weight="bold" className="size-5" />
         </button>
       </header>
+      {showMuted && mutedList.length > 0 && (
+        <div id={`${titleId}-muted`} className="flex flex-col gap-1 border-b-2 border-ink/30 px-3 py-2 font-ui text-sm text-ink">
+          <p className="text-xs text-muted">Hidden for you only. Nobody is told.</p>
+          <ul className="flex flex-wrap gap-1.5">
+            {mutedList.map(([id, name]) => (
+              <li key={id}>
+                <button type="button" className={LINE_ACTION} onClick={() => unmuteNow(id, name)}>
+                  <span>
+                    Unmute <bdi>{name}</bdi>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <ol ref={list} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 py-2 font-ui text-[15px] text-ink" aria-live="polite" aria-relevant="additions">
-        {lines.length === 0 && <li className="m-auto text-center text-sm text-muted">No messages yet. Say hi, or argue about who did it.</li>}
+        {lines.length === 0 && (
+          <li className="m-auto text-center text-sm text-muted">
+            {hidden ? 'Only messages from muted players so far.' : 'No messages yet. Say hi, or argue about who did it.'}
+          </li>
+        )}
         {lines.map((l) => {
           const mine = l.from === meId;
           const fresh = !fewer && l.id > newsAfter;
+          const open = menuFor === l.id;
+          const bubble = `min-w-0 rounded-md px-2.5 py-1.5 ${mine ? 'bg-accent/20' : 'bg-ink/[0.07]'}`;
+          const words = (
+            <>
+              <span dir="auto" className="block text-[12px] font-bold text-muted">{mine ? 'You' : l.name}</span>
+              <span dir="auto" className="block break-words whitespace-pre-wrap">{l.text}</span>
+            </>
+          );
           return (
             <motion.li
               key={l.id}
               initial={fresh ? { opacity: 0, x: mine ? 32 : -32 } : false}
               animate={{ opacity: 1, x: 0 }}
               transition={{ type: 'spring', stiffness: 520, damping: 30, opacity: { duration: 0.18 } }}
-              className={`flex max-w-[85%] items-start gap-2 ${mine ? 'self-end flex-row-reverse' : ''}`}
+              className={`flex max-w-[85%] flex-col gap-1 ${mine ? 'self-end items-end' : 'items-start'}`}
+              onKeyDown={(e) => {
+                // Escape shuts this line's buttons first, not the whole chat.
+                if (e.key !== 'Escape' || !open) return;
+                e.stopPropagation();
+                setMenuFor(null);
+                e.currentTarget.querySelector<HTMLElement>('[data-line-options]')?.focus();
+              }}
             >
-              <span
-                aria-hidden
-                className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full"
-                style={{ background: avatarTint(l.avatar.color), color: '#1B1612' }}
-              >
-                <AvatarGlyph emoji={l.avatar.emoji} glyph={l.avatar.glyph} className="size-4" />
-              </span>
-              <span className={`min-w-0 rounded-md px-2.5 py-1.5 ${mine ? 'bg-accent/20' : 'bg-ink/[0.07]'}`}>
-                <span dir="auto" className="block text-[12px] font-bold text-muted">{mine ? 'You' : l.name}</span>
-                <span dir="auto" className="block break-words whitespace-pre-wrap">{l.text}</span>
-              </span>
+              <div className={`flex items-start gap-2 ${mine ? 'flex-row-reverse' : ''}`}>
+                <span
+                  aria-hidden
+                  className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full"
+                  style={{ background: avatarTint(l.avatar.color), color: '#1B1612' }}
+                >
+                  <AvatarGlyph emoji={l.avatar.emoji} glyph={l.avatar.glyph} className="size-4" />
+                </span>
+                {mine ? (
+                  <span className={bubble}>{words}</span>
+                ) : (
+                  // Someone else's line opens Mute and Report under it: a tap, Enter, or a long
+                  // press (which a phone reports as a context menu).
+                  <button
+                    type="button"
+                    data-line-options
+                    className={`${bubble} text-left hover:bg-ink/[0.12]`}
+                    aria-expanded={open}
+                    aria-controls={open ? `${titleId}-line-${l.id}` : undefined}
+                    onClick={() => setMenuFor(open ? null : l.id)}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      setMenuFor(l.id);
+                    }}
+                  >
+                    {words}
+                    <span className="sr-only">. Options for this message</span>
+                  </button>
+                )}
+              </div>
+              {open && (
+                <div
+                  id={`${titleId}-line-${l.id}`}
+                  role="group"
+                  aria-label={`Message from ${l.name}`}
+                  className="ml-9 flex flex-wrap gap-1.5"
+                  ref={reveal}
+                  data-testid="chat-line-actions"
+                >
+                  <button type="button" className={LINE_ACTION} onClick={() => muteNow(l.from, l.name)}>
+                    <ChatSlash aria-hidden weight="bold" className="size-4" />
+                    <span>
+                      Mute <bdi>{l.name}</bdi>
+                    </span>
+                  </button>
+                  <button type="button" className={LINE_ACTION} onClick={() => setReporting({ id: l.from, name: l.name })}>
+                    <Ink name="siren" size={14} />
+                    Report
+                  </button>
+                </div>
+              )}
             </motion.li>
           );
         })}
       </ol>
+      <p className="sr-only" role="status">
+        {said}
+      </p>
       <form onSubmit={submit} className="flex items-center gap-2 border-t-2 border-ink/30 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <input
           ref={input}
@@ -282,7 +421,25 @@ function ChatPanel({ meId, send, onClose }: { meId: string | null | undefined; s
           <PaperPlaneRight aria-hidden weight="bold" className="size-5" />
         </button>
       </form>
+      {reporting && (
+        <ReportSheet
+          code={code}
+          player={reporting}
+          lines={all}
+          muted={Object.hasOwn(muted, reporting.id)}
+          onMute={() => {
+            const who = reporting;
+            setReporting(null);
+            // After the sheet has handed focus back, or it lands on a line that's about to go.
+            window.setTimeout(() => muteNow(who.id, who.name), 0);
+          }}
+          onClose={() => setReporting(null)}
+        />
+      )}
     </section>,
     document.body,
   );
 }
+
+/** Mute, Report and Unmute: small typed buttons on the paper, still a full finger's height. */
+const LINE_ACTION = 'flex min-h-11 items-center gap-1.5 rounded-md border border-ink/30 px-2.5 font-ui text-[13px] text-ink hover:bg-ink/10';

@@ -11,6 +11,7 @@ import { applyIntents, confirmLate, count, expire, lapse, INTENT_TTL_MS, inFligh
 import { readJson, readStorage, removeStorage, writeJson } from './storage';
 import { arrivalFor, trackingAllowed } from './track';
 import { receiveReaction } from '@/components/reactions/store';
+import { isMuted } from '@/components/chat/mute';
 import { chatRefused, clearChat, receiveChat } from '@/components/chat/store';
 
 /**
@@ -257,7 +258,8 @@ export function useRoom(code: string, profile: Profile | null) {
       }
       // Someone's quick reaction: shown for a moment, never part of the room or the game.
       if (msg.type === 'react') {
-        receiveReaction(msg.from, msg.reaction);
+        // Not from someone you've muted in this room.
+        if (!isMuted(code, msg.from)) receiveReaction(msg.from, msg.reaction);
         return;
       }
       if (msg.type === 'chat') {
