@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14110D">
+<meta name="robots" content="noindex">
+<title>No signal · Wasn't Me</title>
+<!-- Shown by the service worker (public/sw.js) when a page can't load because there's no
+     connection. It has to work with no network at all, so everything is in this one file:
+     no fonts, no scripts or pictures from elsewhere. Alibi is src/app/icon.svg, inlined. -->
+<script>try{if(localStorage.getItem("wm:motion")==="fewer")document.documentElement.setAttribute("data-motion","reduced")}catch(e){}</script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: #0b0907; color: #ece3d0; }
+  body {
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: max(2rem, env(safe-area-inset-top)) 1rem max(2rem, env(safe-area-inset-bottom));
+    font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background-image: radial-gradient(ellipse 95% 80% at 50% 42%, rgb(52 38 24 / 0.95) 0%, rgb(30 23 16 / 0.95) 55%, #15100b 100%);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sheet {
+    position: relative;
+    width: 100%;
+    max-width: 24rem;
+    padding: 2rem 1.25rem 1.5rem;
+    text-align: center;
+    background: #1b1612;
+    border-radius: 3px;
+    box-shadow: 0 1px 1px rgb(0 0 0 / 0.45), 0 8px 18px -4px rgb(0 0 0 / 0.65);
+    rotate: -1deg;
+  }
+  .tape {
+    position: absolute; top: -12px; left: 50%; width: 96px; height: 24px;
+    translate: -50% 0; rotate: -2deg;
+    background: rgb(207 194 165 / 0.35);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+    clip-path: polygon(0 8%, 4% 0, 96% 6%, 100% 0, 98% 50%, 100% 100%, 3% 94%, 0 100%, 2% 50%);
+  }
+  .label {
+    margin: 0 0 0.75rem;
+    font: 700 12px/1 "Courier Prime", "Courier New", ui-monospace, monospace;
+    letter-spacing: 0.1em; text-transform: uppercase; color: #a89a7c;
+  }
+  .alibi { display: block; margin: 0 auto 0.5rem; }
+  h1 {
+    margin: 0;
+    font: 400 1.9rem/1.1 Anton, Impact, "Arial Narrow Bold", "Arial Narrow", sans-serif-condensed, sans-serif;
+    font-stretch: condensed;
+    letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  p.body { margin: 0.75rem 0 0; color: #a89a7c; }
+  button {
+    margin-top: 1.25rem;
+    min-height: 44px; padding: 0 1.5rem;
+    border: 0; border-radius: 3px; cursor: pointer;
+    font: 400 1rem/1 Anton, Impact, "Arial Narrow Bold", sans-serif-condensed, sans-serif;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    color: #ece3d0; background-color: #a3322a;
+    background-image: linear-gradient(180deg, transparent, rgb(60 10 6 / 0.25));
+    box-shadow: 0 5px 0 #5b1914, 0 7px 10px -2px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 240 220 / 0.14);
+    transition: transform 280ms cubic-bezier(0.34, 1.9, 0.5, 1), box-shadow 280ms;
+  }
+  button:active { transform: translateY(5px); box-shadow: 0 0 0 #5b1914, inset 0 1px 0 rgb(255 240 220 / 0.14); transition-duration: 60ms; }
+  button:focus-visible { outline: 2px dashed #ece3d0; outline-offset: 3px; }
+  .hint { margin: 1rem 0 0; font: 12px/1.4 "Courier Prime", "Courier New", ui-monospace, monospace; color: #a89a7c; }
+  /* Alibi waits by the phone: a gentle bob. Still with "Fewer animations" or reduced motion. */
+  @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+  .alibi { animation: bob 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .alibi { animation: none; } }
+  html[data-motion="reduced"] .alibi { animation: none; }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <span class="tape" aria-hidden="true"></span>
+  <p class="label">Connection lost</p>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="2 4 116 110" width="112" height="106" aria-hidden="true" focusable="false"><defs><radialGradient id="icon-body" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#FF8A66"></stop><stop offset="0.55" stop-color="#FF5A36"></stop><stop offset="1" stop-color="#D63F1E"></stop></radialGradient><linearGradient id="icon-coat" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#E3C28E"></stop><stop offset="0.45" stop-color="#C9A26B"></stop><stop offset="1" stop-color="#9C7642"></stop></linearGradient><linearGradient id="icon-hat" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#6e86a0"></stop><stop offset="1" stop-color="#4a5d72"></stop></linearGradient><radialGradient id="icon-lens" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"></stop><stop offset="0.5" stop-color="#cdeeff" stop-opacity=".75"></stop><stop offset="1" stop-color="#8fc7e6" stop-opacity=".7"></stop></radialGradient><clipPath id="icon-clip"><path d="M60 30 C87 30 95 55 95 80 C95 100 82 107 60 107 C38 107 25 100 25 80 C25 55 33 30 60 30Z"></path></clipPath></defs><ellipse cx="47" cy="108" rx="9" ry="4.6" fill="#3a2416"></ellipse><ellipse cx="73" cy="108" rx="9" ry="4.6" fill="#3a2416"></ellipse><ellipse cx="44.5" cy="106.6" rx="3" ry="1.2" fill="#fff" opacity=".25"></ellipse><ellipse cx="70.5" cy="106.6" rx="3" ry="1.2" fill="#fff" opacity=".25"></ellipse><path d="M32 79 Q16 73 13.5 55" stroke="#C9A26B" stroke-width="7.4" stroke-linecap="round" fill="none"></path><path d="M32 79 Q16 73 13.5 55" stroke="#E3C28E" stroke-width="2" stroke-linecap="round" fill="none" opacity=".55" transform="translate(-1.2 -1)"></path><path d="M9 58 Q14 61 18.5 57" stroke="#9C7642" stroke-width="2.4" stroke-linecap="round" fill="none"></path><g><ellipse cx="20" cy="49.5" rx="3.2" ry="4.2" fill="#FF7A5C" transform="rotate(30 20 49.5)"></ellipse><rect x="6.5" y="38.5" width="13" height="16" rx="6.5" fill="#FF7A5C"></rect><path d="M10.8 39.5 V44.5 M15.2 39.5 V44.5" stroke="#D63F1E" stroke-width="1.1" stroke-linecap="round"></path><ellipse cx="11" cy="43.5" rx="2" ry="3" fill="#fff" opacity=".2"></ellipse></g><path d="M88 79 Q104 73 106.5 55" stroke="#C9A26B" stroke-width="7.4" stroke-linecap="round" fill="none"></path><path d="M88 79 Q104 73 106.5 55" stroke="#E3C28E" stroke-width="2" stroke-linecap="round" fill="none" opacity=".55" transform="translate(-1.2 -1)"></path><path d="M101.5 57 Q106 61 111 58" stroke="#9C7642" stroke-width="2.4" stroke-linecap="round" fill="none"></path><g><g><rect x="104.8" y="26.5" width="5" height="20" rx="2.4" fill="#6b4223"></rect><path d="M104.8 34.5 H109.8" stroke="#D4A24C" stroke-width="1.4"></path><path d="M104.8 38.5 H109.8" stroke="#D4A24C" stroke-width="1.4"></path><circle cx="107.3" cy="17.5" r="10.5" fill="url(#icon-lens)"></circle><circle cx="107.3" cy="17.5" r="9.5" fill="none" stroke="#D4A24C" stroke-width="3"></circle><circle cx="107.3" cy="17.5" r="8" fill="none" stroke="#9C6F22" stroke-width=".8"></circle><path d="M101.8 14.5 Q103.3 11 107.3 10.7" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".9"></path><circle cx="111.3" cy="21" r="1" fill="#fff" opacity=".7"></circle></g></g><g><ellipse cx="100" cy="49.5" rx="3.2" ry="4.2" fill="#FF7A5C" transform="rotate(-30 100 49.5)"></ellipse><rect x="100.5" y="38.5" width="13" height="16" rx="6.5" fill="#FF7A5C"></rect><path d="M104.8 39.5 V44.5 M109.2 39.5 V44.5" stroke="#D63F1E" stroke-width="1.1" stroke-linecap="round"></path><ellipse cx="105" cy="43.5" rx="2" ry="3" fill="#fff" opacity=".2"></ellipse></g><path d="M60 30 C87 30 95 55 95 80 C95 100 82 107 60 107 C38 107 25 100 25 80 C25 55 33 30 60 30Z" fill="url(#icon-body)"></path><ellipse cx="43" cy="44" rx="9" ry="4.5" fill="#fff" opacity=".22" transform="rotate(-28 43 44)"></ellipse><g clip-path="url(#icon-clip)"><path d="M18 87 L44 83.5 L60 95 L76 83.5 L102 87 L102 112 L18 112 Z" fill="url(#icon-coat)"></path><path d="M18 87 L44 83.5 L60 95 L76 83.5 L102 87" stroke="#9C7642" stroke-width="1.6" fill="none"></path><path d="M44 83.5 L60 95 L53.5 101 L41.5 89.5 Z" fill="#E3C28E" stroke="#9C7642" stroke-width="1.2"></path><path d="M76 83.5 L60 95 L66.5 101 L78.5 89.5 Z" fill="#E3C28E" stroke="#9C7642" stroke-width="1.2"></path><path d="M45.5 87 L55 96" stroke="#9C7642" stroke-width=".8" stroke-dasharray="1.6 1.4"></path><path d="M74.5 87 L65 96" stroke="#9C7642" stroke-width=".8" stroke-dasharray="1.6 1.4"></path><path d="M60 95 L60 112" stroke="#9C7642" stroke-width="1.4"></path><rect x="18" y="100" width="84" height="5" fill="#9C7642"></rect><path d="M18 100.8 H102" stroke="#E3C28E" stroke-width=".7" opacity=".7"></path><rect x="55.3" y="98.8" width="9.4" height="7.4" rx="1.6" fill="none" stroke="#D4A24C" stroke-width="1.9"></rect><path d="M60 99.8 V105.2" stroke="#9C6F22" stroke-width="1.2"></path><path d="M33 92.5 Q38 91.2 43 92.5 L42.4 95.5 Q38 94.6 33.6 95.5 Z" fill="#E3C28E" stroke="#9C7642" stroke-width="1"></path><path d="M77 92.5 Q82 91.2 87 92.5 L86.4 95.5 Q82 94.6 77.6 95.5 Z" fill="#E3C28E" stroke="#9C7642" stroke-width="1"></path><circle cx="64" cy="98" r="1" fill="#3a2416"></circle></g><ellipse cx="37" cy="70" rx="5" ry="3" fill="#ff3d6e" opacity=".22"></ellipse><ellipse cx="83" cy="70" rx="5" ry="3" fill="#ff3d6e" opacity=".22"></ellipse><g><ellipse cx="48" cy="58" rx="9.5" ry="10.5" fill="#fff"></ellipse><circle cx="51.4" cy="59" r="5.4" fill="#5a3420"></circle><circle cx="51.4" cy="59" r="3.3480000000000003" fill="#1b0f0b"></circle><circle cx="53" cy="57.2" r="1.4" fill="#fff"></circle><circle cx="50" cy="60.6" r=".7" fill="#fff" opacity=".8"></circle></g><g><ellipse cx="72" cy="58" rx="9.5" ry="10.5" fill="#fff"></ellipse><circle cx="75.4" cy="59" r="5.4" fill="#5a3420"></circle><circle cx="75.4" cy="59" r="3.3480000000000003" fill="#1b0f0b"></circle><circle cx="77" cy="57.2" r="1.4" fill="#fff"></circle><circle cx="74" cy="60.6" r=".7" fill="#fff" opacity=".8"></circle></g><path d="M39 46 L55 48" stroke="#1b0f0b" stroke-width="3.6" stroke-linecap="round" fill="none"></path><path d="M65 45 L81 40" stroke="#1b0f0b" stroke-width="3.6" stroke-linecap="round" fill="none"></path><path d="M51 77 Q55.5 73.5 60 77 T69 76" stroke="#1b0f0b" stroke-width="3.2" stroke-linecap="round" fill="none"></path><path d="M96 40 Q101.5 49.5 96 53.5 Q90.5 49.5 96 40Z" fill="#7dd3fc" stroke="#0e7490" stroke-width="1"></path><circle cx="79" cy="73" r="1.7" fill="#F5D9A8" stroke="#c9a26b" stroke-width=".6"></circle><circle cx="82.5" cy="70.5" r="1.1" fill="#F5D9A8"></circle><circle cx="80.5" cy="76.5" r=".9" fill="#F5D9A8"></circle><g style="transform-origin:60px 37px;transform-box:view-box"><ellipse cx="60" cy="37.5" rx="38" ry="7.8" fill="#334252"></ellipse><ellipse cx="60" cy="36.2" rx="34" ry="5" fill="#4a5d72"></ellipse><path d="M37 36.5 C37 19 44 10.5 60 10.5 C76 10.5 83 19 83 36.5 Z" fill="url(#icon-hat)"></path><path d="M50.5 12.5 Q60 20.5 69.5 12.5" stroke="#334252" stroke-width="2.6" fill="none" stroke-linecap="round"></path><path d="M43 22 Q46 15.5 52 13.5" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".35"></path><rect x="37.6" y="28" width="44.8" height="7" fill="#13202c"></rect><path d="M38 29.2 H82" stroke="#fff" stroke-width=".8" opacity=".25"></path><path d="M73 31 C78 19 87 13.5 93 14 C89.5 21 82.5 27.5 75.5 32 Z" fill="#38BDF8" stroke="#126a91" stroke-width="1.1"></path><path d="M74.5 31 C80 22.5 86.5 17 92 14.6" stroke="#0e5577" stroke-width=".9" fill="none"></path><path d="M79 25 L82.5 24.3 M82 21.6 L85.6 21.3 M85.2 18.7 L88.3 18.6" stroke="#0e5577" stroke-width=".7"></path></g></svg>
+  <h1>No signal at the desk</h1>
+  <p class="body">Wasn&rsquo;t us. Your phone isn&rsquo;t reaching the internet right now. Check your Wi-Fi or data, then try again.</p>
+  <button type="button" id="retry">Try again</button>
+  <p class="hint" id="status" role="status" aria-live="polite"></p>
+</main>
+<script>
+  (function () {
+    var retry = document.getElementById('retry');
+    var status = document.getElementById('status');
+    function reload() { location.reload(); }
+    retry.addEventListener('click', function () { status.textContent = 'Checking the line...'; reload(); });
+    // Back online on its own: pick up where you were going.
+    window.addEventListener('online', reload);
+  })();
+</script>
+</body>
+</html>
